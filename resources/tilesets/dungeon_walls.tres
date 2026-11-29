@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://bffn01ljc2u8f"]
 
 [ext_resource type="PackedScene" uid="uid://cbbvyuv2beagl" path="res://scenes/wall.tscn" id="1_wall"]
 

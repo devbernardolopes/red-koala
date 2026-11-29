@@ -13,6 +13,7 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
 	&"toggle_entity", &"toggle_grimoire",
 	&"character_tab_previous", &"character_tab_next",
+	&"use_stairs",
 ]
 const LEVELS_DIR: String = "res://resources/levels/"
 
@@ -40,8 +41,15 @@ var held_move: HeldMove = null
 ## Entity whose [signal Entity.stats_changed] currently drives the inventory
 ## footer. Tracked so switching the active player reconnects exactly once.
 var _stats_entity: Entity = null
-var _attack_prompt_attacker: Entity = null
-var _attack_prompt_target: Entity = null
+enum ConfirmationKind {
+	NONE,
+	ATTACK,
+	STAIRS,
+}
+
+var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
+var _confirmation_payload: Dictionary = {}
+var _confirmation_action_pending: bool = false
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var filters: CanvasLayer = $Filters
@@ -93,12 +101,17 @@ var wall_proxies: Array[Wall]:
 		return active_level.wall_proxies if active_level else []
 
 
-func get_level(level_data: LevelData) -> Level:
+func get_or_create_level(level_data: LevelData) -> Level:
 	if not level_data:
 		push_warning("Universe has no initial LevelData.")
 		return null
 	if levels.has(level_data.id):
-		return levels[level_data.id]
+		var existing: Level = levels[level_data.id]
+		if not existing.is_inside_tree():
+			add_child(existing)
+		existing.ensure_references()
+		existing.setup(self)
+		return existing
 	if level_data.scene_path.is_empty():
 		push_warning("LevelData %s has no scene_path." % level_data.id)
 		return null
@@ -112,16 +125,17 @@ func get_level(level_data: LevelData) -> Level:
 		return null
 	level.position = Vector2(_next_level_slot * 200000.0, 0.0)
 	_next_level_slot += 1
-	active_level = level
 	levels[level_data.id] = level
 	add_child(level)
 	level.ensure_references()
+	level.setup(self)
 	return level
 
 
 func _ready() -> void:
 	held_move = HeldMove.new()
-	active_level = get_level(initial_level)
+	follow_camera = Helper.find_control(self, "FollowCamera")
+	active_level = get_or_create_level(initial_level)
 	if active_level:
 		party = active_level.party_members.duplicate()
 		current_player_entity = active_level.starting_player
@@ -129,17 +143,10 @@ func _ready() -> void:
 		push_warning("No player entity!")
 	if not party or party.is_empty():
 		push_warning("No player party!")
-	follow_camera = Helper.find_control(self, "FollowCamera")
 	if not follow_camera:
 		push_warning("No FollowCamera!")
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	Journal.speaker = current_player_entity
-	if board:
-		board.element_registered.connect(_on_element_registered)
-		board.element_moved.connect(_on_element_moved)
-		active_level.load_elements()
-	if fog_of_war:
-		fog_of_war.setup(active_level)
 	AudioManager.set_listener_target(current_player_entity)
 	if fog_of_war:
 		fog_of_war.visible = true
@@ -169,6 +176,8 @@ func _ready() -> void:
 	turn_manager.setup(self)
 	turn_manager.actions.attack_confirmation_requested.connect(
 			_on_attack_confirmation_requested)
+	turn_manager.actions.stairs_confirmation_requested.connect(
+			_on_stairs_confirmation_requested)
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
 	turn_manager.start.call_deferred()
@@ -215,7 +224,7 @@ func _process(delta: float) -> void:
 		return
 	if not held_move or not held_move.active:
 		return
-	if hud and hud.has_attack_confirmation():
+	if hud and hud.has_confirmation():
 		_cancel_held_move()
 		return
 	var actor: Entity = held_move.actor
@@ -243,7 +252,7 @@ func _process(delta: float) -> void:
 		_cancel_held_move()
 		return
 	# TODO: Cancel here when a new hostile comes into view (interrupt).
-	turn_manager.actions.bump(actor, dir)
+	turn_manager.actions.bump(actor, dir, false)
 	# The action layer resets this flag when the turn resolves, so read it now.
 	if not turn_manager.actions.has_acted():
 		_cancel_held_move()
@@ -264,19 +273,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	# the current hold before it is handled.
 	if _hold_interrupted_by(event):
 		_cancel_held_move()
-	if hud.has_attack_confirmation():
+	if hud.has_confirmation():
 		if event.is_action_pressed(&"interact"):
-			_resolve_attack_confirmation()
+			_resolve_confirmation()
 			get_viewport().set_input_as_handled()
 			return
-		var prompt_move_action: StringName = _action_for_event(event)
-		if prompt_move_action != &"" and not Input.is_action_pressed(&"inventory_modifier"):
-			hud.dismiss_attack_confirmation()
-		elif (event.is_action_pressed(&"switch_player_entity")
-				or event.is_action_pressed(&"wait")
-				or event.is_action_pressed(&"take")
-				or event.is_action_pressed(&"drop")):
-			hud.dismiss_attack_confirmation()
+		if _confirmation_should_dismiss(event):
+			var stairs_confirmation: bool = (
+					_confirmation_kind == ConfirmationKind.STAIRS)
+			var pending_stairs_action: bool = (
+					stairs_confirmation and _confirmation_action_pending)
+			_dismiss_confirmation()
+			if pending_stairs_action:
+				if turn_manager:
+					turn_manager.on_player_action()
+				get_viewport().set_input_as_handled()
+				return
+			if stairs_confirmation and event.is_action_pressed(&"use_stairs"):
+				get_viewport().set_input_as_handled()
+				return
 	if hud.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -304,6 +319,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			turn_manager.on_player_action()
 		get_viewport().set_input_as_handled()
 		return
+	if event.is_action_pressed(&"use_stairs"):
+		var stairs: Stairs = _stairs_at(current_player_entity)
+		if stairs and turn_manager and turn_manager.actions:
+			turn_manager.actions.request_stairs_confirmation(
+					current_player_entity, stairs)
+		get_viewport().set_input_as_handled()
+		return
 	# The contextual interact action equips or unequips inventory items.
 	if event.is_action_pressed("interact"):
 		var item: Item = current_player_entity.current_inventory_item
@@ -321,7 +343,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	# player, but the hold belongs to whoever performed this first step.
 	var actor: Entity = current_player_entity
 	turn_manager.actions.bump(actor, _direction_from_action(move_action))
-	if hud.has_attack_confirmation():
+	if hud.has_confirmation():
 		get_viewport().set_input_as_handled()
 		return
 	# Read the flag before resolving the turn, which resets it.
@@ -378,32 +400,96 @@ func _cancel_held_move() -> void:
 		held_move.cancel()
 
 
+func _confirmation_should_dismiss(event: InputEvent) -> bool:
+	var move_action: StringName = _action_for_event(event)
+	if move_action != &"" and Input.is_action_pressed(&"inventory_modifier"):
+		return false
+	if move_action != &"":
+		return true
+	for action: StringName in INTERRUPT_ACTIONS:
+		if event.is_action_pressed(action):
+			return true
+	return false
+
+
+func _dismiss_confirmation() -> void:
+	hud.dismiss_confirmation()
+	_confirmation_kind = ConfirmationKind.NONE
+	_confirmation_payload.clear()
+	_confirmation_action_pending = false
+
+
 func _on_attack_confirmation_requested(attacker: Entity, target: Entity) -> void:
 	if attacker != current_player_entity or not is_instance_valid(target):
 		return
-	_attack_prompt_attacker = attacker
-	_attack_prompt_target = target
+	_confirmation_kind = ConfirmationKind.ATTACK
+	_confirmation_payload = {"attacker": attacker, "target": target}
+	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_attack_confirmation()
+	hud.show_confirmation("Attack?")
 
 
-func _resolve_attack_confirmation() -> void:
-	var accepted: bool = hud.get_attack_confirmation()
-	hud.dismiss_attack_confirmation()
-	var attacker: Entity = _attack_prompt_attacker
-	var target: Entity = _attack_prompt_target
-	_attack_prompt_attacker = null
-	_attack_prompt_target = null
-	if not accepted:
+func _on_stairs_confirmation_requested(entity: Entity, stairs: Stairs) -> void:
+	if entity != current_player_entity or not is_instance_valid(stairs):
 		return
-	if (attacker != current_player_entity or not is_instance_valid(attacker)
-			or not is_instance_valid(target) or target.is_dead):
+	_confirmation_kind = ConfirmationKind.STAIRS
+	_confirmation_payload = {"entity": entity, "stairs": stairs}
+	_confirmation_action_pending = (
+			turn_manager and turn_manager.actions
+			and turn_manager.actions.has_acted())
+	_cancel_held_move()
+	var title: String = (
+			"Climb the stairs?"
+			if stairs.direction == Helper.StairsDirection.UP
+			else "Descend the stairs?")
+	hud.show_confirmation(title)
+
+
+func _resolve_confirmation() -> void:
+	var accepted: bool = hud.get_confirmation()
+	var kind: ConfirmationKind = _confirmation_kind
+	var payload: Dictionary = _confirmation_payload.duplicate()
+	var action_pending: bool = _confirmation_action_pending
+	_dismiss_confirmation()
+	if kind == ConfirmationKind.ATTACK:
+		if not accepted:
+			return
+		var attacker: Entity = payload.get("attacker") as Entity
+		var target: Entity = payload.get("target") as Entity
+		if (attacker != current_player_entity or not is_instance_valid(attacker)
+				or not is_instance_valid(target) or target.is_dead):
+			return
+		if not turn_manager or not turn_manager.is_player_turn():
+			return
+		target.team = Helper.EntityTeam.FOE
+		if turn_manager.actions.attack(attacker, target):
+			turn_manager.on_player_action()
 		return
-	if not turn_manager or not turn_manager.is_player_turn():
+	if kind != ConfirmationKind.STAIRS:
 		return
-	target.team = Helper.EntityTeam.FOE
-	if turn_manager.actions.attack(attacker, target):
+	if accepted:
+		var entity: Entity = payload.get("entity") as Entity
+		var stairs: Stairs = payload.get("stairs") as Stairs
+		if not is_instance_valid(entity) or not is_instance_valid(stairs):
+			push_warning("Stair transition refused: the confirmed entity or stairs no longer exist.")
+		elif not turn_manager or not turn_manager.actions:
+			push_warning("Stair transition refused: the turn manager is unavailable.")
+		elif turn_manager.actions.use_stairs(entity, stairs):
+			turn_manager.on_player_action()
+			return
+	if action_pending and turn_manager:
 		turn_manager.on_player_action()
+
+
+func _stairs_at(entity: Entity) -> Stairs:
+	var entity_level: Level = Level.of(entity)
+	if not entity_level or not entity_level.board:
+		return null
+	for element: Base in entity_level.board.get_elements_at(
+			entity_level.board.get_origin(entity)):
+		if element is Stairs:
+			return element as Stairs
+	return null
 
 
 func _update_inventory() -> void:
@@ -544,7 +630,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 	party.erase(entity)
 	if was_player:
 		if next_player:
-			set_active_player(next_player)
+			_activate_level_for_player(next_player)
 		else:
 			no_player_left.emit()
 			Journal.add("All is lost")
@@ -601,6 +687,112 @@ func set_active_player(entity: Entity) -> void:
 	_update_character()
 	_dispel_fog_of_war()
 	AudioManager.set_listener_target(entity)
+
+
+func transfer_entity(entity: Entity, target_level: Level, arrival: Stairs) -> bool:
+	if (not is_instance_valid(entity) or entity.is_dead
+			or not is_instance_valid(target_level) or not is_instance_valid(arrival)
+			or not target_level.board or not target_level.entities_node):
+		return _transfer_failure(
+				"the entity, target level, arrival stairs, or target level nodes are unavailable.")
+	var source_level: Level = Level.of(entity)
+	if not source_level or not source_level.board or not source_level.entities_node:
+		return _transfer_failure("the source level or its board/entity nodes are unavailable.")
+	if Level.of(arrival) != target_level:
+		return _transfer_failure("the arrival stairs do not belong to the requested target level.")
+	var source_stairs: Stairs = _stairs_at(entity)
+	var arrival_origin: Vector2i = target_level.board.get_origin(arrival)
+	var arrival_result: Dictionary = _find_arrival_tile(
+			target_level, entity, arrival_origin)
+	if not arrival_result.get("found", false):
+		return _transfer_failure(
+				"no free walkable arrival tile in level %s." % target_level.name)
+	var destination_origin: Vector2i = arrival_result["origin"]
+	source_level.board.unregister(entity)
+	source_level.entities_node.remove_child(entity)
+	target_level.entities_node.add_child(entity)
+	target_level.board.place(entity, destination_origin)
+	if entity != current_player_entity:
+		return true
+	active_level = target_level
+	target_level.visible = true
+	if source_level.get_parent() == self and not _has_living_party_member(source_level):
+		remove_child(source_level)
+	set_active_player(entity)
+	if turn_manager:
+		turn_manager.activate_level(target_level)
+	if target_level.fog_of_war:
+		target_level.fog_of_war.mark_dirty()
+		target_level.fog_of_war.refresh()
+	var action: String = "descends"
+	if source_stairs and source_stairs.direction == Helper.StairsDirection.UP:
+		action = "climbs"
+	var actor_name: String = (entity.display_name as StringName) if not entity.display_name.is_empty() else entity.name
+	Journal.add("%s %s the stairs" % [actor_name, action])
+	return true
+
+
+func _transfer_failure(reason: String) -> bool:
+	push_warning("Level transition failed: %s" % reason)
+	return false
+
+
+func _find_arrival_tile(level: Level, entity: Entity, origin: Vector2i) -> Dictionary:
+	var bounds: Rect2i = Rect2i()
+	var ground: TileMapLayer = level.get_node_or_null("Ground") as TileMapLayer
+	if ground:
+		bounds = ground.get_used_rect()
+	if bounds.size == Vector2i.ZERO:
+		var board_bounds: Rect2i = level.board.get_bounds()
+		if board_bounds.size != Vector2i.ZERO:
+			bounds = board_bounds.grow(4)
+		else:
+			bounds = Rect2i(origin - Vector2i.ONE, Vector2i.ONE * 3)
+	var queue: Array[Vector2i] = [origin]
+	var visited: Dictionary[Vector2i, bool] = {origin: true}
+	while not queue.is_empty():
+		var tile: Vector2i = queue.pop_front()
+		if bounds.has_point(tile) and level.board.can_occupy(
+				entity, tile, Helper.MoveMode.WALK):
+			return {"found": true, "origin": tile}
+		for direction: Vector2i in Board.NEIGHBOURS:
+			var next_tile: Vector2i = tile + direction
+			if visited.has(next_tile) or not bounds.has_point(next_tile):
+				continue
+			visited[next_tile] = true
+			queue.append(next_tile)
+	return {"found": false}
+
+
+func _has_living_party_member(level: Level) -> bool:
+	for member: Entity in party:
+		if (is_instance_valid(member) and not member.is_dead
+				and Level.of(member) == level):
+			return true
+	return false
+
+
+func _activate_level_for_player(entity: Entity) -> void:
+	var target_level: Level = Level.of(entity)
+	if not target_level:
+		return
+	var previous_level: Level = active_level
+	if not target_level.is_inside_tree():
+		add_child(target_level)
+	active_level = target_level
+	target_level.visible = true
+	if (previous_level and previous_level != target_level
+			and not _has_living_party_member(previous_level)):
+		# TODO: Persistent hostiles that follow the party need a simulation
+		# policy before this frozen level can resume.
+		remove_child(previous_level)
+	set_active_player(entity)
+	if turn_manager:
+		turn_manager.activate_level(target_level)
+	if target_level.fog_of_war:
+		target_level.fog_of_war.visible = true
+		target_level.fog_of_war.mark_dirty()
+		target_level.fog_of_war.refresh()
 
 
 ## The brain attached to [param entity], if any.

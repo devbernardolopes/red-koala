@@ -139,10 +139,11 @@ func get_selected_inventory_item() -> Item:
 	return inventory_panel.get_selected_meta() as Item
 
 
-func show_attack_confirmation() -> void:
+func show_confirmation(title: String) -> void:
 	_action_open = true
 	_previous_focused_panel = _focused_panel
 	action_panel.visible = true
+	action_panel.title = title
 	action_panel.set_rows([
 		{"text": "Yes", "meta": true, "items": [true], "dim": false},
 		{"text": "No", "meta": false, "items": [false], "dim": false},
@@ -150,19 +151,20 @@ func show_attack_confirmation() -> void:
 	_set_focus(action_panel)
 
 
-func has_attack_confirmation() -> bool:
+func has_confirmation() -> bool:
 	return _action_open
 
 
-func get_attack_confirmation() -> bool:
+func get_confirmation() -> bool:
 	return bool(action_panel.get_selected_meta())
 
 
-func dismiss_attack_confirmation() -> void:
+func dismiss_confirmation() -> void:
 	if not _action_open:
 		return
 	_action_open = false
 	action_panel.visible = false
+	action_panel.title = "Action"
 	_set_focus(_previous_focused_panel if _previous_focused_panel else inventory_panel)
 	_previous_focused_panel = null
 

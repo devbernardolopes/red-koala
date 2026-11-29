@@ -14,6 +14,7 @@ var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
 var wall_proxies: Array[Wall] = []
+var _elements_loaded: bool = false
 
 
 static func of(node: Node) -> Level:
@@ -54,6 +55,25 @@ func get_actors() -> Array[Entity]:
 	return result
 
 
+func setup(universe: Universe) -> void:
+	ensure_references()
+	if not board:
+		push_warning("Level %s has no Board." % name)
+		return
+	if not board.element_registered.is_connected(universe._on_element_registered):
+		board.element_registered.connect(universe._on_element_registered)
+	if not board.element_moved.is_connected(universe._on_element_moved):
+		board.element_moved.connect(universe._on_element_moved)
+	if not _elements_loaded:
+		load_elements()
+	if fog_of_war:
+		fog_of_war.setup(self)
+		fog_of_war.visible = true
+		fog_of_war.refresh()
+	if universe.turn_manager and universe.turn_manager.actions:
+		universe.turn_manager.register_level_actors(self)
+
+
 func load_elements() -> void:
 	if not board:
 		board = get_node_or_null("Board") as Board
@@ -77,6 +97,7 @@ func load_elements() -> void:
 				elif (item.data is ArmorData or item.data is WeaponData):
 					if not item.data.category:
 						push_warning("%s has no category!" % child.name)
+	_validate_stairs()
 	if walls_node:
 		for cell: Vector2i in walls_node.get_used_cells():
 			var wall_proxy: Wall = Wall.new()
@@ -92,3 +113,58 @@ func load_elements() -> void:
 				item.get_parent().remove_child(item)
 			board.unregister(item)
 			entity.equip(item)
+	_elements_loaded = true
+
+
+func find_stairs(stairs_id: StringName) -> Stairs:
+	for child: Node in find_children("*"):
+		if child is Stairs and (child as Stairs).stairs_id == stairs_id:
+			return child as Stairs
+	return null
+
+
+func _validate_stairs() -> void:
+	var stairs_ids: Dictionary[StringName, Stairs] = {}
+	var stairs_nodes: Array[Stairs] = []
+	for child: Node in find_children("*"):
+		if not child is Stairs:
+			continue
+		var stairs: Stairs = child as Stairs
+		stairs_nodes.append(stairs)
+		if stairs.stairs_id == &"":
+			push_warning("%s has no stairs id." % stairs.name)
+		elif stairs_ids.has(stairs.stairs_id):
+			push_warning(
+					"Level %s has duplicate stairs_id '%s'." % [name, stairs.stairs_id])
+		else:
+			stairs_ids[stairs.stairs_id] = stairs
+	for stairs: Stairs in stairs_nodes:
+		if not stairs.target_level:
+			push_warning("%s has no target level." % stairs.name)
+			continue
+		if stairs.target_stairs_id == &"":
+			push_warning("%s has no target stairs id." % stairs.name)
+			continue
+		if not _scene_has_stairs(stairs.target_level, stairs.target_stairs_id):
+			push_warning(
+					"%s target level has no stairs with id '%s'."
+					% [stairs.name, stairs.target_stairs_id])
+
+
+func _scene_has_stairs(level_data: LevelData, stairs_id: StringName) -> bool:
+	if level_data.scene_path.is_empty():
+		return false
+	var packed: PackedScene = load(level_data.scene_path) as PackedScene
+	if not packed:
+		push_warning("Could not load stairs target scene: %s" % level_data.scene_path)
+		return false
+	var instance: Node = packed.instantiate()
+	if not instance:
+		return false
+	var found: bool = false
+	for child: Node in instance.find_children("*"):
+		if child is Stairs and (child as Stairs).stairs_id == stairs_id:
+			found = true
+			break
+	instance.free()
+	return found

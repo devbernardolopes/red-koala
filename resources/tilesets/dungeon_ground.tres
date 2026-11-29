@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://brh4lpc50qvdo"]
 
 [ext_resource type="PackedScene" uid="uid://rr65s2iaqp46" path="res://scenes/terrains/dungeon_floor_01.tscn" id="1_ground"]
 [ext_resource type="PackedScene" uid="uid://ds71up6yy1hv" path="res://scenes/terrains/lava_floor_01.tscn" id="2_lava"]

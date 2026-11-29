@@ -27,6 +27,7 @@ var _acted: bool = false
 ## UI requests stay out of this world-mutation layer. The universe decides how
 ## to present the confirmation and calls [method attack] after acceptance.
 signal attack_confirmation_requested(attacker: Entity, target: Entity)
+signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
 
 
 func begin_turn(actor: Entity) -> void:
@@ -49,6 +50,13 @@ func end_turn() -> bool:
 
 func has_acted() -> bool:
 	return _acted
+
+
+func request_stairs_confirmation(entity: Entity, stairs: Stairs) -> void:
+	if not is_instance_valid(entity) or not is_instance_valid(stairs):
+		return
+	if entity.is_playable and _board_for(entity):
+		stairs_confirmation_requested.emit(entity, stairs)
 
 
 func _board_for(node: Node) -> Board:
@@ -283,7 +291,7 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## Player-facing movement: bump into a visible living hostile to attack it,
 ## otherwise walk (or push) like [method move]. Neutral, friendly and unseen
 ## entities never trigger an attack.
-func bump(entity: Entity, direction: Vector2i) -> bool:
+func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
@@ -311,7 +319,48 @@ func bump(entity: Entity, direction: Vector2i) -> bool:
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		break
-	return move(entity, dir)
+	var moved: bool = move(entity, dir)
+	if moved and prompt_stairs and entity.is_playable:
+		for element: Base in resolved_board.get_elements_at(
+				resolved_board.get_origin(entity)):
+			if element is Stairs:
+				request_stairs_confirmation(entity, element as Stairs)
+				break
+	return moved
+
+
+func use_stairs(entity: Entity, stairs: Stairs) -> bool:
+	if not is_instance_valid(entity) or entity.is_dead:
+		return _stairs_failure("the entity is invalid or dead.")
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board or not is_instance_valid(stairs):
+		return _stairs_failure("the entity's board or the stairs are unavailable.")
+	if not resolved_board.get_elements_at(resolved_board.get_origin(entity)).has(stairs):
+		return _stairs_failure("the entity is not standing on the confirmed stairs.")
+	var entity_level: Level = Level.of(entity)
+	if not entity_level or not stairs.target_level or not universe:
+		return _stairs_failure("the source level, target level, or universe is unavailable.")
+	var target_level: Level = universe.get_or_create_level(stairs.target_level)
+	if not target_level:
+		return _stairs_failure(
+				"target level '%s' could not be loaded." % stairs.target_level.id)
+	var arrival: Stairs = target_level.find_stairs(stairs.target_stairs_id)
+	if not arrival:
+		return _stairs_failure(
+				"level '%s' has no stairs with id '%s'."
+				% [target_level.name, stairs.target_stairs_id])
+	if entity != _actor:
+		return _stairs_failure("the confirmed entity is not the active turn actor.")
+	if not universe.transfer_entity(entity, target_level, arrival):
+		return false
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+func _stairs_failure(reason: String) -> bool:
+	push_warning("Stair transition refused: %s" % reason)
+	return false
 
 
 ## Spends the action without doing anything in the world.

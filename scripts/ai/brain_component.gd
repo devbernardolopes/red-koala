@@ -17,6 +17,12 @@ var perception: Perception = null
 var bt_player: BTPlayer = null
 
 
+func _enter_tree() -> void:
+	agent = get_parent() as Entity
+	if agent:
+		agent.brain = self
+
+
 func _ready() -> void:
 	agent = get_parent() as Entity
 	if not agent:

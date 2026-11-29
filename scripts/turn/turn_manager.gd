@@ -70,9 +70,8 @@ func setup(the_universe: Universe) -> void:
 
 func start() -> void:
 	actors.clear()
-	for level: Level in universe.levels.values():
-		for actor: Entity in level.get_actors():
-			actors.append(actor)
+	if universe.active_level:
+		actors.append_array(universe.active_level.get_actors())
 	_preferred_actor = universe.current_player_entity
 	_order = actors.duplicate()
 	_order.sort_custom(_compare_actors)
@@ -91,6 +90,36 @@ func start() -> void:
 		if brain:
 			brain.configure(actions, perception)
 	_advance()
+
+
+func register_level_actors(level: Level) -> void:
+	if not level:
+		return
+	for actor: Entity in level.get_actors():
+		register_actor(actor)
+
+
+func activate_level(level: Level) -> void:
+	if not level:
+		return
+	if actions:
+		actions.board = level.board
+	if perception:
+		perception.board = level.board
+	actors = level.get_actors()
+	_order = actors.duplicate()
+	_order.sort_custom(_compare_actors)
+	_pending_actors.clear()
+	_preferred_actor = universe.current_player_entity
+	for index: int in range(_party_done.size() - 1, -1, -1):
+		if Level.of(_party_done[index]) != level:
+			_party_done.remove_at(index)
+	_party_pending.clear()
+	for actor: Entity in actors:
+		if (actor.is_playable and _can_act_now(actor)
+				and not _party_done.has(actor)):
+			_party_pending.append(actor)
+	_index = 0
 
 
 func is_player_turn() -> bool:
@@ -293,6 +322,7 @@ func _can_act_now(actor: Entity) -> bool:
 	return (is_instance_valid(actor)
 			and not actor.is_queued_for_deletion()
 			and not actor.is_dead
+			and Level.of(actor) == universe.active_level
 			and actor.energy >= ACTION_COST)
 
 
@@ -361,13 +391,15 @@ func _has_playable_actor() -> bool:
 		if (is_instance_valid(actor) 
 				and not actor.is_queued_for_deletion() 
 				and not actor.is_dead 
-				and actor.is_playable):
+				and actor.is_playable
+				and Level.of(actor) == universe.active_level):
 			return true
 	for actor: Entity in _pending_actors:
 		if (is_instance_valid(actor) 
 				and not actor.is_queued_for_deletion() 
 				and not actor.is_dead 
-				and actor.is_playable):
+				and actor.is_playable
+				and Level.of(actor) == universe.active_level):
 			return true
 	return false
 

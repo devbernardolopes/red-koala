@@ -1,4 +1,4 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://cnricjoys0c8d"]
 
 [ext_resource type="Texture2D" uid="uid://blvchni6jkidb" path="res://assets/tiles/fog_of_war_full_64.png" id="1_fog"]
 
