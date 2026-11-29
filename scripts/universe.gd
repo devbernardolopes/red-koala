@@ -14,6 +14,7 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"toggle_entity", &"toggle_grimoire",
 	&"character_tab_previous", &"character_tab_next",
 ]
+const LEVELS_DIR: String = "res://resources/levels/"
 
 @export var current_player_entity: Entity = null:
 	set(v):
@@ -24,16 +25,12 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 				follow_camera.target = current_player_entity
 			player_entity_changed.emit()
 @export var party: Array[Entity] = []
+@export var initial_level: LevelData = null
 
 var follow_camera: FollowCamera = null
-var decals_node: Node2D = null
-var goals_node: Node2D = null
-var items_node: Node2D = null
-var crates_node: Node2D = null
-var entities_node: Node2D = null
-var walls_node: TileMapLayer = null
-## Walls synthesised from [member walls_node]; they are not scene-tree nodes.
-var wall_proxies: Array[Wall] = []
+var active_level: Level = null
+var levels: Dictionary[StringName, Level] = {}
+var _next_level_slot: int = 0
 
 var current_filter: Control = null
 var filter_list: Array[Control] = []
@@ -47,10 +44,7 @@ var _attack_prompt_attacker: Entity = null
 var _attack_prompt_target: Entity = null
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
-@onready var fog_of_war: FogOfWar = $FogOfWar
 @onready var filters: CanvasLayer = $Filters
-@onready var board: Board = $Board
-@onready var board_debug_overlay: Node2D = $Board/BoardDebugOverlay
 @onready var hud: Hud = $Hud
 @onready var turn_manager: TurnManager = $TurnManager
 
@@ -58,20 +52,79 @@ signal player_entity_changed
 signal no_player_left
 
 
+var board: Board:
+	get:
+		return active_level.board if active_level else null
+
+var fog_of_war: FogOfWar:
+	get:
+		return active_level.fog_of_war if active_level else null
+
+var board_debug_overlay: Node2D:
+	get:
+		return active_level.board_debug_overlay if active_level else null
+
+var decals_node: Node2D:
+	get:
+		return active_level.decals_node if active_level else null
+
+var goals_node: Node2D:
+	get:
+		return active_level.goals_node if active_level else null
+
+var items_node: Node2D:
+	get:
+		return active_level.items_node if active_level else null
+
+var crates_node: Node2D:
+	get:
+		return active_level.crates_node if active_level else null
+
+var entities_node: Node2D:
+	get:
+		return active_level.entities_node if active_level else null
+
+var walls_node: TileMapLayer:
+	get:
+		return active_level.walls_node if active_level else null
+
+var wall_proxies: Array[Wall]:
+	get:
+		return active_level.wall_proxies if active_level else []
+
+
+func get_level(level_data: LevelData) -> Level:
+	if not level_data:
+		push_warning("Universe has no initial LevelData.")
+		return null
+	if levels.has(level_data.id):
+		return levels[level_data.id]
+	if level_data.scene_path.is_empty():
+		push_warning("LevelData %s has no scene_path." % level_data.id)
+		return null
+	var packed: PackedScene = load(level_data.scene_path) as PackedScene
+	if not packed:
+		push_warning("Could not load level scene: %s" % level_data.scene_path)
+		return null
+	var level: Level = packed.instantiate() as Level
+	if not level:
+		push_warning("Level scene is not a Level: %s" % level_data.scene_path)
+		return null
+	level.position = Vector2(_next_level_slot * 200000.0, 0.0)
+	_next_level_slot += 1
+	active_level = level
+	levels[level_data.id] = level
+	add_child(level)
+	level.ensure_references()
+	return level
+
+
 func _ready() -> void:
 	held_move = HeldMove.new()
-	if not decals_node:
-		decals_node = find_child("Decals")
-	if not goals_node:
-		goals_node = find_child("Goals")
-	if not items_node:
-		items_node = find_child("Items")
-	if not crates_node:
-		crates_node = find_child("Crates")
-	if not walls_node:
-		walls_node = find_child("Walls")
-	if not entities_node:
-		entities_node = find_child("Entities")
+	active_level = get_level(initial_level)
+	if active_level:
+		party = active_level.party_members.duplicate()
+		current_player_entity = active_level.starting_player
 	if not current_player_entity:
 		push_warning("No player entity!")
 	if not party or party.is_empty():
@@ -81,11 +134,12 @@ func _ready() -> void:
 		push_warning("No FollowCamera!")
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	Journal.speaker = current_player_entity
-	board.element_registered.connect(_on_element_registered)
-	board.element_moved.connect(_on_element_moved)
-	_load_elements()
+	if board:
+		board.element_registered.connect(_on_element_registered)
+		board.element_moved.connect(_on_element_moved)
+		active_level.load_elements()
 	if fog_of_war:
-		fog_of_war.setup(self, board)
+		fog_of_war.setup(active_level)
 	AudioManager.set_listener_target(current_player_entity)
 	if fog_of_war:
 		fog_of_war.visible = true
@@ -392,7 +446,7 @@ func _on_inventory_changed(entity: Entity) -> void:
 
 
 ## Journal note for a party member crossing an encumbrance band.
-func _on_encumbrance_changed(level: Encumbrance.Level, entity: Entity) -> void:
+func _on_encumbrance_changed(level: Encumbrance.EncumbranceLevel, entity: Entity) -> void:
 	Journal.encumbrance_changed(entity, level)
 
 
@@ -458,6 +512,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 	if not is_instance_valid(entity) or entity.has_meta(&"death_handled"):
 		return
 	entity.set_meta(&"death_handled", true)
+	var entity_level: Level = Level.of(entity)
 	if entity == _stats_entity:
 		_disconnect_stats()
 	if turn_manager and turn_manager.actions:
@@ -465,18 +520,19 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 	var parent: Node = entity.get_parent()
 	if parent:
 		var cv: CorpseVisual = Helper.HUMANOID_CORPSE.instantiate()
-		#decals_node.add_child(cv)
-		#board.register(cv)
 		var corpse: Corpse = Corpse.create_from(entity)
 		corpse.corpse_visual = cv
 		cv.position = entity.position
-		if not decals_node:
+		var level_decals: Node2D = entity_level.decals_node if entity_level else null
+		var level_board: Board = entity_level.board if entity_level else board
+		if not level_decals:
 			parent.add_child(corpse)
 			parent.add_child(cv)
 		else:
-			decals_node.add_child(corpse)
-			decals_node.add_child(cv)
-		board.register(corpse)
+			level_decals.add_child(corpse)
+			level_decals.add_child(cv)
+		if level_board:
+			level_board.register(corpse)
 	Journal.died(entity)
 	var was_player: bool = entity == current_player_entity
 	var next_player: Entity = null
@@ -501,7 +557,10 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 			hud.set_ground([])
 	if turn_manager:
 		turn_manager.unregister_actor(entity)
-	board.unregister(entity)
+	var died_entity_level: Level = Level.of(entity)
+	var died_level_board: Board = died_entity_level.board if died_entity_level else board
+	if died_level_board:
+		died_level_board.unregister(entity)
 	entity.queue_free()
 
 
@@ -562,48 +621,3 @@ func after_element_moved(element: Base) -> void:
 
 func after_item_change() -> void:
 	_update_ground()
-
-
-func _load_elements() -> void:
-	var children: Array[Node] = find_children("*")
-	if children and not children.is_empty():
-		for child: Node in children:
-			if child.is_queued_for_deletion():
-				continue
-			if child.is_in_group(&"Elements"):
-				if child is Base:
-					board.register(child as Base)
-				if child is Goal:
-					if not child.walkable:
-						push_warning(child.name, " isn't walkable!")
-				#if child is Door:
-					#if not child.requires or child.requires.is_empty():
-						#push_warning(child.name, " has no requirements!")
-				if child is TeleportPad:
-					if not child.destination:
-						push_warning(child.name, " has no destination!")
-				if Helper.has_property(child, "data") and child is Item:
-					if not child.data:
-						push_warning(child.name, " has no data!")
-					if child.data is ArmorData or child.data is WeaponData:
-						if not child.data.category:
-							push_warning(child.name, " has no category!")
-					
-	# Walls live in a TileMapLayer, so they are not scene-tree elements.
-	if walls_node:
-		for cell: Vector2i in walls_node.get_used_cells():
-			var w: Wall = Wall.new()
-			w.walkable = false
-			w.blocks_sight = true
-			board.place(w, cell)
-			wall_proxies.append(w)
-	# TODO: Refactor this in the future. I am doing this so that editor-authored
-	# entities that start with items in their inventory have the items removed
-	# from the board and equipped when possible.
-	for entity in board.get_entities():
-		if not entity.inventory:
-			continue
-		for item in entity.inventory:
-			item.get_parent().remove_child(item)
-			board.unregister(item)
-			entity.equip(item)

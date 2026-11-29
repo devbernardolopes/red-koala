@@ -61,7 +61,9 @@ func take_turn() -> void:
 	var blackboard: Blackboard = bt_player.get_blackboard()
 	blackboard.set_var(BrainBlackboard.ACTIONS, actions)
 	blackboard.set_var(BrainBlackboard.PERCEPTION, perception)
-	blackboard.set_var(BrainBlackboard.BOARD, perception.board)
+	var actor_level: Level = Level.of(agent as Node)
+	var actor_board: Board = actor_level.board if actor_level else perception.board
+	blackboard.set_var(BrainBlackboard.BOARD, actor_board)
 	blackboard.set_var(BrainBlackboard.VISIBLE_HOSTILES, perception.visible_hostiles(agent))
 	bt_player.update(0.0)
 

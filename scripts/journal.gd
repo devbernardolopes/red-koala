@@ -120,8 +120,8 @@ func too_heavy(actor: Entity = null) -> void:
 	add("%s is too heavily laden to move" % _actor_name(actor))
 
 
-func encumbrance_changed(actor: Entity, level: Encumbrance.Level) -> void:
-	if level == Encumbrance.Level.NONE:
+func encumbrance_changed(actor: Entity, level: Encumbrance.EncumbranceLevel) -> void:
+	if level == Encumbrance.EncumbranceLevel.NONE:
 		add("%s is no longer encumbered" % _actor_name(actor))
 		return
 	add("%s is %s" % [_actor_name(actor), Encumbrance.display_name(level).to_lower()])

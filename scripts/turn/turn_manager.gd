@@ -70,10 +70,9 @@ func setup(the_universe: Universe) -> void:
 
 func start() -> void:
 	actors.clear()
-	if universe.entities_node:
-		for child: Node in universe.entities_node.get_children():
-			if child is Entity:
-				actors.append(child as Entity)
+	for level: Level in universe.levels.values():
+		for actor: Entity in level.get_actors():
+			actors.append(actor)
 	_preferred_actor = universe.current_player_entity
 	_order = actors.duplicate()
 	_order.sort_custom(_compare_actors)
@@ -379,7 +378,10 @@ func _is_visible_to_player(actor: Entity) -> bool:
 	var player: Entity = universe.current_player_entity
 	if not is_instance_valid(player):
 		return false
-	return perception.visible_tiles(player).has(universe.board.get_origin(actor))
+	var actor_level: Level = Level.of(actor)
+	if not actor_level or actor_level != Level.of(player):
+		return false
+	return perception.visible_tiles(player).has(actor_level.board.get_origin(actor))
 
 
 func _compare_actors(a: Entity, b: Entity) -> bool:

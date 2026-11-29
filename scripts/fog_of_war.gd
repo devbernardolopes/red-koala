@@ -16,6 +16,7 @@ extends Node2D
 ## Extra tiles of fog beyond what the widest camera view needs.
 @export var extra_margin_tiles: int = 0
 
+var _level: Level = null
 var _universe: Universe = null
 var _board: Board = null
 var _perception: Perception = null
@@ -35,9 +36,10 @@ func _process(_delta: float) -> void:
 		refresh()
 
 
-func setup(the_universe: Universe, the_board: Board) -> void:
-	_universe = the_universe
-	_board = the_board
+func setup(the_level: Level) -> void:
+	_level = the_level
+	_universe = _level.get_parent() as Universe if _level else null
+	_board = _level.board if _level else null
 	_fog_full = get_node_or_null("FogFull") as TileMapLayer
 	if not _fog_full:
 		push_warning("FogOfWar requires a FogFull TileMapLayer.")
@@ -56,21 +58,23 @@ func mark_dirty() -> void:
 
 func refresh() -> void:
 	_dirty = false
-	if not _universe or not _board or not _fog_full or not _fog_memory or not _perception:
+	if not _level or not _board or not _fog_full or not _fog_memory or not _perception:
 		return
 	var new_visible: Dictionary[Vector2i, bool] = {}
 	var newly_explored: Dictionary[Vector2i, bool] = {}
 	var observers: Array[Entity] = []
-	for observer: Entity in _universe.party:
-		if not is_instance_valid(observer) or observer.is_dead:
-			continue
-		observers.append(observer)
-		for tile: Vector2i in _perception.lit_tiles(observer):
-			new_visible[tile] = true
-			_fog_full.erase_cell(tile)
-			if not _explored.has(tile):
-				_explored[tile] = true
-				newly_explored[tile] = true
+	if _universe:
+		for observer: Entity in _universe.party:
+			if (not is_instance_valid(observer) or observer.is_dead
+					or Level.of(observer) != _level):
+				continue
+			observers.append(observer)
+			for tile: Vector2i in _perception.lit_tiles(observer):
+				new_visible[tile] = true
+				_fog_full.erase_cell(tile)
+				if not _explored.has(tile):
+					_explored[tile] = true
+					newly_explored[tile] = true
 	var changed_tiles: Dictionary[Vector2i, bool] = newly_explored.duplicate()
 	for tile: Vector2i in _visible:
 		if not new_visible.has(tile):
@@ -135,11 +139,9 @@ func _fill_fog_bounds() -> void:
 		return
 	var ground: TileMapLayer = null
 	var walls: TileMapLayer = null
-	if _universe:
-		ground = _universe.get_node_or_null("Ground") as TileMapLayer
-		walls = _universe.walls_node
-		if not walls:
-			walls = _universe.get_node_or_null("Walls") as TileMapLayer
+	if _level:
+		ground = _level.get_node_or_null("Ground") as TileMapLayer
+		walls = _level.walls_node
 	var rect: Rect2i = Rect2i()
 	var has_rect: bool = false
 	if ground:
@@ -209,7 +211,7 @@ func _connect_dirty_signals() -> void:
 		_board.element_registered.connect(_on_board_element_registered)
 	if not _board.element_unregistered.is_connected(_on_board_element_unregistered):
 		_board.element_unregistered.connect(_on_board_element_unregistered)
-	if not _universe.player_entity_changed.is_connected(mark_dirty):
+	if _universe and not _universe.player_entity_changed.is_connected(mark_dirty):
 		_universe.player_entity_changed.connect(mark_dirty)
 
 
@@ -225,8 +227,12 @@ func _on_board_tile_changed(_tile: Vector2i) -> void:
 func _on_board_element_registered(element: Base) -> void:
 	if element is Entity:
 		var entity: Entity = element as Entity
+		var is_level_party_member: bool = (
+				_universe
+				and _universe.party.has(entity)
+				and Level.of(entity) == _level)
 		if (hide_unseen_entities and not _reveal_all and not entity.is_playable
-				and not _universe.party.has(entity) and entity.visible):
+				and not is_level_party_member and entity.visible):
 			entity.visible = false
 	elif element is Item or element is Corpse:
 		_update_board_element_visibility(element)
@@ -242,7 +248,7 @@ func _on_board_element_unregistered(element: Base) -> void:
 
 
 func _update_entity_visibility(observers: Array[Entity]) -> void:
-	if not _board or not _universe or not _perception:
+	if not _board or not _level or not _perception:
 		return
 	var largest_fov: int = 0
 	for observer: Entity in observers:
@@ -255,7 +261,8 @@ func _update_entity_visibility(observers: Array[Entity]) -> void:
 				_reveal_all
 				or not hide_unseen_entities
 				or entity.is_playable
-				or _universe.party.has(entity))
+				or (_universe and _universe.party.has(entity)
+						and Level.of(entity) == _level))
 		if not should_show and _is_within_party_fov(entity, observers, largest_fov):
 			for observer: Entity in observers:
 				if _perception.can_see(observer, entity):

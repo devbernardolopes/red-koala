@@ -96,7 +96,7 @@ var base_speed: float = 0.0
 var speed_bonus: float = 0.0
 ## Cached encumbrance band, recomputed whenever the inventory or the stats
 ## change.
-var encumbrance_level: Encumbrance.Level = Encumbrance.Level.NONE
+var encumbrance_level: Encumbrance.EncumbranceLevel = Encumbrance.EncumbranceLevel.NONE
 var _updating_encumbrance: bool = false
 ## Rounds accumulated towards the next natural regeneration tick. While full the
 ## counter stays at zero; while inhibited it neither advances nor resets.
@@ -127,7 +127,7 @@ signal inventory_changed
 signal damaged(amount: int, source: Entity)
 signal died(source: Entity)
 signal leveled_up(new_level: int)
-signal encumbrance_changed(level: Encumbrance.Level)
+signal encumbrance_changed(level: Encumbrance.EncumbranceLevel)
 signal stats_changed
 signal skill_tier_changed(skill: SkillData, new_tier: SkillLevelData)
 
@@ -660,7 +660,7 @@ func _update_encumbrance() -> void:
 	if _updating_encumbrance:
 		return
 	_updating_encumbrance = true
-	var _level: Encumbrance.Level = Encumbrance.level_for(self)
+	var _level: Encumbrance.EncumbranceLevel = Encumbrance.level_for(self)
 	_updating_encumbrance = false
 	if _level == encumbrance_level:
 		return

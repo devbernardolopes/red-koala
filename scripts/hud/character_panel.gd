@@ -109,7 +109,7 @@ func refresh() -> void:
 	_defense_label.text = "DEF: %d" % entity.get_armor_class()
 	_speed_label.text = "Speed: %0.2f" % entity.speed
 	_encumbrance_label.text = Encumbrance.display_name(entity.encumbrance_level)
-	_encumbrance_label.visible = entity.encumbrance_level != Encumbrance.Level.NONE
+	_encumbrance_label.visible = entity.encumbrance_level != Encumbrance.EncumbranceLevel.NONE
 	_refresh_properties(entity)
 	_refresh_skills(entity)
 

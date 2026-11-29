@@ -31,6 +31,8 @@ signal attack_confirmation_requested(attacker: Entity, target: Entity)
 
 func begin_turn(actor: Entity) -> void:
 	_actor = actor
+	var actor_level: Level = Level.of(actor)
+	board = actor_level.board if actor_level else null
 	_acted = false
 	last_cost = TurnManager.ACTION_COST
 	last_attack_killed = false
@@ -49,9 +51,17 @@ func has_acted() -> bool:
 	return _acted
 
 
+func _board_for(node: Node) -> Board:
+	var node_level: Level = Level.of(node)
+	return node_level.board if node_level else board
+
+
 ## Steps one tile. Moving into a pushable element pushes it when possible.
 func move(entity: Entity, direction: Vector2i) -> bool:
 	if not _can_act(entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
 		return false
 	var dir: Vector2i = Vector2i(int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
@@ -63,18 +73,18 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 			Journal.too_heavy(entity)
 		return false
 	var mode: Helper.MoveMode = entity.get_move_mode()
-	var move_to: Vector2i = board.get_origin(entity) + dir
+	var move_to: Vector2i = resolved_board.get_origin(entity) + dir
 	# Diagonal movement must not cut corners, exactly like Board.can_step and
 	# the A* search. A diagonal push also needs both orthogonal tiles clear.
 	if dir.x != 0 and dir.y != 0:
-		var origin: Vector2i = board.get_origin(entity)
-		if (not board.can_occupy(entity, origin + Vector2i(dir.x, 0), mode) 
-				or not board.can_occupy(entity, origin + Vector2i(0, dir.y), mode)):
+		var origin: Vector2i = resolved_board.get_origin(entity)
+		if (not resolved_board.can_occupy(entity, origin + Vector2i(dir.x, 0), mode)
+				or not resolved_board.can_occupy(entity, origin + Vector2i(0, dir.y), mode)):
 			return false
 	# Only single-tile movers push for now; multi-tile pushing needs its own
 	# rules and there are no multi-tile player characters.
 	if entity.tile_size == 1:
-		for element: Base in board.get_elements_at(move_to):
+		for element: Base in resolved_board.get_elements_at(move_to):
 			if element.walkable:
 				continue
 			if element.pushable:
@@ -82,7 +92,7 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 			if mode != Helper.MoveMode.PHASE:
 				return false
 			break
-	if not board.can_occupy(entity, move_to, mode):
+	if not resolved_board.can_occupy(entity, move_to, mode):
 		return false
 	_move_element(entity, dir)
 	_auto_take(entity)
@@ -94,8 +104,11 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 func take(entity: Entity, item: Item) -> bool:
 	if not _can_act(entity) or not item:
 		return false
-	var origin: Vector2i = board.get_origin(entity)
-	if not board.get_elements_at(origin).has(item):
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	if not resolved_board.get_elements_at(origin).has(item):
 		return false
 	if not _transfer_item(entity, item):
 		return false
@@ -112,7 +125,9 @@ func _transfer_item(entity: Entity, item: Item) -> bool:
 		return false
 	if not entity.take(item):
 		return false
-	board.unregister(item)
+	var resolved_board: Board = _board_for(entity)
+	if resolved_board:
+		resolved_board.unregister(item)
 	Journal.took(item, entity)
 	return true
 
@@ -121,10 +136,11 @@ func _transfer_item(entity: Entity, item: Item) -> bool:
 ## Part of a move, so it costs no extra action and ignores the carry limit:
 ## encumbrance then applies through the normal inventory signals.
 func _auto_take(entity: Entity) -> void:
-	if not is_instance_valid(entity) or not board:
+	var resolved_board: Board = _board_for(entity)
+	if not is_instance_valid(entity) or not resolved_board:
 		return
 	var taken: bool = false
-	for element: Base in board.get_elements_at(board.get_origin(entity)):
+	for element: Base in resolved_board.get_elements_at(resolved_board.get_origin(entity)):
 		if not element is Item:
 			continue
 		var item: Item = element as Item
@@ -168,16 +184,21 @@ func _drop_item(entity: Entity, item: Item, _ignore_cursed: bool) -> bool:
 		return false
 	if not entity.drop(item, _ignore_cursed):
 		return false
-	if universe and universe.items_node:
-		universe.items_node.add_child(item)
+	var entity_level: Level = Level.of(entity)
+	var items_parent: Node2D = entity_level.items_node if entity_level else null
+	var resolved_board: Board = entity_level.board if entity_level else _board_for(entity)
+	if items_parent:
+		items_parent.add_child(item)
 	else:
 		add_child(item)
-	board.register(item)
+	if not resolved_board:
+		return false
+	resolved_board.register(item)
 	Journal.dropped(item, entity)
-	for element: Base in board.get_elements_at(board.get_origin(item)):
+	for element: Base in resolved_board.get_elements_at(resolved_board.get_origin(item)):
 		if element is TeleportPad:
 			(element as TeleportPad).teleport(item)
-	board.sync_from_position(item)
+	resolved_board.sync_from_position(item)
 	_after_item_change()
 	return true
 
@@ -208,17 +229,22 @@ func attack(entity: Entity, target: Entity,
 		return false
 	if not is_instance_valid(target) or target == entity or target.is_dead:
 		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
 	var _profile: AttackProfile = profile if profile else Combat.attack_profile(entity)
 	# TODO: Exercise ranged weapon skills when ranged attacks are implemented.
 	if _profile.is_ranged:
 		return false
-	if not board.can_reach_adjacent_attack(entity, target):
+	if not resolved_board.can_reach_adjacent_attack(entity, target):
 		return false
-	entity.face(board.get_origin(target) - board.get_origin(entity))
+	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
 	# Visual only and non-blocking: the lunge must never delay the turn.
 	var animator: VisualAnimator = entity.get_visual()
 	if animator:
-		animator.play_attack(Vector2(board.get_origin(target) - board.get_origin(entity)))
+		animator.play_attack(Vector2(
+				resolved_board.get_origin(target)
+				- resolved_board.get_origin(entity)))
 	var result: AttackResult = Combat.resolve_attack(entity, target, _profile)
 	# TODO: Hide journal events caused by entities outside the party's view.
 	Journal.attack_result(result, _profile)
@@ -260,13 +286,16 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 func bump(entity: Entity, direction: Vector2i) -> bool:
 	if not _can_act(entity):
 		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
 	var dir: Vector2i = Vector2i(int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
-	var target_tile: Vector2i = board.get_origin(entity) + dir
-	for element: Base in board.get_elements_at(target_tile):
+	var target_tile: Vector2i = resolved_board.get_origin(entity) + dir
+	for element: Base in resolved_board.get_elements_at(target_tile):
 		if not element is Entity:
 			continue
 		var target: Entity = element as Entity
@@ -274,7 +303,7 @@ func bump(entity: Entity, direction: Vector2i) -> bool:
 			continue
 		if not perception or not perception.can_see(entity, target):
 			continue
-		if board.can_reach_adjacent_attack(entity, target):
+		if resolved_board.can_reach_adjacent_attack(entity, target):
 			if Helper.are_hostile(entity, target):
 				return attack(entity, target)
 			if (entity.is_playable and not target.is_playable and target.brain
@@ -294,7 +323,7 @@ func wait(entity: Entity) -> bool:
 
 
 func _can_act(entity: Entity) -> bool:
-	if not board or not is_instance_valid(entity):
+	if not _board_for(entity) or not is_instance_valid(entity):
 		return false
 	if entity.is_dead:
 		return false
@@ -304,16 +333,19 @@ func _can_act(entity: Entity) -> bool:
 
 
 func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> bool:
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
 	# TODO: Not everything that is pushable is a Crate.
 	var crate: Crate = pushable if pushable is Crate else null
 	if not crate:
 		return false
 	# The mover takes the pushable's former tile, so it must be free for
 	# everything else on it (e.g. a closed door under the crate).
-	for element: Base in board.get_elements_at(move_to):
+	for element: Base in resolved_board.get_elements_at(move_to):
 		if element != crate and not element.walkable:
 			return false
-	for element: Base in board.get_elements_at(move_to + dir):
+	for element: Base in resolved_board.get_elements_at(move_to + dir):
 		if not element.walkable:
 			return false
 	# Move the crate first: a TeleportPad it lands on must not move the pusher
@@ -326,13 +358,16 @@ func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> 
 
 
 func _move_element(element: Base, dir: Vector2i) -> void:
-	board.move_element(element, board.get_origin(element) + dir)
-	for other: Base in board.get_elements_at(board.get_origin(element)):
+	var resolved_board: Board = _board_for(element)
+	if not resolved_board:
+		return
+	resolved_board.move_element(element, resolved_board.get_origin(element) + dir)
+	for other: Base in resolved_board.get_elements_at(resolved_board.get_origin(element)):
 		if other is TeleportPad:
 			# Teleporting sets the position directly, so the index has to catch
 			# up afterwards.
 			(other as TeleportPad).teleport(element)
-	board.sync_from_position(element)
+	resolved_board.sync_from_position(element)
 	if universe:
 		universe.after_element_moved(element)
 

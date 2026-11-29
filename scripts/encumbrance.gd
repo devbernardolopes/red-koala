@@ -8,7 +8,7 @@ extends RefCounted
 ## and [Entity] caches the result in [member Entity.encumbrance_level]. All
 ## balance numbers live in the constants below so they are easy to retune.
 
-enum Level {
+enum EncumbranceLevel {
 	NONE,
 	BURDENED,
 	STRAINED,
@@ -37,61 +37,61 @@ const OVERLOADED_DEFENSE_PENALTY: int = 2
 
 ## The band [param entity] falls into right now. Entities with no capacity at
 ## all are treated as unencumbered.
-static func level_for(entity: Entity) -> Level:
+static func level_for(entity: Entity) -> EncumbranceLevel:
 	if not is_instance_valid(entity):
-		return Level.NONE
+		return EncumbranceLevel.NONE
 	var capacity: float = entity.get_carry_capacity()
 	if capacity <= 0.0:
-		return Level.NONE
+		return EncumbranceLevel.NONE
 	var ratio: float = entity.get_carried_weight() / capacity
 	if ratio <= NONE_MAX_RATIO:
-		return Level.NONE
+		return EncumbranceLevel.NONE
 	if ratio <= BURDENED_MAX_RATIO:
-		return Level.BURDENED
+		return EncumbranceLevel.BURDENED
 	if ratio <= STRAINED_MAX_RATIO:
-		return Level.STRAINED
-	return Level.OVERLOADED
+		return EncumbranceLevel.STRAINED
+	return EncumbranceLevel.OVERLOADED
 
 
-static func speed_multiplier(level: Level) -> float:
+static func speed_multiplier(level: EncumbranceLevel) -> float:
 	match level:
-		Level.BURDENED:
+		EncumbranceLevel.BURDENED:
 			return BURDENED_SPEED_MULTIPLIER
-		Level.STRAINED:
+		EncumbranceLevel.STRAINED:
 			return STRAINED_SPEED_MULTIPLIER
-		Level.OVERLOADED:
+		EncumbranceLevel.OVERLOADED:
 			return OVERLOADED_SPEED_MULTIPLIER
 	return 1.0
 
 
-static func attack_penalty(level: Level) -> int:
+static func attack_penalty(level: EncumbranceLevel) -> int:
 	match level:
-		Level.STRAINED:
+		EncumbranceLevel.STRAINED:
 			return STRAINED_ATTACK_PENALTY
-		Level.OVERLOADED:
+		EncumbranceLevel.OVERLOADED:
 			return OVERLOADED_ATTACK_PENALTY
 	return 0
 
 
-static func defense_penalty(level: Level) -> int:
+static func defense_penalty(level: EncumbranceLevel) -> int:
 	match level:
-		Level.STRAINED:
+		EncumbranceLevel.STRAINED:
 			return STRAINED_DEFENSE_PENALTY
-		Level.OVERLOADED:
+		EncumbranceLevel.OVERLOADED:
 			return OVERLOADED_DEFENSE_PENALTY
 	return 0
 
 
-static func blocks_movement(level: Level) -> bool:
-	return level == Level.OVERLOADED
+static func blocks_movement(level: EncumbranceLevel) -> bool:
+	return level == EncumbranceLevel.OVERLOADED
 
 
-static func display_name(level: Level) -> String:
+static func display_name(level: EncumbranceLevel) -> String:
 	match level:
-		Level.BURDENED:
+		EncumbranceLevel.BURDENED:
 			return "Burdened"
-		Level.STRAINED:
+		EncumbranceLevel.STRAINED:
 			return "Strained"
-		Level.OVERLOADED:
+		EncumbranceLevel.OVERLOADED:
 			return "Overloaded"
 	return "Unencumbered"
