@@ -38,21 +38,19 @@ theme_type_variation = &"HudCount"
 text = "-"
 vertical_alignment = 1
 
-[node name="Body" type="ScrollContainer" parent="Layout" unique_id=1801455246]
+[node name="Body" type="TabContainer" parent="Layout" unique_id=1801455246]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 200)
 layout_mode = 2
-mouse_filter = 2
-horizontal_scroll_mode = 0
+theme_type_variation = &"HudCharacterTabs"
+tab_focus_mode = 0
 
-[node name="BodyMargin" type="MarginContainer" parent="Layout/Body" unique_id=511553610]
+[node name="BodyMargin" type="ScrollContainer" parent="Layout/Body" unique_id=511553610]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_constants/margin_left = 4
-theme_override_constants/margin_top = 4
-theme_override_constants/margin_right = 4
-theme_override_constants/margin_bottom = 4
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
 
 [node name="Content" type="VBoxContainer" parent="Layout/Body/BodyMargin" unique_id=1594349777]
 layout_mode = 2
@@ -262,8 +260,40 @@ layout_mode = 2
 theme_type_variation = &"HudCharacterStat"
 text = "Speed: 10"
 
-[node name="Properties" type="VBoxContainer" parent="Layout/Body/BodyMargin/Content" unique_id=534558411]
-unique_name_in_owner = true
+[node name="Skills" type="ScrollContainer" parent="Layout/Body" unique_id=883573391]
 layout_mode = 2
 mouse_filter = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="SkillsList" type="VBoxContainer" parent="Layout/Body/Skills" unique_id=1663760228]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="SkillsEmpty" type="Label" parent="Layout/Body/Skills/SkillsList" unique_id=1481001286]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudEmpty"
+text = "No skills learned."
+
+[node name="PropertiesTab" type="ScrollContainer" parent="Layout/Body" unique_id=1842041601]
+layout_mode = 2
+mouse_filter = 2
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="Properties" type="VBoxContainer" parent="Layout/Body/PropertiesTab" unique_id=534558411]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
 theme_override_constants/separation = 1
+
+[node name="PropertiesEmpty" type="Label" parent="Layout/Body/PropertiesTab/Properties" unique_id=1782868879]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"HudEmpty"
+text = "No properties."

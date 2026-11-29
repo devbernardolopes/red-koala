@@ -54,6 +54,7 @@ const DEFAULT_HIT_MATERIAL: ShaderMaterial = preload("res://resources/materials/
 ## Items currently worn or wielded by this entity, keyed by body part. Equipment
 ## is per entity even though [RaceData.body] is a shared resource.
 var equipment: Dictionary[AnatomyData, Item] = {}
+var skills: Dictionary[SkillData, int] = {}
 ## Items that this entity will auto-take when entering the same tile.
 @export var auto_take: Array[ItemData] = []
 ## These are properties that can be added via equipped items or spells or other
@@ -128,6 +129,7 @@ signal died(source: Entity)
 signal leveled_up(new_level: int)
 signal encumbrance_changed(level: Encumbrance.Level)
 signal stats_changed
+signal skill_tier_changed(skill: SkillData, new_tier: SkillLevelData)
 
 
 func _ready() -> void:
@@ -160,8 +162,13 @@ func _ready() -> void:
 
 
 func _init_values() -> void:
+	skills.clear()
 	if not entity_class:
 		return
+	for class_skill: ClassSkillData in entity_class.skills:
+		if class_skill and class_skill.skill:
+			skills[class_skill.skill] = clampi(class_skill.starting_level,
+					SkillProgression.min_value(), SkillProgression.max_value())
 	max_hit_points = (entity_class as ClassData).base_hit_points
 	hit_points = max_hit_points
 	max_mana_points = (entity_class as ClassData).base_mana_points
@@ -349,6 +356,52 @@ func get_armor_class() -> int:
 
 func get_proficiency_bonus() -> int:
 	return Combat.proficiency_bonus(level)
+
+
+func get_skill_level(skill: SkillData) -> int:
+	if not skill:
+		return SkillProgression.min_value()
+	return skills.get(skill, SkillProgression.min_value())
+
+
+func get_skill_bonus(skill: SkillData) -> int:
+	if not skill:
+		return 0
+	return SkillProgression.competency_bonus(get_skill_level(skill))
+
+
+func exercise_skill(skill: SkillData, amount: int = 1) -> void:
+	if not skill:
+		return
+	var is_new_skill: bool = not skills.has(skill)
+	var previous_level: int = SkillProgression.min_value()
+	if is_new_skill:
+		skills[skill] = previous_level
+		if is_playable:
+			Journal.skill_learned(self, skill)
+	else:
+		previous_level = skills[skill]
+	var previous_tier: SkillLevelData = SkillProgression.tier_for(previous_level)
+	var new_level: int = mini(previous_level + amount, SkillProgression.max_value())
+	skills[skill] = new_level
+	var new_tier: SkillLevelData = SkillProgression.tier_for(new_level)
+	if previous_tier != new_tier:
+		skill_tier_changed.emit(skill, new_tier)
+		if is_playable:
+			Journal.skill_tier_changed(self, skill, new_tier)
+	stats_changed.emit()
+
+
+func on_attack_evaded() -> void:
+	var exercised_skills: Dictionary[SkillData, bool] = {}
+	for item: Item in get_equipped_items():
+		if not item.data is ArmorData:
+			continue
+		var armor: ArmorData = item.data as ArmorData
+		if not armor.category or exercised_skills.has(armor.category):
+			continue
+		exercised_skills[armor.category] = true
+		exercise_skill(armor.category)
 
 
 ## Extra Strength granted by items and other effects. Nothing feeds it yet;

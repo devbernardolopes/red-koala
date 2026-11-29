@@ -18,6 +18,7 @@ extends PanelContainer
 signal selection_changed(index: int, meta: Variant)
 
 const ROW_SCENE: PackedScene = preload("res://scenes/hud/item_row.tscn")
+const SCROLL_STEP: int = 40
 
 @export var title: String = "Panel":
 	set(v):
@@ -141,6 +142,12 @@ func set_focused(focused: bool) -> void:
 
 func scroll_to_bottom() -> void:
 	_scroll_to_bottom_async()
+
+
+func scroll_content(direction: int) -> void:
+	if _collapsed or direction == 0:
+		return
+	_body.scroll_vertical += direction * SCROLL_STEP
 
 
 func _rebuild(selected_meta: Variant) -> void:

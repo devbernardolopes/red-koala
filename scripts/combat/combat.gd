@@ -46,21 +46,31 @@ static func armor_class(entity: Entity) -> int:
 	var defense: int = 0
 	var has_medium_armor: bool = false
 	var has_heavy_armor: bool = false
+	var armor_skill_total: int = 0
+	var armor_skill_count: int = 0
 	for item: Item in entity.get_equipped_items():
 		if not (item.data is ArmorData):
 			continue
 		var armor: ArmorData = item.data as ArmorData
 		defense += armor.defense
-		if armor.category.id == &"heavy_armor":
+		if armor.category:
+			armor_skill_total += entity.get_skill_level(armor.category)
+			armor_skill_count += 1
+		if armor.category and armor.category.id == &"heavy_armor":
 			has_heavy_armor = true
-		elif armor.category.id == &"medium_armor":
+		elif armor.category and armor.category.id == &"medium_armor":
 			has_medium_armor = true
 	var dexterity: int = ability_modifier(entity.dexterity)
 	if has_heavy_armor:
 		dexterity = 0
 	elif has_medium_armor:
 		dexterity = mini(dexterity, 2)
-	return (10 + defense + dexterity
+	var skill_bonus: int = 0
+	if armor_skill_count > 0:
+		var average_skill_level: int = floori(
+				float(armor_skill_total) / armor_skill_count)
+		skill_bonus = SkillProgression.competency_bonus(average_skill_level)
+	return (10 + defense + dexterity + skill_bonus
 			- Encumbrance.defense_penalty(entity.encumbrance_level))
 
 
@@ -80,6 +90,7 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 	profile.damage_dice = weapon_data.damage_dice
 	profile.damage_sides = weapon_data.damage_sides
 	profile.damage_bonus = weapon_data.damage_bonus
+	profile.skill = weapon_data.category
 	profile.is_ranged = weapon_data.ranged
 	if weapon_data.ranged:
 		profile.ability = &"DEX"
@@ -93,13 +104,14 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 	return profile
 
 
-## Total attack modifier: ability modifier plus proficiency plus the weapon's
-## own bonus, reduced by any encumbrance penalty.
+## Total attack modifier: ability modifier, level proficiency, skill
+## competency and the weapon's own bonus, reduced by encumbrance.
 static func attack_bonus(entity: Entity, profile: AttackProfile) -> int:
 	if not is_instance_valid(entity) or not profile:
 		return 0
-	return (entity.get_ability_modifier(profile.ability) 
-			+ entity.get_proficiency_bonus() 
+	return (entity.get_ability_modifier(profile.ability)
+			+ entity.get_proficiency_bonus()
+			+ entity.get_skill_bonus(profile.skill)
 			+ profile.attack_bonus
 			- Encumbrance.attack_penalty(entity.encumbrance_level))
 
@@ -123,7 +135,8 @@ static func resolve_attack(attacker: Entity, target: Entity, profile: AttackProf
 	if result.hit:
 		var dice_count: int = profile.damage_dice * (2 if result.critical else 1)
 		var damage: int = Dice.roll(dice_count, profile.damage_sides)
-		damage += attacker.get_ability_modifier(profile.ability) + profile.damage_bonus
+		damage += (attacker.get_ability_modifier(profile.ability)
+				+ attacker.get_skill_bonus(profile.skill) + profile.damage_bonus)
 		result.damage = maxi(damage, 0)
 	return result
 

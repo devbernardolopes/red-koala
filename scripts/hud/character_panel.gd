@@ -3,15 +3,14 @@ extends PanelContainer
 
 ## Collapsible panel showing the active playable entity's sheet.
 ##
-## Unlike [HudPanel] the body is a fixed layout of stat cells rather than a list
-## of rows. Only the properties section is variable-length: it lists
-## [method Entity.get_properties] (the entity's data, equipped items and added
-## properties) and is hidden when there are none. The helper flags such as
-## [member Entity.is_phasing] are deliberately ignored; they drive gameplay and
-## visuals, not the character sheet.
+## Unlike [HudPanel] the Stats tab is a fixed layout of stat cells rather than a
+## list of rows. Skills and properties are separate variable-length lists. The
+## helper flags such as [member Entity.is_phasing] are deliberately ignored;
+## they drive gameplay and visuals, not the character sheet.
 
 ## Placeholder shown when there is no value to display.
 const EMPTY_VALUE: String = "—"
+const SCROLL_STEP: int = 40
 
 @export var title: String = "Character":
 	set(v):
@@ -25,7 +24,8 @@ const EMPTY_VALUE: String = "—"
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _indicator: Label = %Indicator
-@onready var _body: ScrollContainer = %Body
+@onready var _body: Control = %Body
+@onready var _tabs: TabContainer = %Body
 @onready var _name_label: Label = %NameLabel
 @onready var _class_label: Label = %ClassLabel
 @onready var _race_label: Label = %RaceLabel
@@ -44,13 +44,20 @@ const EMPTY_VALUE: String = "—"
 @onready var _speed_label: Label = %SpeedLabel
 @onready var _encumbrance_label: Label = %EncumbranceLabel
 @onready var _properties: VBoxContainer = %Properties
+@onready var _properties_empty: Label = %PropertiesEmpty
+@onready var _skills: VBoxContainer = %SkillsList
+@onready var _skills_empty: Label = %SkillsEmpty
 
 var _entity: Entity = null
 var _collapsed: bool = false
+var _focused: bool = false
 
 
 func _ready() -> void:
 	_title_label.text = title.to_upper()
+	_tabs.set_tab_title(0, "Stats")
+	_tabs.set_tab_title(1, "Skills")
+	_tabs.set_tab_title(2, "Properties")
 	_collapsed = start_collapsed
 	_apply_collapsed()
 	refresh()
@@ -104,6 +111,7 @@ func refresh() -> void:
 	_encumbrance_label.text = Encumbrance.display_name(entity.encumbrance_level)
 	_encumbrance_label.visible = entity.encumbrance_level != Encumbrance.Level.NONE
 	_refresh_properties(entity)
+	_refresh_skills(entity)
 
 
 func set_collapsed(collapsed: bool) -> void:
@@ -122,11 +130,43 @@ func is_collapsed() -> bool:
 	return _collapsed
 
 
+func set_focused(focused: bool) -> void:
+	_focused = focused
+	if is_node_ready():
+		_apply_focus()
+
+
+func scroll_content(direction: int) -> void:
+	if _collapsed or direction == 0:
+		return
+	var active_tab: Control = _tabs.get_current_tab_control()
+	if active_tab is ScrollContainer:
+		(active_tab as ScrollContainer).scroll_vertical += direction * SCROLL_STEP
+
+
+func handle_tab_input(event: InputEvent) -> bool:
+	if _collapsed or not visible:
+		return false
+	var direction: int = 0
+	if event.is_action_pressed(&"character_tab_previous"):
+		direction = -1
+	elif event.is_action_pressed(&"character_tab_next"):
+		direction = 1
+	if direction == 0:
+		return false
+	_tabs.current_tab = posmod(_tabs.current_tab + direction, _tabs.get_tab_count())
+	return true
+
+
 ## TODO: Share the collapse handling with [HudPanel]; both duplicate the flag,
 ## the indicator and the body visibility.
 func _apply_collapsed() -> void:
 	_body.visible = not _collapsed
 	_indicator.text = "+" if _collapsed else "-"
+
+
+func _apply_focus() -> void:
+	theme_type_variation = &"HudPanelFocused" if _focused else &"HudPanel"
 
 
 func _show_placeholder() -> void:
@@ -147,22 +187,15 @@ func _show_placeholder() -> void:
 	_defense_label.text = "DEF: " + EMPTY_VALUE
 	_encumbrance_label.visible = false
 	_clear_properties()
-	_properties.visible = false
-
-func remove_duplicates_ordered(array: Array) -> Array:
-	var seen := {}
-	var output := []
-	for element in array:
-		if not element in seen:
-			seen[element] = true
-			output.append(element)
-	return output
+	_properties_empty.visible = true
+	_clear_skills()
+	_skills_empty.visible = true
 
 
 func _refresh_properties(entity: Entity) -> void:
 	_clear_properties()
 	var properties: Array[PropertyData] = entity.get_properties()
-	_properties.visible = not properties.is_empty()
+	_properties_empty.visible = properties.is_empty()
 	for property: PropertyData in properties:
 		var label: Label = Label.new()
 		label.text = _data_name(property)
@@ -172,7 +205,41 @@ func _refresh_properties(entity: Entity) -> void:
 
 func _clear_properties() -> void:
 	for child: Node in _properties.get_children():
+		if child == _properties_empty:
+			continue
 		_properties.remove_child(child)
+		child.queue_free()
+
+
+func _refresh_skills(entity: Entity) -> void:
+	_clear_skills()
+	var skill_data: Array[SkillData] = []
+	for skill: SkillData in entity.skills:
+		if skill:
+			skill_data.append(skill)
+	skill_data.sort_custom(_sort_skills)
+	_skills_empty.visible = skill_data.is_empty()
+	for skill: SkillData in skill_data:
+		var level: int = entity.get_skill_level(skill)
+		var tier: SkillLevelData = SkillProgression.tier_for(level)
+		var tier_name: String = _data_name(tier)
+		var label: Label = Label.new()
+		label.text = "%s   %s (%d)" % [_data_name(skill), tier_name, level]
+		label.theme_type_variation = &"HudCharacterProperty"
+		_skills.add_child(label)
+
+
+func _sort_skills(a: SkillData, b: SkillData) -> bool:
+	if a.category != b.category:
+		return a.category < b.category
+	return _data_name(a).to_lower() < _data_name(b).to_lower()
+
+
+func _clear_skills() -> void:
+	for child: Node in _skills.get_children():
+		if child == _skills_empty:
+			continue
+		_skills.remove_child(child)
 		child.queue_free()
 
 

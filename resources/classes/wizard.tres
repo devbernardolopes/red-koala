@@ -8,7 +8,6 @@
 [ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="7_nan2x"]
 [ext_resource type="Resource" uid="uid://bttek7ie02s6x" path="res://resources/skills/divination.tres" id="8_w455q"]
 [ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="9_7nbln"]
-[ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="9_y7nby"]
 [ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="10_ai1dl"]
 [ext_resource type="Resource" uid="uid://u6phsry7eviq" path="res://resources/skills/literacy.tres" id="11_vm4vi"]
 [ext_resource type="Resource" uid="uid://4wl3o7hks3mk" path="res://resources/skills/transmutation.tres" id="12_hky51"]
@@ -21,6 +20,7 @@
 [ext_resource type="Resource" uid="uid://bvc7skfi14skq" path="res://resources/skills/club.tres" id="19_k6slf"]
 [ext_resource type="Resource" uid="uid://cxv7fsaywf3mm" path="res://resources/skills/dart.tres" id="20_3thry"]
 [ext_resource type="Resource" uid="uid://cc7jh0vbmdys1" path="res://resources/skills/sling.tres" id="21_4nmuv"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="22_class_skill"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("5_i4enn")
@@ -34,6 +34,66 @@ level = 14
 property = ExtResource("4_wrmgv")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 
+[sub_resource type="Resource" id="ClassSkill_abjuration"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("7_nan2x")
+
+[sub_resource type="Resource" id="ClassSkill_divination"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("8_w455q")
+
+[sub_resource type="Resource" id="ClassSkill_enchantment"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("9_7nbln")
+
+[sub_resource type="Resource" id="ClassSkill_evocation"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("10_ai1dl")
+
+[sub_resource type="Resource" id="ClassSkill_literacy"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("11_vm4vi")
+
+[sub_resource type="Resource" id="ClassSkill_transmutation"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("12_hky51")
+
+[sub_resource type="Resource" id="ClassSkill_staff"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("13_3rjdo")
+
+[sub_resource type="Resource" id="ClassSkill_clerical"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("14_lwulw")
+
+[sub_resource type="Resource" id="ClassSkill_light_armor"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("15_hky51")
+
+[sub_resource type="Resource" id="ClassSkill_light_blade"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("16_3rjdo")
+
+[sub_resource type="Resource" id="ClassSkill_bartering"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("17_lwulw")
+
+[sub_resource type="Resource" id="ClassSkill_crafting"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("18_cr3hw")
+
+[sub_resource type="Resource" id="ClassSkill_club"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("19_k6slf")
+
+[sub_resource type="Resource" id="ClassSkill_dart"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("20_3thry")
+
+[sub_resource type="Resource" id="ClassSkill_sling"]
+script = ExtResource("22_class_skill")
+skill = ExtResource("21_4nmuv")
+
 [resource]
 script = ExtResource("2_7ji3j")
 base_hit_points = 10
@@ -41,7 +101,7 @@ base_mana_points = 6
 mana_die_count = 1
 mana_die_sides = 2
 feats = Array[ExtResource("5_i4enn")]([SubResource("Resource_m2qgp"), SubResource("Resource_f8pna")])
-skills = Array[ExtResource("9_y7nby")]([ExtResource("7_nan2x"), ExtResource("8_w455q"), ExtResource("9_7nbln"), ExtResource("10_ai1dl"), ExtResource("11_vm4vi"), ExtResource("12_hky51"), ExtResource("13_3rjdo"), ExtResource("14_lwulw"), ExtResource("15_hky51"), ExtResource("16_3rjdo"), ExtResource("17_lwulw"), ExtResource("18_cr3hw"), ExtResource("19_k6slf"), ExtResource("20_3thry"), ExtResource("21_4nmuv")])
+skills = Array[ExtResource("22_class_skill")]([SubResource("ClassSkill_abjuration"), SubResource("ClassSkill_divination"), SubResource("ClassSkill_enchantment"), SubResource("ClassSkill_evocation"), SubResource("ClassSkill_literacy"), SubResource("ClassSkill_transmutation"), SubResource("ClassSkill_staff"), SubResource("ClassSkill_clerical"), SubResource("ClassSkill_light_armor"), SubResource("ClassSkill_light_blade"), SubResource("ClassSkill_bartering"), SubResource("ClassSkill_crafting"), SubResource("ClassSkill_club"), SubResource("ClassSkill_dart"), SubResource("ClassSkill_sling")])
 id = &"wizard"
 name = "Wizard"
 description = "Powerful sorcerers, lords of arcane knowledge and vanguards of psychic warfare. They are unrivalled in their mastery of nearly all schools of magic, augmented by a wide array of mystical devices."

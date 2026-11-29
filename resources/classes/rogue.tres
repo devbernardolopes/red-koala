@@ -6,12 +6,12 @@
 [ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="3_4gsvf"]
 [ext_resource type="Script" uid="uid://b5q85cmjkxgc5" path="res://resources/class_data.gd" id="3_t4rs2"]
 [ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_c2bty"]
-[ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="4_v41cd"]
 [ext_resource type="Resource" uid="uid://c83se7ft3vj4p" path="res://resources/properties/stealth.tres" id="6_c75gy"]
 [ext_resource type="Resource" uid="uid://b8030sacll8pt" path="res://resources/properties/searching.tres" id="7_b2bfv"]
 [ext_resource type="Resource" uid="uid://cphf4yc7i8ylg" path="res://resources/properties/appraisal.tres" id="8_ji4iq"]
 [ext_resource type="Resource" uid="uid://cvtxns1trg6pu" path="res://resources/properties/see_invisible.tres" id="9_stfpj"]
 [ext_resource type="Resource" uid="uid://crq4chdp0fepr" path="res://resources/properties/deflection.tres" id="10_dllyv"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="11_class_skill"]
 
 [sub_resource type="Resource" id="Resource_4gsvf"]
 script = ExtResource("2_7qvnp")

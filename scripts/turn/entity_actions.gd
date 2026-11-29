@@ -209,7 +209,7 @@ func attack(entity: Entity, target: Entity,
 	if not is_instance_valid(target) or target == entity or target.is_dead:
 		return false
 	var _profile: AttackProfile = profile if profile else Combat.attack_profile(entity)
-	# Ranged attacks are not implemented yet.
+	# TODO: Exercise ranged weapon skills when ranged attacks are implemented.
 	if _profile.is_ranged:
 		return false
 	if not board.can_reach_adjacent_attack(entity, target):
@@ -223,8 +223,12 @@ func attack(entity: Entity, target: Entity,
 	# TODO: Hide journal events caused by entities outside the party's view.
 	Journal.attack_result(result, _profile)
 	if result.hit:
+		if _profile.skill:
+			entity.exercise_skill(_profile.skill)
 		target.take_damage(result.damage, entity)
 		result.killed = target.is_dead
+	else:
+		target.on_attack_evaded()
 	last_attack_killed = result.killed
 	if result.killed:
 		Journal.slain(entity, target)

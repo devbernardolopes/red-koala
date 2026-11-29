@@ -17,5 +17,5 @@ extends BaseData
 ## levels.
 @export var feats: Array[FeatData] = []
 ## Skills an entity of this class starts with.
-@export var skills: Array[SkillData] = []
+@export var skills: Array[ClassSkillData] = []
 #@export var base_abilities: Array[]

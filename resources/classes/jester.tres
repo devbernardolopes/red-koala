@@ -11,7 +11,6 @@
 [ext_resource type="Resource" uid="uid://cmu62orbqe7ps" path="res://resources/resistances/drain.tres" id="7_h4cc0"]
 [ext_resource type="Resource" uid="uid://vihq1887xpw0" path="res://resources/properties/quickness.tres" id="7_lvhyh"]
 [ext_resource type="Resource" uid="uid://bhxm6k6akoric" path="res://resources/properties/free_action.tres" id="8_x8d58"]
-[ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="12_et10g"]
 [ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="13_tvm0x"]
 [ext_resource type="Resource" uid="uid://cqfkep3hjwc1q" path="res://resources/skills/bartering.tres" id="14_1p7wo"]
 [ext_resource type="Resource" uid="uid://b2n4lucelt77p" path="res://resources/skills/disc.tres" id="15_itxvv"]
@@ -24,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://drn3tx8xk7yw7" path="res://resources/skills/music.tres" id="22_qskxv"]
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="23_jpxnv"]
 [ext_resource type="Resource" uid="uid://tjeknujwwm4" path="res://resources/skills/whip.tres" id="24_y1xrc"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="25_class_skill"]
 
 [sub_resource type="Resource" id="Resource_qb6bc"]
 script = ExtResource("5_80ex3")
@@ -55,6 +55,54 @@ level = 16
 resistance = ExtResource("7_h4cc0")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 
+[sub_resource type="Resource" id="ClassSkill_abjuration"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("13_tvm0x")
+
+[sub_resource type="Resource" id="ClassSkill_bartering"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("14_1p7wo")
+
+[sub_resource type="Resource" id="ClassSkill_disc"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("15_itxvv")
+
+[sub_resource type="Resource" id="ClassSkill_divination"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("16_wjs04")
+
+[sub_resource type="Resource" id="ClassSkill_enchantment"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("17_1cgq6")
+
+[sub_resource type="Resource" id="ClassSkill_light_armor"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("18_qskxv")
+
+[sub_resource type="Resource" id="ClassSkill_light_blade"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("19_jpxnv")
+
+[sub_resource type="Resource" id="ClassSkill_literacy"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("20_y1xrc")
+
+[sub_resource type="Resource" id="ClassSkill_mace"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("21_4s3hl")
+
+[sub_resource type="Resource" id="ClassSkill_music"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("22_qskxv")
+
+[sub_resource type="Resource" id="ClassSkill_swimming"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("23_jpxnv")
+
+[sub_resource type="Resource" id="ClassSkill_whip"]
+script = ExtResource("25_class_skill")
+skill = ExtResource("24_y1xrc")
+
 [resource]
 script = ExtResource("4_1qixq")
 distribution = Array[ExtResource("1_4jgyq")]([ExtResource("2_1qixq"), ExtResource("3_80ex3"), ExtResource("4_0748j")])
@@ -63,7 +111,7 @@ base_mana_points = 3
 mana_die_count = 1
 mana_die_sides = 2
 feats = Array[ExtResource("5_80ex3")]([SubResource("Resource_qb6bc"), SubResource("Resource_h4vd0"), SubResource("Resource_7bkr8"), SubResource("Resource_uf01r"), SubResource("Resource_ewi85")])
-skills = Array[ExtResource("12_et10g")]([ExtResource("13_tvm0x"), ExtResource("14_1p7wo"), ExtResource("15_itxvv"), ExtResource("16_wjs04"), ExtResource("17_1cgq6"), ExtResource("18_qskxv"), ExtResource("19_jpxnv"), ExtResource("20_y1xrc"), ExtResource("21_4s3hl"), ExtResource("22_qskxv"), ExtResource("23_jpxnv"), ExtResource("24_y1xrc")])
+skills = Array[ExtResource("25_class_skill")]([SubResource("ClassSkill_abjuration"), SubResource("ClassSkill_bartering"), SubResource("ClassSkill_disc"), SubResource("ClassSkill_divination"), SubResource("ClassSkill_enchantment"), SubResource("ClassSkill_light_armor"), SubResource("ClassSkill_light_blade"), SubResource("ClassSkill_literacy"), SubResource("ClassSkill_mace"), SubResource("ClassSkill_music"), SubResource("ClassSkill_swimming"), SubResource("ClassSkill_whip")])
 id = &"jester"
 name = "Jester"
 description = "Draft harlequins, always carrying a trick up their sleeves. Eclectic and eccentric; they are unassuming masters of chaos, adept in many bewildering talents."

@@ -33,8 +33,9 @@ const MOVE_ACTIONS: Array[StringName] = [
 
 var _inventory_items: Array[Item] = []
 var _ground_items: Array[Item] = []
-var _focused_panel: HudPanel = null
-var _previous_focused_panel: HudPanel = null
+var _panel_focus_order: Array[Control] = []
+var _focused_panel: Control = null
+var _previous_focused_panel: Control = null
 var _action_open: bool = false
 
 
@@ -47,7 +48,27 @@ func _ready() -> void:
 	Journal.entry_added.connect(_on_journal_entry_added)
 	Journal.cleared.connect(_on_journal_cleared)
 	_refresh_journal()
+	_panel_focus_order = [
+		journal_panel, character_panel, grimoire_panel, inventory_panel, ground_panel,
+	]
 	_set_focus(inventory_panel)
+
+
+func _input(event: InputEvent) -> void:
+	if not event is InputEventMouseButton or not event.pressed:
+		return
+	var direction: int = 0
+	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+		direction = -1
+	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		direction = 1
+	if direction == 0:
+		return
+	var target_panel: Control = _scroll_panel_at(event.position)
+	if not target_panel:
+		return
+	_scroll_panel_content(target_panel, direction)
+	get_viewport().set_input_as_handled()
 
 
 ## Replaces the inventory rows. Equipped items are listed first as their
@@ -164,6 +185,8 @@ func handle_input(event: InputEvent) -> bool:
 	if event.is_action_pressed(&"toggle_grimoire"):
 		grimoire_panel.toggle_collapsed()
 		return true
+	if character_panel.handle_tab_input(event):
+		return true
 	if not Input.is_action_pressed(&"inventory_modifier"):
 		return false
 	if _action_open:
@@ -184,21 +207,83 @@ func handle_input(event: InputEvent) -> bool:
 func _handle_navigation(action: StringName) -> void:
 	match action:
 		&"up", &"down":
-			if _focused_panel.is_collapsed():
-				_focused_panel.set_collapsed(false)
-			if action == &"up":
-				_focused_panel.select_previous()
-			else:
-				_focused_panel.select_next()
+			_scroll_or_select(action)
 		&"left", &"right":
-			_set_focus(ground_panel if _focused_panel == inventory_panel else inventory_panel)
+			_cycle_panel_focus(-1 if action == &"left" else 1)
 
 
-func _set_focus(panel: HudPanel) -> void:
+func _scroll_or_select(action: StringName) -> void:
+	var direction: int = -1 if action == &"up" else 1
+	if _focused_panel is HudPanel:
+		var panel: HudPanel = _focused_panel as HudPanel
+		if panel.is_collapsed():
+			panel.set_collapsed(false)
+			return
+		if panel.selectable:
+			if direction < 0:
+				panel.select_previous()
+			else:
+				panel.select_next()
+			return
+	elif _focused_panel is HudCharacterPanel:
+		var character: HudCharacterPanel = _focused_panel as HudCharacterPanel
+		if character.is_collapsed():
+			character.set_collapsed(false)
+			return
+		character.scroll_content(direction)
+		return
+	if _focused_panel is HudPanel:
+		(_focused_panel as HudPanel).scroll_content(direction)
+
+
+func _cycle_panel_focus(direction: int) -> void:
+	if _panel_focus_order.is_empty():
+		return
+	var current_index: int = _panel_focus_order.find(_focused_panel)
+	if current_index < 0:
+		current_index = _panel_focus_order.find(inventory_panel)
+	_set_focus(_panel_focus_order[posmod(current_index + direction,
+			_panel_focus_order.size())])
+
+
+func _set_focus(panel: Control) -> void:
+	if is_instance_valid(_focused_panel):
+		_set_panel_focus_style(_focused_panel, false)
 	_focused_panel = panel
-	inventory_panel.set_focused(panel == inventory_panel)
-	ground_panel.set_focused(panel == ground_panel)
-	action_panel.set_focused(panel == action_panel)
+	_set_panel_focus_style(_focused_panel, true)
+
+
+func _set_panel_focus_style(panel: Control, focused: bool) -> void:
+	if panel is HudPanel:
+		(panel as HudPanel).set_focused(focused)
+	elif panel is HudCharacterPanel:
+		(panel as HudCharacterPanel).set_focused(focused)
+
+
+func _scroll_panel_at(position: Vector2) -> Control:
+	for panel: Control in _panel_focus_order:
+		if not panel.visible or _is_panel_collapsed(panel):
+			continue
+		if panel.get_global_rect().has_point(position):
+			return panel
+	if _action_open and action_panel.get_global_rect().has_point(position):
+		return action_panel
+	return null
+
+
+func _is_panel_collapsed(panel: Control) -> bool:
+	if panel is HudPanel:
+		return (panel as HudPanel).is_collapsed()
+	if panel is HudCharacterPanel:
+		return (panel as HudCharacterPanel).is_collapsed()
+	return false
+
+
+func _scroll_panel_content(panel: Control, direction: int) -> void:
+	if panel is HudPanel:
+		(panel as HudPanel).scroll_content(direction)
+	elif panel is HudCharacterPanel:
+		(panel as HudCharacterPanel).scroll_content(direction)
 
 
 func _get_body_parts(entity: Entity) -> Array[AnatomyData]:

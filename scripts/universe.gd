@@ -12,6 +12,7 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"switch_player_entity", &"wait", &"take", &"drop", &"interact",
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
 	&"toggle_entity", &"toggle_grimoire",
+	&"character_tab_previous", &"character_tab_next",
 ]
 
 @export var current_player_entity: Entity = null:

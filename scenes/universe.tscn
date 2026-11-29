@@ -18,7 +18,6 @@
 [ext_resource type="PackedScene" uid="uid://cub2bnerb05qq" path="res://scenes/items/amulets/jade_amulet.tscn" id="12_neukn"]
 [ext_resource type="Shader" uid="uid://cus4kgcwegtc8" path="res://shaders/simple_crt_vhs.gdshader" id="12_yanup"]
 [ext_resource type="Shader" uid="uid://saevj778gi1u" path="res://shaders/vhs_and_crt_monitor.gdshader" id="13_h8wxb"]
-[ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="13_ouimb"]
 [ext_resource type="PackedScene" uid="uid://c6gnp6dy86ea" path="res://scenes/items/rings/iron_ring.tscn" id="13_pxtfa"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="14_1dpui"]
 [ext_resource type="Script" uid="uid://2fpq55evhl33" path="res://scripts/board.gd" id="14_board"]
@@ -26,6 +25,7 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="15_5qg6o"]
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="15_overlay"]
 [ext_resource type="PackedScene" uid="uid://b7ag8l0jgfq01" path="res://scenes/hud/hud.tscn" id="18_hud"]
+[ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="21_4c3kv"]
 [ext_resource type="Script" uid="uid://d1ife4iw162dq" path="res://scripts/turn/turn_manager.gd" id="23_turn"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -211,7 +211,7 @@ tile_set = SubResource("TileSet_m7uww")
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(160, 800)
-entity_class = ExtResource("13_ouimb")
+entity_class = ExtResource("21_4c3kv")
 auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
 team = 2
 

@@ -102,6 +102,20 @@ func leveled_up(actor: Entity, level: int) -> void:
 	add("%s reaches level %d" % [_actor_name(actor), level])
 
 
+func skill_learned(actor: Entity, skill: SkillData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not skill:
+		return
+	add("%s begins to learn %s" % [_actor_name(actor), _skill_name(skill)])
+
+
+func skill_tier_changed(actor: Entity, skill: SkillData,
+		tier: SkillLevelData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not skill or not tier:
+		return
+	add("%s is now %s in %s"
+			% [_actor_name(actor), tier.name, _skill_name(skill)])
+
+
 func too_heavy(actor: Entity = null) -> void:
 	add("%s is too heavily laden to move" % _actor_name(actor))
 
@@ -173,6 +187,12 @@ func _mystic_modifier_word(modifier: Helper.MysticModifier) -> String:
 		Helper.MysticModifier.BLESSED:
 			return "blessed"
 	return ""
+
+
+func _skill_name(skill: SkillData) -> String:
+	if not skill.name.is_empty():
+		return skill.name.to_lower()
+	return String(skill.id).replace("_", " ")
 
 
 ## The roll is shown as the natural die, the total modifier, the final total and
