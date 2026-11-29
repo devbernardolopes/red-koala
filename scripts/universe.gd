@@ -1,8 +1,6 @@
 class_name Universe
 extends Node2D
 
-const LEVELS_DIR: String = "res://resources/levels/"
-const WALL_SCENE = preload("res://scenes/wall.tscn")
 ## Direction actions, in the order [method _action_for_event] checks them.
 const MOVE_ACTIONS: Array[StringName] = [
 	&"up", &"up_right", &"right", &"down_right",

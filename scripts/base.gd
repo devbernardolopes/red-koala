@@ -39,7 +39,9 @@ signal blocks_sight_changed
 var collision: CollisionShape2D = null
 var polygon: Polygon2D = null
 var light: PointLight2D = null
+var occluder: LightOccluder2D = null
 var create_polygon: bool = true
+var create_occluder: bool = false
 ## Lazily created visual-only animator. Null in the editor.
 var visual: VisualAnimator = null
 ## Authored light position, so visual offsets can be added without drifting.
@@ -67,6 +69,14 @@ func _ready() -> void:
 						(Vector2.DOWN + Vector2.LEFT) * Helper.HALF_LENGTH] 
 				polygon.color = color
 				add_child(polygon)
+	occluder = Helper.find_control(self, "LightOccluder2D")
+	if not occluder:
+		if create_occluder:
+			if not Engine.is_editor_hint():
+				occluder = LightOccluder2D.new()
+				occluder.occluder = OccluderPolygon2D.new()
+				occluder.occluder.polygon = polygon.polygon
+				add_child(occluder)
 	light = Helper.find_control(self, "PointLight2D")
 	if not light:
 		light = PointLight2D.new()
