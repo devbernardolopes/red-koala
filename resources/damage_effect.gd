@@ -14,6 +14,10 @@ func apply(entity: Entity, board: Board, cell: Vector2i) -> void:
 		return
 	var amount: int = Dice.roll(dice_count, dice_sides, bonus)
 	var dealt: int = entity.take_typed_damage(amount, damage_type.id, null)
+	if damage_type.id == &"fire" and board:
+		for element: Base in board.get_elements_at(cell):
+			if element is Door and (element as Door).flammable:
+				(element as Door).destroy_object()
 	if dealt <= 0:
 		return
 	var terrain: TerrainData = board.get_terrain(cell)

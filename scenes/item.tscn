@@ -2,9 +2,17 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_4gq7n"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_item"]
+size = Vector2(64, 64)
+
 [node name="Item" type="Area2D" unique_id=509200414]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_4gq7n")
 mystic_modifier = null
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_item")

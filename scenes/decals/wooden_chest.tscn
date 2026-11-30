@@ -1,13 +1,24 @@
 [gd_scene format=3 uid="uid://dl60jciov650o"]
 
 [ext_resource type="Script" uid="uid://c3qydl7pwehlw" path="res://scripts/decals/wooden_chest.gd" id="1_1ji0s"]
+[ext_resource type="Resource" path="res://resources/locks/wooden_chest.tres" id="2_lock"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wooden_chest"]
+size = Vector2(64, 64)
 
 [node name="WoodenChest" type="Area2D" unique_id=572391818]
+
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_1ji0s")
 walkable = false
-breakable = true
-locked = true
+lock_data = ExtResource("2_lock")
+break_dc = 12
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_wooden_chest")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1574027649]
 color = Color(0.24705882, 0.21176471, 0.08235294, 1)

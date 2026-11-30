@@ -3,12 +3,20 @@
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_a7yyn"]
 [ext_resource type="Resource" uid="uid://bu14nw45j8k6m" path="res://resources/items/tools/skeleton_key.tres" id="2_d0ai6"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_skeleton_key"]
+size = Vector2(64, 64)
+
 [node name="SkeletonKey" type="Area2D" unique_id=215339866]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_a7yyn")
 data = ExtResource("2_d0ai6")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_skeleton_key")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=435949476]
 color = Color(0.89492244, 0.89492244, 0.8949224, 1)

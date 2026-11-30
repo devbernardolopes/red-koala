@@ -20,11 +20,19 @@ shader_parameter/tail_color = Color(1, 1, 1, 1)
 shader_parameter/auto_speed = 1.0000000475
 shader_parameter/auto_pause = 1.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_teleport_pad"]
+size = Vector2(64, 64)
+
 [node name="TeleportPad" type="Area2D" unique_id=32353222]
+
 collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_8vb0p")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_teleport_pad")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1976806353]
 material = SubResource("ShaderMaterial_kquvk")

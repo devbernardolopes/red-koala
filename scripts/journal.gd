@@ -142,6 +142,54 @@ func terrain_damage(actor: Entity, terrain_name: String) -> void:
 			terrain_name])
 
 
+func terrain_broken(actor: Entity, terrain_name: String) -> void:
+	_add_for(actor, "%s broke %s" % [
+			_actor_name(actor),
+			terrain_name])
+
+
+func lock_unlocked(source: Node, actor: Entity = null) -> void:
+	_add_for(actor, "%s unlocked %s" % [
+			_actor_name(actor),
+			_object_name(source)])
+
+
+func lock_failed(source: Node, actor: Entity = null, natural: int = 0,
+		dc: int = 0) -> void:
+	_add_for(actor, "%s failed to unlock %s (rolled %d vs DC %d)" % [
+			_actor_name(actor),
+			_object_name(source),
+			natural,
+			dc])
+
+
+func trap_triggered(source: Node) -> void:
+	_add_for(null, "%s triggered a trap" % _object_name(source))
+
+
+func object_broken(source: Node, actor: Entity = null) -> void:
+	_add_for(actor, "%s broke %s" % [
+			_actor_name(actor),
+			_object_name(source)])
+
+
+func object_break_failed(source: Node, actor: Entity = null,
+		natural: int = 0, dc: int = 0) -> void:
+	_add_for(actor, "%s failed to break %s (rolled %d vs DC %d)" % [
+			_actor_name(actor),
+			_object_name(source),
+			natural,
+			dc])
+
+
+func _object_name(source: Node) -> String:
+	if source is Base:
+		return (source as Base).get_display_name()
+	if is_instance_valid(source):
+		return source.name
+	return "the object"
+
+
 func waited(actor: Entity = null) -> void:
 	_add_for(actor, "%s waits" % _actor_name(actor))
 

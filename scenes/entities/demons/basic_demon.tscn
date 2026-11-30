@@ -5,9 +5,16 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="3_7fqnx"]
 [ext_resource type="Resource" uid="uid://bbpbfi26jcqyd" path="res://resources/entities/demons/basic_demon.tres" id="4_fti5w"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_basic_demon"]
+size = Vector2(64, 64)
+
+
 [node name="BasicDemon" type="Area2D" unique_id=585939802]
-collision_layer = 4
-collision_mask = 7
+
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_xcvk7")
 strength = 16
 dexterity = 14
@@ -22,6 +29,9 @@ speed = 25.0
 data = ExtResource("4_fti5w")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_basic_demon")
+
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1927884611]
 color = Color(0.5574536, 0, 0.06879844, 1)

@@ -7,9 +7,16 @@
 [ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="5_e1ce3"]
 [ext_resource type="BehaviorTree" path="res://ai/brains/neutral_or_foe.tres" id="6_e1ce3"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_baby_dragon"]
+size = Vector2(128, 128)
+
+
 [node name="BabyRedDragon" type="Area2D" unique_id=175289423]
-collision_layer = 4
-collision_mask = 7
+
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_dmrr6")
 display_name = "Baby Red Dragon"
 auto_take = Array[ExtResource("2_kpo75")]([ExtResource("3_e1ce3")])
@@ -17,6 +24,9 @@ is_flying = true
 data = ExtResource("4_6eor5")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_baby_dragon")
+
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1076457945]
 position = Vector2(0, -3.4830577)

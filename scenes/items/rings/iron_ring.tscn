@@ -5,13 +5,21 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_nbr22"]
 [ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="3_fr5mj"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_iron_ring"]
+size = Vector2(64, 64)
+
 [node name="IronRing" type="Area2D" unique_id=1921974060]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_q2rq0")
 properties = Array[ExtResource("2_nbr22")]([ExtResource("3_fr5mj")])
 data = ExtResource("2_84553")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_iron_ring")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=588085203]
 color = Color(0.21176471, 0.10980392, 0.101960786, 1)

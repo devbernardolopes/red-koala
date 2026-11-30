@@ -30,6 +30,9 @@ signal attack_confirmation_requested(attacker: Entity, target: Entity)
 signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
 signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 		terrain_name: String)
+signal lock_confirmation_requested(entity: Entity, target: Base)
+signal break_confirmation_requested(entity: Entity, target: Base)
+signal terrain_break_confirmation_requested(entity: Entity, cell: Vector2i)
 
 
 func begin_turn(actor: Entity) -> void:
@@ -59,6 +62,45 @@ func request_stairs_confirmation(entity: Entity, stairs: Stairs) -> void:
 		return
 	if entity.is_playable and _board_for(entity):
 		stairs_confirmation_requested.emit(entity, stairs)
+
+
+func unlock_object(entity: Entity, target: Base) -> bool:
+	if not _can_act(entity) or not is_instance_valid(target):
+		return false
+	if not target.is_locked():
+		return false
+	if not target.attempt_unlock(entity):
+		_acted = true
+		return false
+	_acted = true
+	return true
+
+
+func break_object(entity: Entity, target: Base) -> bool:
+	if not _can_act(entity) or not is_instance_valid(target):
+		return false
+	if not target.is_breakable():
+		return false
+	target.attempt_break(entity)
+	_acted = true
+	return true
+
+
+func break_terrain(entity: Entity, cell: Vector2i) -> bool:
+	if not _can_act(entity) or not entity:
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var terrain: TerrainData = resolved_board.get_terrain(cell)
+	if not terrain or not terrain.breakable:
+		return false
+	var roll: Dictionary = Dice.roll_d20(
+			entity.get_ability_modifier(&"STR"))
+	if resolved_board.damage_terrain(cell, roll["total"]):
+		Journal.terrain_broken(entity, terrain.name)
+	_acted = true
+	return true
 
 
 func _board_for(node: Node) -> Board:
@@ -335,14 +377,31 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		break
+	for element: Base in resolved_board.get_elements_at(target_tile):
+		if element.is_locked() and entity.is_playable:
+			lock_confirmation_requested.emit(entity, element)
+			if universe:
+				universe._cancel_held_move()
+			return false
+		if element.is_breakable() and entity.is_playable:
+			break_confirmation_requested.emit(entity, element)
+			if universe:
+				universe._cancel_held_move()
+			return false
+	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+	if (entity.is_playable and breakable_terrain and breakable_terrain.breakable):
+		terrain_break_confirmation_requested.emit(entity, target_tile)
+		if universe:
+			universe._cancel_held_move()
+		return false
 	if (entity.is_playable and not allow_hazard
 			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
-		var target_terrain: TerrainData = resolved_board.get_terrain(target_tile)
-		if target_terrain:
-			for effect: TerrainEffect in target_terrain.effects:
+		var hazard_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+		if hazard_terrain:
+			for effect: TerrainEffect in hazard_terrain.effects:
 				if effect and effect.is_harmful_to(entity):
 					hazard_confirmation_requested.emit(
-							entity, dir, target_terrain.name)
+							entity, dir, hazard_terrain.name)
 					if universe:
 						universe._cancel_held_move()
 					return false

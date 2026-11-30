@@ -38,6 +38,7 @@ func _init() -> void:
 	source.create_tile(Vector2i(1, 0))
 	source.create_tile(Vector2i(2, 0))
 	source.create_tile(Vector2i(3, 0))
+	source.create_tile(Vector2i(4, 0))
 	tileset.add_source(source, 0)
 
 	var wall_tile: TileData = source.get_tile_data(Vector2i(0, 0), 0)
@@ -61,6 +62,9 @@ func _init() -> void:
 			"res://resources/materials/lava_tile.tres") as ShaderMaterial
 	if lava_material:
 		lava_tile.material = lava_material
+
+	var rubble_tile: TileData = source.get_tile_data(Vector2i(4, 0), 0)
+	rubble_tile.set_custom_data(&"terrain_id", "rubble")
 	var error: Error = ResourceSaver.save(
 			tileset, "res://resources/tilesets/terrain.tres")
 	if error != OK:

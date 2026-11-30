@@ -10,12 +10,20 @@ gradient = SubResource("Gradient_jaxdh")
 fill = 1
 fill_from = Vector2(0.39908257, 0.44036698)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_carrot"]
+size = Vector2(64, 64)
+
 [node name="Carrot" type="Area2D" unique_id=1075783353]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_bftep")
 data = ExtResource("2_j8u3x")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_carrot")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=772405682]
 color = Color(1, 0.42352942, 0.12156863, 1)

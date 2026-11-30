@@ -16,15 +16,17 @@ func _ready() -> void:
 
 
 func _setup_board() -> void:
-	var level: Level = Level.of(self)
-	if level:
-		board = level.board
-	if board and not _connected:
-		board.element_registered.connect(_on_board_changed)
-		board.element_unregistered.connect(_on_board_changed)
-		board.element_moved.connect(_on_board_moved)
-		_connected = true
-	_recompute_crates()
+	if not Engine.is_editor_hint():
+		var level: Level = Level.of(self)
+		if level:
+			level.ensure_references()
+			board = level.get_node_or_null("Board") as Board
+		if board and not _connected:
+			board.element_registered.connect(_on_board_changed)
+			board.element_unregistered.connect(_on_board_changed)
+			board.element_moved.connect(_on_board_moved)
+			_connected = true
+		_recompute_crates()
 
 
 func is_crated() -> bool:

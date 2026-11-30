@@ -3,12 +3,20 @@
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_q68g8"]
 [ext_resource type="Resource" uid="uid://d1p03rrcp1l8u" path="res://resources/items/weapons/chakram.tres" id="2_6kuig"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_chakram"]
+size = Vector2(64, 64)
+
 [node name="Chakram" type="Area2D" unique_id=1947916356]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_q68g8")
 data = ExtResource("2_6kuig")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_chakram")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1069106964]
 color = Color(0.37254903, 0.43137255, 0.43137255, 1)

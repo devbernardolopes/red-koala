@@ -47,6 +47,9 @@ enum ConfirmationKind {
 	ATTACK,
 	STAIRS,
 	HAZARD,
+	LOCK,
+	BREAK,
+	TERRAIN_BREAK,
 }
 
 var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
@@ -205,6 +208,12 @@ func _ready() -> void:
 			_on_stairs_confirmation_requested)
 	turn_manager.actions.hazard_confirmation_requested.connect(
 			_on_hazard_confirmation_requested)
+	turn_manager.actions.lock_confirmation_requested.connect(
+			_on_lock_confirmation_requested)
+	turn_manager.actions.break_confirmation_requested.connect(
+			_on_break_confirmation_requested)
+	turn_manager.actions.terrain_break_confirmation_requested.connect(
+			_on_terrain_break_confirmation_requested)
 	_refresh_live_levels()
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
@@ -487,6 +496,37 @@ func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 	hud.show_confirmation("Step into %s?" % terrain_name)
 
 
+func _on_lock_confirmation_requested(entity: Entity, target: Base) -> void:
+	if entity != current_player_entity or not is_instance_valid(target):
+		return
+	_confirmation_kind = ConfirmationKind.LOCK
+	_confirmation_payload = {"entity": entity, "target": target}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	hud.show_confirmation("Unlock %s?" % target.get_display_name())
+
+
+func _on_break_confirmation_requested(entity: Entity, target: Base) -> void:
+	if entity != current_player_entity or not is_instance_valid(target):
+		return
+	_confirmation_kind = ConfirmationKind.BREAK
+	_confirmation_payload = {"entity": entity, "target": target}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	hud.show_confirmation("Break %s?" % target.get_display_name())
+
+
+func _on_terrain_break_confirmation_requested(entity: Entity,
+		cell: Vector2i) -> void:
+	if entity != current_player_entity:
+		return
+	_confirmation_kind = ConfirmationKind.TERRAIN_BREAK
+	_confirmation_payload = {"entity": entity, "cell": cell}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	hud.show_confirmation("Break terrain?")
+
+
 func _resolve_confirmation() -> void:
 	var accepted: bool = hud.get_confirmation()
 	var kind: ConfirmationKind = _confirmation_kind
@@ -516,6 +556,39 @@ func _resolve_confirmation() -> void:
 				or not turn_manager or not turn_manager.actions):
 			return
 		if turn_manager.actions.bump(entity, direction, false, true):
+			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.LOCK:
+		if not accepted:
+			return
+		var entity: Entity = payload.get("entity") as Entity
+		var target: Base = payload.get("target") as Base
+		if (not is_instance_valid(entity) or not is_instance_valid(target)
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.unlock_object(entity, target):
+			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.BREAK:
+		if not accepted:
+			return
+		var entity: Entity = payload.get("entity") as Entity
+		var target: Base = payload.get("target") as Base
+		if (not is_instance_valid(entity) or not is_instance_valid(target)
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.break_object(entity, target):
+			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.TERRAIN_BREAK:
+		if not accepted:
+			return
+		var entity: Entity = payload.get("entity") as Entity
+		var cell: Vector2i = payload.get("cell") as Vector2i
+		if (not is_instance_valid(entity) or not turn_manager
+				or not turn_manager.actions):
+			return
+		if turn_manager.actions.break_terrain(entity, cell):
 			turn_manager.on_player_action()
 		return
 	if kind != ConfirmationKind.STAIRS:

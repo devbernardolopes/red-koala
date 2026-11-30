@@ -2,7 +2,7 @@ from PIL import Image
 
 
 SIZE = 64
-IMAGE = Image.new("RGB", (SIZE * 4, SIZE))
+IMAGE = Image.new("RGB", (SIZE * 5, SIZE))
 from PIL import ImageDraw
 
 
@@ -17,6 +17,7 @@ TILES = (
     (DUNGEON_FLOOR, None),
     (GRASS, "grass"),
     (LAVA, None),
+    ((120, 100, 82), None),
 )
 
 draw = ImageDraw.Draw(IMAGE)

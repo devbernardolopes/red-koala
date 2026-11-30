@@ -5,15 +5,25 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="3_jnkt0"]
 [ext_resource type="Resource" uid="uid://d37mgwksvm4dd" path="res://resources/entities/humans/human.tres" id="4_prg8b"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_female_human"]
+size = Vector2(64, 64)
+
+
 [node name="FemaleHuman" type="Area2D" unique_id=47279794]
-collision_layer = 4
-collision_mask = 7
+
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_ua74j")
 display_name = "Female Human"
 auto_take = Array[ExtResource("2_6f4ba")]([ExtResource("3_jnkt0")])
 data = ExtResource("4_prg8b")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_female_human")
+
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=658290084]
 color = Color(0.93333334, 0.59607846, 0.47843137, 1)

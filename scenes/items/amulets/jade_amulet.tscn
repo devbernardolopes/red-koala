@@ -20,12 +20,20 @@ shader_parameter/tail_color = Color(1, 1, 1, 1)
 shader_parameter/auto_speed = 0.5610000266475
 shader_parameter/auto_pause = 1.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jade_amulet"]
+size = Vector2(64, 64)
+
 [node name="JadeAmulet" type="Area2D" unique_id=1338760632]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_fckcr")
 data = ExtResource("2_dh2uf")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_jade_amulet")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1452094958]
 color = Color(0.5529412, 0.23529412, 0.39215687, 1)

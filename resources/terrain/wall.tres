@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="TerrainData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Resource" path="res://resources/terrain/rubble.tres" id="2_rubble"]
 
 [resource]
 script = ExtResource("1_terrain")
@@ -9,3 +10,6 @@ name = "Wall"
 walkable = false
 blocks_sight = true
 move_cost = 1.0
+breakable = true
+break_dc = 15
+broken_into = ExtResource("2_rubble")

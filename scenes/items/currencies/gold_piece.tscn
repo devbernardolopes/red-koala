@@ -20,12 +20,20 @@ shader_parameter/tail_color = Color(1, 1, 1, 1)
 shader_parameter/auto_speed = 2.000000095
 shader_parameter/auto_pause = 1.0
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gold_piece"]
+size = Vector2(64, 64)
+
 [node name="Gold" type="Area2D" unique_id=481641018]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_4ahxd")
 data = ExtResource("2_mxqjo")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_gold_piece")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=249218210]
 material = SubResource("ShaderMaterial_o54n4")

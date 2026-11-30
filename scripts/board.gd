@@ -32,6 +32,7 @@ var _empty_cell: Array = []
 var _bounds: Rect2i = Rect2i()
 var _has_bounds: bool = false
 var _terrain: Dictionary[Vector2i, TerrainData] = {}
+var _terrain_damage: Dictionary[Vector2i, int] = {}
 
 
 ## Converts an origin tile to the world position of the centre of the
@@ -174,11 +175,31 @@ func set_terrain(cell: Vector2i, data: TerrainData) -> void:
 		_grow_bounds(cell)
 	else:
 		_terrain.erase(cell)
+	_terrain_damage.erase(cell)
 	tile_changed.emit(cell)
 
 
 func get_terrain(cell: Vector2i) -> TerrainData:
 	return _terrain.get(cell) as TerrainData
+
+
+func get_terrain_damage(cell: Vector2i) -> int:
+	return _terrain_damage.get(cell, 0)
+
+
+func damage_terrain(cell: Vector2i, amount: int) -> bool:
+	if amount <= 0:
+		return false
+	var terrain: TerrainData = get_terrain(cell)
+	if not terrain or not terrain.breakable:
+		return false
+	var damage: int = get_terrain_damage(cell) + amount
+	_terrain_damage[cell] = damage
+	if damage < terrain.break_dc:
+		tile_changed.emit(cell)
+		return false
+	set_terrain(cell, terrain.broken_into)
+	return true
 
 
 ## Non-copying cell lookup for internal hot paths. Callers must not mutate the

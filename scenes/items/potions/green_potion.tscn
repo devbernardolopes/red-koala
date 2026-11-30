@@ -25,12 +25,20 @@ width = 32
 height = 32
 seamless = true
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_green_potion"]
+size = Vector2(64, 64)
+
 [node name="GreenPotion" type="Area2D" unique_id=1031172198]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_d1d6t")
 data = ExtResource("2_v5bo4")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_green_potion")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1076739473]
 color = Color(0.84705883, 0.9098039, 0.80784315, 1)

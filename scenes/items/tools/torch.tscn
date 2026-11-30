@@ -23,12 +23,20 @@ shader_parameter/center = Vector2(0.2, 0.1)
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5j3g4"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_torch"]
+size = Vector2(64, 64)
+
 [node name="Torch" type="Area2D" unique_id=1543020104]
-collision_layer = 16
+
+collision_layer = 0
 collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_cj2qm")
 data = ExtResource("2_pi8nv")
 metadata/_custom_type_script = "uid://14tv4s742ots"
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_torch")
 
 [node name="Light" type="PointLight2D" parent="." unique_id=1990649286]
 enabled = false

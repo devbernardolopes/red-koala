@@ -14,6 +14,7 @@ var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
 var _elements_loaded: bool = false
+var _loading_terrain: bool = false
 
 
 static func of(node: Node) -> Level:
@@ -65,6 +66,8 @@ func setup(universe: Universe) -> void:
 		board.element_registered.connect(universe._on_element_registered)
 	if not board.element_moved.is_connected(universe._on_element_moved):
 		board.element_moved.connect(universe._on_element_moved)
+	if not board.tile_changed.is_connected(_on_board_tile_changed):
+		board.tile_changed.connect(_on_board_tile_changed)
 	if not _elements_loaded:
 		load_elements()
 	if fog_of_war:
@@ -81,6 +84,7 @@ func load_elements() -> void:
 	if not board:
 		push_warning("Level %s has no Board." % name)
 		return
+	load_terrain()
 	for child: Node in find_children("*"):
 		if child.is_queued_for_deletion():
 			continue
@@ -99,7 +103,6 @@ func load_elements() -> void:
 					if not item.data.category:
 						push_warning("%s has no category!" % child.name)
 	_validate_stairs()
-	load_terrain()
 	for entity: Entity in board.get_entities():
 		if not entity.inventory:
 			continue
@@ -115,6 +118,7 @@ func load_terrain() -> void:
 	if not board:
 		return
 	ensure_references()
+	_loading_terrain = true
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
 	for layer: TileMapLayer in [ground, walls_node]:
 		if not layer or not layer.tile_set:
@@ -135,6 +139,68 @@ func load_terrain() -> void:
 			var terrain: TerrainData = Terrains.get_by_id(terrain_id)
 			if terrain:
 				board.set_terrain(cell, terrain)
+	_loading_terrain = false
+	sync_terrain_view()
+
+
+func sync_terrain_view() -> void:
+	if not board:
+		return
+	ensure_references()
+	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	var wall: TileMapLayer = walls_node
+	var cells: Dictionary[Vector2i, bool] = {}
+	if ground:
+		for cell: Vector2i in ground.get_used_cells():
+			cells[cell] = true
+	if wall:
+		for cell: Vector2i in wall.get_used_cells():
+			cells[cell] = true
+	if ground:
+		ground.clear()
+	if wall:
+		wall.clear()
+	for cell: Vector2i in cells:
+		_sync_terrain_view_cell(cell)
+
+
+func _sync_terrain_view_cell(cell: Vector2i) -> void:
+	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	var wall: TileMapLayer = walls_node
+	var terrain: TerrainData = board.get_terrain(cell)
+	if not terrain:
+		return
+	match terrain.id:
+		&"wall":
+			if wall:
+				wall.set_cell(cell, 0, Vector2i(0, 0))
+		&"dungeon_floor":
+			if ground:
+				ground.set_cell(cell, 0, Vector2i(1, 0))
+		&"grass":
+			if ground:
+				ground.set_cell(cell, 0, Vector2i(2, 0))
+		&"lava":
+			if ground:
+				ground.set_cell(cell, 0, Vector2i(3, 0))
+		&"rubble":
+			if ground:
+				ground.set_cell(cell, 0, Vector2i(4, 0))
+		_:
+			push_warning("Terrain %s has no atlas mapping." % terrain.id)
+
+
+func _on_board_tile_changed(cell: Vector2i) -> void:
+	if not board or _loading_terrain:
+		return
+	ensure_references()
+	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	var wall: TileMapLayer = walls_node
+	if ground:
+		ground.erase_cell(cell)
+	if wall:
+		wall.erase_cell(cell)
+	_sync_terrain_view_cell(cell)
 
 
 func find_stairs(stairs_id: StringName) -> Stairs:

@@ -3,10 +3,18 @@
 [ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_baglu"]
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_t45w4"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_base"]
+size = Vector2(64, 64)
+
 [node name="Base" type="Area2D" unique_id=2082852312]
-collision_layer = 2
-collision_mask = 15
+
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_baglu")
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_base")
 
 [node name="Light" type="PointLight2D" parent="." unique_id=1077701961]
 enabled = false

@@ -29,6 +29,8 @@ func _ready() -> void:
 
 
 func _all_requirements_met() -> bool:
+	if is_locked():
+		return false
 	if requires.is_empty():
 		return true
 	for goal in requires:
@@ -39,6 +41,13 @@ func _all_requirements_met() -> bool:
 
 func _on_crated(_has_crate: bool) -> void:
 	_refresh()
+
+
+func attempt_unlock(actor: Entity) -> bool:
+	if not super.attempt_unlock(actor):
+		return false
+	_refresh()
+	return true
 
 
 ## Applies the current requirement state. The door closes as soon as a crate is
@@ -75,3 +84,12 @@ func _set_wall_visible(_visible: bool) -> void:
 	wall.set_deferred("monitoring", _visible)
 	walkable = not _visible
 	blocks_sight = _visible
+
+
+func destroy_object() -> void:
+	wall.visible = false
+	wall.set_deferred("monitorable", false)
+	wall.set_deferred("monitoring", false)
+	walkable = true
+	blocks_sight = false
+	super.destroy_object()
