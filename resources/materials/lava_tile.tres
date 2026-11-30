@@ -1,6 +1,6 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://dl5sgs1d7fu30"]
 
-[ext_resource type="Shader" path="res://shaders/lava.gdshader" id="1_kfrpp"]
+[ext_resource type="Shader" uid="uid://cw6gkf0xwexdu" path="res://shaders/lava.gdshader" id="1_kfrpp"]
 
 [sub_resource type="FastNoiseLite" id="FastNoiseLite_2en2s"]
 

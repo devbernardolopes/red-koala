@@ -59,6 +59,8 @@ func setup(universe: Universe) -> void:
 	if not board:
 		push_warning("Level %s has no Board." % name)
 		return
+	if universe.environment_system:
+		universe.environment_system.connect_board(board)
 	if not board.element_registered.is_connected(universe._on_element_registered):
 		board.element_registered.connect(universe._on_element_registered)
 	if not board.element_moved.is_connected(universe._on_element_moved):

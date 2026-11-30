@@ -1,7 +1,7 @@
-[gd_resource type="TileSet" format=3]
+[gd_resource type="TileSet" format=3 uid="uid://dxadayudcib8x"]
 
-[ext_resource type="Material" path="res://resources/materials/lava_tile.tres" id="1_7b26h"]
-[ext_resource type="Texture2D" path="res://assets/tiles/terrain_64.png" id="2_08joq"]
+[ext_resource type="Material" uid="uid://dl5sgs1d7fu30" path="res://resources/materials/lava_tile.tres" id="1_7b26h"]
+[ext_resource type="Texture2D" uid="uid://daby012jvo643" path="res://assets/tiles/terrain_64.png" id="2_08joq"]
 
 [sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_todf8"]
 polygon = PackedVector2Array(-31, -31, 31, -31, 31, 31, -31, 31)

@@ -219,6 +219,17 @@ func get_move_mode() -> Helper.MoveMode:
 	return Helper.MoveMode.WALK
 
 
+func get_contact_flags() -> int:
+	var flags: int = 0
+	if is_phasing:
+		flags |= 4
+	if is_flying:
+		flags |= 2
+	if flags == 0:
+		flags = 1
+	return flags
+
+
 ## Speed after encumbrance and, later, any other multiplier such as haste or
 ## slow. The exported [member speed] stays the base value; this is the single
 ## place every speed modifier is applied.

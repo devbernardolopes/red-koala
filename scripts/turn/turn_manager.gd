@@ -221,10 +221,15 @@ func _start_round() -> bool:
 		return false
 	round_number += 1
 	var max_energy: int = 0
-	for actor: Entity in _order:
+	for actor: Entity in _order.duplicate():
+		if not is_instance_valid(actor) or actor.is_dead:
+			continue
 		actor.energy = mini(actor.energy + roundi(actor.get_effective_speed()),
 				MAX_ENERGY)
 		actor.tick_regeneration()
+		if (universe and universe.environment_system
+				and is_instance_valid(actor) and not actor.is_dead):
+			universe.environment_system.apply_round(actor)
 		max_energy = maxi(max_energy, actor.energy)
 	_max_passes = maxi(1, floori(float(max_energy) / ACTION_COST))
 	_pass = 0

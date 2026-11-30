@@ -257,6 +257,23 @@ func can_reach_adjacent_attack(a: Base, b: Base) -> bool:
 	return _is_reachable_adjacent(get_origin(a), a.tile_size, get_origin(b), b.tile_size)
 
 
+const HAZARD_MOVE_COST_MULTIPLIER: float = 10.0
+
+
+func get_step_cost(mover: Base, cell: Vector2i) -> float:
+	var terrain: TerrainData = get_terrain(cell)
+	if not terrain:
+		return 1.0
+	var cost: float = terrain.move_cost
+	if mover is Entity:
+		var entity: Entity = mover as Entity
+		for effect: TerrainEffect in terrain.effects:
+			if effect and effect.is_harmful_to(entity):
+				cost *= HAZARD_MOVE_COST_MULTIPLIER
+				break
+	return cost
+
+
 func blocks_sight(tile: Vector2i) -> bool:
 	var terrain: TerrainData = get_terrain(tile)
 	if terrain and terrain.blocks_sight:
@@ -409,7 +426,9 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 				continue
 			if not _can_step_from(mover, current, dir, mode):
 				continue
-			var step_cost: float = 1.4142135 if dir.x != 0 and dir.y != 0 else 1.0
+			var base_step_cost: float = (
+					1.4142135 if dir.x != 0 and dir.y != 0 else 1.0)
+			var step_cost: float = get_step_cost(mover, next) * base_step_cost
 			var tentative: float = g_score.get(current, INF) + step_cost
 			if tentative >= g_score.get(next, INF):
 				continue

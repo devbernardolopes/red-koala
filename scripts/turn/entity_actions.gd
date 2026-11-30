@@ -28,6 +28,8 @@ var _acted: bool = false
 ## to present the confirmation and calls [method attack] after acceptance.
 signal attack_confirmation_requested(attacker: Entity, target: Entity)
 signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
+signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
+		terrain_name: String)
 
 
 func begin_turn(actor: Entity) -> void:
@@ -62,6 +64,18 @@ func request_stairs_confirmation(entity: Entity, stairs: Stairs) -> void:
 func _board_for(node: Node) -> Board:
 	var node_level: Level = Level.of(node)
 	return node_level.board if node_level else board
+
+
+func _is_standing_on_harmful_terrain(entity: Entity, _board: Board) -> bool:
+	var origin: Vector2i = _board.get_origin(entity)
+	for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
+		var terrain: TerrainData = _board.get_terrain(cell)
+		if not terrain:
+			continue
+		for effect: TerrainEffect in terrain.effects:
+			if effect and effect.is_harmful_to(entity):
+				return true
+	return false
 
 
 ## Steps one tile. Moving into a pushable element pushes it when possible.
@@ -292,7 +306,8 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## Player-facing movement: bump into a visible living hostile to attack it,
 ## otherwise walk (or push) like [method move]. Neutral, friendly and unseen
 ## entities never trigger an attack.
-func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true) -> bool:
+func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
+		allow_hazard: bool = false) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
@@ -320,6 +335,17 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true) -> bo
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		break
+	if (entity.is_playable and not allow_hazard
+			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
+		var target_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+		if target_terrain:
+			for effect: TerrainEffect in target_terrain.effects:
+				if effect and effect.is_harmful_to(entity):
+					hazard_confirmation_requested.emit(
+							entity, dir, target_terrain.name)
+					if universe:
+						universe._cancel_held_move()
+					return false
 	var moved: bool = move(entity, dir)
 	if moved and prompt_stairs and entity.is_playable:
 		for element: Base in resolved_board.get_elements_at(

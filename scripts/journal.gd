@@ -136,6 +136,12 @@ func died(actor: Entity = null) -> void:
 	_add_for(actor, "%s dies" % _actor_name(actor))
 
 
+func terrain_damage(actor: Entity, terrain_name: String) -> void:
+	_add_for(actor, "%s is burned by %s" % [
+			_actor_name(actor),
+			terrain_name])
+
+
 func waited(actor: Entity = null) -> void:
 	_add_for(actor, "%s waits" % _actor_name(actor))
 

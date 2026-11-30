@@ -41,10 +41,12 @@ var held_move: HeldMove = null
 ## Entity whose [signal Entity.stats_changed] currently drives the inventory
 ## footer. Tracked so switching the active player reconnects exactly once.
 var _stats_entity: Entity = null
+var environment_system: EnvironmentSystem = null
 enum ConfirmationKind {
 	NONE,
 	ATTACK,
 	STAIRS,
+	HAZARD,
 }
 
 var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
@@ -152,6 +154,10 @@ func is_level_live(level: Level) -> bool:
 
 
 func _ready() -> void:
+	environment_system = EnvironmentSystem.new()
+	environment_system.name = "EnvironmentSystem"
+	add_child(environment_system)
+	environment_system.setup(self)
 	held_move = HeldMove.new()
 	follow_camera = Helper.find_control(self, "FollowCamera")
 	active_level = get_or_create_level(initial_level)
@@ -197,6 +203,8 @@ func _ready() -> void:
 			_on_attack_confirmation_requested)
 	turn_manager.actions.stairs_confirmation_requested.connect(
 			_on_stairs_confirmation_requested)
+	turn_manager.actions.hazard_confirmation_requested.connect(
+			_on_hazard_confirmation_requested)
 	_refresh_live_levels()
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
@@ -465,6 +473,20 @@ func _on_stairs_confirmation_requested(entity: Entity, stairs: Stairs) -> void:
 	hud.show_confirmation(title)
 
 
+func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
+		terrain_name: String) -> void:
+	if entity != current_player_entity:
+		return
+	_confirmation_kind = ConfirmationKind.HAZARD
+	_confirmation_payload = {
+		"entity": entity,
+		"direction": direction,
+	}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	hud.show_confirmation("Step into %s?" % terrain_name)
+
+
 func _resolve_confirmation() -> void:
 	var accepted: bool = hud.get_confirmation()
 	var kind: ConfirmationKind = _confirmation_kind
@@ -483,6 +505,17 @@ func _resolve_confirmation() -> void:
 			return
 		target.team = Helper.EntityTeam.FOE
 		if turn_manager.actions.attack(attacker, target):
+			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.HAZARD:
+		if not accepted:
+			return
+		var entity: Entity = payload.get("entity") as Entity
+		var direction: Vector2i = payload.get("direction") as Vector2i
+		if (not is_instance_valid(entity) or entity.is_dead
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.bump(entity, direction, false, true):
 			turn_manager.on_player_action()
 		return
 	if kind != ConfirmationKind.STAIRS:
