@@ -122,6 +122,7 @@ var current_inventory_item: Item = null
 ## Cached [BrainComponent], set by the brain itself when it becomes ready. Kept
 ## untyped to avoid a dependency cycle between Entity and BrainComponent.
 var brain: Node = null
+var _resistances: Dictionary[StringName, int] = {}
 
 signal inventory_changed
 signal damaged(amount: int, source: Entity)
@@ -247,6 +248,28 @@ func take_damage(amount: int, source: Entity = null) -> int:
 		_refresh_hover()
 		died.emit(source)
 	return dealt
+
+
+## Applies a typed damage resistance before delegating to [method take_damage].
+## Immunity emits neither damage nor hit effects.
+func take_typed_damage(amount: int, type_id: StringName, source: Entity = null) -> int:
+	if amount <= 0 or is_dead:
+		return 0
+	var resistance: int = get_resistance(type_id)
+	if resistance >= 100:
+		return 0
+	var scaled: int = maxi(
+			1,
+			roundi(float(amount) * float(100 - resistance) / 100.0))
+	return take_damage(scaled, source)
+
+
+func get_resistance(id: StringName) -> int:
+	return clampi(_resistances.get(id, 0), -200, 100)
+
+
+func is_immune_to(id: StringName) -> bool:
+	return get_resistance(id) >= 100
 
 
 ## Public entry point for code-driven hit effects. An explicit override wins
@@ -637,6 +660,7 @@ func _update_properties() -> void:
 	is_phasing = false
 	is_invisible = false
 	speed_bonus = 0.0
+	_update_resistances()
 	if is_zero_approx(base_speed):
 		base_speed = speed
 	speed = base_speed
@@ -651,6 +675,32 @@ func _update_properties() -> void:
 			speed_bonus = 25.0
 			speed = base_speed + speed_bonus
 	_update_mystic_knowledge()
+
+
+func _update_resistances() -> void:
+	_resistances.clear()
+	if data is EntityData:
+		var entity_data: EntityData = data as EntityData
+		_collect_resistance_entries(entity_data.resistances)
+		if entity_data.race:
+			_collect_resistance_entries(entity_data.race.resistances)
+	for item: Item in get_equipped_items():
+		if item.data is ItemData:
+			_collect_resistance_entries((item.data as ItemData).resistances)
+	# TODO: Class feats are authored but not yet unlocked or applied by Entity.
+	# When that feature exists, sum feats whose level <= level here.
+	for id: StringName in _resistances:
+		_resistances[id] = clampi(_resistances[id], -200, 100)
+
+
+func _collect_resistance_entries(entries: Array[ResistanceEntry]) -> void:
+	for entry: ResistanceEntry in entries:
+		if not entry or not entry.type:
+			continue
+		var id: StringName = entry.type.id
+		if id == &"":
+			continue
+		_resistances[id] = _resistances.get(id, 0) + entry.percent
 
 
 ## Recomputes the encumbrance band and reports a change only when it moves.

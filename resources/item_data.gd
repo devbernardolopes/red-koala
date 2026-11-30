@@ -12,6 +12,7 @@ extends BaseData
 @export var requires_all_slots: bool = false
 ## Properties this item can grant when equipped.
 @export var properties: Array[PropertyData] = []
+@export var resistances: Array[ResistanceEntry] = []
 ## TODO: Yet to implement this rarity mechanic.
 ## The value must be between 0.01 (rarest) and 1.00 (commonest).
 @export_range(0.01, 1.0, 0.01) var rarity: float = 1.0

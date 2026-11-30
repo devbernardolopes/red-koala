@@ -3,4 +3,5 @@ extends BaseData
 
 @export var level: int = 1
 @export var resistance: ResistanceData = null
+@export_range(-200, 100) var resistance_percent: int = 100
 @export var property: PropertyData = null
