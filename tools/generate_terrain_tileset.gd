@@ -2,6 +2,21 @@ extends SceneTree
 
 
 func _init() -> void:
+	var lava_shader: Shader = load("res://shaders/lava.gdshader") as Shader
+	var lava_noise: FastNoiseLite = FastNoiseLite.new()
+	var lava_noise_texture: NoiseTexture2D = NoiseTexture2D.new()
+	lava_noise_texture.noise = lava_noise
+	var lava_tile_material: ShaderMaterial = ShaderMaterial.new()
+	lava_tile_material.shader = lava_shader
+	lava_tile_material.set_shader_parameter("timeScaleFactor", 0.04)
+	lava_tile_material.set_shader_parameter("noise_texture", lava_noise_texture)
+	var material_error: Error = ResourceSaver.save(
+			lava_tile_material, "res://resources/materials/lava_tile.tres")
+	if material_error != OK:
+		push_error("Could not save lava tile material: %s" % material_error)
+		quit(1)
+		return
+
 	var texture: Texture2D = load("res://assets/tiles/terrain_64.png") as Texture2D
 	if not texture:
 		push_error("Could not load terrain_64.png")
@@ -33,6 +48,19 @@ func _init() -> void:
 			Vector2(31.0, 31.0), Vector2(-31.0, 31.0)])
 	wall_tile.add_occluder_polygon(0)
 	wall_tile.set_occluder_polygon(0, 0, occluder)
+
+	var dungeon_floor_tile: TileData = source.get_tile_data(Vector2i(1, 0), 0)
+	dungeon_floor_tile.set_custom_data(&"terrain_id", "dungeon_floor")
+
+	var grass_tile: TileData = source.get_tile_data(Vector2i(2, 0), 0)
+	grass_tile.set_custom_data(&"terrain_id", "grass")
+
+	var lava_tile: TileData = source.get_tile_data(Vector2i(3, 0), 0)
+	lava_tile.set_custom_data(&"terrain_id", "lava")
+	var lava_material: ShaderMaterial = load(
+			"res://resources/materials/lava_tile.tres") as ShaderMaterial
+	if lava_material:
+		lava_tile.material = lava_material
 	var error: Error = ResourceSaver.save(
 			tileset, "res://resources/tilesets/terrain.tres")
 	if error != OK:

@@ -3,16 +3,37 @@ from PIL import Image
 
 SIZE = 64
 IMAGE = Image.new("RGB", (SIZE * 4, SIZE))
-COLORS = (
-    (95, 158, 160),
-    (112, 112, 112),
-    (82, 122, 62),
-    (196, 82, 48),
+from PIL import ImageDraw
+
+
+WALL = (95, 158, 160)
+DUNGEON_FLOOR = (46, 49, 82)
+GRASS = (46, 225, 82)
+GRASS_ACCENT = (45, 209, 29)
+LAVA = (240, 60, 52)
+
+TILES = (
+    (WALL, None),
+    (DUNGEON_FLOOR, None),
+    (GRASS, "grass"),
+    (LAVA, None),
 )
 
-for index, color in enumerate(COLORS):
-    for y in range(SIZE):
-        for x in range(index * SIZE, (index + 1) * SIZE):
-            IMAGE.putpixel((x, y), color)
+draw = ImageDraw.Draw(IMAGE)
+for index, (color, variant) in enumerate(TILES):
+    left = index * SIZE
+    draw.rectangle((left, 0, left + SIZE - 1, SIZE - 1), fill=color)
+    if variant == "grass":
+        draw.polygon([
+            (left + 8, 48),
+            (left + 16, 40),
+            (left + 24, 48),
+            (left + 16, 48),
+        ], fill=GRASS_ACCENT)
+        draw.polygon([
+            (left + 40, 24),
+            (left + 40, 40),
+            (left + 48, 40),
+        ], fill=GRASS_ACCENT)
 
 IMAGE.save("assets/tiles/terrain_64.png")

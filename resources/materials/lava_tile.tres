@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/lava.gdshader" id="1_kfrpp"]
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_2en2s"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_hcd5g"]
+noise = SubResource("FastNoiseLite_2en2s")
+
+[resource]
+shader = ExtResource("1_kfrpp")
+shader_parameter/timeScaleFactor = 0.04
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_hcd5g")

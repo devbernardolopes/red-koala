@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Resource" path="res://resources/materials/grass.tres" id="2_grass"]
+
+[resource]
+script = ExtResource("1_terrain")
+id = &"grass"
+name = "Grass"
+walkable = true
+material = ExtResource("2_grass")

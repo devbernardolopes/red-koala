@@ -1,23 +1,28 @@
 [gd_resource type="TileSet" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/tiles/terrain_64.png" id="1_5ox3c"]
+[ext_resource type="Material" path="res://resources/materials/lava_tile.tres" id="1_7b26h"]
+[ext_resource type="Texture2D" path="res://assets/tiles/terrain_64.png" id="2_08joq"]
 
-[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_7b26h"]
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_todf8"]
 polygon = PackedVector2Array(-31, -31, 31, -31, 31, 31, -31, 31)
 
-[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_08joq"]
-texture = ExtResource("1_5ox3c")
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_n7m8i"]
+texture = ExtResource("2_08joq")
 texture_region_size = Vector2i(64, 64)
 0:0/0 = 0
-0:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_7b26h")
+0:0/0/occlusion_layer_0/polygon_0/polygon = SubResource("OccluderPolygon2D_todf8")
 0:0/0/custom_data_0 = "wall"
 1:0/0 = 0
+1:0/0/custom_data_0 = "dungeon_floor"
 2:0/0 = 0
+2:0/0/custom_data_0 = "grass"
 3:0/0 = 0
+3:0/0/material = ExtResource("1_7b26h")
+3:0/0/custom_data_0 = "lava"
 
 [resource]
 tile_size = Vector2i(64, 64)
 occlusion_layer_0/light_mask = 1
 custom_data_layer_0/name = "terrain_id"
 custom_data_layer_0/type = 4
-sources/0 = SubResource("TileSetAtlasSource_08joq")
+sources/0 = SubResource("TileSetAtlasSource_n7m8i")
