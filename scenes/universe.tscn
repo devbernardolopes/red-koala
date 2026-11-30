@@ -1,4 +1,5 @@
-[gd_scene format=4 uid="uid://cknfyomnqipkc"]
+[gd_scene format=3 uid="uid://cknfyomnqipkc"]
+
 [ext_resource type="Script" uid="uid://4yl6uf22wpu4" path="res://scripts/universe.gd" id="1_uc3kj"]
 [ext_resource type="Shader" uid="uid://cpebok8t5oej6" path="res://shaders/lightweight_crt.gdshader" id="6_jegdv"]
 [ext_resource type="Script" uid="uid://wplsifd11k2q" path="res://scripts/follow_camera.gd" id="9_5fwve"]
@@ -49,7 +50,6 @@ shader_parameter/warp_amount = 1.0
 shader_parameter/clip_warp = false
 shader_parameter/vignette_intensity = 0.4
 shader_parameter/vignette_opacity = 0.5
-
 
 [node name="Universe" type="Node2D" unique_id=1458528269]
 script = ExtResource("1_uc3kj")

@@ -14,8 +14,6 @@ signal mystic_changed
 
 func _ready() -> void:
 	super._ready()
-	collision_layer = PhysicsLayer.ITEMS
-	collision_mask = 0
 
 
 func get_display_name() -> String:

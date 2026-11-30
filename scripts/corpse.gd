@@ -21,8 +21,6 @@ func _init() -> void:
 
 func _ready() -> void:
 	super._ready()
-	collision_layer = 0
-	collision_mask = 0
 	add_to_group(&"Corpses")
 
 

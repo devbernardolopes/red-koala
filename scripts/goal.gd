@@ -4,17 +4,27 @@ extends Base
 
 signal crated(has_crate: bool)
 
-## Crates currently overlapping this goal. Kept as a collection so multiple crates
-## on the same goal don't emit duplicate enter/exit events.
 var crates: Array[Crate] = []
+var board: Board = null
+var _was_crated: bool = false
+var _connected: bool = false
 
 
 func _ready() -> void:
 	super._ready()
-	collision_layer = PhysicsLayer.GOALS
-	collision_mask = PhysicsLayer.WALLS | PhysicsLayer.CRATES | PhysicsLayer.HERO
-	area_entered.connect(_on_area_entered)
-	area_exited.connect(_on_area_exited)
+	call_deferred("_setup_board")
+
+
+func _setup_board() -> void:
+	var level: Level = Level.of(self)
+	if level:
+		board = level.board
+	if board and not _connected:
+		board.element_registered.connect(_on_board_changed)
+		board.element_unregistered.connect(_on_board_changed)
+		board.element_moved.connect(_on_board_moved)
+		_connected = true
+	_recompute_crates()
 
 
 func is_crated() -> bool:
@@ -24,22 +34,35 @@ func is_crated() -> bool:
 	return not crates.is_empty()
 
 
-func _on_area_entered(area: Area2D) -> void:
-	if not area is Crate or crates.has(area):
-		return
-	crates.append(area as Crate)
-	if crates.size() != 1:
-		return
-	crated.emit(true)
-	(area as Crate).toggle_light(true)
-	AudioManager.play(Helper.FORCE_FIELD_001)
+func _on_board_changed(_element: Base) -> void:
+	_recompute_crates()
 
 
-func _on_area_exited(area: Area2D) -> void:
-	if not area is Crate or not crates.has(area):
+func _on_board_moved(_element: Base, _from_origin: Vector2i,
+		_to_origin: Vector2i) -> void:
+	_recompute_crates()
+
+
+func _recompute_crates() -> void:
+	if not board:
 		return
-	crates.erase(area)
-	if not crates.is_empty():
+	var found: Array[Crate] = []
+	var origin: Vector2i = board.get_origin(self)
+	for cell: Vector2i in Board.footprint_cells(origin, tile_size):
+		for element: Base in board.get_elements_at(cell):
+			if element is Crate and not found.has(element):
+				found.append(element as Crate)
+	for crate: Crate in crates.duplicate():
+		if not found.has(crate):
+			crate.toggle_light(false)
+	for crate: Crate in found:
+		if not crates.has(crate):
+			crate.toggle_light(true)
+	crates = found
+	var now_crated: bool = not crates.is_empty()
+	if now_crated == _was_crated:
 		return
-	crated.emit(false)
-	(area as Crate).toggle_light(false)
+	_was_crated = now_crated
+	crated.emit(now_crated)
+	if now_crated:
+		AudioManager.play(Helper.FORCE_FIELD_001)

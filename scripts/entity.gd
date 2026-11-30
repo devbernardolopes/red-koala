@@ -137,8 +137,6 @@ func _ready() -> void:
 	super._ready()
 	if not Engine.is_editor_hint():
 		damaged.connect(_on_damaged)
-	collision_layer = PhysicsLayer.HERO
-	collision_mask = PhysicsLayer.WALLS | PhysicsLayer.CRATES | PhysicsLayer.HERO
 	inventory_changed.connect(_update_encumbrance)
 	stats_changed.connect(_update_encumbrance)
 	_update_encumbrance()

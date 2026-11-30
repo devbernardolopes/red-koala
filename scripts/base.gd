@@ -52,12 +52,6 @@ func _ready() -> void:
 	if in_board:
 		add_to_group(&"Elements")
 	collision = Helper.find_control(self, "CollisionShape2D")
-	if not collision:
-		collision = CollisionShape2D.new()
-		var collision_shape: RectangleShape2D = RectangleShape2D.new()
-		collision_shape.size = ((Vector2.ONE * tile_size) * Helper.LENGTH) - (Vector2.ONE * Helper.MARGIN_1)
-		collision.shape = collision_shape
-		add_child(collision)
 	polygon = Helper.find_control(self, "Polygon2D")
 	if not polygon:
 		if create_polygon:
@@ -78,12 +72,9 @@ func _ready() -> void:
 				occluder.occluder.polygon = polygon.polygon
 				add_child(occluder)
 	light = Helper.find_control(self, "PointLight2D")
-	if not light:
-		light = PointLight2D.new()
-		light.texture = Helper.RADIAL_LIGHT
-		add_child(light)
-	light_base_position = light.position
-	toggle_light(false)
+	if light:
+		light_base_position = light.position
+		light.enabled = false
 
 
 ## The visual-only animator, created on first use. Returns null in the editor
@@ -109,6 +100,11 @@ func get_camera_anchor() -> Vector2:
 
 
 func toggle_light(toggle: bool) -> void:
+	if toggle and not light:
+		light = PointLight2D.new()
+		light.texture = Helper.RADIAL_LIGHT
+		add_child(light)
+		light_base_position = light.position
 	if not light:
 		return
 	light.enabled = toggle
