@@ -398,6 +398,9 @@ func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> 
 	for element: Base in resolved_board.get_elements_at(move_to + dir):
 		if not element.walkable:
 			return false
+	if resolved_board.is_tile_blocked(
+			move_to + dir, crate, Helper.MoveMode.WALK):
+		return false
 	# Move the crate first: a TeleportPad it lands on must not move the pusher
 	# while the push is still in progress.
 	_move_element(crate, dir)

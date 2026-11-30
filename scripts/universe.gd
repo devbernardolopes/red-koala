@@ -96,10 +96,6 @@ var walls_node: TileMapLayer:
 	get:
 		return active_level.walls_node if active_level else null
 
-var wall_proxies: Array[Wall]:
-	get:
-		return active_level.wall_proxies if active_level else []
-
 
 func get_or_create_level(level_data: LevelData) -> Level:
 	if not level_data:

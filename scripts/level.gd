@@ -13,7 +13,6 @@ var items_node: Node2D = null
 var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
-var wall_proxies: Array[Wall] = []
 var _elements_loaded: bool = false
 
 
@@ -98,13 +97,7 @@ func load_elements() -> void:
 					if not item.data.category:
 						push_warning("%s has no category!" % child.name)
 	_validate_stairs()
-	if walls_node:
-		for cell: Vector2i in walls_node.get_used_cells():
-			var wall_proxy: Wall = Wall.new()
-			wall_proxy.walkable = false
-			wall_proxy.blocks_sight = true
-			board.place(wall_proxy, cell)
-			wall_proxies.append(wall_proxy)
+	load_terrain()
 	for entity: Entity in board.get_entities():
 		if not entity.inventory:
 			continue
@@ -114,6 +107,32 @@ func load_elements() -> void:
 			board.unregister(item)
 			entity.equip(item)
 	_elements_loaded = true
+
+
+func load_terrain() -> void:
+	if not board:
+		return
+	ensure_references()
+	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	for layer: TileMapLayer in [ground, walls_node]:
+		if not layer or not layer.tile_set:
+			continue
+		if layer.tile_set.get_custom_data_layer_by_name("terrain_id") == -1:
+			continue
+		for cell: Vector2i in layer.get_used_cells():
+			var tile_data: TileData = layer.get_cell_tile_data(cell)
+			if not tile_data:
+				push_warning("Terrain tile at %s has no TileData." % cell)
+				continue
+			var terrain_id: StringName = StringName(
+					str(tile_data.get_custom_data("terrain_id")))
+			if terrain_id == &"":
+				push_warning(
+						"Terrain tile at %s has no terrain_id custom data." % cell)
+				continue
+			var terrain: TerrainData = Terrains.get_by_id(terrain_id)
+			if terrain:
+				board.set_terrain(cell, terrain)
 
 
 func find_stairs(stairs_id: StringName) -> Stairs:

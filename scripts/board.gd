@@ -31,6 +31,7 @@ var _entities: Array[Entity] = []
 var _empty_cell: Array = []
 var _bounds: Rect2i = Rect2i()
 var _has_bounds: bool = false
+var _terrain: Dictionary[Vector2i, TerrainData] = {}
 
 
 ## Converts an origin tile to the world position of the centre of the
@@ -167,6 +168,19 @@ func get_elements_at(tile: Vector2i) -> Array[Base]:
 	return result
 
 
+func set_terrain(cell: Vector2i, data: TerrainData) -> void:
+	if data:
+		_terrain[cell] = data
+		_grow_bounds(cell)
+	else:
+		_terrain.erase(cell)
+	tile_changed.emit(cell)
+
+
+func get_terrain(cell: Vector2i) -> TerrainData:
+	return _terrain.get(cell) as TerrainData
+
+
 ## Non-copying cell lookup for internal hot paths. Callers must not mutate the
 ## returned array.
 func _get_cell(tile: Vector2i) -> Array:
@@ -188,6 +202,9 @@ func get_bounds() -> Rect2i:
 
 
 func is_tile_blocked(tile: Vector2i, mover: Base = null, mode: Helper.MoveMode = Helper.MoveMode.WALK) -> bool:
+	var terrain: TerrainData = get_terrain(tile)
+	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
+		return true
 	for element: Base in _get_cell(tile):
 		if element == mover:
 			continue
@@ -241,6 +258,9 @@ func can_reach_adjacent_attack(a: Base, b: Base) -> bool:
 
 
 func blocks_sight(tile: Vector2i) -> bool:
+	var terrain: TerrainData = get_terrain(tile)
+	if terrain and terrain.blocks_sight:
+		return true
 	for element: Base in _get_cell(tile):
 		if element.blocks_sight:
 			return true

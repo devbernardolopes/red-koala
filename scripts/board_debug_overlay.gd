@@ -49,7 +49,8 @@ func _draw() -> void:
 		for y: int in range(bounds.position.y, bounds.end.y):
 			var tile: Vector2i = Vector2i(x, y)
 			var elements: Array[Base] = board.get_elements_at(tile)
-			if elements.is_empty():
+			if elements.is_empty() and not board.is_tile_blocked(
+					tile, null, Helper.MoveMode.WALK):
 				continue
 			var color: Color = WALKABLE_COLOR
 			if board.is_tile_blocked(tile, null, Helper.MoveMode.WALK):
