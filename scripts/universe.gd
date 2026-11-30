@@ -108,6 +108,8 @@ func get_or_create_level(level_data: LevelData) -> Level:
 	if levels.has(level_data.id):
 		var existing: Level = levels[level_data.id]
 		if not existing.is_inside_tree():
+			existing.visible = (
+					is_level_live(existing) and existing == active_level)
 			add_child(existing)
 		existing.ensure_references()
 		existing.setup(self)
@@ -124,12 +126,33 @@ func get_or_create_level(level_data: LevelData) -> Level:
 		push_warning("Level scene is not a Level: %s" % level_data.scene_path)
 		return null
 	level.position = Vector2(_next_level_slot * 200000.0, 0.0)
+	level.visible = false
 	_next_level_slot += 1
 	levels[level_data.id] = level
 	add_child(level)
 	level.ensure_references()
 	level.setup(self)
 	return level
+
+
+func get_live_levels() -> Array[Level]:
+	var result: Array[Level] = []
+	for level_value: Variant in levels.values():
+		var level: Level = level_value as Level
+		if is_instance_valid(level) and level.is_inside_tree() and is_level_live(level):
+			result.append(level)
+	return result
+
+
+func get_live_actors() -> Array[Entity]:
+	var result: Array[Entity] = []
+	for level: Level in get_live_levels():
+		result.append_array(level.get_actors())
+	return result
+
+
+func is_level_live(level: Level) -> bool:
+	return is_instance_valid(level) and _has_living_party_member(level)
 
 
 func _ready() -> void:
@@ -178,6 +201,7 @@ func _ready() -> void:
 			_on_attack_confirmation_requested)
 	turn_manager.actions.stairs_confirmation_requested.connect(
 			_on_stairs_confirmation_requested)
+	_refresh_live_levels()
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
 	turn_manager.start.call_deferred()
@@ -575,7 +599,8 @@ func _on_element_registered(element: Base) -> void:
 ## Makes the visual lag behind the instant logical move. Elements without a
 ## polygon (doors, items, corpses) are left alone.
 func _on_element_moved(element: Base, from_origin: Vector2i, _to_origin: Vector2i) -> void:
-	if not element or not element.polygon:
+	if (not element or not element.polygon
+			or Level.of(element) != active_level):
 		return
 	var animator: VisualAnimator = element.get_visual()
 	if not animator:
@@ -647,6 +672,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 	var died_level_board: Board = died_entity_level.board if died_entity_level else board
 	if died_level_board:
 		died_level_board.unregister(entity)
+	_refresh_live_levels()
 	entity.queue_free()
 
 
@@ -680,12 +706,18 @@ func _take_item() -> void:
 func set_active_player(entity: Entity) -> void:
 	if not entity:
 		return
+	var entity_level: Level = Level.of(entity)
+	if entity_level:
+		active_level = entity_level
+		_update_level_visibility()
 	current_player_entity = entity
 	_connect_stats(entity)
 	_update_inventory()
 	_update_ground()
 	_update_character()
-	_dispel_fog_of_war()
+	if fog_of_war:
+		fog_of_war.mark_dirty()
+		fog_of_war.refresh()
 	AudioManager.set_listener_target(entity)
 
 
@@ -713,17 +745,10 @@ func transfer_entity(entity: Entity, target_level: Level, arrival: Stairs) -> bo
 	target_level.entities_node.add_child(entity)
 	target_level.board.place(entity, destination_origin)
 	if entity != current_player_entity:
+		_refresh_live_levels()
 		return true
-	active_level = target_level
-	target_level.visible = true
-	if source_level.get_parent() == self and not _has_living_party_member(source_level):
-		remove_child(source_level)
 	set_active_player(entity)
-	if turn_manager:
-		turn_manager.activate_level(target_level)
-	if target_level.fog_of_war:
-		target_level.fog_of_war.mark_dirty()
-		target_level.fog_of_war.refresh()
+	_refresh_live_levels()
 	var action: String = "descends"
 	if source_stairs and source_stairs.direction == Helper.StairsDirection.UP:
 		action = "climbs"
@@ -772,27 +797,43 @@ func _has_living_party_member(level: Level) -> bool:
 	return false
 
 
+func _refresh_live_levels() -> void:
+	for level_value: Variant in levels.values():
+		var level: Level = level_value as Level
+		if not is_instance_valid(level):
+			continue
+		if is_level_live(level):
+			if not level.is_inside_tree():
+				add_child(level)
+				level.ensure_references()
+				level.setup(self)
+		else:
+			level.visible = false
+			if level.get_parent() == self:
+				remove_child(level)
+	_update_level_visibility()
+	if turn_manager and turn_manager.actions:
+		turn_manager.refresh_live_actors()
+
+
+func _update_level_visibility() -> void:
+	for level_value: Variant in levels.values():
+		var level: Level = level_value as Level
+		if is_instance_valid(level):
+			level.visible = is_level_live(level) and level == active_level
+
+
 func _activate_level_for_player(entity: Entity) -> void:
 	var target_level: Level = Level.of(entity)
 	if not target_level:
 		return
-	var previous_level: Level = active_level
 	if not target_level.is_inside_tree():
 		add_child(target_level)
+		target_level.ensure_references()
+		target_level.setup(self)
 	active_level = target_level
-	target_level.visible = true
-	if (previous_level and previous_level != target_level
-			and not _has_living_party_member(previous_level)):
-		# TODO: Persistent hostiles that follow the party need a simulation
-		# policy before this frozen level can resume.
-		remove_child(previous_level)
 	set_active_player(entity)
-	if turn_manager:
-		turn_manager.activate_level(target_level)
-	if target_level.fog_of_war:
-		target_level.fog_of_war.visible = true
-		target_level.fog_of_war.mark_dirty()
-		target_level.fog_of_war.refresh()
+	_refresh_live_levels()
 
 
 ## The brain attached to [param entity], if any.

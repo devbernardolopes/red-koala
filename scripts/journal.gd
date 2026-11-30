@@ -36,23 +36,23 @@ func add(text: String) -> void:
 
 
 func took(item: Item, actor: Entity = null) -> void:
-	add("%s took %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s took %s" % [_actor_name(actor), _item_name(item)])
 
 
 func dropped(item: Item, actor: Entity = null) -> void:
-	add("%s dropped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s dropped %s" % [_actor_name(actor), _item_name(item)])
 
 
 func equipped(item: Item, actor: Entity = null) -> void:
-	add("%s equipped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s equipped %s" % [_actor_name(actor), _item_name(item)])
 
 
 func unequipped(item: Item, actor: Entity = null) -> void:
-	add("%s unequipped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s unequipped %s" % [_actor_name(actor), _item_name(item)])
 
 
 func refused_removal(item: Item, actor: Entity = null) -> void:
-	add("%s could not remove %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s could not remove %s" % [_actor_name(actor), _item_name(item)])
 
 
 ## Reveals a newly learned mystic modifier. The entity is named when it is not
@@ -66,9 +66,10 @@ func sensed_mystic_modifier(item: Item, actor: Entity = null) -> void:
 		return
 	var item_name: String = _item_name(item, true, false)
 	if not actor or actor == speaker:
-		add("You sense %s is %s" % [item_name, modifier])
+		_add_for(actor, "You sense %s is %s" % [item_name, modifier])
 	else:
-		add("%s senses %s is %s" % [_actor_name(actor), item_name, modifier])
+		_add_for(actor,
+				"%s senses %s is %s" % [_actor_name(actor), item_name, modifier])
 
 
 ## One line for the attack roll and, on a hit, its damage.
@@ -79,76 +80,80 @@ func attack_result(result: AttackResult, profile: AttackProfile = null) -> void:
 	var target_name: String = _actor_name(result.target)
 	var roll: String = _roll_text(result)
 	if not result.hit:
-		add("%s misses %s (%s)" % [attacker_name, target_name, roll])
+		_add_for(result.attacker,
+				"%s misses %s (%s)" % [attacker_name, target_name, roll])
 		return
 	var weapon: String = _weapon_phrase(profile)
 	if result.critical:
-		add("%s scores a critical hit on %s%s for %d damage (%s)"
+		_add_for(result.attacker,
+				"%s scores a critical hit on %s%s for %d damage (%s)"
 				% [attacker_name, target_name, weapon, result.damage, roll])
 	else:
-		add("%s hits %s%s for %d damage (%s)"
+		_add_for(result.attacker,
+				"%s hits %s%s for %d damage (%s)"
 				% [attacker_name, target_name, weapon, result.damage, roll])
 
 
 func slain(attacker: Entity, target: Entity) -> void:
-	add("%s slays %s" % [_actor_name(attacker), _actor_name(target)])
+	_add_for(attacker, "%s slays %s" % [_actor_name(attacker), _actor_name(target)])
 
 
 func gained_xp(actor: Entity, amount: int) -> void:
-	add("%s gains %d XP" % [_actor_name(actor), amount])
+	_add_for(actor, "%s gains %d XP" % [_actor_name(actor), amount])
 
 
 func leveled_up(actor: Entity, level: int) -> void:
-	add("%s reaches level %d" % [_actor_name(actor), level])
+	_add_for(actor, "%s reaches level %d" % [_actor_name(actor), level])
 
 
 func skill_learned(actor: Entity, skill: SkillData) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable or not skill:
 		return
-	add("%s begins to learn %s" % [_actor_name(actor), _skill_name(skill)])
+	_add_for(actor, "%s begins to learn %s" % [_actor_name(actor), _skill_name(skill)])
 
 
 func skill_tier_changed(actor: Entity, skill: SkillData,
 		tier: SkillLevelData) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable or not skill or not tier:
 		return
-	add("%s is now %s in %s"
+	_add_for(actor, "%s is now %s in %s"
 			% [_actor_name(actor), tier.name, _skill_name(skill)])
 
 
 func too_heavy(actor: Entity = null) -> void:
-	add("%s is too heavily laden to move" % _actor_name(actor))
+	_add_for(actor, "%s is too heavily laden to move" % _actor_name(actor))
 
 
 func encumbrance_changed(actor: Entity, level: Encumbrance.EncumbranceLevel) -> void:
 	if level == Encumbrance.EncumbranceLevel.NONE:
-		add("%s is no longer encumbered" % _actor_name(actor))
+		_add_for(actor, "%s is no longer encumbered" % _actor_name(actor))
 		return
-	add("%s is %s" % [_actor_name(actor), Encumbrance.display_name(level).to_lower()])
+	_add_for(actor,
+			"%s is %s" % [_actor_name(actor), Encumbrance.display_name(level).to_lower()])
 
 
 func died(actor: Entity = null) -> void:
-	add("%s dies" % _actor_name(actor))
+	_add_for(actor, "%s dies" % _actor_name(actor))
 
 
 func waited(actor: Entity = null) -> void:
-	add("%s waits" % _actor_name(actor))
+	_add_for(actor, "%s waits" % _actor_name(actor))
 
 
-func door_revealed() -> void:
-	add("A door was revealed")
+func door_revealed(source: Node = null) -> void:
+	_add_for(source, "A door was revealed")
 
 
 func teleported(actor: Entity = null) -> void:
-	add("%s stepped through a portal" % _actor_name(actor))
+	_add_for(actor, "%s stepped through a portal" % _actor_name(actor))
 
 
 func entered_dungeon(actor: Entity = null) -> void:
-	add("%s entered the dungeon" % _actor_name(actor))
+	_add_for(actor, "%s entered the dungeon" % _actor_name(actor))
 
 
 func took_the_lead(actor: Entity = null) -> void:
-	add("%s took the lead" % _actor_name(actor))
+	_add_for(actor, "%s took the lead" % _actor_name(actor))
 
 
 func clear() -> void:
@@ -164,6 +169,15 @@ func _actor_name(actor: Entity) -> String:
 		return "Someone"
 	var who_name: String = who.get_display_name()
 	return who_name if not who_name.is_empty() else "Someone"
+
+
+func _add_for(actor: Node, text: String) -> void:
+	if is_instance_valid(actor) and is_instance_valid(speaker):
+		var actor_level: Level = Level.of(actor)
+		var speaker_level: Level = Level.of(speaker)
+		if actor_level and speaker_level and actor_level != speaker_level:
+			return
+	add(text)
 
 
 func _item_name(item: Item, with_article: bool = true,

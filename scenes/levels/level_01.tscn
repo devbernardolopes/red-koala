@@ -18,6 +18,8 @@
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="15_overlay"]
 [ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="21_4c3kv"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
+[ext_resource type="PackedScene" uid="uid://fadmlp8jski7" path="res://scenes/entities/humans/male_human.tscn" id="24_mhiu8"]
+[ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="25_lswbx"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="TileSet" uid="uid://brh4lpc50qvdo" path="res://resources/tilesets/dungeon_ground.tres" id="ground_tiles"]
@@ -26,7 +28,7 @@
 
 [node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("level_script")
-party_members = [NodePath("Entities/FemaleHuman")]
+party_members = [NodePath("Entities/FemaleHuman"), NodePath("Entities/MaleHuman")]
 starting_player = NodePath("Entities/FemaleHuman")
 
 [node name="Board" type="Node" parent="." unique_id=1430288918]
@@ -149,3 +151,9 @@ team = 2
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
 position = Vector2(1056, 928)
+
+[node name="MaleHuman" parent="Entities" unique_id=26810261 instance=ExtResource("24_mhiu8")]
+position = Vector2(352, 992)
+entity_class = ExtResource("25_lswbx")
+auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
+team = 2

@@ -8,7 +8,7 @@
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="4_0n1ss"]
 [ext_resource type="Resource" uid="uid://bdcm6tj5p44y7" path="res://resources/properties/vitality.tres" id="6_0n1ss"]
 [ext_resource type="Resource" uid="uid://bjxn4vjd6r8ge" path="res://resources/properties/clairvoyance.tres" id="7_1qwao"]
-[ext_resource type="Script" path="res://resources/class_skill_data.gd" id="10_class_skill"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="10_class_skill"]
 
 [sub_resource type="Resource" id="Resource_lhblg"]
 script = ExtResource("2_baysp")
@@ -30,7 +30,6 @@ base_mana_points = 6
 mana_die_count = 1
 mana_die_sides = 2
 feats = Array[ExtResource("2_baysp")]([SubResource("Resource_lhblg"), SubResource("Resource_tsqll")])
-skills = Array[ExtResource("10_class_skill")]([])
 id = &"necromancer"
 name = "Necromancer"
 description = "Obsessed with blurring the line between life and death, these meddlers of dark forces prefer to associate with cadavers over the living. To some, the rituals are grotesque, but they see pure majesty in the manipulation of the natural order."

@@ -70,8 +70,7 @@ func setup(the_universe: Universe) -> void:
 
 func start() -> void:
 	actors.clear()
-	if universe.active_level:
-		actors.append_array(universe.active_level.get_actors())
+	actors.append_array(universe.get_live_actors())
 	_preferred_actor = universe.current_player_entity
 	_order = actors.duplicate()
 	_order.sort_custom(_compare_actors)
@@ -93,33 +92,38 @@ func start() -> void:
 
 
 func register_level_actors(level: Level) -> void:
-	if not level:
+	if not level or not universe.is_level_live(level):
 		return
 	for actor: Entity in level.get_actors():
 		register_actor(actor)
 
 
-func activate_level(level: Level) -> void:
-	if not level:
+func refresh_live_actors() -> void:
+	if not universe:
 		return
-	if actions:
-		actions.board = level.board
-	if perception:
-		perception.board = level.board
-	actors = level.get_actors()
-	_order = actors.duplicate()
-	_order.sort_custom(_compare_actors)
-	_pending_actors.clear()
+	var live_actors: Array[Entity] = universe.get_live_actors()
+	for index: int in range(_order.size() - 1, -1, -1):
+		if live_actors.has(_order[index]):
+			continue
+		_order.remove_at(index)
+		if index < _index:
+			_index -= 1
+	for index: int in range(actors.size() - 1, -1, -1):
+		if not live_actors.has(actors[index]):
+			actors.remove_at(index)
+	for actor: Entity in _pending_actors.duplicate():
+		if not live_actors.has(actor):
+			_pending_actors.erase(actor)
+	for actor: Entity in _party_pending.duplicate():
+		if not live_actors.has(actor):
+			_party_pending.erase(actor)
+	for actor: Entity in _party_done.duplicate():
+		if not live_actors.has(actor):
+			_party_done.erase(actor)
 	_preferred_actor = universe.current_player_entity
-	for index: int in range(_party_done.size() - 1, -1, -1):
-		if Level.of(_party_done[index]) != level:
-			_party_done.remove_at(index)
-	_party_pending.clear()
-	for actor: Entity in actors:
-		if (actor.is_playable and _can_act_now(actor)
-				and not _party_done.has(actor)):
-			_party_pending.append(actor)
-	_index = 0
+	for actor: Entity in live_actors:
+		register_actor(actor)
+	_prune_party_pending()
 
 
 func is_player_turn() -> bool:
@@ -289,7 +293,9 @@ func _begin_actor(actor: Entity) -> void:
 	actions.begin_turn(actor)
 	state = State.CPU
 	var brain: BrainComponent = universe.get_brain(actor)
-	if instant or not brain or not _is_visible_to_player(actor):
+	var actor_level: Level = Level.of(actor)
+	if (instant or not brain or actor_level != universe.active_level
+			or not _is_visible_to_player(actor)):
 		_run_cpu()
 		return
 	_cpu_timer = action_delay
@@ -298,6 +304,7 @@ func _begin_actor(actor: Entity) -> void:
 
 func _begin_party_member(member: Entity) -> void:
 	current_actor = member
+	_preferred_actor = member
 	actions.begin_turn(member)
 	state = State.PLAYER
 	set_process(false)
@@ -307,8 +314,9 @@ func _begin_party_member(member: Entity) -> void:
 func _start_party_phase() -> void:
 	_party_phase = true
 	_party_pending.clear()
-	for member: Entity in _order:
-		if _can_act_now(member) and member.is_playable and not _party_done.has(member):
+	for member: Entity in universe.party:
+		if (_order.has(member) and _can_act_now(member) and member.is_playable
+				and not _party_done.has(member)):
 			_party_pending.append(member)
 
 
@@ -322,7 +330,7 @@ func _can_act_now(actor: Entity) -> bool:
 	return (is_instance_valid(actor)
 			and not actor.is_queued_for_deletion()
 			and not actor.is_dead
-			and Level.of(actor) == universe.active_level
+			and universe.is_level_live(Level.of(actor))
 			and actor.energy >= ACTION_COST)
 
 
@@ -337,7 +345,8 @@ func _run_cpu() -> void:
 			# The brain became ready after registration (runtime spawns).
 			brain.configure(actions, perception)
 		brain.take_turn()
-	if universe.board_debug_overlay and universe.board_debug_overlay.visible:
+	if (Level.of(actor) == universe.active_level
+			and universe.board_debug_overlay and universe.board_debug_overlay.visible):
 		(universe.board_debug_overlay as BoardDebugOverlay).set_visible_tiles(
 				perception.visible_tiles(actor))
 	if not actions.has_acted():
@@ -392,14 +401,14 @@ func _has_playable_actor() -> bool:
 				and not actor.is_queued_for_deletion() 
 				and not actor.is_dead 
 				and actor.is_playable
-				and Level.of(actor) == universe.active_level):
+				and universe.is_level_live(Level.of(actor))):
 			return true
 	for actor: Entity in _pending_actors:
 		if (is_instance_valid(actor) 
 				and not actor.is_queued_for_deletion() 
 				and not actor.is_dead 
 				and actor.is_playable
-				and Level.of(actor) == universe.active_level):
+				and universe.is_level_live(Level.of(actor))):
 			return true
 	return false
 

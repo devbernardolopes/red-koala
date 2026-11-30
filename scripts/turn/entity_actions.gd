@@ -249,12 +249,13 @@ func attack(entity: Entity, target: Entity,
 	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
 	# Visual only and non-blocking: the lunge must never delay the turn.
 	var animator: VisualAnimator = entity.get_visual()
-	if animator:
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
 		animator.play_attack(Vector2(
 				resolved_board.get_origin(target)
 				- resolved_board.get_origin(entity)))
 	var result: AttackResult = Combat.resolve_attack(entity, target, _profile)
-	# TODO: Hide journal events caused by entities outside the party's view.
+	# Journal filters entity events against the displayed speaker's level.
 	Journal.attack_result(result, _profile)
 	if result.hit:
 		if _profile.skill:

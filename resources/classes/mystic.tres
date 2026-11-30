@@ -5,7 +5,6 @@
 [ext_resource type="Resource" uid="uid://b6quwq4x4s8fq" path="res://resources/properties/telepathy.tres" id="3_1pxlr"]
 [ext_resource type="Script" uid="uid://b5q85cmjkxgc5" path="res://resources/class_data.gd" id="3_6fcqj"]
 [ext_resource type="Resource" uid="uid://brq7b18q0607d" path="res://resources/properties/telekinesis.tres" id="4_rrjd1"]
-[ext_resource type="Script" path="res://resources/class_skill_data.gd" id="14_class_skill"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_lcrys"]
 [ext_resource type="Resource" uid="uid://u4a8bqbiqlhi" path="res://resources/properties/warning.tres" id="6_ua7d1"]
 [ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="7_ym84y"]
@@ -15,6 +14,7 @@
 [ext_resource type="Resource" uid="uid://dm8fjgjp6ghg4" path="res://resources/resistances/petrify.tres" id="11_ojvp6"]
 [ext_resource type="Resource" uid="uid://d17dp5n4bagfc" path="res://resources/properties/teleport_control.tres" id="12_h2svc"]
 [ext_resource type="Resource" uid="uid://cmu62orbqe7ps" path="res://resources/resistances/drain.tres" id="13_dslqr"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="14_class_skill"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_ags2y")
@@ -88,7 +88,6 @@ base_mana_points = 6
 mana_die_count = 1
 mana_die_sides = 2
 feats = Array[ExtResource("2_ags2y")]([SubResource("Resource_m2qgp"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd"), SubResource("Resource_g5pax"), SubResource("Resource_owino"), SubResource("Resource_tv8vw"), SubResource("Resource_o730d"), SubResource("Resource_qhp5q"), SubResource("Resource_278yk")])
-skills = Array[ExtResource("14_class_skill")]([])
 id = &"mystic"
 name = "Mystic"
 description = "After many years of intense contemplation these soothsayers are ready to venture into the world. Masters of their own mind, they are capable of acts of formidable willpower."
