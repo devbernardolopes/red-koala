@@ -64,6 +64,15 @@ position = Vector2(160, 928)
 [node name="Dagger" parent="Items" unique_id=1953011227 instance=ExtResource("9_4c3kv")]
 position = Vector2(288, 800)
 
+[node name="Dagger2" parent="Items" unique_id=1398404606 instance=ExtResource("9_4c3kv")]
+position = Vector2(288, 800)
+
+[node name="Dagger3" parent="Items" unique_id=264273127 instance=ExtResource("9_4c3kv")]
+position = Vector2(288, 800)
+
+[node name="Dagger4" parent="Items" unique_id=1718298070 instance=ExtResource("9_4c3kv")]
+position = Vector2(288, 800)
+
 [node name="Sword" parent="Items" unique_id=1646302225 instance=ExtResource("10_exv6n")]
 position = Vector2(224, 800)
 
