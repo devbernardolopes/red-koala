@@ -57,6 +57,8 @@ enum PathMoveKind {
 	BUMP,
 	HAZARD,
 	PUSH,
+	TAKE_ITEMS,
+	STAIRS,
 }
 
 var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
@@ -72,6 +74,8 @@ var _path_move_direction: Vector2i = Vector2i.ZERO
 var _path_move_cooldown: float = 0.0
 var _path_move_finishing_action: bool = false
 var _path_visible_hostiles: Array[Entity] = []
+var _path_move_take_stacks: Array[Item] = []
+var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
 var _mouse_tile_level: Level = null
 var _mouse_tile: Vector2i = Vector2i.ZERO
@@ -341,6 +345,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
 		if (mouse_event.pressed
+				and mouse_event.button_index == MOUSE_BUTTON_LEFT
+				and mouse_event.double_click):
+			_handle_world_double_click(_world_tile_at_cursor())
+			get_viewport().set_input_as_handled()
+			return
+		if (mouse_event.pressed
 				and (mouse_event.button_index == MOUSE_BUTTON_LEFT
 						or mouse_event.button_index == MOUSE_BUTTON_RIGHT)):
 			if hud.has_confirmation():
@@ -510,6 +520,8 @@ func _cancel_path_move() -> void:
 	_path_move_cooldown = 0.0
 	_path_move_finishing_action = false
 	_path_visible_hostiles.clear()
+	_path_move_take_stacks.clear()
+	_path_prompt_stairs_at_destination = false
 
 
 func _start_path_move(destination: Vector2i) -> void:
@@ -529,11 +541,15 @@ func _start_path_move(destination: Vector2i) -> void:
 			board.get_origin(target) if target else destination)
 	_path_move_direction = Vector2i.ZERO
 	_path_move_kind = PathMoveKind.TILE
+	_path_prompt_stairs_at_destination = (
+			_visible_stairs_at(destination) != null)
 	_path_visible_hostiles.clear()
+	_path_move_take_stacks.clear()
 	if turn_manager.perception:
 		_path_visible_hostiles.append_array(
 				turn_manager.perception.visible_hostiles(actor))
-	if target is Entity or (target and not target.walkable):
+	if (target is Entity
+			or (target and not target is Stairs and not target.walkable)):
 		if target is Crate:
 			_path_move_kind = PathMoveKind.PUSH
 			if not _configure_push_target(actor, target as Crate):
@@ -549,6 +565,115 @@ func _start_path_move(destination: Vector2i) -> void:
 		_path_move_target = null
 	_path_move_cooldown = HeldMove.INITIAL_DELAY
 	_path_move_active = true
+
+
+func _handle_world_double_click(tile: Vector2i) -> void:
+	if hud.has_confirmation():
+		var pending_stairs_action: bool = (
+				_confirmation_kind == ConfirmationKind.STAIRS
+				and _confirmation_action_pending)
+		var pending_stairs: Stairs = _confirmation_payload.get(
+				"stairs") as Stairs
+		if (pending_stairs_action and is_instance_valid(current_player_entity)
+				and board and board.get_origin(current_player_entity) == tile
+				and pending_stairs == _visible_stairs_at(tile)):
+			_dismiss_confirmation()
+			_use_path_stairs(current_player_entity, pending_stairs)
+			return
+		_dismiss_confirmation()
+		if pending_stairs_action:
+			if turn_manager:
+				turn_manager.on_player_action()
+			return
+	_cancel_held_move()
+	if _visible_entity_at(tile):
+		_start_path_move(tile)
+		return
+	var stairs: Stairs = _visible_stairs_at(tile)
+	if stairs:
+		_start_path_move(tile)
+		if _path_move_active:
+			_path_move_kind = PathMoveKind.STAIRS
+			_path_move_target = stairs
+			_path_prompt_stairs_at_destination = false
+		return
+	var items: Array[Item] = _visible_items_at(tile)
+	if not items.is_empty():
+		_start_path_move(tile)
+		if _path_move_active:
+			_path_move_kind = PathMoveKind.TAKE_ITEMS
+			_path_move_target = null
+			_path_prompt_stairs_at_destination = false
+			_path_move_take_stacks = _item_stack_representatives(items)
+		return
+	if _first_visible_element_at(tile):
+		_start_path_move(tile)
+		return
+	if (is_instance_valid(current_player_entity) and board
+			and board.get_origin(current_player_entity) == tile
+			and _tile_is_empty_except_actor(tile, current_player_entity)):
+		if (turn_manager and turn_manager.is_player_turn()
+				and turn_manager.get_current_actor() == current_player_entity):
+			turn_manager.request_wait()
+		return
+	_start_path_move(tile)
+
+
+func _visible_entity_at(tile: Vector2i) -> Entity:
+	if (not board or not is_instance_valid(current_player_entity)
+			or (fog_of_war and not fog_of_war.is_tile_visible(tile))):
+		return null
+	for element: Base in board.get_elements_at(tile):
+		if (not element is Entity or element == current_player_entity
+				or not is_instance_valid(element)):
+			continue
+		var entity: Entity = element as Entity
+		if (turn_manager and turn_manager.perception
+				and turn_manager.perception.can_see(current_player_entity, entity)):
+			return entity
+	return null
+
+
+func _visible_stairs_at(tile: Vector2i) -> Stairs:
+	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
+		return null
+	for element: Base in board.get_elements_at(tile):
+		if (element is Stairs and element.visible and not element.concealed):
+			return element as Stairs
+	return null
+
+
+func _visible_items_at(tile: Vector2i) -> Array[Item]:
+	var items: Array[Item] = []
+	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
+		return items
+	for element: Base in board.get_elements_at(tile):
+		if (element is Item and element.visible
+				and (element as Item).data is ItemData):
+			items.append(element as Item)
+	return items
+
+
+func _tile_is_empty_except_actor(tile: Vector2i, actor: Entity) -> bool:
+	if not board:
+		return false
+	for element: Base in board.get_elements_at(tile):
+		if is_instance_valid(element) and element != actor:
+			return false
+	return true
+
+
+func _item_stack_representatives(items: Array[Item]) -> Array[Item]:
+	var representatives: Array[Item] = []
+	for item: Item in items:
+		var already_represented: bool = false
+		for representative: Item in representatives:
+			if representative.is_same_stack_as(item):
+				already_represented = true
+				break
+		if not already_represented:
+			representatives.append(item)
+	return representatives
 
 
 func _on_path_actor_damaged(_amount: int, _source: Entity) -> void:
@@ -625,13 +750,22 @@ func _process_path_move(delta: float) -> void:
 		_path_move_cooldown = maxf(0.0, _path_move_cooldown - delta)
 		return
 	if turn_manager.get_current_actor() != actor:
-		_cancel_path_move()
+		if _path_move_kind != PathMoveKind.TAKE_ITEMS:
+			_cancel_path_move()
 		return
 	if _has_new_visible_hostile(actor):
 		_cancel_path_move()
 		return
+	if (_path_move_kind == PathMoveKind.STAIRS
+			and board.get_origin(actor) == _path_move_destination):
+		_use_path_stairs(actor, _path_move_target as Stairs)
+		return
 	_path_move_cooldown -= delta
 	if _path_move_cooldown > 0.0:
+		return
+	if (_path_move_kind == PathMoveKind.TAKE_ITEMS
+			and board.get_origin(actor) == _path_move_destination):
+		_take_next_path_item_stack(actor)
 		return
 	var direction: Vector2i = _next_path_move_direction(actor)
 	if direction == Vector2i.ZERO:
@@ -639,7 +773,13 @@ func _process_path_move(delta: float) -> void:
 		return
 	var from_origin: Vector2i = board.get_origin(actor)
 	var finish_action: bool = _path_move_finishing_action
-	turn_manager.actions.bump(actor, direction, true)
+	var next_origin: Vector2i = from_origin + direction
+	var prompt_stairs: bool = (
+			_path_prompt_stairs_at_destination
+			and _path_move_kind != PathMoveKind.STAIRS
+			and _path_move_kind != PathMoveKind.TAKE_ITEMS
+			and next_origin == _path_move_destination)
+	turn_manager.actions.bump(actor, direction, prompt_stairs)
 	if hud.has_confirmation():
 		_cancel_path_move()
 		return
@@ -647,12 +787,63 @@ func _process_path_move(delta: float) -> void:
 		_cancel_path_move()
 		return
 	var moved: bool = board.get_origin(actor) != from_origin
+	if (_path_move_kind == PathMoveKind.STAIRS and moved
+			and board.get_origin(actor) == _path_move_destination):
+		_use_path_stairs(actor, _path_move_target as Stairs)
+		return
 	var attacked: bool = turn_manager.actions.last_attack_killed or not moved
 	turn_manager.on_player_action()
 	if finish_action or attacked:
 		_cancel_path_move()
 		return
 	_path_move_cooldown = HeldMove.REPEAT_INTERVAL
+
+
+func _use_path_stairs(actor: Entity, stairs: Stairs) -> void:
+	if not turn_manager or not turn_manager.actions or not is_instance_valid(stairs):
+		_cancel_path_move()
+		return
+	var used_stairs: bool = turn_manager.actions.use_stairs(actor, stairs)
+	var action_taken: bool = used_stairs or turn_manager.actions.has_acted()
+	_cancel_path_move()
+	if action_taken:
+		turn_manager.on_player_action()
+
+
+func _take_next_path_item_stack(actor: Entity) -> void:
+	if not turn_manager or not turn_manager.actions:
+		_cancel_path_move()
+		return
+	var ground_items: Array[Item] = _visible_items_at(_path_move_destination)
+	while not _path_move_take_stacks.is_empty():
+		var representative: Item = _path_move_take_stacks.front()
+		if not is_instance_valid(representative):
+			_path_move_take_stacks.pop_front()
+			continue
+		var stack_items: Array[Item] = []
+		for item: Item in ground_items:
+			if representative.is_same_stack_as(item):
+				stack_items.append(item)
+		if stack_items.is_empty():
+			_path_move_take_stacks.pop_front()
+			continue
+		if turn_manager.actions.take_stack(actor, stack_items):
+			ground_items = _visible_items_at(_path_move_destination)
+			var stack_remains: bool = false
+			for item: Item in ground_items:
+				if representative.is_same_stack_as(item):
+					stack_remains = true
+					break
+			if not stack_remains:
+				_path_move_take_stacks.pop_front()
+			if _path_move_take_stacks.is_empty():
+				_cancel_path_move()
+			else:
+				_path_move_cooldown = HeldMove.REPEAT_INTERVAL
+			turn_manager.on_player_action()
+			return
+		_path_move_take_stacks.pop_front()
+	_cancel_path_move()
 
 
 func _next_path_move_direction(actor: Entity) -> Vector2i:
@@ -781,14 +972,11 @@ func _first_visible_element_at(tile: Vector2i) -> Base:
 		return null
 	if fog_of_war and not fog_of_war.is_tile_visible(tile):
 		return null
+	var visible_entity: Entity = _visible_entity_at(tile)
+	if visible_entity:
+		return visible_entity
 	for element: Base in board.get_elements_at(tile):
-		if element == current_player_entity or not is_instance_valid(element):
-			continue
-		if element is Entity:
-			var target: Entity = element as Entity
-			if (turn_manager and turn_manager.perception
-					and turn_manager.perception.can_see(current_player_entity, target)):
-				return target
+		if element is Entity or not is_instance_valid(element):
 			continue
 		if not element.visible or element.concealed:
 			continue
