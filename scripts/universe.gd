@@ -779,7 +779,10 @@ func _process_path_move(delta: float) -> void:
 			and _path_move_kind != PathMoveKind.STAIRS
 			and _path_move_kind != PathMoveKind.TAKE_ITEMS
 			and next_origin == _path_move_destination)
-	turn_manager.actions.bump(actor, direction, prompt_stairs)
+	var allow_interaction_prompts: bool = (
+			next_origin == _path_move_destination)
+	turn_manager.actions.bump(
+			actor, direction, prompt_stairs, false, allow_interaction_prompts)
 	if hud.has_confirmation():
 		_cancel_path_move()
 		return

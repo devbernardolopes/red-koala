@@ -387,7 +387,8 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## otherwise walk (or push) like [method move]. Neutral, friendly and unseen
 ## entities never trigger an attack.
 func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
-		allow_hazard: bool = false) -> bool:
+		allow_hazard: bool = false,
+		allow_interaction_prompts: bool = true) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
@@ -411,14 +412,15 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 			if Helper.are_hostile(entity, target):
 				return attack(entity, target)
 			if (entity.is_playable and not target.is_playable and target.brain
-					and target.team != Helper.EntityTeam.FOE):
+					and target.team != Helper.EntityTeam.FOE
+					and allow_interaction_prompts):
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		break
 	for element: Base in resolved_board.get_elements_at(target_tile):
 		if element is Door and (element as Door).is_concealed_by_wall():
 			continue
-		if element.is_locked() and entity.is_playable:
+		if element.is_locked() and entity.is_playable and allow_interaction_prompts:
 			if element.has_equipped_key_for_lock(entity):
 				lock_confirmation_requested.emit(entity, element)
 				if universe:
@@ -430,13 +432,15 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 					if universe:
 						universe._cancel_held_move()
 			return false
-		if element.is_breakable() and entity.is_playable:
+		if (element.is_breakable() and entity.is_playable
+				and allow_interaction_prompts):
 			break_confirmation_requested.emit(entity, element)
 			if universe:
 				universe._cancel_held_move()
 			return false
 	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
-	if (entity.is_playable and breakable_terrain and breakable_terrain.breakable):
+	if (entity.is_playable and allow_interaction_prompts
+			and breakable_terrain and breakable_terrain.breakable):
 		terrain_break_confirmation_requested.emit(entity, target_tile)
 		if universe:
 			universe._cancel_held_move()
