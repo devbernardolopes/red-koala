@@ -193,6 +193,9 @@ func _ready() -> void:
 	_mouse_tile_overlay.visible = false
 	add_child(_mouse_tile_overlay)
 	follow_camera = Helper.find_control(self, "FollowCamera")
+	hud.camera_recenter_requested.connect(_on_camera_recenter_requested)
+	if follow_camera:
+		follow_camera.detached_changed.connect(hud.set_camera_detached)
 	active_level = get_or_create_level(initial_level)
 	if active_level:
 		party = active_level.party_members.duplicate()
@@ -235,6 +238,7 @@ func _ready() -> void:
 	follow_camera.target = current_player_entity
 	MusicPlayer.play_music(Helper.FOREBODING_THEME, true)
 	turn_manager.setup(self)
+	turn_manager.player_action_performed.connect(_on_player_action_performed)
 	turn_manager.actions.attack_confirmation_requested.connect(
 			_on_attack_confirmation_requested)
 	turn_manager.actions.stairs_confirmation_requested.connect(
@@ -522,6 +526,17 @@ func _cancel_path_move() -> void:
 	_path_visible_hostiles.clear()
 	_path_move_take_stacks.clear()
 	_path_prompt_stairs_at_destination = false
+
+
+func _on_camera_recenter_requested() -> void:
+	if follow_camera and is_instance_valid(current_player_entity):
+		follow_camera.target = current_player_entity
+
+
+func _on_player_action_performed(actor: Entity) -> void:
+	if (follow_camera and follow_camera.detached
+			and actor == current_player_entity):
+		follow_camera.target = actor
 
 
 func _start_path_move(destination: Vector2i) -> void:
@@ -1376,6 +1391,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 			current_player_entity = null
 			if follow_camera:
 				follow_camera.target = null
+			hud.set_camera_detached(false)
 			hud.set_character(null)
 			hud.set_inventory([])
 			hud.set_ground([])

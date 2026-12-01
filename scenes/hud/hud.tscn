@@ -18,6 +18,22 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("3_theme")
 
+[node name="RecenterCameraButton" type="Button" parent="Root"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -80.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 80.0
+grow_horizontal = 0
+tooltip_text = "Re-center camera"
+text = "Center"
+
 [node name="JournalSlot" type="VBoxContainer" parent="Root" unique_id=1568662774]
 layout_mode = 1
 anchors_preset = 5

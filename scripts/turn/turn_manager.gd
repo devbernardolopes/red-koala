@@ -1,6 +1,8 @@
 class_name TurnManager
 extends Node
 
+signal player_action_performed(actor: Entity)
+
 ## Rounds, action points and input gating.
 ##
 ## Every round each actor accumulates [member Entity.energy] from its speed, up
@@ -184,6 +186,7 @@ func unregister_actor(actor: Entity) -> void:
 func on_player_action() -> void:
 	if state != State.PLAYER or not actions.has_acted():
 		return
+	player_action_performed.emit(current_actor)
 	_resolve_action()
 	_advance()
 
@@ -196,6 +199,7 @@ func request_wait() -> bool:
 	if not actions.wait(waiter):
 		return false
 	Journal.waited(waiter)
+	player_action_performed.emit(waiter)
 	_resolve_action()
 	_advance()
 	return true

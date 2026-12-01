@@ -18,6 +18,7 @@ signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
 signal ground_items_activated(items: Array[Item])
 signal confirmation_choice_activated(accepted: bool)
+signal camera_recenter_requested
 
 ## Every action that moves the active entity. While the inventory modifier is
 ## held they are swallowed by the HUD so numpad diagonals cannot leak into
@@ -33,6 +34,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var character_panel: HudCharacterPanel = %CharacterPanel
 @onready var grimoire_panel: HudPanel = %GrimoirePanel
 @onready var action_panel: HudPanel = %ActionPanel
+@onready var recenter_camera_button: Button = %RecenterCameraButton
 
 var _inventory_items: Array[Item] = []
 var _ground_items: Array[Item] = []
@@ -47,6 +49,7 @@ func _ready() -> void:
 	grimoire_panel.selectable = false
 	grimoire_panel.set_rows([])
 	action_panel.visible = false
+	recenter_camera_button.pressed.connect(_on_recenter_camera_pressed)
 	inventory_panel.selection_changed.connect(_on_inventory_selection_changed)
 	Journal.entry_added.connect(_on_journal_entry_added)
 	Journal.cleared.connect(_on_journal_cleared)
@@ -55,6 +58,14 @@ func _ready() -> void:
 		journal_panel, character_panel, grimoire_panel, inventory_panel, ground_panel,
 	]
 	_set_focus(inventory_panel)
+
+
+func set_camera_detached(is_detached: bool) -> void:
+	recenter_camera_button.visible = is_detached
+
+
+func _on_recenter_camera_pressed() -> void:
+	camera_recenter_requested.emit()
 
 
 func _input(event: InputEvent) -> void:
