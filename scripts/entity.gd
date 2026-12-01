@@ -647,8 +647,58 @@ func equip(item: Item) -> EquipResult:
 		var item_data: ItemData = item.data as ItemData
 		var slots: Array[AnatomyData] = _resolve_equipment_slots(item_data)
 		if slots.is_empty():
-			result = EquipResult.NO_BODY_PART
-		else:
+			var candidate_slots: Array[AnatomyData] = []
+			for bodypart: AnatomyData in item_data.equipped_on:
+				var slot: AnatomyData = _find_body_part(bodypart)
+				if not slot:
+					if item_data.requires_all_slots:
+						result = EquipResult.NO_BODY_PART
+						break
+					continue
+				candidate_slots.append(slot)
+			if result != EquipResult.NO_BODY_PART:
+				if candidate_slots.is_empty():
+					result = EquipResult.NO_BODY_PART
+				else:
+					var displaced: Array[Item] = []
+					var occupied_slot: bool = false
+					var target_slots: Array[AnatomyData] = []
+					if item_data.requires_all_slots:
+						target_slots.append_array(candidate_slots)
+						for slot: AnatomyData in candidate_slots:
+							var equipped_item: Item = equipment.get(slot) as Item
+							if equipped_item and not displaced.has(equipped_item):
+								displaced.append(equipped_item)
+					else:
+						for slot: AnatomyData in candidate_slots:
+							var equipped_item: Item = equipment.get(slot) as Item
+							if not equipped_item:
+								target_slots.append(slot)
+								break
+							occupied_slot = true
+							if equipped_item.mystic_modifier != Helper.MysticModifier.CURSED:
+								displaced.append(equipped_item)
+								target_slots.append(slot)
+								break
+					var blocked_by_curse: bool = false
+					for equipped_item: Item in displaced:
+						if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
+							blocked_by_curse = true
+							break
+					if blocked_by_curse:
+						result = EquipResult.REFUSED_CURSED
+					elif displaced.is_empty():
+						if not item_data.requires_all_slots and occupied_slot:
+							result = EquipResult.REFUSED_CURSED
+						else:
+							result = EquipResult.NO_BODY_PART
+					elif target_slots.is_empty():
+						result = EquipResult.NO_BODY_PART
+					else:
+						for equipped_item: Item in displaced:
+							force_unequip(equipped_item)
+						slots = target_slots
+		if not slots.is_empty():
 			for slot: AnatomyData in slots:
 				equipment[slot] = item
 			item.is_equipped = true

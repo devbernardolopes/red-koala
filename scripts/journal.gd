@@ -35,8 +35,11 @@ func add(text: String) -> void:
 	entry_added.emit(line)
 
 
-func took(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s took %s" % [_actor_name(actor), _item_name(item)])
+func took(item: Item, actor: Entity = null, quantity: int = 1) -> void:
+	var item_text: String = _item_name(item)
+	if quantity > 1:
+		item_text += " x %d" % quantity
+	_add_for(actor, "%s took %s" % [_actor_name(actor), item_text])
 
 
 func dropped(item: Item, actor: Entity = null) -> void:
@@ -53,6 +56,11 @@ func unequipped(item: Item, actor: Entity = null) -> void:
 
 func refused_removal(item: Item, actor: Entity = null) -> void:
 	_add_for(actor, "%s could not remove %s" % [_actor_name(actor), _item_name(item)])
+
+
+func refused_equip(item: Item, actor: Entity = null) -> void:
+	_add_for(actor, "%s could not equip %s because cursed equipment prevents it"
+			% [_actor_name(actor), _item_name(item)])
 
 
 ## Reveals a newly learned mystic modifier. The entity is named when it is not

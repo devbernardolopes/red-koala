@@ -164,27 +164,42 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	return true
 
 
-## Takes an item from the tile the entity is standing on.
+## Takes an item or selected stack from the tile the entity is standing on.
 func take(entity: Entity, item: Item) -> bool:
-	if not _can_act(entity) or not item:
+	var items: Array[Item] = [item]
+	return take_stack(entity, items)
+
+
+func take_stack(entity: Entity, items: Array[Item]) -> bool:
+	if items.is_empty() or not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
 		return false
 	var origin: Vector2i = resolved_board.get_origin(entity)
-	if not resolved_board.get_elements_at(origin).has(item):
+	var elements_at_origin: Array[Base] = resolved_board.get_elements_at(origin)
+	var representative: Item = items[0]
+	if not is_instance_valid(representative):
 		return false
-	if not _transfer_item(entity, item):
+	var transferred: Array[Item] = []
+	for item: Item in items:
+		if (not is_instance_valid(item) or not elements_at_origin.has(item)
+				or not representative.is_same_stack_as(item)):
+			continue
+		if _transfer_item(entity, item, false):
+			transferred.append(item)
+	if transferred.is_empty():
 		return false
+	Journal.took(representative, entity, transferred.size())
 	_acted = true
 	_after_item_change()
 	return true
 
 
 ## Shared pickup: moves [param item] from the board into [param entity]'s
-## inventory and logs it. The caller owns the action cost, so auto-take during a
-## move can reuse this without spending a second action.
-func _transfer_item(entity: Entity, item: Item) -> bool:
+## inventory and optionally logs it. The caller owns the action cost, so
+## auto-take during a move can reuse this without spending a second action.
+func _transfer_item(entity: Entity, item: Item, log_journal: bool = true) -> bool:
 	if not is_instance_valid(entity) or not item:
 		return false
 	if not entity.take(item):
@@ -192,7 +207,8 @@ func _transfer_item(entity: Entity, item: Item) -> bool:
 	var resolved_board: Board = _board_for(entity)
 	if resolved_board:
 		resolved_board.unregister(item)
-	Journal.took(item, entity)
+	if log_journal:
+		Journal.took(item, entity)
 	return true
 
 
@@ -203,6 +219,7 @@ func _auto_take(entity: Entity) -> void:
 	var resolved_board: Board = _board_for(entity)
 	if not is_instance_valid(entity) or not resolved_board:
 		return
+	var candidates: Array[Item] = []
 	var taken: bool = false
 	for element: Base in resolved_board.get_elements_at(resolved_board.get_origin(entity)):
 		if not element is Item:
@@ -212,7 +229,20 @@ func _auto_take(entity: Entity) -> void:
 			continue
 		if not entity.auto_take.has(item.data):
 			continue
-		if _transfer_item(entity, item):
+		candidates.append(item)
+	var processed: Array[Item] = []
+	for representative: Item in candidates:
+		if processed.has(representative):
+			continue
+		var stack_taken: int = 0
+		for item: Item in candidates:
+			if not representative.is_same_stack_as(item):
+				continue
+			processed.append(item)
+			if _transfer_item(entity, item, false):
+				stack_taken += 1
+		if stack_taken > 0:
+			Journal.took(representative, entity, stack_taken)
 			taken = true
 	if taken:
 		_after_item_change()
@@ -271,16 +301,24 @@ func _drop_item(entity: Entity, item: Item, _ignore_cursed: bool) -> bool:
 func equip(entity: Entity, item: Item) -> Entity.EquipResult:
 	if not _can_act(entity) or not item:
 		return Entity.EquipResult.INVALID
+	var equipped_before: Array[Item] = entity.get_equipped_items()
 	var result: Entity.EquipResult = entity.equip(item)
 	match result:
 		Entity.EquipResult.EQUIPPED:
+			var equipped_after: Array[Item] = entity.get_equipped_items()
+			for previous_item: Item in equipped_before:
+				if not equipped_after.has(previous_item):
+					Journal.unequipped(previous_item, entity)
 			Journal.equipped(item, entity)
 			_acted = true
 		Entity.EquipResult.UNEQUIPPED:
 			Journal.unequipped(item, entity)
 			_acted = true
 		Entity.EquipResult.REFUSED_CURSED:
-			Journal.refused_removal(item, entity)
+			if item.is_equipped:
+				Journal.refused_removal(item, entity)
+			else:
+				Journal.refused_equip(item, entity)
 	return result
 
 

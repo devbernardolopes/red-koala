@@ -7,9 +7,9 @@ extends CanvasLayer
 ## Gameplay input stays in [code]universe.gd[/code]. It calls
 ## [method handle_input] first and stops processing the event when the HUD
 ## consumed it. Inventory/ground actions ([code]take[/code], [code]drop[/code],
-## [code]equip[/code]) are still handled by the universe; it queries the
-## selection through [method get_selected_ground_item] and
-## [method get_selected_inventory_item].
+## [code]equip[/code]) are still handled by the universe; it queries ground
+## stacks through [method get_selected_ground_items] and inventory selection
+## through [method get_selected_inventory_item].
 ##
 ## The journal is owned by the [code]Journal[/code] autoload; this node only
 ## renders it.
@@ -98,7 +98,7 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 		if item.is_equipped and not equipped.has(item):
 			rows.append(_make_equipped_row(item))
 			equipped.append(item)
-	for group: Dictionary in _group_items(equipped):
+	for group: Dictionary in _group_items(_inventory_items, equipped, true):
 		rows.append(_make_group_row(group))
 	inventory_panel.set_rows(rows, current_item)
 	var footer: String = ""
@@ -116,8 +116,9 @@ func set_ground(items: Array[Item]) -> void:
 	_ground_items.append_array(items)
 	_ground_items.sort_custom(_sort_items_by_name)
 	var rows: Array[Dictionary] = []
-	for item: Item in _ground_items:
-		rows.append(_make_row(item))
+	var no_exclusions: Array[Item] = []
+	for group: Dictionary in _group_items(_ground_items, no_exclusions, false):
+		rows.append(_make_group_row(group))
 	ground_panel.set_rows(rows, previous)
 
 
@@ -133,6 +134,21 @@ func refresh_character() -> void:
 
 func get_selected_ground_item() -> Item:
 	return ground_panel.get_selected_meta() as Item
+
+
+func get_selected_ground_items() -> Array[Item]:
+	var result: Array[Item] = []
+	var selected_index: int = ground_panel.get_selected_index()
+	var rows: Array[Dictionary] = ground_panel.get_rows()
+	if selected_index < 0 or selected_index >= rows.size():
+		return result
+	var row_items: Variant = rows[selected_index].get("items")
+	if not (row_items is Array):
+		return result
+	for value: Variant in row_items as Array:
+		if value is Item:
+			result.append(value as Item)
+	return result
 
 
 func get_selected_inventory_item() -> Item:
@@ -298,19 +314,6 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 	return body_parts
 
 
-func _make_row(item: Item) -> Dictionary:
-	var row_items: Array[Item] = [item]
-	return {
-		"text": item.get_display_name(),
-		"suffix": _modifier_suffix(item),
-		"meta": item,
-		"items": row_items,
-		"visual": item,
-		"weight": _get_weight(item),
-		"dim": false,
-	}
-
-
 ## A body-part slot row: the body part is the title and the item name sits
 ## below it in a smaller font.
 func _make_equipped_row(item: Item, body_part_name: String = "") -> Dictionary:
@@ -353,11 +356,13 @@ func _make_group_row(group: Dictionary) -> Dictionary:
 	}
 
 
-## Groups the carried (non-equipped) items into stacks of equal items.
-func _group_items(exclude: Array[Item]) -> Array[Dictionary]:
+## Groups items into stacks. Inventory excludes equipped items; ground items
+## include every item in the supplied list.
+func _group_items(items: Array[Item], exclude: Array[Item],
+		skip_equipped: bool) -> Array[Dictionary]:
 	var groups: Array[Dictionary] = []
-	for item: Item in _inventory_items:
-		if item.is_equipped or exclude.has(item):
+	for item: Item in items:
+		if (skip_equipped and item.is_equipped) or exclude.has(item):
 			continue
 		var group: Dictionary = {}
 		for candidate: Dictionary in groups:
@@ -380,13 +385,7 @@ func _group_items(exclude: Array[Item]) -> Array[Dictionary]:
 
 func _is_same_stack(group: Dictionary, item: Item) -> bool:
 	var representative: Item = group.get("item")
-	if representative.mystic_modifier != item.mystic_modifier:
-		return false
-	if representative.mystic_known != item.mystic_known:
-		return false
-	if representative.data != null and item.data != null:
-		return representative.data == item.data
-	return representative.get_display_name() == item.get_display_name()
+	return representative.is_same_stack_as(item)
 
 
 func _get_weight(item: Item) -> float:

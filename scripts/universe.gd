@@ -791,16 +791,19 @@ func _take_item() -> void:
 	if not current_player_entity:
 		return
 	var tiles_at: Array[Base] = board.get_elements_at(board.get_origin(current_player_entity))
-	var item: Item = hud.get_selected_ground_item()
-	if not item or not tiles_at.has(item):
-		item = null
+	var selected_items: Array[Item] = hud.get_selected_ground_items()
+	var items: Array[Item] = []
+	for item: Item in selected_items:
+		if tiles_at.has(item):
+			items.append(item)
+	if items.is_empty():
 		for t: Base in tiles_at:
 			if t is Item and (t as Item).data is ItemData:
-				item = t as Item
+				items.append(t as Item)
 				break
-	if not item:
+	if items.is_empty():
 		return
-	turn_manager.actions.take(current_player_entity, item)
+	turn_manager.actions.take_stack(current_player_entity, items)
 
 
 ## Switches the entity the player controls. Called by [TurnManager] when a

@@ -22,6 +22,16 @@ func get_display_name() -> String:
 	return name
 
 
+## Whether [param other] can share a stack with this item. Knowledge of the
+## modifier is not part of item identity.
+func is_same_stack_as(other: Item) -> bool:
+	if not is_instance_valid(other) or mystic_modifier != other.mystic_modifier:
+		return false
+	if data != null and other.data != null:
+		return data == other.data
+	return get_display_name() == other.get_display_name()
+
+
 ## Changes the true mystic modifier, for future bless and uncurse effects.
 ## Knowledge is unaffected: a known item keeps its known state and reports the
 ## new value, while an unknown item stays unknown. Emits [signal mystic_changed]
