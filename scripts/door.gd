@@ -29,14 +29,16 @@ func _ready() -> void:
 
 
 func _all_requirements_met() -> bool:
-	if is_locked():
-		return false
 	if requires.is_empty():
 		return true
 	for goal in requires:
 		if not is_instance_valid(goal) or not goal.is_crated():
 			return false
 	return true
+
+
+func is_concealed_by_wall() -> bool:
+	return is_instance_valid(wall) and wall.visible
 
 
 func _on_crated(_has_crate: bool) -> void:

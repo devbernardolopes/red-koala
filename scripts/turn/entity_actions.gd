@@ -416,6 +416,8 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 				return false
 		break
 	for element: Base in resolved_board.get_elements_at(target_tile):
+		if element is Door and (element as Door).is_concealed_by_wall():
+			continue
 		if element.is_locked() and entity.is_playable:
 			lock_confirmation_requested.emit(entity, element)
 			if universe:
