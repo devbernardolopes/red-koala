@@ -24,6 +24,7 @@ const SCROLL_STEP: int = 40
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _indicator: Label = %Indicator
+@onready var _header: Control = $Layout/Header
 @onready var _body: Control = %Body
 @onready var _tabs: TabContainer = %Body
 @onready var _name_label: Label = %NameLabel
@@ -128,6 +129,32 @@ func toggle_collapsed() -> void:
 
 func is_collapsed() -> bool:
 	return _collapsed
+
+
+func contains_position(_position: Vector2) -> bool:
+	return get_global_rect().has_point(_position)
+
+
+func header_contains_position(_position: Vector2) -> bool:
+	return _header.get_global_rect().has_point(_position)
+
+
+func tab_index_at(_position: Vector2) -> int:
+	if _collapsed or not visible:
+		return -1
+	var tab_bar: TabBar = _tabs.get_tab_bar()
+	if not tab_bar.get_global_rect().has_point(_position):
+		return -1
+	var tab_position: Vector2 = (
+			tab_bar.get_global_transform_with_canvas().affine_inverse()
+			* _position)
+	return tab_bar.get_tab_idx_at_point(tab_position)
+
+
+func set_current_tab(index: int) -> void:
+	if _tabs.get_tab_count() == 0:
+		return
+	_tabs.current_tab = clampi(index, 0, _tabs.get_tab_count() - 1)
 
 
 func set_focused(focused: bool) -> void:

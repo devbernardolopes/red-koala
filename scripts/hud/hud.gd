@@ -15,6 +15,9 @@ extends CanvasLayer
 ## renders it.
 
 signal inventory_selection_changed(item: Item)
+signal inventory_item_activated(item: Item, button_index: int)
+signal ground_items_activated(items: Array[Item])
+signal confirmation_choice_activated(accepted: bool)
 
 ## Every action that moves the active entity. While the inventory modifier is
 ## held they are swallowed by the HUD so numpad diagonals cannot leak into
@@ -57,18 +60,95 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or not event.pressed:
 		return
+	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
 	var direction: int = 0
-	if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+	if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
 		direction = -1
-	elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+	elif mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 		direction = 1
-	if direction == 0:
+	if direction != 0:
+		var target_panel: Control = _scroll_panel_at(mouse_event.position)
+		if not target_panel:
+			return
+		_scroll_panel_content(target_panel, direction)
+		get_viewport().set_input_as_handled()
 		return
-	var target_panel: Control = _scroll_panel_at(event.position)
-	if not target_panel:
+	if (mouse_event.button_index != MOUSE_BUTTON_LEFT
+			and mouse_event.button_index != MOUSE_BUTTON_RIGHT):
 		return
-	_scroll_panel_content(target_panel, direction)
-	get_viewport().set_input_as_handled()
+	if _handle_mouse_click(mouse_event.position, mouse_event.button_index):
+		get_viewport().set_input_as_handled()
+
+
+func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
+	if _action_open and action_panel.contains_position(position):
+		if action_panel.header_contains_position(position):
+			action_panel.toggle_collapsed()
+			return true
+		var action_index: int = action_panel.row_index_at(position)
+		if button_index == MOUSE_BUTTON_LEFT and action_index >= 0:
+			action_panel.select(action_index)
+			confirmation_choice_activated.emit(
+					bool(action_panel.get_selected_meta()))
+		return true
+	for panel: Control in [
+			ground_panel, inventory_panel, grimoire_panel, character_panel,
+			journal_panel]:
+		if not panel.visible:
+			continue
+		if panel is HudPanel:
+			var hud_panel: HudPanel = panel as HudPanel
+			if not hud_panel.contains_position(position):
+				continue
+			if hud_panel.header_contains_position(position):
+				hud_panel.toggle_collapsed()
+				_set_focus(hud_panel)
+				return true
+			var row_index: int = hud_panel.row_index_at(position)
+			if row_index >= 0 and hud_panel.selectable:
+				hud_panel.select(row_index)
+				_set_focus(hud_panel)
+				if button_index == MOUSE_BUTTON_LEFT:
+					if hud_panel == inventory_panel:
+						inventory_item_activated.emit(
+								hud_panel.get_selected_meta() as Item,
+								button_index)
+					elif hud_panel == ground_panel:
+						ground_items_activated.emit(
+								_get_row_items(hud_panel, row_index))
+				elif (button_index == MOUSE_BUTTON_RIGHT
+						and hud_panel == inventory_panel):
+					inventory_item_activated.emit(
+							hud_panel.get_selected_meta() as Item,
+							button_index)
+			return true
+		var character: HudCharacterPanel = panel as HudCharacterPanel
+		if not character.contains_position(position):
+			continue
+		if character.header_contains_position(position):
+			character.toggle_collapsed()
+			_set_focus(character)
+			return true
+		if button_index == MOUSE_BUTTON_LEFT:
+			var tab_index: int = character.tab_index_at(position)
+			if tab_index >= 0:
+				character.set_current_tab(tab_index)
+		return true
+	return false
+
+
+func _get_row_items(panel: HudPanel, row_index: int) -> Array[Item]:
+	var result: Array[Item] = []
+	var rows: Array[Dictionary] = panel.get_rows()
+	if row_index < 0 or row_index >= rows.size():
+		return result
+	var row_items: Variant = rows[row_index].get("items")
+	if not row_items is Array:
+		return result
+	for value: Variant in row_items as Array:
+		if value is Item:
+			result.append(value as Item)
+	return result
 
 
 ## Replaces the inventory rows. Equipped items are listed first as their
@@ -159,6 +239,7 @@ func show_confirmation(title: String) -> void:
 	_action_open = true
 	_previous_focused_panel = _focused_panel
 	action_panel.visible = true
+	action_panel.set_collapsed(false)
 	action_panel.title = title
 	action_panel.set_rows([
 		{"text": "Yes", "meta": true, "items": [true], "dim": false},
@@ -169,6 +250,17 @@ func show_confirmation(title: String) -> void:
 
 func has_confirmation() -> bool:
 	return _action_open
+
+
+func mouse_over_panel(position: Vector2) -> bool:
+	if _action_open and action_panel.contains_position(position):
+		return true
+	for panel: Control in [
+			journal_panel, character_panel, grimoire_panel, inventory_panel,
+			ground_panel]:
+		if panel.visible and panel.get_global_rect().has_point(position):
+			return true
+	return false
 
 
 func get_confirmation() -> bool:

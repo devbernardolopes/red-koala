@@ -52,6 +52,7 @@ const SCROLL_STEP: int = 40
 @onready var _title_label: Label = %TitleLabel
 @onready var _count_label: Label = %CountLabel
 @onready var _indicator: Label = %Indicator
+@onready var _header: Control = $Layout/Header
 @onready var _body: ScrollContainer = %Body
 @onready var _footer: Label = %FooterLabel
 @onready var _rows_container: VBoxContainer = %Rows
@@ -100,6 +101,24 @@ func get_selected_meta() -> Variant:
 	if _selected_index < 0 or _selected_index >= _rows.size():
 		return null
 	return _rows[_selected_index].get("meta")
+
+
+func contains_position(_position: Vector2) -> bool:
+	return get_global_rect().has_point(_position)
+
+
+func header_contains_position(_position: Vector2) -> bool:
+	return _header.get_global_rect().has_point(_position)
+
+
+func row_index_at(_position: Vector2) -> int:
+	if _collapsed or not visible:
+		return -1
+	for index: int in _row_nodes.size():
+		var row: Control = _row_nodes[index]
+		if row.visible and row.get_global_rect().has_point(_position):
+			return index
+	return -1
 
 
 func select(index: int) -> void:

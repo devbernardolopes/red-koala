@@ -52,9 +52,29 @@ enum ConfirmationKind {
 	TERRAIN_BREAK,
 }
 
+enum PathMoveKind {
+	TILE,
+	BUMP,
+	HAZARD,
+	PUSH,
+}
+
 var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
 var _confirmation_payload: Dictionary = {}
 var _confirmation_action_pending: bool = false
+var _path_move_active: bool = false
+var _path_move_actor: Entity = null
+var _path_move_kind: PathMoveKind = PathMoveKind.TILE
+var _path_move_destination: Vector2i = Vector2i.ZERO
+var _path_move_target: Base = null
+var _path_move_target_origin: Vector2i = Vector2i.ZERO
+var _path_move_direction: Vector2i = Vector2i.ZERO
+var _path_move_cooldown: float = 0.0
+var _path_move_finishing_action: bool = false
+var _path_visible_hostiles: Array[Entity] = []
+var _mouse_tile_overlay: MouseTileOverlay = null
+var _mouse_tile_level: Level = null
+var _mouse_tile: Vector2i = Vector2i.ZERO
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var filters: CanvasLayer = $Filters
@@ -63,6 +83,7 @@ var _confirmation_action_pending: bool = false
 
 signal player_entity_changed
 signal no_player_left
+signal world_secondary_clicked(tile: Vector2i, target: Base)
 
 
 var board: Board:
@@ -162,6 +183,11 @@ func _ready() -> void:
 	add_child(environment_system)
 	environment_system.setup(self)
 	held_move = HeldMove.new()
+	_mouse_tile_overlay = MouseTileOverlay.new()
+	_mouse_tile_overlay.name = "MouseTileOverlay"
+	_mouse_tile_overlay.z_index = 100
+	_mouse_tile_overlay.visible = false
+	add_child(_mouse_tile_overlay)
 	follow_camera = Helper.find_control(self, "FollowCamera")
 	active_level = get_or_create_level(initial_level)
 	if active_level:
@@ -174,6 +200,9 @@ func _ready() -> void:
 	if not follow_camera:
 		push_warning("No FollowCamera!")
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
+	hud.inventory_item_activated.connect(_on_inventory_item_activated)
+	hud.ground_items_activated.connect(_on_ground_items_activated)
+	hud.confirmation_choice_activated.connect(_on_confirmation_choice_activated)
 	Journal.speaker = current_player_entity
 	AudioManager.set_listener_target(current_player_entity)
 	if fog_of_war:
@@ -259,8 +288,14 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	if not held_move or not held_move.active:
-		return
+	_update_mouse_tile_overlay()
+	if held_move and held_move.active:
+		_process_held_move(delta)
+	if _path_move_active:
+		_process_path_move(delta)
+
+
+func _process_held_move(delta: float) -> void:
 	if hud and hud.has_confirmation():
 		_cancel_held_move()
 		return
@@ -272,13 +307,9 @@ func _process(delta: float) -> void:
 		_cancel_held_move()
 		return
 	if not turn_manager or not turn_manager.is_player_turn():
-		# CPU actors are acting. Keep the hold and let the cooldown run down so
-		# the same entity can continue as soon as its turn comes back.
 		held_move.cooldown = maxf(0.0, held_move.cooldown - delta)
 		return
 	if turn_manager.get_current_actor() != actor:
-		# The held actor ran out of energy and another party member is up. It
-		# must never drive somebody else's turn.
 		_cancel_held_move()
 		return
 	held_move.cooldown -= delta
@@ -288,16 +319,13 @@ func _process(delta: float) -> void:
 	if dir == Vector2i.ZERO:
 		_cancel_held_move()
 		return
-	# TODO: Cancel here when a new hostile comes into view (interrupt).
 	turn_manager.actions.bump(actor, dir, false)
-	# The action layer resets this flag when the turn resolves, so read it now.
 	if not turn_manager.actions.has_acted():
 		_cancel_held_move()
 		return
 	var killed: bool = turn_manager.actions.last_attack_killed
 	turn_manager.on_player_action()
 	if killed:
-		# Do not auto-walk into the loot the kill just dropped.
 		_cancel_held_move()
 		return
 	held_move.cooldown = HeldMove.REPEAT_INTERVAL
@@ -306,6 +334,39 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _input_disabled:
 		return
+	if event.is_action_pressed(&"wait") and _path_move_active:
+		_cancel_held_move()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton:
+		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+		if (mouse_event.pressed
+				and (mouse_event.button_index == MOUSE_BUTTON_LEFT
+						or mouse_event.button_index == MOUSE_BUTTON_RIGHT)):
+			if hud.has_confirmation():
+				if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+					var pending_stairs_action: bool = (
+							_confirmation_kind == ConfirmationKind.STAIRS
+							and _confirmation_action_pending)
+					_dismiss_confirmation()
+					if pending_stairs_action:
+						if turn_manager:
+							turn_manager.on_player_action()
+					else:
+						_start_path_move(_world_tile_at_cursor())
+				get_viewport().set_input_as_handled()
+				return
+			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
+				if _path_move_active:
+					_cancel_held_move()
+				else:
+					_start_path_move(_world_tile_at_cursor())
+			else:
+				var clicked_tile: Vector2i = _world_tile_at_cursor()
+				world_secondary_clicked.emit(
+						clicked_tile, _first_visible_element_at(clicked_tile))
+			get_viewport().set_input_as_handled()
+			return
 	# Any direction (which starts its own hold below) or turn/HUD action ends
 	# the current hold before it is handled.
 	if _hold_interrupted_by(event):
@@ -435,6 +496,333 @@ func _hold_interrupted_by(event: InputEvent) -> bool:
 func _cancel_held_move() -> void:
 	if held_move:
 		held_move.cancel()
+	_cancel_path_move()
+
+
+func _cancel_path_move() -> void:
+	if (is_instance_valid(_path_move_actor)
+			and _path_move_actor.damaged.is_connected(_on_path_actor_damaged)):
+		_path_move_actor.damaged.disconnect(_on_path_actor_damaged)
+	_path_move_active = false
+	_path_move_actor = null
+	_path_move_target = null
+	_path_move_direction = Vector2i.ZERO
+	_path_move_cooldown = 0.0
+	_path_move_finishing_action = false
+	_path_visible_hostiles.clear()
+
+
+func _start_path_move(destination: Vector2i) -> void:
+	if (not current_player_entity or not turn_manager
+			or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board):
+		return
+	_cancel_held_move()
+	var actor: Entity = current_player_entity
+	var target: Base = _first_visible_element_at(destination)
+	_path_move_actor = actor
+	actor.damaged.connect(_on_path_actor_damaged)
+	_path_move_destination = destination
+	_path_move_target = target
+	_path_move_target_origin = (
+			board.get_origin(target) if target else destination)
+	_path_move_direction = Vector2i.ZERO
+	_path_move_kind = PathMoveKind.TILE
+	_path_visible_hostiles.clear()
+	if turn_manager.perception:
+		_path_visible_hostiles.append_array(
+				turn_manager.perception.visible_hostiles(actor))
+	if target is Entity or (target and not target.walkable):
+		if target is Crate:
+			_path_move_kind = PathMoveKind.PUSH
+			if not _configure_push_target(actor, target as Crate):
+				_cancel_path_move()
+				return
+		else:
+			_path_move_kind = PathMoveKind.BUMP
+	elif (_known_tiles_for(actor).has(destination)
+			and _is_harmful_to_entity_on_tile(actor, destination)):
+		_path_move_kind = PathMoveKind.HAZARD
+		_path_move_target = null
+	else:
+		_path_move_target = null
+	_path_move_cooldown = HeldMove.INITIAL_DELAY
+	_path_move_active = true
+
+
+func _on_path_actor_damaged(_amount: int, _source: Entity) -> void:
+	_cancel_path_move()
+
+
+func _configure_push_target(actor: Entity, crate: Crate) -> bool:
+	var known_tiles: Dictionary[Vector2i, bool] = _known_tiles_for(actor)
+	var visible_tiles: Dictionary[Vector2i, bool] = _visible_tiles_for(actor)
+	var known_blocked_modes: Dictionary[Vector2i, int] = _known_blocked_modes_for()
+	var crate_origin: Vector2i = board.get_origin(crate)
+	var best_path: Array[Vector2i] = []
+	var best_direction: Vector2i = Vector2i.ZERO
+	var has_best: bool = false
+	for direction: Vector2i in Board.NEIGHBOURS:
+		var stand_tile: Vector2i = crate_origin - direction
+		var push_tile: Vector2i = crate_origin + direction
+		if (not known_tiles.has(stand_tile) or not known_tiles.has(push_tile)
+				or not known_tiles.has(crate_origin)
+				or _is_harmful_to_entity_on_tile(actor, crate_origin)):
+			continue
+		if (direction.x != 0 and direction.y != 0
+				and (not board.can_occupy(
+								actor,
+								stand_tile + Vector2i(direction.x, 0),
+								actor.get_move_mode())
+						or not board.can_occupy(
+								actor,
+								stand_tile + Vector2i(0, direction.y),
+								actor.get_move_mode()))):
+			continue
+		if visible_tiles.has(push_tile):
+			if not board.can_occupy(crate, push_tile, Helper.MoveMode.WALK):
+				continue
+		else:
+			var blocked_modes: int = known_blocked_modes.get(push_tile, 0)
+			if (blocked_modes & (1 << int(Helper.MoveMode.WALK))) != 0:
+				continue
+		var blocked_by_element: bool = false
+		for element: Base in board.get_elements_at(crate_origin):
+			if element != crate and not element.walkable:
+				blocked_by_element = true
+				break
+		if blocked_by_element:
+			continue
+		var path: Array[Vector2i] = board.find_path(
+				actor, stand_tile, actor.get_move_mode(), known_tiles,
+				known_blocked_modes, visible_tiles, true, true)
+		if path.is_empty() and board.get_origin(actor) != stand_tile:
+			continue
+		if not path.is_empty() and path.back() != stand_tile:
+			continue
+		if not has_best or path.size() < best_path.size():
+			best_path = path
+			best_direction = direction
+			has_best = true
+	if not has_best:
+		return false
+	_path_move_destination = crate_origin - best_direction
+	_path_move_direction = best_direction
+	_path_move_target_origin = crate_origin
+	return true
+
+
+func _process_path_move(delta: float) -> void:
+	if hud and hud.has_confirmation():
+		_cancel_path_move()
+		return
+	var actor: Entity = _path_move_actor
+	if (_input_disabled or not is_instance_valid(actor) or actor.is_dead):
+		_cancel_path_move()
+		return
+	if not turn_manager or not turn_manager.is_player_turn():
+		_path_move_cooldown = maxf(0.0, _path_move_cooldown - delta)
+		return
+	if turn_manager.get_current_actor() != actor:
+		_cancel_path_move()
+		return
+	if _has_new_visible_hostile(actor):
+		_cancel_path_move()
+		return
+	_path_move_cooldown -= delta
+	if _path_move_cooldown > 0.0:
+		return
+	var direction: Vector2i = _next_path_move_direction(actor)
+	if direction == Vector2i.ZERO:
+		_cancel_path_move()
+		return
+	var from_origin: Vector2i = board.get_origin(actor)
+	var finish_action: bool = _path_move_finishing_action
+	turn_manager.actions.bump(actor, direction, true)
+	if hud.has_confirmation():
+		_cancel_path_move()
+		return
+	if not turn_manager.actions.has_acted():
+		_cancel_path_move()
+		return
+	var moved: bool = board.get_origin(actor) != from_origin
+	var attacked: bool = turn_manager.actions.last_attack_killed or not moved
+	turn_manager.on_player_action()
+	if finish_action or attacked:
+		_cancel_path_move()
+		return
+	_path_move_cooldown = HeldMove.REPEAT_INTERVAL
+
+
+func _next_path_move_direction(actor: Entity) -> Vector2i:
+	_path_move_finishing_action = false
+	var origin: Vector2i = board.get_origin(actor)
+	if _path_move_kind == PathMoveKind.BUMP:
+		if not is_instance_valid(_path_move_target):
+			return Vector2i.ZERO
+		if _path_move_target is Entity:
+			var entity_target: Entity = _path_move_target as Entity
+			if (not turn_manager.perception
+					or not turn_manager.perception.can_see(actor, entity_target)):
+				var last_known_path: Array[Vector2i] = _find_known_path(
+						actor, _path_move_target_origin)
+				if last_known_path.is_empty():
+					return Vector2i.ZERO
+				return last_known_path.front() - origin
+			_path_move_target_origin = board.get_origin(entity_target)
+		if board.can_reach_adjacent_attack(actor, _path_move_target):
+			_path_move_finishing_action = true
+			return _direction_to(actor, _path_move_target)
+		var target_path: Array[Vector2i] = _find_known_path_to_adjacent(
+				actor, _path_move_target)
+		if target_path.is_empty():
+			return Vector2i.ZERO
+		return target_path.front() - origin
+	if _path_move_kind == PathMoveKind.PUSH:
+		if not is_instance_valid(_path_move_target):
+			return Vector2i.ZERO
+		var crate_current_origin: Vector2i = board.get_origin(_path_move_target)
+		if (not fog_of_war or fog_of_war.is_tile_visible(crate_current_origin)):
+			if crate_current_origin != _path_move_target_origin:
+				return Vector2i.ZERO
+		if origin == _path_move_destination:
+			_path_move_finishing_action = true
+			return _path_move_direction
+	if _path_move_kind == PathMoveKind.HAZARD:
+		var hazard_direction: Vector2i = _path_move_destination - origin
+		if (hazard_direction != Vector2i.ZERO
+				and absi(hazard_direction.x) <= 1
+				and absi(hazard_direction.y) <= 1):
+			_path_move_finishing_action = true
+			return hazard_direction
+	var path: Array[Vector2i] = _find_known_path(actor, _path_move_destination)
+	if path.is_empty():
+		return Vector2i.ZERO
+	return path.front() - origin
+
+
+func _has_new_visible_hostile(actor: Entity) -> bool:
+	if not turn_manager.perception:
+		return false
+	for hostile: Entity in turn_manager.perception.visible_hostiles(actor):
+		if not _path_visible_hostiles.has(hostile):
+			return true
+	return false
+
+
+func _direction_to(actor: Entity, target: Base) -> Vector2i:
+	var delta: Vector2i = board.get_origin(target) - board.get_origin(actor)
+	return Vector2i(
+			int(delta.x > 0) - int(delta.x < 0),
+			int(delta.y > 0) - int(delta.y < 0))
+
+
+func _known_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
+	var known: Dictionary[Vector2i, bool] = {}
+	if not fog_of_war:
+		return known
+	for tile: Vector2i in fog_of_war.get_explored_tiles():
+		known[tile] = true
+	if turn_manager and turn_manager.perception:
+		for tile: Vector2i in turn_manager.perception.visible_tiles(actor):
+			known[tile] = true
+	for tile: Vector2i in Board.footprint_cells(
+			board.get_origin(actor), actor.tile_size):
+		known[tile] = true
+	return known
+
+
+func _known_blocked_modes_for() -> Dictionary[Vector2i, int]:
+	return fog_of_war.get_known_blocked_modes() if fog_of_war else {}
+
+
+func _visible_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
+	var _visible: Dictionary[Vector2i, bool] = {}
+	if fog_of_war:
+		for tile: Vector2i in fog_of_war.get_visible_tiles():
+			_visible[tile] = true
+	elif turn_manager and turn_manager.perception:
+		for tile: Vector2i in turn_manager.perception.visible_tiles(actor):
+			_visible[tile] = true
+	for tile: Vector2i in Board.footprint_cells(
+			board.get_origin(actor), actor.tile_size):
+		_visible[tile] = true
+	return _visible
+
+
+func _find_known_path(actor: Entity, destination: Vector2i) -> Array[Vector2i]:
+	return board.find_path(
+			actor, destination, actor.get_move_mode(),
+			_known_tiles_for(actor), _known_blocked_modes_for(),
+			_visible_tiles_for(actor), true, true)
+
+
+func _find_known_path_to_adjacent(
+		actor: Entity, target: Base) -> Array[Vector2i]:
+	return board.find_path_to_adjacent(
+			actor, target, actor.get_move_mode(),
+			_known_tiles_for(actor), _known_blocked_modes_for(),
+			_visible_tiles_for(actor), true, true)
+
+
+func _is_harmful_to_entity_on_tile(actor: Entity, tile: Vector2i) -> bool:
+	var terrain: TerrainData = board.get_terrain(tile)
+	if not terrain:
+		return false
+	for effect: TerrainEffect in terrain.effects:
+		if effect and effect.is_harmful_to(actor):
+			return true
+	return false
+
+
+func _first_visible_element_at(tile: Vector2i) -> Base:
+	if not board:
+		return null
+	if fog_of_war and not fog_of_war.is_tile_visible(tile):
+		return null
+	for element: Base in board.get_elements_at(tile):
+		if element == current_player_entity or not is_instance_valid(element):
+			continue
+		if element is Entity:
+			var target: Entity = element as Entity
+			if (turn_manager and turn_manager.perception
+					and turn_manager.perception.can_see(current_player_entity, target)):
+				return target
+			continue
+		if not element.visible or element.concealed:
+			continue
+		if element is Door and (element as Door).is_concealed_by_wall():
+			continue
+		if element.pushable or not element.walkable:
+			return element
+	return null
+
+
+func _world_tile_at_cursor() -> Vector2i:
+	if not board or not active_level:
+		return Vector2i.ZERO
+	var board_position: Vector2 = active_level.to_local(get_global_mouse_position())
+	return Board.world_to_origin(board_position)
+
+
+func _update_mouse_tile_overlay() -> void:
+	if not is_instance_valid(_mouse_tile_overlay):
+		return
+	var mouse_position: Vector2 = get_viewport().get_mouse_position()
+	if (not board or not active_level
+			or (hud and hud.mouse_over_panel(mouse_position))):
+		_mouse_tile_overlay.visible = false
+		_mouse_tile_level = null
+		return
+	var tile: Vector2i = _world_tile_at_cursor()
+	if _mouse_tile_level != active_level or _mouse_tile != tile:
+		_mouse_tile = tile
+		_mouse_tile_level = active_level
+		_mouse_tile_overlay.queue_redraw()
+	var tile_center: Vector2 = active_level.to_global(Board.tile_to_world(tile))
+	_mouse_tile_overlay.position = to_local(tile_center)
+	_mouse_tile_overlay.visible = true
 
 
 func _confirmation_should_dismiss(event: InputEvent) -> bool:
@@ -689,6 +1077,38 @@ func _on_inventory_selection_changed(item: Item) -> void:
 	if not current_player_entity:
 		return
 	current_player_entity.current_inventory_item = item
+
+
+func _on_inventory_item_activated(item: Item, button_index: int) -> void:
+	_cancel_held_move()
+	if (not is_instance_valid(current_player_entity)
+			or not is_instance_valid(item)
+			or not current_player_entity.inventory.has(item)
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	current_player_entity.current_inventory_item = item
+	if (button_index == MOUSE_BUTTON_RIGHT and not item.is_equipped):
+		if turn_manager.actions.drop(current_player_entity, item):
+			turn_manager.on_player_action()
+		return
+	turn_manager.actions.equip(current_player_entity, item)
+	if turn_manager.actions.has_acted():
+		turn_manager.on_player_action()
+
+
+func _on_ground_items_activated(items: Array[Item]) -> void:
+	_cancel_held_move()
+	if (not is_instance_valid(current_player_entity)
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	if turn_manager.actions.take_stack(current_player_entity, items):
+		turn_manager.on_player_action()
+
+
+func _on_confirmation_choice_activated(_accepted: bool) -> void:
+	_resolve_confirmation()
 
 
 ## Every entity that reaches the board is watched for death, whether it came

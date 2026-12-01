@@ -24,6 +24,8 @@ var _fog_full: TileMapLayer = null
 var _fog_memory: TileMapLayer = null
 var _explored: Dictionary[Vector2i, bool] = {}
 var _visible: Dictionary[Vector2i, bool] = {}
+## Tile blocker modes last observed by the party; mode values are bit flags.
+var _known_blocked_modes: Dictionary[Vector2i, int] = {}
 var _fog_source_id: int = -1
 var _fog_atlas_coords: Vector2i = Vector2i.ZERO
 var _fog_alternative: int = 0
@@ -82,6 +84,7 @@ func refresh() -> void:
 	for tile: Vector2i in new_visible:
 		if not _visible.has(tile):
 			changed_tiles[tile] = true
+		_remember_blockers(tile, observers)
 	for tile: Vector2i in changed_tiles:
 		_update_memory_tile(tile, new_visible)
 	_visible = new_visible
@@ -102,6 +105,20 @@ func get_explored_tiles() -> Array[Vector2i]:
 	for tile: Vector2i in _explored:
 		tiles.append(tile)
 	return tiles
+
+
+func get_visible_tiles() -> Array[Vector2i]:
+	var tiles: Array[Vector2i] = []
+	for tile: Vector2i in _visible:
+		tiles.append(tile)
+	return tiles
+
+
+func get_known_blocked_modes() -> Dictionary[Vector2i, int]:
+	var result: Dictionary[Vector2i, int] = {}
+	for tile: Vector2i in _known_blocked_modes:
+		result[tile] = _known_blocked_modes[tile]
+	return result
 
 
 func set_explored_tiles(tiles: Array[Vector2i]) -> void:
@@ -325,6 +342,46 @@ func _update_memory_tile(tile: Vector2i, visible_tiles: Dictionary[Vector2i, boo
 			_fog_memory.set_cell(tile, _fog_source_id, _fog_atlas_coords, _fog_alternative)
 	else:
 		_fog_memory.erase_cell(tile)
+
+
+func _remember_blockers(tile: Vector2i, observers: Array[Entity]) -> void:
+	var blocked_modes: int = 0
+	for mode: Helper.MoveMode in [
+			Helper.MoveMode.WALK, Helper.MoveMode.FLY, Helper.MoveMode.PHASE]:
+		if _is_tile_blocked_for_observers(tile, mode, observers):
+			blocked_modes |= 1 << int(mode)
+	_known_blocked_modes[tile] = blocked_modes
+
+
+func _is_tile_blocked_for_observers(tile: Vector2i, mode: Helper.MoveMode,
+		observers: Array[Entity]) -> bool:
+	var terrain: TerrainData = _board.get_terrain(tile)
+	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
+		return true
+	for element: Base in _board.get_elements_at(tile):
+		if element.walkable:
+			continue
+		if element is Entity:
+			var entity: Entity = element as Entity
+			var seen: bool = (
+					entity.is_playable
+					or (_universe and _universe.party.has(entity)
+							and Level.of(entity) == _level))
+			for observer: Entity in observers:
+				if seen:
+					break
+				if _perception.can_see(observer, entity):
+					seen = true
+					break
+			if not seen:
+				continue
+		if mode == Helper.MoveMode.PHASE:
+			if element is Entity:
+				return true
+			if not element.pushable:
+				continue
+		return true
+	return false
 
 
 func _apply_memory_opacity() -> void:
