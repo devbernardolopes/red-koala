@@ -49,6 +49,7 @@ var visual: VisualAnimator = null
 ## Authored light position, so visual offsets can be added without drifting.
 var light_base_position: Vector2 = Vector2.ZERO
 var lock_state: LockState = null
+var _visual_state_nodes: Dictionary[StringName, Node2D] = {}
 
 
 func _ready() -> void:
@@ -61,8 +62,9 @@ func _ready() -> void:
 		if not lock_state.locked_changed.is_connected(_on_lock_state_changed):
 			lock_state.locked_changed.connect(_on_lock_state_changed)
 		_sync_walkability()
+	var visual_state_root: Node2D = get_node_or_null("VisualStates") as Node2D
 	collision = Helper.find_control(self, "CollisionShape2D")
-	polygon = Helper.find_control(self, "Polygon2D")
+	polygon = _find_default_polygon(self, visual_state_root)
 	if not polygon:
 		if create_polygon:
 			if not Engine.is_editor_hint():
@@ -73,6 +75,7 @@ func _ready() -> void:
 						(Vector2.DOWN + Vector2.LEFT) * Helper.HALF_LENGTH] 
 				polygon.color = color
 				add_child(polygon)
+	_cache_visual_states(visual_state_root)
 	occluder = Helper.find_control(self, "LightOccluder2D")
 	if not occluder:
 		if create_occluder:
@@ -85,6 +88,37 @@ func _ready() -> void:
 	if light:
 		light_base_position = light.position
 		light.enabled = false
+
+
+## State sets are Node2D children of a `VisualStates` node. Their names are
+## state IDs, and each set can contain any number of Polygon2D children.
+func set_visual_state(state: StringName) -> void:
+	var selected: Node2D = _visual_state_nodes.get(state) as Node2D
+	for state_name: StringName in _visual_state_nodes:
+		var state_node: Node2D = _visual_state_nodes[state_name]
+		state_node.visible = state_node == selected
+	if polygon:
+		polygon.visible = not is_instance_valid(selected)
+
+
+func _find_default_polygon(node: Node, visual_state_root: Node2D) -> Polygon2D:
+	if node == visual_state_root:
+		return null
+	if node is Polygon2D:
+		return node as Polygon2D
+	for child: Node in node.get_children():
+		var found: Polygon2D = _find_default_polygon(child, visual_state_root)
+		if found:
+			return found
+	return null
+
+
+func _cache_visual_states(visual_state_root: Node2D) -> void:
+	if not visual_state_root:
+		return
+	for child: Node in visual_state_root.get_children():
+		if child is Node2D:
+			_visual_state_nodes[StringName(child.name)] = child as Node2D
 
 
 ## The visual-only animator, created on first use. Returns null in the editor
@@ -155,10 +189,7 @@ func attempt_break(actor: Entity) -> bool:
 	var roll: Dictionary = Dice.roll_d20(modifier)
 	if roll["total"] >= break_dc:
 		Journal.object_broken(self, actor)
-		if lock_data and lock_data.trap:
-			detonate_trap(actor)
-		else:
-			destroy_object()
+		_on_break_success(actor)
 		return true
 	Journal.object_break_failed(self, actor, roll["natural"], break_dc)
 	if (lock_state and lock_state.trapped_armed
@@ -166,6 +197,13 @@ func attempt_break(actor: Entity) -> bool:
 		lock_state.trapped_armed = false
 		detonate_trap(actor)
 	return false
+
+
+func _on_break_success(actor: Entity) -> void:
+	if lock_data and lock_data.trap:
+		detonate_trap(actor)
+	else:
+		destroy_object()
 
 
 func detonate_trap(_source: Entity = null) -> void:
@@ -228,3 +266,15 @@ func toggle_concealment(toggle: bool) -> void:
 ## Name shown in the journal and other UI. Subclasses may override it.
 func get_display_name() -> String:
 	return name
+
+
+## Choices are dictionaries with a display "text" and stable StringName "meta".
+## Subclasses can override these hooks without coupling their actions to the HUD.
+func get_interaction_choices(_actor: Entity) -> Array[Dictionary]:
+	return []
+
+
+## Returns true when the selected interaction was performed, including actions
+## whose result is uncertain (such as an attempted break).
+func perform_interaction(_actor: Entity, _action_id: StringName) -> bool:
+	return false

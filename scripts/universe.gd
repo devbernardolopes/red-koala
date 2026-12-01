@@ -50,6 +50,7 @@ enum ConfirmationKind {
 	LOCK,
 	BREAK,
 	TERRAIN_BREAK,
+	INTERACTION,
 }
 
 enum PathMoveKind {
@@ -209,7 +210,7 @@ func _ready() -> void:
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	hud.inventory_item_activated.connect(_on_inventory_item_activated)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
-	hud.confirmation_choice_activated.connect(_on_confirmation_choice_activated)
+	hud.choice_activated.connect(_on_choice_activated)
 	Journal.speaker = current_player_entity
 	AudioManager.set_listener_target(current_player_entity)
 	if fog_of_war:
@@ -251,6 +252,8 @@ func _ready() -> void:
 			_on_break_confirmation_requested)
 	turn_manager.actions.terrain_break_confirmation_requested.connect(
 			_on_terrain_break_confirmation_requested)
+	turn_manager.actions.interaction_choices_requested.connect(
+			_on_interaction_choices_requested)
 	_refresh_live_levels()
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
@@ -390,7 +393,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_resolve_confirmation()
 			get_viewport().set_input_as_handled()
 			return
-		if _confirmation_should_dismiss(event):
+		var keep_interaction_open: bool = (
+				_confirmation_kind == ConfirmationKind.INTERACTION
+				and event.is_action_pressed(&"toggle_inventory"))
+		if _confirmation_should_dismiss(event) and not keep_interaction_open:
 			var stairs_confirmation: bool = (
 					_confirmation_kind == ConfirmationKind.STAIRS)
 			var pending_stairs_action: bool = (
@@ -537,6 +543,7 @@ func _on_player_action_performed(actor: Entity) -> void:
 	if (follow_camera and follow_camera.detached
 			and actor == current_player_entity):
 		follow_camera.target = actor
+	_refresh_pending_interaction_choices(actor)
 
 
 func _start_path_move(destination: Vector2i) -> void:
@@ -1057,7 +1064,10 @@ func _on_attack_confirmation_requested(attacker: Entity, target: Entity) -> void
 	_confirmation_payload = {"attacker": attacker, "target": target}
 	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_confirmation("Attack?")
+	hud.show_choices(target.get_display_name(), [
+		{"text": "Attack", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
 func _on_stairs_confirmation_requested(entity: Entity, stairs: Stairs) -> void:
@@ -1069,11 +1079,12 @@ func _on_stairs_confirmation_requested(entity: Entity, stairs: Stairs) -> void:
 			turn_manager and turn_manager.actions
 			and turn_manager.actions.has_acted())
 	_cancel_held_move()
-	var title: String = (
-			"Climb the stairs?"
-			if stairs.direction == Helper.StairsDirection.UP
-			else "Descend the stairs?")
-	hud.show_confirmation(title)
+	var action: String = (
+			"Climb" if stairs.direction == Helper.StairsDirection.UP else "Descend")
+	hud.show_choices(stairs.get_display_name(), [
+		{"text": action, "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
 func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
@@ -1087,7 +1098,10 @@ func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 	}
 	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_confirmation("Step into %s?" % terrain_name)
+	hud.show_choices(terrain_name, [
+		{"text": "Step in", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
 func _on_lock_confirmation_requested(entity: Entity, target: Base) -> void:
@@ -1097,7 +1111,10 @@ func _on_lock_confirmation_requested(entity: Entity, target: Base) -> void:
 	_confirmation_payload = {"entity": entity, "target": target}
 	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_confirmation("Unlock %s?" % target.get_display_name())
+	hud.show_choices(target.get_display_name(), [
+		{"text": "Unlock", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
 func _on_break_confirmation_requested(entity: Entity, target: Base) -> void:
@@ -1107,7 +1124,10 @@ func _on_break_confirmation_requested(entity: Entity, target: Base) -> void:
 	_confirmation_payload = {"entity": entity, "target": target}
 	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_confirmation("Break %s?" % target.get_display_name())
+	hud.show_choices(target.get_display_name(), [
+		{"text": "Break", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
 func _on_terrain_break_confirmation_requested(entity: Entity,
@@ -1118,15 +1138,53 @@ func _on_terrain_break_confirmation_requested(entity: Entity,
 	_confirmation_payload = {"entity": entity, "cell": cell}
 	_confirmation_action_pending = false
 	_cancel_held_move()
-	hud.show_confirmation("Break terrain?")
+	var terrain: TerrainData = board.get_terrain(cell) if board else null
+	hud.show_choices(terrain.name if terrain else "Terrain", [
+		{"text": "Break", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
 
 
-func _resolve_confirmation() -> void:
-	var accepted: bool = hud.get_confirmation()
+func _on_interaction_choices_requested(
+		entity: Entity, target: Base, choices: Array[Dictionary]) -> void:
+	if (entity != current_player_entity or not is_instance_valid(target)
+			or choices.is_empty()):
+		return
+	_confirmation_kind = ConfirmationKind.INTERACTION
+	_confirmation_payload = {"entity": entity, "target": target}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	hud.show_choices(target.get_display_name(), choices)
+
+
+func _resolve_confirmation(choice: Variant = null) -> void:
+	if choice == null:
+		choice = hud.get_selected_choice()
+	var accepted: bool = choice is bool and bool(choice)
 	var kind: ConfirmationKind = _confirmation_kind
 	var payload: Dictionary = _confirmation_payload.duplicate()
 	var action_pending: bool = _confirmation_action_pending
+	if kind == ConfirmationKind.INTERACTION:
+		var interaction_actor: Entity = payload.get("entity") as Entity
+		if (not is_instance_valid(interaction_actor) or not turn_manager
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != interaction_actor):
+			return
 	_dismiss_confirmation()
+	if kind == ConfirmationKind.INTERACTION:
+		if not choice is StringName:
+			return
+		var action_id: StringName = choice
+		if action_id == &"cancel":
+			return
+		var entity: Entity = payload.get("entity") as Entity
+		var target: Base = payload.get("target") as Base
+		if (not is_instance_valid(entity) or not is_instance_valid(target)
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.interact_with_object(entity, target, action_id):
+			turn_manager.on_player_action()
+		return
 	if kind == ConfirmationKind.ATTACK:
 		if not accepted:
 			return
@@ -1249,6 +1307,7 @@ func _on_inventory_changed(entity: Entity) -> void:
 	if entity == current_player_entity:
 		_update_inventory()
 		_update_character()
+		_refresh_pending_interaction_choices(entity)
 
 
 ## Journal note for a party member crossing an encumbrance band.
@@ -1277,6 +1336,26 @@ func _disconnect_stats() -> void:
 
 func _on_active_stats_changed() -> void:
 	_update_inventory()
+	_refresh_pending_interaction_choices(_stats_entity)
+
+
+func _refresh_pending_interaction_choices(actor: Entity) -> void:
+	if (not hud.has_confirmation()
+			or _confirmation_kind != ConfirmationKind.INTERACTION):
+		return
+	var pending_actor: Entity = _confirmation_payload.get("entity") as Entity
+	if (not is_instance_valid(actor) or actor != pending_actor
+			or actor != current_player_entity):
+		return
+	var target: Base = _confirmation_payload.get("target") as Base
+	if not is_instance_valid(target):
+		_dismiss_confirmation()
+		return
+	var choices: Array[Dictionary] = target.get_interaction_choices(actor)
+	if choices.is_empty():
+		_dismiss_confirmation()
+		return
+	hud.show_choices(target.get_display_name(), choices)
 
 
 func _on_inventory_selection_changed(item: Item) -> void:
@@ -1313,8 +1392,8 @@ func _on_ground_items_activated(items: Array[Item]) -> void:
 		turn_manager.on_player_action()
 
 
-func _on_confirmation_choice_activated(_accepted: bool) -> void:
-	_resolve_confirmation()
+func _on_choice_activated(choice: Variant) -> void:
+	_resolve_confirmation(choice)
 
 
 ## Every entity that reaches the board is watched for death, whether it came

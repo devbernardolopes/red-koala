@@ -33,6 +33,8 @@ signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 signal lock_confirmation_requested(entity: Entity, target: Base)
 signal break_confirmation_requested(entity: Entity, target: Base)
 signal terrain_break_confirmation_requested(entity: Entity, cell: Vector2i)
+signal interaction_choices_requested(
+		entity: Entity, target: Base, choices: Array[Dictionary])
 
 
 func begin_turn(actor: Entity) -> void:
@@ -74,6 +76,25 @@ func unlock_object(entity: Entity, target: Base) -> bool:
 		return false
 	_acted = true
 	return true
+
+
+func interact_with_object(
+		entity: Entity, target: Base, action_id: StringName) -> bool:
+	if not _can_act(entity) or not is_instance_valid(target):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if (not resolved_board
+			or not resolved_board.get_all_elements().has(target)
+			or not resolved_board.is_footprints_adjacent(entity, target)):
+		return false
+	for choice: Dictionary in target.get_interaction_choices(entity):
+		if choice.get("meta") != action_id:
+			continue
+		if not target.perform_interaction(entity, action_id):
+			return false
+		_acted = true
+		return true
+	return false
 
 
 func break_object(entity: Entity, target: Base) -> bool:
@@ -418,8 +439,17 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 				return false
 		break
 	for element: Base in resolved_board.get_elements_at(target_tile):
-		if element is Door and (element as Door).is_concealed_by_wall():
-			continue
+		if element is Door:
+			var door: Door = element as Door
+			if door.is_concealed_by_wall() or door.is_broken():
+				continue
+		if entity.is_playable and allow_interaction_prompts:
+			var choices: Array[Dictionary] = element.get_interaction_choices(entity)
+			if not choices.is_empty():
+				interaction_choices_requested.emit(entity, element, choices)
+				if universe:
+					universe._cancel_held_move()
+				return false
 		if element.is_locked() and entity.is_playable and allow_interaction_prompts:
 			if element.has_equipped_key_for_lock(entity):
 				lock_confirmation_requested.emit(entity, element)

@@ -17,7 +17,7 @@ extends CanvasLayer
 signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
 signal ground_items_activated(items: Array[Item])
-signal confirmation_choice_activated(accepted: bool)
+signal choice_activated(choice: Variant)
 signal camera_recenter_requested
 
 ## Every action that moves the active entity. While the inventory modifier is
@@ -99,8 +99,7 @@ func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 		var action_index: int = action_panel.row_index_at(position)
 		if button_index == MOUSE_BUTTON_LEFT and action_index >= 0:
 			action_panel.select(action_index)
-			confirmation_choice_activated.emit(
-					bool(action_panel.get_selected_meta()))
+			choice_activated.emit(action_panel.get_selected_meta())
 		return true
 	for panel: Control in [
 			ground_panel, inventory_panel, grimoire_panel, character_panel,
@@ -247,16 +246,44 @@ func get_selected_inventory_item() -> Item:
 
 
 func show_confirmation(title: String) -> void:
-	_action_open = true
-	_previous_focused_panel = _focused_panel
-	action_panel.visible = true
-	action_panel.set_collapsed(false)
-	action_panel.title = title
-	action_panel.set_rows([
+	show_choices(title, [
 		{"text": "Yes", "meta": true, "items": [true], "dim": false},
 		{"text": "No", "meta": false, "items": [false], "dim": false},
 	], false)
+
+
+func show_choices(title: String, choices: Array[Dictionary],
+		include_cancel: bool = true) -> void:
+	var was_open: bool = _action_open
+	_action_open = true
+	if not was_open:
+		_previous_focused_panel = _focused_panel
+	action_panel.visible = true
+	action_panel.set_collapsed(false)
+	action_panel.title = title
+	var rows: Array[Dictionary] = choices.duplicate()
+	if include_cancel and not _has_cancel_choice(rows):
+		rows.append({"text": "Cancel", "meta": &"cancel", "dim": false})
+	var selected_meta: Variant = &"cancel" if include_cancel else false
+	if (was_open
+			and _has_choice_meta(rows, action_panel.get_selected_meta())):
+		selected_meta = action_panel.get_selected_meta()
+	action_panel.set_rows(rows, selected_meta)
 	_set_focus(action_panel)
+
+
+func _has_cancel_choice(rows: Array[Dictionary]) -> bool:
+	for row: Dictionary in rows:
+		if row.get("meta") == &"cancel":
+			return true
+	return false
+
+
+func _has_choice_meta(rows: Array[Dictionary], meta: Variant) -> bool:
+	for row: Dictionary in rows:
+		if row.get("meta") == meta:
+			return true
+	return false
 
 
 func has_confirmation() -> bool:
@@ -274,8 +301,8 @@ func mouse_over_panel(position: Vector2) -> bool:
 	return false
 
 
-func get_confirmation() -> bool:
-	return bool(action_panel.get_selected_meta())
+func get_selected_choice() -> Variant:
+	return action_panel.get_selected_meta()
 
 
 func dismiss_confirmation() -> void:

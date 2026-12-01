@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://bi6huwjj0sd7j"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_ixtyj"]
+[ext_resource type="Resource" uid="uid://gg4xok40kld0" path="res://resources/items/weapons/morning_star.tres" id="2_ixtyj"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="MorningStar" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_ixtyj")
+data = ExtResource("2_ixtyj")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1065041763]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+color = Color(0.31968787, 0.19089964, 0.1775508, 1)
+polygon = PackedVector2Array(5.56707, 2.311242, 6.6527452, -0.83267355, -7.2299232, 13.973526, -8, 16)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1431404933]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(5.504034, 2.5003586, 4.4374733, 0.6326933, 5.079109, 0.044527054, 3.5017538, -1.024867, 5.560336, -1.265481, 3.8760414, -3.3240633, 6.4158516, -1.8001776, 6.0950336, -4.420192, 7.191162, -1.5328293, 9.570563, -4.527131, 8.260555, -0.91792774, 11.816289, -1.8803816, 8.527904, 0.09799671, 10.586486, 1.99617, 7.7258587, 1.0604506, 7.592184, 3.3596468, 6.1752377, 1.7020864)

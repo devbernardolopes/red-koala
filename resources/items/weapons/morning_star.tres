@@ -5,6 +5,9 @@
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_v6w81"]
 [ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="2_8r6og"]
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="3_670dw"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="4_ympt3"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_1ldh8"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="6_ympt3"]
 
 [resource]
 script = ExtResource("2_8r6og")
@@ -14,7 +17,7 @@ category = ExtResource("1_670dw")
 damage_type = ExtResource("1_otjxh")
 weight = 6.0
 material = ExtResource("3_670dw")
-rarity = 0.9
+equipped_on = Array[ExtResource("1_v6w81")]([ExtResource("4_ympt3")])
 id = &"morning_star"
 name = "Morning Star"
 description = "A mace that is spiked on its head."

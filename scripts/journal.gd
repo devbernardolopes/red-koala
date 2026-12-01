@@ -163,6 +163,12 @@ func lock_unlocked(source: Node, actor: Entity = null) -> void:
 			_object_name(source)])
 
 
+func lock_locked(source: Node, actor: Entity = null) -> void:
+	_add_for(actor, "%s locked %s" % [
+			_actor_name(actor),
+			_object_name(source)])
+
+
 func locked(source: Node, actor: Entity = null) -> void:
 	_add_for(actor, "%s is locked" % _object_name(source))
 
