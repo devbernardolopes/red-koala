@@ -41,6 +41,10 @@ func is_concealed_by_wall() -> bool:
 	return is_instance_valid(wall) and wall.visible
 
 
+func _sync_walkability() -> void:
+	walkable = not is_locked() and not is_concealed_by_wall()
+
+
 func _on_crated(_has_crate: bool) -> void:
 	_refresh()
 
@@ -84,7 +88,7 @@ func _set_wall_visible(_visible: bool) -> void:
 	wall.visible = _visible
 	wall.set_deferred("monitorable", _visible)
 	wall.set_deferred("monitoring", _visible)
-	walkable = not _visible
+	_sync_walkability()
 	blocks_sight = _visible
 
 

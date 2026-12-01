@@ -57,6 +57,10 @@ func _ready() -> void:
 	if lock_data and not lock_state:
 		lock_state = LockState.new()
 		lock_state.locked = true
+	if lock_state:
+		if not lock_state.locked_changed.is_connected(_on_lock_state_changed):
+			lock_state.locked_changed.connect(_on_lock_state_changed)
+		_sync_walkability()
 	collision = Helper.find_control(self, "CollisionShape2D")
 	polygon = Helper.find_control(self, "Polygon2D")
 	if not polygon:
@@ -109,17 +113,23 @@ func is_locked() -> bool:
 	return lock_state != null and lock_state.locked
 
 
+func _on_lock_state_changed(_locked: bool) -> void:
+	_sync_walkability()
+
+
+func _sync_walkability() -> void:
+	if lock_state:
+		walkable = not lock_state.locked
+
+
 func is_breakable() -> bool:
 	return break_dc > 0
 
 
-func has_key_for_lock(actor: Entity) -> bool:
-	if not lock_data or lock_data.key_id == &"":
+func has_equipped_key_for_lock(actor: Entity) -> bool:
+	if (not is_instance_valid(actor) or not lock_data
+			or lock_data.key_id == &""):
 		return false
-	for item: Item in actor.inventory:
-		if item and item.data is ItemData:
-			if (item.data as ItemData).id == lock_data.key_id:
-				return true
 	for item: Item in actor.get_equipped_items():
 		if item and item.data is ItemData:
 			if (item.data as ItemData).id == lock_data.key_id:
@@ -130,35 +140,12 @@ func has_key_for_lock(actor: Entity) -> bool:
 func attempt_unlock(actor: Entity) -> bool:
 	if not lock_data or not lock_state or not lock_state.locked:
 		return false
-	if not has_key_for_lock(actor):
+	if not has_equipped_key_for_lock(actor):
 		return false
-	#if has_key_for_lock(actor):
-	elif has_key_for_lock(actor):
-		lock_state.locked = false
-		lock_state.attempts = 0
-		walkable = true
-		Journal.lock_unlocked(self, actor)
-		return true
-	# TODO: The following will never run because I just changed the above
-	# condition to only work if the entity has the correct key. I may revert 
-	# this in the future. I am not sure yet.
-	var modifier: int = actor.get_ability_modifier(lock_data.ability)
-	if lock_data.skill:
-		modifier += actor.get_skill_bonus(lock_data.skill)
-	var roll: Dictionary = Dice.roll_d20(modifier)
-	if roll["total"] >= lock_data.dc:
-		lock_state.locked = false
-		lock_state.attempts = 0
-		walkable = true
-		Journal.lock_unlocked(self, actor)
-		return true
-	lock_state.attempts += 1
-	Journal.lock_failed(self, actor, roll["natural"], lock_data.dc)
-	if (lock_state.trapped_armed
-			and lock_state.attempts >= lock_data.max_unlock_attempts):
-		lock_state.trapped_armed = false
-		detonate_trap(actor)
-	return false
+	lock_state.locked = false
+	lock_state.attempts = 0
+	Journal.lock_unlocked(self, actor)
+	return true
 
 
 func attempt_break(actor: Entity) -> bool:

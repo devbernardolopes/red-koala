@@ -22,7 +22,7 @@ func apply(entity: Entity, board: Board, cell: Vector2i) -> void:
 		return
 	var terrain: TerrainData = board.get_terrain(cell)
 	var terrain_name: String = terrain.name if terrain else "Hazard"
-	Journal.terrain_damage(entity, terrain_name)
+	Journal.terrain_damage(entity, terrain_name, dealt)
 
 
 func is_harmful_to(entity: Entity) -> bool:

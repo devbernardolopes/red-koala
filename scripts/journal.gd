@@ -144,9 +144,10 @@ func died(actor: Entity = null) -> void:
 	_add_for(actor, "%s dies" % _actor_name(actor))
 
 
-func terrain_damage(actor: Entity, terrain_name: String) -> void:
-	_add_for(actor, "%s is burned by %s" % [
+func terrain_damage(actor: Entity, terrain_name: String, amount: int) -> void:
+	_add_for(actor, "%s took %d damage from %s" % [
 			_actor_name(actor),
+			amount,
 			terrain_name])
 
 
@@ -160,6 +161,10 @@ func lock_unlocked(source: Node, actor: Entity = null) -> void:
 	_add_for(actor, "%s unlocked %s" % [
 			_actor_name(actor),
 			_object_name(source)])
+
+
+func locked(source: Node, actor: Entity = null) -> void:
+	_add_for(actor, "%s is locked" % _object_name(source))
 
 
 func lock_failed(source: Node, actor: Entity = null, natural: int = 0,

@@ -419,9 +419,16 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		if element is Door and (element as Door).is_concealed_by_wall():
 			continue
 		if element.is_locked() and entity.is_playable:
-			lock_confirmation_requested.emit(entity, element)
-			if universe:
-				universe._cancel_held_move()
+			if element.has_equipped_key_for_lock(entity):
+				lock_confirmation_requested.emit(entity, element)
+				if universe:
+					universe._cancel_held_move()
+			else:
+				Journal.locked(element, entity)
+				if element.is_breakable():
+					break_confirmation_requested.emit(entity, element)
+					if universe:
+						universe._cancel_held_move()
 			return false
 		if element.is_breakable() and entity.is_playable:
 			break_confirmation_requested.emit(entity, element)
