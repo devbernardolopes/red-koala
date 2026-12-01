@@ -2,6 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://cdxt73jhcstt4" path="res://scenes/decals/stairs_down.tscn" id="5_svp4f"]
 [ext_resource type="Resource" uid="uid://bte1mnn3x23cs" path="res://resources/levels/level_02.tres" id="6_1b0o8"]
+[ext_resource type="PackedScene" uid="uid://dl60jciov650o" path="res://scenes/decals/wooden_chest.tscn" id="7_mhiu8"]
 [ext_resource type="PackedScene" uid="uid://d12xchcrktinl" path="res://scenes/door.tscn" id="8_7ahc8"]
 [ext_resource type="PackedScene" uid="uid://dv7m0vn1ffgeq" path="res://scenes/decals/goal.tscn" id="8_ouimb"]
 [ext_resource type="PackedScene" uid="uid://mmghofrx4gy1" path="res://scenes/crate.tscn" id="9_1dpui"]
@@ -11,11 +12,13 @@
 [ext_resource type="PackedScene" uid="uid://bwabw8psj03hc" path="res://scenes/entities/humans/female_human.tscn" id="12_4yhaq"]
 [ext_resource type="PackedScene" uid="uid://cub2bnerb05qq" path="res://scenes/items/amulets/jade_amulet.tscn" id="12_neukn"]
 [ext_resource type="PackedScene" uid="uid://c6gnp6dy86ea" path="res://scenes/items/rings/iron_ring.tscn" id="13_pxtfa"]
+[ext_resource type="PackedScene" uid="uid://c3bil0qiery7a" path="res://scenes/items/tools/skeleton_key.tscn" id="14_1b0o8"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="14_1dpui"]
 [ext_resource type="Script" uid="uid://2fpq55evhl33" path="res://scripts/board.gd" id="14_board"]
 [ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="14_hf2e2"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="15_5qg6o"]
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="15_overlay"]
+[ext_resource type="Resource" uid="uid://do3n4w8b85btv" path="res://resources/locks/door_skeleton_key.tres" id="17_w4kkx"]
 [ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="21_4c3kv"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -46,6 +49,10 @@ position = Vector2(352, 992)
 stairs_id = &"lvl01_sd01"
 target_level = ExtResource("6_1b0o8")
 target_stairs_id = &"lvl02_su01"
+
+[node name="WoodenChest" parent="Decals" unique_id=572391818 instance=ExtResource("7_mhiu8")]
+position = Vector2(480, 992)
+flammable = true
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
@@ -111,6 +118,9 @@ position = Vector2(288, 864)
 [node name="Gold14" parent="Items" unique_id=2097163560 instance=ExtResource("14_hf2e2")]
 position = Vector2(288, 864)
 
+[node name="SkeletonKey" parent="Items" unique_id=215339866 instance=ExtResource("14_1b0o8")]
+position = Vector2(608, 1056)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -121,6 +131,7 @@ position = Vector2(160, 864)
 [node name="Door" parent="Doors" unique_id=176489279 node_paths=PackedStringArray("requires") instance=ExtResource("8_7ahc8")]
 position = Vector2(736, 1056)
 requires = [NodePath("../../Goals/Goal")]
+lock_data = ExtResource("17_w4kkx")
 
 [node name="Walls" type="TileMapLayer" parent="." unique_id=1186034833]
 tile_map_data = PackedByteArray("AAAAAAsAAAAAAAAAAAABAAsAAAAAAAAAAAACAAsAAAAAAAAAAAADAAsAAAAAAAAAAAAEAAsAAAAAAAAAAAAFAAsAAAAAAAAAAAAGAAsAAAAAAAAAAAAHAAsAAAAAAAAAAAAIAAsAAAAAAAAAAAAJAAsAAAAAAAAAAAAKAAsAAAAAAAAAAAALAAsAAAAAAAAAAAAMAAsAAAAAAAAAAAANAAsAAAAAAAAAAAAOAAsAAAAAAAAAAAAPAAsAAAAAAAAAAAAQAAsAAAAAAAAAAAARAAsAAAAAAAAAAAASAAsAAAAAAAAAAAATAAsAAAAAAAAAAAAUAAsAAAAAAAAAAAAVAAsAAAAAAAAAAAAAAAwAAAAAAAAAAAAAAA0AAAAAAAAAAAAAAA4AAAAAAAAAAAAAAA8AAAAAAAAAAAAAABAAAAAAAAAAAAAAABEAAAAAAAAAAAAAABIAAAAAAAAAAAAAABMAAAAAAAAAAAAAABQAAAAAAAAAAAAAABUAAAAAAAAAAAABABUAAAAAAAAAAAACABUAAAAAAAAAAAADABUAAAAAAAAAAAAEABUAAAAAAAAAAAAFABUAAAAAAAAAAAAGABUAAAAAAAAAAAAHABUAAAAAAAAAAAAIABUAAAAAAAAAAAAJABUAAAAAAAAAAAAKABUAAAAAAAAAAAALABUAAAAAAAAAAAAMABUAAAAAAAAAAAANABUAAAAAAAAAAAAOABUAAAAAAAAAAAAPABUAAAAAAAAAAAAQABUAAAAAAAAAAAARABUAAAAAAAAAAAASABUAAAAAAAAAAAATABUAAAAAAAAAAAAUABUAAAAAAAAAAAAVABUAAAAAAAAAAAAVABQAAAAAAAAAAAAVABMAAAAAAAAAAAAVABIAAAAAAAAAAAAVABEAAAAAAAAAAAAVABAAAAAAAAAAAAAVAA8AAAAAAAAAAAAVAA4AAAAAAAAAAAAVAA0AAAAAAAAAAAAVAAwAAAAAAAAAAAALAAwAAAAAAAAAAAALAA0AAAAAAAAAAAALAA4AAAAAAAAAAAALAA8AAAAAAAAAAAALABEAAAAAAAAAAAALABIAAAAAAAAAAAALABMAAAAAAAAAAAALABQAAAAAAAAAAAA=")
@@ -137,7 +148,7 @@ tile_set = ExtResource("fog_tiles")
 [node name="Entities" type="Node2D" parent="." unique_id=199588511]
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
-position = Vector2(160, 800)
+position = Vector2(480, 1056)
 entity_class = ExtResource("21_4c3kv")
 max_hit_points = 11
 hit_points = 11

@@ -68,7 +68,7 @@ func _reveal_door() -> void:
 		return
 	_set_wall_visible(false)
 	# This guards so it won't play the sound again nor dispel the already
-	# dispelled fog
+	# dispelled fog.
 	if has_been_revealed:
 		return
 	has_been_revealed = true

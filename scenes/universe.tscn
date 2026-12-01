@@ -69,6 +69,7 @@ visible = false
 visible = false
 
 [node name="LightweightCrt" type="ColorRect" parent="Filters" unique_id=416664451]
+visible = false
 material = SubResource("ShaderMaterial_m7uww")
 anchors_preset = 15
 anchor_right = 1.0
@@ -97,5 +98,4 @@ grow_vertical = 2
 [node name="Hud" parent="." unique_id=1111322279 instance=ExtResource("18_hud")]
 
 [node name="FollowCamera" type="Camera2D" parent="." unique_id=523783693]
-zoom = Vector2(0.85, 0.85)
 script = ExtResource("9_5fwve")

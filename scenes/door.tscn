@@ -7,17 +7,17 @@
 size = Vector2(64, 64)
 
 [node name="Door" type="Area2D" unique_id=176489279]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_hpvv5")
 walkable = false
-flammable = true
 break_dc = 15
+flammable = true
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1729880710]
 shape = SubResource("RectangleShape2D_door")
 
 [node name="Polygon" type="Polygon2D" parent="." unique_id=147171866]

@@ -130,12 +130,18 @@ func has_key_for_lock(actor: Entity) -> bool:
 func attempt_unlock(actor: Entity) -> bool:
 	if not lock_data or not lock_state or not lock_state.locked:
 		return false
-	if has_key_for_lock(actor):
+	if not has_key_for_lock(actor):
+		return false
+	#if has_key_for_lock(actor):
+	elif has_key_for_lock(actor):
 		lock_state.locked = false
 		lock_state.attempts = 0
 		walkable = true
 		Journal.lock_unlocked(self, actor)
 		return true
+	# TODO: The following will never run because I just changed the above
+	# condition to only work if the entity has the correct key. I may revert 
+	# this in the future. I am not sure yet.
 	var modifier: int = actor.get_ability_modifier(lock_data.ability)
 	if lock_data.skill:
 		modifier += actor.get_skill_bonus(lock_data.skill)

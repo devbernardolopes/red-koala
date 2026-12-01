@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LockData" format=3 uid="uid://do3n4w8b85btv"]
+
+[ext_resource type="Script" uid="uid://g40dh7kmge24" path="res://resources/lock_data.gd" id="1_rot5g"]
+
+[resource]
+script = ExtResource("1_rot5g")
+key_id = &"skeleton_key"
+max_unlock_attempts = 2
+metadata/_custom_type_script = "uid://g40dh7kmge24"
