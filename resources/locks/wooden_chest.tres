@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="LockData" format=3 uid="uid://dydbjaq2xelfb"]
 
 [ext_resource type="Script" uid="uid://g40dh7kmge24" path="res://resources/lock_data.gd" id="1_lock"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_m7dvk"]
 [ext_resource type="Script" uid="uid://dgjax8a8pft1f" path="res://resources/trap_data.gd" id="2_trap"]
 [ext_resource type="Script" uid="uid://dvlbv1q5pyw1a" path="res://resources/damage_effect.gd" id="3_effect"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="4_fire"]
@@ -9,7 +10,6 @@
 script = ExtResource("3_effect")
 damage_type = ExtResource("4_fire")
 dice_count = 2
-affects = 7
 each_round = false
 
 [sub_resource type="Resource" id="TrapData_chest"]

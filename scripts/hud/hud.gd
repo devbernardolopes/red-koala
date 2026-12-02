@@ -35,6 +35,11 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var grimoire_panel: HudPanel = %GrimoirePanel
 @onready var action_panel: HudPanel = %ActionPanel
 @onready var recenter_camera_button: Button = %RecenterCameraButton
+@onready var journal_button: HudIconButton = %JournalButton
+@onready var character_button: HudIconButton = %CharacterButton
+@onready var grimoire_button: HudIconButton = %GrimoireButton
+@onready var inventory_button: HudIconButton = %InventoryButton
+@onready var ground_button: HudIconButton = %GroundButton
 
 var _inventory_items: Array[Item] = []
 var _ground_items: Array[Item] = []
@@ -51,6 +56,11 @@ func _ready() -> void:
 	action_panel.visible = false
 	recenter_camera_button.pressed.connect(_on_recenter_camera_pressed)
 	inventory_panel.selection_changed.connect(_on_inventory_selection_changed)
+	_connect_panel_toggle(journal_panel, journal_button)
+	_connect_panel_toggle(character_panel, character_button)
+	_connect_panel_toggle(grimoire_panel, grimoire_button)
+	_connect_panel_toggle(inventory_panel, inventory_button)
+	_connect_panel_toggle(ground_panel, ground_button)
 	Journal.entry_added.connect(_on_journal_entry_added)
 	Journal.cleared.connect(_on_journal_cleared)
 	_refresh_journal()
@@ -66,6 +76,32 @@ func set_camera_detached(is_detached: bool) -> void:
 
 func _on_recenter_camera_pressed() -> void:
 	camera_recenter_requested.emit()
+
+
+func _connect_panel_toggle(panel: Control, button: HudIconButton) -> void:
+	button.toggled.connect(_on_panel_toggle_button_toggled.bind(panel))
+	if panel is HudPanel:
+		var hud_panel: HudPanel = panel as HudPanel
+		hud_panel.collapsed_changed.connect(
+				_on_panel_collapsed_changed.bind(button))
+		button.set_active(not hud_panel.is_collapsed())
+	elif panel is HudCharacterPanel:
+		var character: HudCharacterPanel = panel as HudCharacterPanel
+		character.collapsed_changed.connect(
+				_on_panel_collapsed_changed.bind(button))
+		button.set_active(not character.is_collapsed())
+
+
+func _on_panel_toggle_button_toggled(is_active: bool, panel: Control) -> void:
+	if panel is HudPanel:
+		(panel as HudPanel).set_collapsed(not is_active)
+	elif panel is HudCharacterPanel:
+		(panel as HudCharacterPanel).set_collapsed(not is_active)
+
+
+func _on_panel_collapsed_changed(is_collapsed: bool,
+		button: HudIconButton) -> void:
+	button.set_active(not is_collapsed)
 
 
 func _input(event: InputEvent) -> void:
@@ -93,9 +129,6 @@ func _input(event: InputEvent) -> void:
 
 func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 	if _action_open and action_panel.contains_position(position):
-		if action_panel.header_contains_position(position):
-			action_panel.toggle_collapsed()
-			return true
 		var action_index: int = action_panel.row_index_at(position)
 		if button_index == MOUSE_BUTTON_LEFT and action_index >= 0:
 			action_panel.select(action_index)
@@ -110,10 +143,6 @@ func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 			var hud_panel: HudPanel = panel as HudPanel
 			if not hud_panel.contains_position(position):
 				continue
-			if hud_panel.header_contains_position(position):
-				hud_panel.toggle_collapsed()
-				_set_focus(hud_panel)
-				return true
 			var row_index: int = hud_panel.row_index_at(position)
 			if row_index >= 0 and hud_panel.selectable:
 				hud_panel.select(row_index)
@@ -135,10 +164,6 @@ func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 		var character: HudCharacterPanel = panel as HudCharacterPanel
 		if not character.contains_position(position):
 			continue
-		if character.header_contains_position(position):
-			character.toggle_collapsed()
-			_set_focus(character)
-			return true
 		if button_index == MOUSE_BUTTON_LEFT:
 			var tab_index: int = character.tab_index_at(position)
 			if tab_index >= 0:

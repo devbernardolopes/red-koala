@@ -16,6 +16,7 @@ extends PanelContainer
 ## the selection can be preserved even when a group's [code]meta[/code] changes.
 
 signal selection_changed(index: int, meta: Variant)
+signal collapsed_changed(is_collapsed: bool)
 
 const ROW_SCENE: PackedScene = preload("res://scenes/hud/item_row.tscn")
 const SCROLL_STEP: int = 40
@@ -28,6 +29,13 @@ const SCROLL_STEP: int = 40
 
 ## Height of the scrollable body in pixels. The header is added on top.
 @export var body_height: float = 132.0
+
+## Whether the panel title bar is shown.
+@export var show_header: bool = true:
+	set(v):
+		show_header = v
+		if is_node_ready():
+			_header.visible = v
 
 ## Whether the panel starts collapsed. Only the initial state; toggling at
 ## runtime does not change it.
@@ -51,7 +59,6 @@ const SCROLL_STEP: int = 40
 
 @onready var _title_label: Label = %TitleLabel
 @onready var _count_label: Label = %CountLabel
-@onready var _indicator: Label = %Indicator
 @onready var _header: Control = $Layout/Header
 @onready var _body: ScrollContainer = %Body
 @onready var _footer: Label = %FooterLabel
@@ -66,6 +73,7 @@ var _focused: bool = false
 
 func _ready() -> void:
 	_title_label.text = title.to_upper()
+	_header.visible = show_header
 	_body.custom_minimum_size.y = body_height
 	_collapsed = start_collapsed
 	_apply_collapsed()
@@ -107,10 +115,6 @@ func contains_position(_position: Vector2) -> bool:
 	return get_global_rect().has_point(_position)
 
 
-func header_contains_position(_position: Vector2) -> bool:
-	return _header.get_global_rect().has_point(_position)
-
-
 func row_index_at(_position: Vector2) -> int:
 	if _collapsed or not visible:
 		return -1
@@ -140,9 +144,12 @@ func select_previous() -> void:
 
 
 func set_collapsed(collapsed: bool) -> void:
+	if _collapsed == collapsed:
+		return
 	_collapsed = collapsed
 	if is_node_ready():
 		_apply_collapsed()
+	collapsed_changed.emit(_collapsed)
 
 
 func toggle_collapsed() -> void:
@@ -238,7 +245,6 @@ func _apply_selection() -> void:
 func _apply_collapsed() -> void:
 	_body.visible = not _collapsed
 	_footer.visible = show_footer and not _collapsed and not _footer.text.is_empty()
-	_indicator.text = "+" if _collapsed else "-"
 
 
 func _apply_focus() -> void:

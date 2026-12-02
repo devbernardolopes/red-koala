@@ -12,6 +12,8 @@ extends PanelContainer
 const EMPTY_VALUE: String = "—"
 const SCROLL_STEP: int = 40
 
+signal collapsed_changed(is_collapsed: bool)
+
 @export var title: String = "Character":
 	set(v):
 		title = v
@@ -23,8 +25,6 @@ const SCROLL_STEP: int = 40
 @export var start_collapsed: bool = false
 
 @onready var _title_label: Label = %TitleLabel
-@onready var _indicator: Label = %Indicator
-@onready var _header: Control = $Layout/Header
 @onready var _body: Control = %Body
 @onready var _tabs: TabContainer = %Body
 @onready var _name_label: Label = %NameLabel
@@ -116,9 +116,12 @@ func refresh() -> void:
 
 
 func set_collapsed(collapsed: bool) -> void:
+	if _collapsed == collapsed:
+		return
 	_collapsed = collapsed
 	if is_node_ready():
 		_apply_collapsed()
+	collapsed_changed.emit(_collapsed)
 
 
 func toggle_collapsed() -> void:
@@ -133,10 +136,6 @@ func is_collapsed() -> bool:
 
 func contains_position(_position: Vector2) -> bool:
 	return get_global_rect().has_point(_position)
-
-
-func header_contains_position(_position: Vector2) -> bool:
-	return _header.get_global_rect().has_point(_position)
 
 
 func tab_index_at(_position: Vector2) -> int:
@@ -185,11 +184,8 @@ func handle_tab_input(event: InputEvent) -> bool:
 	return true
 
 
-## TODO: Share the collapse handling with [HudPanel]; both duplicate the flag,
-## the indicator and the body visibility.
 func _apply_collapsed() -> void:
 	_body.visible = not _collapsed
-	_indicator.text = "+" if _collapsed else "-"
 
 
 func _apply_focus() -> void:
