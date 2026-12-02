@@ -26,6 +26,7 @@
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="20_e5bmj"]
 [ext_resource type="PackedScene" uid="uid://bgiasnqmdktoo" path="res://scenes/items/weapons/two_handed_sword.tscn" id="21_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bydx4yc7lbs4j" path="res://scenes/items/weapons/ax.tscn" id="22_stkom"]
+[ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="23_5t8rk"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
 [ext_resource type="Resource" uid="uid://lb8i2y6i7bk4" path="res://resources/classes/barbarian.tres" id="28_stkom"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -153,6 +154,8 @@ position = Vector2(544, 1055.9734)
 
 [node name="Ax" parent="Items" unique_id=894843905 instance=ExtResource("22_stkom")]
 position = Vector2(544, 1120)
+enchantment_level = 2
+damage_element_override = ExtResource("23_5t8rk")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

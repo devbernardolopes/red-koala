@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_xhfyb")
+label_color = Color(1, 0, 1, 1)
 id = &"sleep"
 name = "Sleep"
 metadata/_custom_type_script = "uid://bkurooso73yqq"

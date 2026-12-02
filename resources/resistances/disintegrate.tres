@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_6hlaq")
+label_color = Color(0.101960786, 0.05490196, 0.4745098, 1)
 id = &"disintegrate"
 name = "Disintegrate"
 metadata/_custom_type_script = "uid://bkurooso73yqq"

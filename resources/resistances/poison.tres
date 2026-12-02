@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_t263k")
+label_color = Color(1, 0.6156863, 0.29411766, 1)
 id = &"poison"
 name = "Poison"
 metadata/_custom_type_script = "uid://bkurooso73yqq"

@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_p2jdl")
+label_color = Color(0.1254902, 1, 0.14901961, 1)
 id = &"acid"
 name = "Acid"
 metadata/_custom_type_script = "uid://bkurooso73yqq"
