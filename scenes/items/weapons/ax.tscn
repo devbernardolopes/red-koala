@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://bydx4yc7lbs4j"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_ct8yf"]
+[ext_resource type="Resource" uid="uid://77q280dmmakh" path="res://resources/items/weapons/ax.tres" id="2_ct8yf"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="Ax" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_ct8yf")
+data = ExtResource("2_ct8yf")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(10.154705, -14.573801, 9.530617, -12.354815, 7.7970314, -10.829262, 8.837181, -9.581083, 11.749599, -12.70153, 11.680256, -8.124874, 9.530617, -7.2234097, 15.147423, -7.0847244, 20.833572, -9.789112, 22.636497, -17.070158, 15.910198, -20.46798, 17.222118, -17.024202, 12.651062, -17.624905)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
+color = Color(0.21176471, 0.24313726, 0.21568628, 1)
+polygon = PackedVector2Array(9.461273, -12.978905, 1.9028511, -2.7160969, -5.5862236, 1.5831871, -4.9621334, 3.5247993, 3.6364365, -1.6066036, 9.877331, -10.413202)

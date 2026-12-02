@@ -24,8 +24,10 @@
 [ext_resource type="PackedScene" uid="uid://bi6huwjj0sd7j" path="res://scenes/items/weapons/morning_star.tscn" id="16_lswbx"]
 [ext_resource type="Resource" uid="uid://do3n4w8b85btv" path="res://resources/locks/door_skeleton_key.tres" id="17_w4kkx"]
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="20_e5bmj"]
-[ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="21_4c3kv"]
+[ext_resource type="PackedScene" uid="uid://bgiasnqmdktoo" path="res://scenes/items/weapons/two_handed_sword.tscn" id="21_iqf6e"]
+[ext_resource type="PackedScene" uid="uid://bydx4yc7lbs4j" path="res://scenes/items/weapons/ax.tscn" id="22_stkom"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
+[ext_resource type="Resource" uid="uid://lb8i2y6i7bk4" path="res://resources/classes/barbarian.tres" id="28_stkom"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -146,6 +148,12 @@ position = Vector2(544, 800)
 mystic_modifier = 1
 properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj"), ExtResource("14_e5bmj")])
 
+[node name="TwoHandedSword" parent="Items" unique_id=1185707906 instance=ExtResource("21_iqf6e")]
+position = Vector2(544, 1055.9734)
+
+[node name="Ax" parent="Items" unique_id=894843905 instance=ExtResource("22_stkom")]
+position = Vector2(544, 1120)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -174,11 +182,9 @@ tile_set = ExtResource("fog_tiles")
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(480, 1056)
-entity_class = ExtResource("21_4c3kv")
-max_hit_points = 11
-hit_points = 11
-max_mana_points = 3
-mana_points = 3
+entity_class = ExtResource("28_stkom")
+max_hit_points = 14
+hit_points = 14
 auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
 team = 2
 

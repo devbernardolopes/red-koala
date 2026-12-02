@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cjmqp667r5knm"]
+
+[ext_resource type="Resource" uid="uid://b0uyofyllt80t" path="res://resources/skills/heavy_blade.tres" id="1_3j5ql"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_j63ty"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_cynd2"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="2_uu2d1"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_78j5r"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="4_pj648"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="4_v76yb"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="5_7u81r"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="6_elyyo"]
+
+[resource]
+script = ExtResource("4_v76yb")
+damage_sides = 12
+category = ExtResource("1_3j5ql")
+damage_type = ExtResource("2_uu2d1")
+weight = 4.0
+material = ExtResource("6_elyyo")
+equipped_on = Array[ExtResource("1_j63ty")]([ExtResource("4_pj648"), ExtResource("5_7u81r")])
+requires_all_slots = true
+id = &"two_handed_sword"
+name = "Two-Handed Sword"
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

@@ -706,7 +706,7 @@ func equip(item: Item) -> EquipResult:
 			for slot: AnatomyData in slots:
 				equipment[slot] = item
 			item.is_equipped = true
-			item.position = Vector2.ZERO if item_data.requires_all_slots else slots[0].equipped_offset
+			item.position = item.equipped_offset_override if item_data.requires_all_slots else slots[0].equipped_offset
 			# TODO: Equipped item visuals only inherit the hit material when
 			# their Polygon2D uses the parent material; the extra Item node
 			# between it and the entity polygon needs more than one line.

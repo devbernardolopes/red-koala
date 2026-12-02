@@ -10,6 +10,8 @@ signal mystic_changed
 @export var mystic_known: bool = false
 @export var properties: Array[PropertyData] = []
 @export var is_equipped: bool = false
+@export var equipped_offset_override: Vector2 = Vector2.ZERO
+@export var enchantment_level: int = 0
 
 
 func _ready() -> void:

@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://bgiasnqmdktoo"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_408xl"]
+[ext_resource type="Resource" uid="uid://cjmqp667r5knm" path="res://resources/items/weapons/two_handed_sword.tres" id="2_408xl"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="TwoHandedSword" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_408xl")
+equipped_offset_override = Vector2(16, 0)
+data = ExtResource("2_408xl")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(21.046772, -27.707905, 12.417103, -22.123999, -0.37511826, -2.326517, -4.145565, -5.0744667, -4.5376663, -8.3165245, -8, 0, -2.4056282, -0.80363464, 1.8584442, 1.6329784, 3.7874298, 6.5062046, 10.386589, -0.3975315, 6.71751, -0.032352448, 2.467598, -1.0066853, 17.087276, -17.656876)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
+polygon = PackedVector2Array(-1.0884256, -1.6080847, -2.275342, 0.14489985, -1.9649181, 0.8935709, -3.533699, 3.4408088, -4.3070936, 3.9518118, -4.1081667, 4.678124, -3.3569403, 5.2525916, -2.4567213, 4.9125824, -2.4952383, 4.0152764, -0.8145218, 1.7700624, 0.06197071, 1.6057205, 1.358448, -0.09248304)
