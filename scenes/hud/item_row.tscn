@@ -47,6 +47,17 @@ text = "Item"
 vertical_alignment = 1
 autowrap_mode = 3
 
+[node name="RichTextLabel" type="RichTextLabel" parent="Row/TextColumn"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"HudRowRichText"
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
 [node name="SubtitleLabel" type="Label" parent="Row/TextColumn"]
 unique_name_in_owner = true
 visible = false

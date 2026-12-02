@@ -5,6 +5,7 @@ extends PanelContainer
 @onready var _visual: HudItemVisual = %Visual
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _name_label: Label = %NameLabel
+@onready var _rich_text_label: RichTextLabel = %RichTextLabel
 @onready var _suffix_label: Label = %SuffixLabel
 @onready var _weight_label: Label = %WeightLabel
 
@@ -17,10 +18,26 @@ func _ready() -> void:
 
 ## Fills the row from the dictionary schema documented in [HudPanel].
 func setup(data: Dictionary) -> void:
-	_name_label.text = String(data.get("text", ""))
+	var text: String = String(data.get("text", ""))
+	var label_color: Color = data.get("label_color", Color.WHITE)
+	var use_bbcode: bool = bool(data.get("bbcode", false))
+	_name_label.visible = not use_bbcode
+	_rich_text_label.visible = use_bbcode
+	if use_bbcode:
+		_rich_text_label.text = text
+	else:
+		_name_label.text = text
+		if label_color == Color.WHITE:
+			_name_label.remove_theme_color_override("font_color")
+		else:
+			_name_label.add_theme_color_override("font_color", label_color)
 	var subtitle: String = String(data.get("subtitle", ""))
 	_subtitle_label.text = subtitle
 	_subtitle_label.visible = not subtitle.is_empty()
+	if label_color == Color.WHITE:
+		_subtitle_label.remove_theme_color_override("font_color")
+	else:
+		_subtitle_label.add_theme_color_override("font_color", label_color)
 	var suffix: String = String(data.get("suffix", ""))
 	_suffix_label.text = suffix
 	_suffix_label.visible = not suffix.is_empty()

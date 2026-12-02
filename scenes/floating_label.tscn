@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/floating_label.gd" id="1_label"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_floating"]
+font_size = 16
+outline_size = 4
+outline_color = Color(0, 0, 0, 1)
+
+[node name="FloatingLabel" type="Node2D"]
+z_index = 100
+script = ExtResource("1_label")
+
+[node name="Label" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = -64.0
+offset_top = -12.0
+offset_right = 64.0
+offset_bottom = 12.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+text = "0"
+horizontal_alignment = 1
+vertical_alignment = 1
+label_settings = SubResource("LabelSettings_floating")

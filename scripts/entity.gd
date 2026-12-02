@@ -23,6 +23,7 @@ enum EquipResult {
 const CARRY_KG_PER_STRENGTH: float = 7.5
 ## Project-wide fallback when neither the entity nor its data sets a material.
 const DEFAULT_HIT_MATERIAL: ShaderMaterial = preload("res://resources/materials/hit_flash.tres")
+const FLOATING_LABEL_SCENE: PackedScene = preload("res://scenes/floating_label.tscn")
 
 @export_category("Basic")
 ## Not all entities have a class and the player can eventually control entities
@@ -124,6 +125,8 @@ var current_inventory_item: Item = null
 var brain: Node = null
 var _resistances: Dictionary[StringName, int] = {}
 var _effective_property_ids: Array[StringName] = []
+var _effective_properties: Array[PropertyData] = []
+var _properties_initialized: bool = false
 
 signal inventory_changed
 signal damaged(amount: int, source: Entity)
@@ -186,6 +189,7 @@ func gain_xp(amount: int) -> int:
 	if amount <= 0:
 		return 0
 	xp += amount
+	show_floating_label("+%d" % amount, Color(1.0, 0.84, 0.0))
 	var gained: int = 0
 	while level < Helper.level_for_xp(xp):
 		_level_up()
@@ -254,6 +258,8 @@ func take_damage(amount: int, source: Entity = null) -> int:
 	var previous: int = hit_points
 	hit_points = clampi(hit_points - amount, 0, max_hit_points)
 	var dealt: int = previous - hit_points
+	if dealt > 0:
+		show_floating_label("-%d" % dealt, Color.RED)
 	damaged.emit(dealt, source)
 	stats_changed.emit()
 	if hit_points == 0:
@@ -321,6 +327,7 @@ func heal(amount: int) -> int:
 	hit_points = mini(hit_points + amount, max_hit_points)
 	var applied: int = hit_points - previous
 	if applied > 0:
+		show_floating_label("+%d" % applied, Color.GREEN)
 		stats_changed.emit()
 	return applied
 
@@ -334,8 +341,22 @@ func restore_mana(amount: int) -> int:
 	mana_points = mini(mana_points + amount, max_mana_points)
 	var applied: int = mana_points - previous
 	if applied > 0:
+		show_floating_label("+%d" % applied, Color.BLUE)
 		stats_changed.emit()
 	return applied
+
+
+func show_floating_label(text: String, label_color: Color = Color.WHITE) -> void:
+	if not is_playable or Engine.is_editor_hint():
+		return
+	var entity_level: Level = Level.of(self)
+	if not entity_level:
+		return
+	var floating_label: FloatingLabel = FLOATING_LABEL_SCENE.instantiate()
+	entity_level.add_child(floating_label)
+	floating_label.global_position = global_position + Vector2(
+			0.0, -(Helper.HALF_LENGTH * tile_size + 8.0))
+	floating_label.present(text, label_color)
 
 
 ## Whether natural regeneration may run. Inhibitors such as phasing stop it;
@@ -720,6 +741,7 @@ func equip(item: Item) -> EquipResult:
 
 func _update_properties() -> void:
 	var previous_property_ids: Array[StringName] = _effective_property_ids.duplicate()
+	var previous_properties: Array[PropertyData] = _effective_properties.duplicate()
 	var current_properties: Array[PropertyData] = get_properties()
 	var current_property_ids: Array[StringName] = []
 	for property: PropertyData in current_properties:
@@ -744,10 +766,19 @@ func _update_properties() -> void:
 			speed_bonus = 25.0
 			speed = base_speed + speed_bonus
 	_effective_property_ids = current_property_ids
+	_effective_properties = current_properties.duplicate()
 	_update_mystic_knowledge()
 	if previous_property_ids != current_property_ids:
 		effective_properties_changed.emit(
 				previous_property_ids, current_property_ids)
+	if _properties_initialized and is_playable and not Engine.is_editor_hint():
+		for property: PropertyData in previous_properties:
+			if not current_property_ids.has(property.id):
+				Journal.property_disabled(self, property)
+		for property: PropertyData in current_properties:
+			if not previous_property_ids.has(property.id):
+				Journal.property_enabled(self, property)
+	_properties_initialized = true
 
 
 func _update_resistances() -> void:

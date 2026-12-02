@@ -20,15 +20,32 @@ func _ready() -> void:
 
 
 func get_display_name() -> String:
+	var item_name: String = ""
 	if data and not data.name.is_empty():
-		return data.name
-	return name
+		item_name = data.name
+	else:
+		item_name = name
+	if enchantment_level > 0:
+		item_name = "+%d %s" % [enchantment_level, item_name]
+	return item_name
+
+
+func get_label_color() -> Color:
+	var element: ResistanceData = damage_element_override
+	if not element and data is WeaponData:
+		element = (data as WeaponData).damage_element
+	if element:
+		return element.label_color
+	return Color.WHITE
 
 
 ## Whether [param other] can share a stack with this item. Knowledge of the
-## modifier is not part of item identity.
+## modifier is not part of item identity, but the modifier and enchantment
+## level must match.
 func is_same_stack_as(other: Item) -> bool:
-	if not is_instance_valid(other) or mystic_modifier != other.mystic_modifier:
+	if (not is_instance_valid(other)
+			or mystic_modifier != other.mystic_modifier
+			or enchantment_level != other.enchantment_level):
 		return false
 	if data != null and other.data != null:
 		return data == other.data

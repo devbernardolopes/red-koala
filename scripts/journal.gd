@@ -19,48 +19,67 @@ const MAX_ENTRIES: int = 200
 var speaker: Entity = null
 ## Oldest entry first.
 var entries: Array[String] = []
+## Rich-text versions of [member entries], used to color item names in the HUD.
+var rich_entries: Array[String] = []
 
 
 ## Appends [param text] as a sentence. Callers can pass a bare phrase; the
 ## leading letter is capitalised and a period is added when missing.
-func add(text: String) -> void:
+func add(text: String, rich_text: String = "") -> void:
 	if Engine.is_editor_hint():
 		return
 	var line: String = _sentence(text)
 	if line.is_empty():
 		return
+	var rich_line: String = _sentence(rich_text) if not rich_text.is_empty() else line
 	entries.append(line)
+	rich_entries.append(rich_line)
 	while entries.size() > MAX_ENTRIES:
 		entries.pop_front()
+		rich_entries.pop_front()
 	entry_added.emit(line)
 
 
 func took(item: Item, actor: Entity = null, quantity: int = 1) -> void:
 	var item_text: String = _item_name(item)
+	var rich_item_text: String = _item_name(item, true, true, true)
 	if quantity > 1:
 		item_text += " x %d" % quantity
-	_add_for(actor, "%s took %s" % [_actor_name(actor), item_text])
+		rich_item_text += " x %d" % quantity
+	_add_for(actor, "%s took %s" % [_actor_name(actor), item_text],
+			"%s took %s" % [_rich_actor_name(actor), rich_item_text])
 
 
 func dropped(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s dropped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s dropped %s" % [_actor_name(actor), _item_name(item)],
+			"%s dropped %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func equipped(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s equipped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s equipped %s" % [_actor_name(actor), _item_name(item)],
+			"%s equipped %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func unequipped(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s unequipped %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s unequipped %s" % [_actor_name(actor), _item_name(item)],
+			"%s unequipped %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func refused_removal(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s could not remove %s" % [_actor_name(actor), _item_name(item)])
+	_add_for(actor, "%s could not remove %s" % [
+			_actor_name(actor), _item_name(item)],
+			"%s could not remove %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func refused_equip(item: Item, actor: Entity = null) -> void:
 	_add_for(actor, "%s could not equip %s because cursed equipment prevents it"
-			% [_actor_name(actor), _item_name(item)])
+			% [_actor_name(actor), _item_name(item)],
+			"%s could not equip %s because cursed equipment prevents it"
+			% [_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 ## Reveals a newly learned mystic modifier. The entity is named when it is not
@@ -73,11 +92,15 @@ func sensed_mystic_modifier(item: Item, actor: Entity = null) -> void:
 	if modifier.is_empty():
 		return
 	var item_name: String = _item_name(item, true, false)
+	var rich_item_name: String = _item_name(item, true, false, true)
 	if not actor or actor == speaker:
-		_add_for(actor, "You sense %s is %s" % [item_name, modifier])
+		_add_for(actor, "You sense %s is %s" % [item_name, modifier],
+				"You sense %s is %s" % [rich_item_name, modifier])
 	else:
 		_add_for(actor,
-				"%s senses %s is %s" % [_actor_name(actor), item_name, modifier])
+				"%s senses %s is %s" % [_actor_name(actor), item_name, modifier],
+				"%s senses %s is %s"
+				% [_rich_actor_name(actor), rich_item_name, modifier])
 
 
 ## One line for the attack roll and, on a hit, its damage.
@@ -86,20 +109,29 @@ func attack_result(result: AttackResult, profile: AttackProfile = null) -> void:
 		return
 	var attacker_name: String = _actor_name(result.attacker)
 	var target_name: String = _actor_name(result.target)
+	var rich_attacker_name: String = _rich_actor_name(result.attacker)
+	var rich_target_name: String = _rich_actor_name(result.target)
 	var roll: String = _roll_text(result)
 	if not result.hit:
 		_add_for(result.attacker,
 				"%s misses %s (%s)" % [attacker_name, target_name, roll])
 		return
 	var weapon: String = _weapon_phrase(profile)
+	var rich_weapon: String = _weapon_phrase(profile, true)
 	if result.critical:
 		_add_for(result.attacker,
 				"%s scores a critical hit on %s%s for %d damage (%s)"
-				% [attacker_name, target_name, weapon, result.damage, roll])
+				% [attacker_name, target_name, weapon, result.damage, roll],
+				"%s scores a critical hit on %s%s for %d damage (%s)"
+				% [rich_attacker_name, rich_target_name, rich_weapon,
+					result.damage, roll])
 	else:
 		_add_for(result.attacker,
 				"%s hits %s%s for %d damage (%s)"
-				% [attacker_name, target_name, weapon, result.damage, roll])
+				% [attacker_name, target_name, weapon, result.damage, roll],
+				"%s hits %s%s for %d damage (%s)"
+				% [rich_attacker_name, rich_target_name, rich_weapon,
+					result.damage, roll])
 
 
 func slain(attacker: Entity, target: Entity) -> void:
@@ -111,7 +143,23 @@ func gained_xp(actor: Entity, amount: int) -> void:
 
 
 func leveled_up(actor: Entity, level: int) -> void:
-	_add_for(actor, "%s reaches level %d" % [_actor_name(actor), level])
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s advanced to Level %d" % [_actor_name(actor), level])
+
+
+func property_enabled(actor: Entity, property: PropertyData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not property:
+		return
+	_add_for(actor, "%s acquired the talent of %s"
+			% [_actor_name(actor), _property_name(property)])
+
+
+func property_disabled(actor: Entity, property: PropertyData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not property:
+		return
+	_add_for(actor, "%s lost the talent of %s"
+			% [_actor_name(actor), _property_name(property)])
 
 
 func skill_learned(actor: Entity, skill: SkillData) -> void:
@@ -233,6 +281,7 @@ func clear() -> void:
 	if entries.is_empty():
 		return
 	entries.clear()
+	rich_entries.clear()
 	cleared.emit()
 
 
@@ -244,17 +293,21 @@ func _actor_name(actor: Entity) -> String:
 	return who_name if not who_name.is_empty() else "Someone"
 
 
-func _add_for(actor: Node, text: String) -> void:
+func _rich_actor_name(actor: Entity) -> String:
+	return _escape_bbcode(_actor_name(actor))
+
+
+func _add_for(actor: Node, text: String, rich_text: String = "") -> void:
 	if is_instance_valid(actor) and is_instance_valid(speaker):
 		var actor_level: Level = Level.of(actor)
 		var speaker_level: Level = Level.of(speaker)
 		if actor_level and speaker_level and actor_level != speaker_level:
 			return
-	add(text)
+	add(text, rich_text)
 
 
 func _item_name(item: Item, with_article: bool = true,
-		with_modifier: bool = true) -> String:
+		with_modifier: bool = true, rich_text: bool = false) -> String:
 	if not is_instance_valid(item):
 		return "something"
 	var item_name: String = item.get_display_name()
@@ -264,7 +317,15 @@ func _item_name(item: Item, with_article: bool = true,
 		var modifier: String = _mystic_modifier_word(item.mystic_modifier)
 		if not modifier.is_empty():
 			item_name = modifier + " " + item_name
-	return "the " + item_name if with_article else item_name
+	if with_article:
+		item_name = "the " + item_name
+	if not rich_text:
+		return item_name
+	var escaped_name: String = _escape_bbcode(item_name)
+	var label_color: Color = item.get_label_color()
+	if label_color == Color.WHITE:
+		return escaped_name
+	return "[color=#%s]%s[/color]" % [label_color.to_html(), escaped_name]
 
 
 func _mystic_modifier_word(modifier: Helper.MysticModifier) -> String:
@@ -293,10 +354,20 @@ func _roll_text(result: AttackResult) -> String:
 			% [result.natural, bonus_text, result.total, result.target_ac])
 
 
-func _weapon_phrase(profile: AttackProfile) -> String:
+func _weapon_phrase(profile: AttackProfile, rich_text: bool = false) -> String:
 	if not profile or not is_instance_valid(profile.weapon):
 		return ""
-	return " with the " + _item_name(profile.weapon, false)
+	return " with the " + _item_name(profile.weapon, false, true, rich_text)
+
+
+func _property_name(property: PropertyData) -> String:
+	if not property.name.is_empty():
+		return property.name
+	return String(property.id).replace("_", " ")
+
+
+func _escape_bbcode(text: String) -> String:
+	return text.replace("[", "[lb]")
 
 
 func _sentence(text: String) -> String:

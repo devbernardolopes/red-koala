@@ -487,6 +487,7 @@ func _make_equipped_row(item: Item, body_part_name: String = "") -> Dictionary:
 		"items": row_items,
 		"visual": item,
 		"weight": _get_weight(item),
+		"label_color": item.get_label_color(),
 		"dim": false,
 	}
 
@@ -507,6 +508,7 @@ func _make_group_row(group: Dictionary) -> Dictionary:
 		"items": items,
 		"visual": representative,
 		"weight": float(group.get("weight", 0.0)),
+		"label_color": representative.get_label_color(),
 		"dim": false,
 	}
 
@@ -568,9 +570,10 @@ func _sort_items_by_name(a: Item, b: Item) -> bool:
 
 func _refresh_journal() -> void:
 	var rows: Array[Dictionary] = []
-	for message: String in Journal.entries:
+	for index: int in Journal.entries.size():
 		rows.append({
-			"text": message,
+			"text": Journal.rich_entries[index],
+			"bbcode": Journal.rich_entries[index] != Journal.entries[index],
 			"suffix": "",
 			"meta": null,
 			"dim": false,

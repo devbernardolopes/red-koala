@@ -372,6 +372,10 @@ func attack(entity: Entity, target: Entity,
 	var result: AttackResult = Combat.resolve_attack(entity, target, _profile)
 	# Journal filters entity events against the displayed speaker's level.
 	Journal.attack_result(result, _profile)
+	if not result.hit:
+		entity.show_floating_label("MISSED")
+	elif result.critical:
+		entity.show_floating_label("CRITICAL")
 	if result.hit:
 		if _profile.skill:
 			entity.exercise_skill(_profile.skill)
