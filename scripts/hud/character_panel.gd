@@ -185,6 +185,7 @@ func handle_tab_input(event: InputEvent) -> bool:
 
 
 func _apply_collapsed() -> void:
+	visible = not _collapsed
 	_body.visible = not _collapsed
 
 

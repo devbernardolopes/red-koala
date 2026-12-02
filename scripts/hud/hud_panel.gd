@@ -243,6 +243,7 @@ func _apply_selection() -> void:
 
 
 func _apply_collapsed() -> void:
+	visible = not _collapsed
 	_body.visible = not _collapsed
 	_footer.visible = show_footer and not _collapsed and not _footer.text.is_empty()
 
