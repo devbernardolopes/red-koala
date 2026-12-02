@@ -1,8 +1,9 @@
-[gd_resource type="Resource" script_class="TerrainData" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="TerrainData" load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
 [ext_resource type="Script" path="res://resources/damage_effect.gd" id="2_effect"]
 [ext_resource type="Resource" path="res://resources/resistances/fire.tres" id="3_fire"]
+[ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="4_flight"]
 
 [sub_resource type="Resource" id="DamageEffect_lava"]
 script = ExtResource("2_effect")
@@ -10,7 +11,7 @@ damage_type = ExtResource("3_fire")
 dice_count = 1
 dice_sides = 6
 bonus = 0
-affects = 1
+contact_immunity_properties = [ExtResource("4_flight")]
 on_enter = true
 each_round = true
 

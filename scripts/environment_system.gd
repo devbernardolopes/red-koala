@@ -14,6 +14,10 @@ func connect_board(board: Board) -> void:
 		return
 	_connected_boards.append(board)
 	board.element_moved.connect(_on_element_moved)
+	board.element_registered.connect(_on_element_registered)
+	board.element_unregistered.connect(_on_element_unregistered)
+	for element: Base in board.get_all_elements():
+		_connect_entity(element)
 
 
 func apply_round(actor: Entity) -> void:
@@ -22,7 +26,58 @@ func apply_round(actor: Entity) -> void:
 	var level: Level = Level.of(actor)
 	if not level or not level.board:
 		return
-	_apply_footprint(actor, level.board, actor.get_contact_flags(), true)
+	_apply_footprint(actor, level.board, true)
+
+
+func _on_element_registered(element: Base) -> void:
+	_connect_entity(element)
+
+
+func _on_element_unregistered(element: Base) -> void:
+	if not element is Entity:
+		return
+	var entity: Entity = element as Entity
+	var properties_changed: Callable = _on_entity_properties_changed.bind(entity)
+	if entity.effective_properties_changed.is_connected(properties_changed):
+		entity.effective_properties_changed.disconnect(properties_changed)
+
+
+func _connect_entity(element: Base) -> void:
+	if not element is Entity:
+		return
+	var entity: Entity = element as Entity
+	var properties_changed: Callable = _on_entity_properties_changed.bind(entity)
+	if not entity.effective_properties_changed.is_connected(properties_changed):
+		entity.effective_properties_changed.connect(properties_changed)
+
+
+func _on_entity_properties_changed(
+		previous_property_ids: Array[StringName],
+		_current_property_ids: Array[StringName],
+		entity: Entity) -> void:
+	if not is_instance_valid(entity) or entity.is_dead:
+		return
+	var level: Level = Level.of(entity)
+	if not level or not level.board:
+		return
+	var board: Board = level.board
+	var origin: Vector2i = board.get_origin(entity)
+	var effects: Dictionary[TerrainEffect, bool] = {}
+	for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
+		var terrain: TerrainData = board.get_terrain(cell)
+		if not terrain:
+			continue
+		for effect: TerrainEffect in terrain.effects:
+			if (effect and effect.on_enter
+					and effect.is_blocked_by_property_ids(previous_property_ids)
+					and effect.can_affect(entity)):
+				effects[effect] = true
+	for effect: TerrainEffect in effects:
+		for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
+			var terrain: TerrainData = board.get_terrain(cell)
+			if terrain and terrain.effects.has(effect):
+				effect.apply(entity, board, cell)
+				break
 
 
 func _on_element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i) -> void:
@@ -48,7 +103,7 @@ func _on_element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i
 			if effect and effect.on_enter:
 				effects[effect] = true
 	for effect: TerrainEffect in effects:
-		if (effect.affects & entity.get_contact_flags()) != 0:
+		if effect.can_affect(entity):
 			var origin: Vector2i = level.board.get_origin(entity)
 			var cell: Vector2i = origin
 			for candidate: Vector2i in Board.footprint_cells(origin, entity.tile_size):
@@ -59,8 +114,7 @@ func _on_element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i
 			effect.apply(entity, level.board, cell)
 
 
-func _apply_footprint(entity: Entity, board: Board, _flags: int,
-		each_round: bool) -> void:
+func _apply_footprint(entity: Entity, board: Board, each_round: bool) -> void:
 	var origin: Vector2i = board.get_origin(entity)
 	var effects: Dictionary[TerrainEffect, bool] = {}
 	for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
@@ -71,7 +125,7 @@ func _apply_footprint(entity: Entity, board: Board, _flags: int,
 			if effect and effect.each_round and each_round:
 				effects[effect] = true
 	for effect: TerrainEffect in effects:
-		if (effect.affects & entity.get_contact_flags()) == 0:
+		if not effect.can_affect(entity):
 			continue
 		for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
 			var terrain: TerrainData = board.get_terrain(cell)

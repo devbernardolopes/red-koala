@@ -23,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="16_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bi6huwjj0sd7j" path="res://scenes/items/weapons/morning_star.tscn" id="16_lswbx"]
 [ext_resource type="Resource" uid="uid://do3n4w8b85btv" path="res://resources/locks/door_skeleton_key.tres" id="17_w4kkx"]
+[ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="20_e5bmj"]
 [ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="21_4c3kv"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -143,6 +144,7 @@ position = Vector2(1056, 928)
 [node name="JadeAmulet2" parent="Items" unique_id=655777958 instance=ExtResource("12_neukn")]
 position = Vector2(544, 800)
 mystic_modifier = 1
+properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj"), ExtResource("14_e5bmj")])
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
@@ -181,4 +183,4 @@ auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource
 team = 2
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
-position = Vector2(1056, 928)
+position = Vector2(1248, 1245.517)

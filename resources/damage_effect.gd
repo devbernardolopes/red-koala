@@ -10,7 +10,7 @@ extends TerrainEffect
 func apply(entity: Entity, board: Board, cell: Vector2i) -> void:
 	if not entity or not damage_type:
 		return
-	if not ((affects & entity.get_contact_flags()) != 0):
+	if not can_affect(entity):
 		return
 	var amount: int = Dice.roll(dice_count, dice_sides, bonus)
 	var dealt: int = entity.take_typed_damage(amount, damage_type.id, null)
@@ -28,6 +28,6 @@ func apply(entity: Entity, board: Board, cell: Vector2i) -> void:
 func is_harmful_to(entity: Entity) -> bool:
 	if not entity or not damage_type:
 		return false
-	if (affects & entity.get_contact_flags()) == 0:
+	if not can_affect(entity):
 		return false
 	return not entity.is_immune_to(damage_type.id)

@@ -58,12 +58,12 @@ var skills: Dictionary[SkillData, int] = {}
 ## Items that this entity will auto-take when entering the same tile.
 @export var auto_take: Array[ItemData] = []
 ## These are properties that can be added via equipped items or spells or other
-## ways. Assigning a new array re-checks which carried items reveal their mystic
-## modifier.
+## ways. Assigning a new array recomputes derived properties and re-checks which
+## carried items reveal their mystic modifier.
 @export var added_properties: Array[PropertyData] = []:
 	set(v):
 		added_properties = v
-		_update_mystic_knowledge()
+		_update_properties()
 @export var is_invisible: bool = false:
 	set(v):
 		is_invisible = v
@@ -123,6 +123,7 @@ var current_inventory_item: Item = null
 ## untyped to avoid a dependency cycle between Entity and BrainComponent.
 var brain: Node = null
 var _resistances: Dictionary[StringName, int] = {}
+var _effective_property_ids: Array[StringName] = []
 
 signal inventory_changed
 signal damaged(amount: int, source: Entity)
@@ -131,6 +132,9 @@ signal leveled_up(new_level: int)
 signal encumbrance_changed(level: Encumbrance.EncumbranceLevel)
 signal stats_changed
 signal skill_tier_changed(skill: SkillData, new_tier: SkillLevelData)
+signal effective_properties_changed(
+		previous_property_ids: Array[StringName],
+		current_property_ids: Array[StringName])
 
 
 func _ready() -> void:
@@ -715,6 +719,12 @@ func equip(item: Item) -> EquipResult:
 
 
 func _update_properties() -> void:
+	var previous_property_ids: Array[StringName] = _effective_property_ids.duplicate()
+	var current_properties: Array[PropertyData] = get_properties()
+	var current_property_ids: Array[StringName] = []
+	for property: PropertyData in current_properties:
+		current_property_ids.append(property.id)
+
 	is_flying = false
 	is_phasing = false
 	is_invisible = false
@@ -723,7 +733,7 @@ func _update_properties() -> void:
 	if is_zero_approx(base_speed):
 		base_speed = speed
 	speed = base_speed
-	for property: PropertyData in get_properties():
+	for property: PropertyData in current_properties:
 		if property.id == &"flight":
 			is_flying = true
 		elif property.id == &"phasing":
@@ -733,7 +743,11 @@ func _update_properties() -> void:
 		elif property.id == &"quickness":
 			speed_bonus = 25.0
 			speed = base_speed + speed_bonus
+	_effective_property_ids = current_property_ids
 	_update_mystic_knowledge()
+	if previous_property_ids != current_property_ids:
+		effective_properties_changed.emit(
+				previous_property_ids, current_property_ids)
 
 
 func _update_resistances() -> void:
