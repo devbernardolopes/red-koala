@@ -1322,7 +1322,6 @@ func _update_ground() -> void:
 func _on_inventory_changed(entity: Entity) -> void:
 	if entity == current_player_entity:
 		_update_inventory()
-		_update_character()
 		_refresh_pending_interaction_choices(entity)
 
 

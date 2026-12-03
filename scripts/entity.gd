@@ -812,11 +812,27 @@ func face(direction: Vector2i) -> void:
 func take(item: Item) -> bool:
 	if not item:
 		return false
-	item.get_parent().remove_child(item)
-	inventory.append(item)
+	var items: Array[Item] = [item]
+	return not take_items(items).is_empty()
+
+
+## Transfers multiple items into the inventory and emits one change notification.
+func take_items(items: Array[Item]) -> Array[Item]:
+	var transferred: Array[Item] = []
+	for item: Item in items:
+		if not is_instance_valid(item) or inventory.has(item):
+			continue
+		var item_parent: Node = item.get_parent()
+		if not item_parent:
+			continue
+		item_parent.remove_child(item)
+		inventory.append(item)
+		transferred.append(item)
+	if transferred.is_empty():
+		return transferred
 	_update_mystic_knowledge()
 	inventory_changed.emit()
-	return true
+	return transferred
 
 
 ## Removes [param item] from the inventory. An equipped item is unequipped

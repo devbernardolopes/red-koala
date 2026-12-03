@@ -218,34 +218,20 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	var representative: Item = items[0]
 	if not is_instance_valid(representative):
 		return false
-	var transferred: Array[Item] = []
+	var eligible_items: Array[Item] = []
 	for item: Item in items:
 		if (not is_instance_valid(item) or not elements_at_origin.has(item)
 				or not representative.is_same_stack_as(item)):
 			continue
-		if _transfer_item(entity, item, false):
-			transferred.append(item)
+		eligible_items.append(item)
+	var transferred: Array[Item] = entity.take_items(eligible_items)
 	if transferred.is_empty():
 		return false
+	for item: Item in transferred:
+		resolved_board.unregister(item)
 	Journal.took(representative, entity, transferred.size())
 	_acted = true
 	_after_item_change()
-	return true
-
-
-## Shared pickup: moves [param item] from the board into [param entity]'s
-## inventory and optionally logs it. The caller owns the action cost, so
-## auto-take during a move can reuse this without spending a second action.
-func _transfer_item(entity: Entity, item: Item, log_journal: bool = true) -> bool:
-	if not is_instance_valid(entity) or not item:
-		return false
-	if not entity.take(item):
-		return false
-	var resolved_board: Board = _board_for(entity)
-	if resolved_board:
-		resolved_board.unregister(item)
-	if log_journal:
-		Journal.took(item, entity)
 	return true
 
 
@@ -272,16 +258,19 @@ func _auto_take(entity: Entity) -> void:
 	for representative: Item in candidates:
 		if processed.has(representative):
 			continue
-		var stack_taken: int = 0
+		var stack_items: Array[Item] = []
 		for item: Item in candidates:
 			if not representative.is_same_stack_as(item):
 				continue
 			processed.append(item)
-			if _transfer_item(entity, item, false):
-				stack_taken += 1
-		if stack_taken > 0:
-			Journal.took(representative, entity, stack_taken)
-			taken = true
+			stack_items.append(item)
+		var transferred: Array[Item] = entity.take_items(stack_items)
+		if transferred.is_empty():
+			continue
+		for item: Item in transferred:
+			resolved_board.unregister(item)
+		Journal.took(representative, entity, transferred.size())
+		taken = true
 	if taken:
 		_after_item_change()
 

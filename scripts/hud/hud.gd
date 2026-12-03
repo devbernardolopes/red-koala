@@ -623,19 +623,29 @@ func _sort_items_by_name(a: Item, b: Item) -> bool:
 func _refresh_journal() -> void:
 	var rows: Array[Dictionary] = []
 	for index: int in Journal.entries.size():
-		rows.append({
-			"text": Journal.rich_entries[index],
-			"bbcode": Journal.rich_entries[index] != Journal.entries[index],
-			"suffix": "",
-			"meta": null,
-			"dim": false,
-		})
+		rows.append(_make_journal_row(index))
 	journal_panel.set_rows(rows)
 	journal_panel.scroll_to_bottom()
 
 
+func _make_journal_row(index: int) -> Dictionary:
+	var entry: String = Journal.entries[index]
+	var rich_entry: String = Journal.rich_entries[index]
+	return {
+		"text": rich_entry,
+		"bbcode": rich_entry != entry,
+		"suffix": "",
+		"meta": null,
+		"dim": false,
+	}
+
+
 func _on_journal_entry_added(_text: String) -> void:
-	_refresh_journal()
+	var last_index: int = Journal.entries.size() - 1
+	if last_index < 0:
+		return
+	journal_panel.append_row(_make_journal_row(last_index), Journal.MAX_ENTRIES)
+	journal_panel.scroll_to_bottom()
 
 
 func _on_journal_cleared() -> void:

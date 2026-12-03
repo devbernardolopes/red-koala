@@ -89,6 +89,26 @@ func set_rows(rows: Array[Dictionary], selected_meta: Variant = null) -> void:
 	_rebuild(selected_meta)
 
 
+## Appends a row, optionally discarding the oldest rows to stay within
+## [param max_rows]. A non-positive limit leaves the list unbounded.
+func append_row(row_data: Dictionary, max_rows: int = 0) -> void:
+	while max_rows > 0 and _rows.size() >= max_rows:
+		_remove_first_row()
+	if _rows.is_empty():
+		for child: Node in _rows_container.get_children():
+			_rows_container.remove_child(child)
+			child.queue_free()
+	_rows.append(row_data)
+	var row: Control = ROW_SCENE.instantiate()
+	_rows_container.add_child(row)
+	row.setup(row_data)
+	_row_nodes.append(row)
+	if _selected_index < 0:
+		_selected_index = 0
+	_apply_selection()
+	_update_header()
+
+
 func get_rows() -> Array[Dictionary]:
 	return _rows
 
@@ -206,6 +226,16 @@ func _add_empty_label() -> void:
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_rows_container.add_child(label)
+
+
+func _remove_first_row() -> void:
+	_rows.pop_front()
+	if not _row_nodes.is_empty():
+		var row: Control = _row_nodes.pop_front()
+		_rows_container.remove_child(row)
+		row.queue_free()
+	if _selected_index >= 0:
+		_selected_index = maxi(0, _selected_index - 1)
 
 
 func _find_index(meta: Variant) -> int:

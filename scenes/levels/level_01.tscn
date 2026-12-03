@@ -162,11 +162,13 @@ damage_element_override = ExtResource("23_5t8rk")
 
 [node name="GlassFlask" parent="Items" unique_id=615328827 instance=ExtResource("24_cag23")]
 position = Vector2(416, 1056)
+liquid_amount = 100
 liquid_color = Color(0.6745098, 0.8509804, 0.07450981, 0.8)
 data = ExtResource("25_3pila")
 
 [node name="GlassFlask2" parent="Items" unique_id=1526964994 instance=ExtResource("24_cag23")]
 position = Vector2(352, 1056)
+liquid_amount = 100
 liquid_color = Color(0, 0.62470937, 0.4437876, 0.8)
 mystic_modifier = 1
 mystic_known = true
