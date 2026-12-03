@@ -542,6 +542,69 @@ func has_property_id(property_id: StringName) -> bool:
 	return false
 
 
+## Whether this entity's authored data grants [param property_id] innately.
+func has_innate_property_id(property_id: StringName) -> bool:
+	if not data is EntityData:
+		return false
+	for property: PropertyData in (data as EntityData).properties:
+		if property and property.id == property_id:
+			return true
+	return false
+
+
+## Property entries annotated with equipped item names and active durations.
+## Innate properties intentionally have no secondary source annotations.
+func get_property_sources() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var indices: Dictionary[StringName, int] = {}
+	for property: PropertyData in get_properties():
+		indices[property.id] = result.size()
+		result.append({
+			"property": property,
+			"item_names": PackedStringArray(),
+			"turns_remaining": PackedInt32Array(),
+		})
+
+	for item: Item in get_equipped_items():
+		var item_properties: Array[PropertyData] = item.properties.duplicate()
+		if item.data is ItemData:
+			item_properties.append_array((item.data as ItemData).properties)
+		for property: PropertyData in item_properties:
+			if not property or has_innate_property_id(property.id):
+				continue
+			if not indices.has(property.id):
+				continue
+			var source_index: int = indices[property.id]
+			var entry: Dictionary = result[source_index]
+			var item_names: PackedStringArray = entry["item_names"]
+			var item_name: String = item.get_display_name()
+			if not item_names.has(item_name):
+				item_names.append(item_name)
+			entry["item_names"] = item_names
+			result[source_index] = entry
+
+	for active_effect: Dictionary in active_transient_effects:
+		var effect: TransientEffectData = active_effect.get("effect")
+		if not effect:
+			continue
+		var turns_remaining: int = int(active_effect.get("turns_remaining", 0))
+		var seen_effect_properties: Dictionary[StringName, bool] = {}
+		for property: PropertyData in effect.properties:
+			if (not property or seen_effect_properties.has(property.id)
+					or has_innate_property_id(property.id)):
+				continue
+			seen_effect_properties[property.id] = true
+			if not indices.has(property.id):
+				continue
+			var source_index: int = indices[property.id]
+			var entry: Dictionary = result[source_index]
+			var turns: PackedInt32Array = entry["turns_remaining"]
+			turns.append(turns_remaining)
+			entry["turns_remaining"] = turns
+			result[source_index] = entry
+	return result
+
+
 ## Reveals the mystic modifier of every item this entity can currently perceive:
 ## with Beatitude every carried item, otherwise only the equipped ones. Only
 ## playable entities learn, and a known item is never forgotten.
@@ -862,12 +925,17 @@ func drink(item: Item) -> bool:
 		return false
 	var flask: GlassFlask = item as GlassFlask
 	var liquid_data: ConsumableData = flask.data as ConsumableData
+	var effect_applied: bool = false
 	for property: PropertyData in liquid_data.properties:
-		if property and not added_properties.has(property):
-			added_properties.append(property)
+		if (not property or has_innate_property_id(property.id)
+				or _has_added_property_id(property.id)):
+			continue
+		added_properties.append(property)
+		effect_applied = true
 	for resistance: ResistanceEntry in liquid_data.resistances:
 		if resistance and not added_resistances.has(resistance):
 			added_resistances.append(resistance)
+			effect_applied = true
 	for effect: TransientEffectData in liquid_data.transient_effects:
 		if not effect or effect.mystic_modifier != flask.mystic_modifier:
 			continue
@@ -875,16 +943,38 @@ func drink(item: Item) -> bool:
 		var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
 		if max_turns <= 0:
 			continue
+		var grants_property: bool = false
+		for property: PropertyData in effect.properties:
+			if property and not has_innate_property_id(property.id):
+				grants_property = true
+				break
+		var grants_resistance: bool = false
+		for resistance: ResistanceData in effect.resistances:
+			if resistance:
+				grants_resistance = true
+				break
+		if not grants_property and not grants_resistance:
+			continue
 		active_transient_effects.append({
 			"effect": effect,
 			"turns_remaining": randi_range(min_turns, max_turns),
 			"fresh": true,
 		})
+		effect_applied = true
 	flask.set_liquid(null)
 	_update_properties()
 	stats_changed.emit()
 	transient_effects_changed.emit()
+	if not effect_applied and is_playable:
+		Journal.nothing_happened(self)
 	return true
+
+
+func _has_added_property_id(property_id: StringName) -> bool:
+	for property: PropertyData in added_properties:
+		if property and property.id == property_id:
+			return true
+	return false
 
 
 func get_active_transient_effects() -> Array[Dictionary]:

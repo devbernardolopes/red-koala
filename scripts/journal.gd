@@ -162,6 +162,10 @@ func property_disabled(actor: Entity, property: PropertyData) -> void:
 			% [_actor_name(actor), _property_name(property)])
 
 
+func nothing_happened(actor: Entity = null) -> void:
+	_add_for(actor, "Nothing happened")
+
+
 func skill_learned(actor: Entity, skill: SkillData) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable or not skill:
 		return

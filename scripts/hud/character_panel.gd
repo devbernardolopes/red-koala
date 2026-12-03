@@ -218,11 +218,21 @@ func _show_placeholder() -> void:
 
 func _refresh_properties(entity: Entity) -> void:
 	_clear_properties()
-	var properties: Array[PropertyData] = entity.get_properties()
+	var properties: Array[Dictionary] = entity.get_property_sources()
+	properties.sort_custom(_sort_properties)
 	_properties_empty.visible = properties.is_empty()
-	for property: PropertyData in properties:
+	for property_source: Dictionary in properties:
+		var property: PropertyData = property_source["property"]
 		var label: Label = Label.new()
-		label.text = _data_name(property)
+		var source_details: PackedStringArray = property_source["item_names"]
+		var turns_remaining: PackedInt32Array = property_source["turns_remaining"]
+		for turns: int in turns_remaining:
+			var unit: String = "turn" if turns == 1 else "turns"
+			source_details.append("%d %s" % [turns, unit])
+		var details: String = ""
+		if not source_details.is_empty():
+			details = " (%s)" % ", ".join(source_details)
+		label.text = _data_name(property) + details
 		label.theme_type_variation = &"HudCharacterProperty"
 		_properties.add_child(label)
 
@@ -254,9 +264,21 @@ func _refresh_skills(entity: Entity) -> void:
 
 
 func _sort_skills(a: SkillData, b: SkillData) -> bool:
-	if a.category != b.category:
-		return a.category < b.category
-	return _data_name(a).to_lower() < _data_name(b).to_lower()
+	var name_a: String = _data_name(a).to_lower()
+	var name_b: String = _data_name(b).to_lower()
+	if name_a != name_b:
+		return name_a < name_b
+	return String(a.id).to_lower() < String(b.id).to_lower()
+
+
+func _sort_properties(a: Dictionary, b: Dictionary) -> bool:
+	var property_a: PropertyData = a["property"]
+	var property_b: PropertyData = b["property"]
+	var name_a: String = _data_name(property_a).to_lower()
+	var name_b: String = _data_name(property_b).to_lower()
+	if name_a != name_b:
+		return name_a < name_b
+	return String(property_a.id).to_lower() < String(property_b.id).to_lower()
 
 
 func _clear_skills() -> void:
