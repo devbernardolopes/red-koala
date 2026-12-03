@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://4uu01yu4cled"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_yvlug"]
+[ext_resource type="Resource" uid="uid://bamm23xrotag3" path="res://resources/materials/glass.tres" id="2_13ste"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_irnjs"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_mepb7"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="5_e8bqo"]
+
+[resource]
+script = ExtResource("5_e8bqo")
+weight = 0.5
+material = ExtResource("2_13ste")
+id = &"glass_flask"
+name = "Glass Flask"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

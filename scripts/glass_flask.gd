@@ -4,6 +4,7 @@ extends Item
 
 const LIQUID_TRANSPARENCY: int = 204
 
+@export var container_data: ItemData = null
 ## The amount of liquid present in this flask where 0 is empty and 100 is full.
 ## This should update the sahder parameter [param liquid_level] such as 0% = 
 ## 0.35 and 100% = 0.7.

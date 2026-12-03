@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dljeedgs1d7c2" path="res://scripts/glass_flask.gd" id="1_4u3w3"]
 [ext_resource type="Shader" uid="uid://cv3hcxr1jpvsq" path="res://shaders/liquid_wave.gdshader" id="2_4u3w3"]
+[ext_resource type="Resource" uid="uid://4uu01yu4cled" path="res://resources/items/tools/glass_flask.tres" id="2_etf4l"]
 [ext_resource type="Texture2D" uid="uid://ghoel0q18qqh" path="res://resources/textures/potion_noise_texture_2d.tres" id="3_etf4l"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
@@ -25,6 +26,7 @@ shader_parameter/bubble_speed = 1.50000007125
 
 [node name="GlassFlask" type="Area2D" unique_id=615328827]
 script = ExtResource("1_4u3w3")
+container_data = ExtResource("2_etf4l")
 liquid_color = Color(0.2, 0.5019608, 1, 0.8)
 metadata/_custom_type_script = "uid://14tv4s742ots"
 
