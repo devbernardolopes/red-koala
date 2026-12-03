@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://c77d6uo2srdjv"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_bodwc"]
+[ext_resource type="Texture2D" uid="uid://c65fv12454amp" path="res://assets/properties/angel-outfit.svg" id="2_foj4o"]
 
 [resource]
 script = ExtResource("1_bodwc")
+visual = ExtResource("2_foj4o")
 id = &"beatitude"
 name = "Beatitude"
 description = "Sense the divine status of an item simply by picking it up."

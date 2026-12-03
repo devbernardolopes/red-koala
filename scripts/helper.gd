@@ -103,15 +103,14 @@ const FOREBODING_THEME = preload("uid://bvidkrp2c22ub")
 #endregion
 
 #region ITEMS
-const TORCH = preload("uid://tcihe7kj34wp")
-const SWORD = preload("uid://fgb6up4u4dbg")
-const GOLD = preload("uid://ciij5gesrk4xp")
+#const TORCH = preload("uid://tcihe7kj34wp")
+#const SWORD = preload("uid://fgb6up4u4dbg")
+#const GOLD = preload("uid://ciij5gesrk4xp")
 
 #endregion
-const HUMANOID_CORPSE = preload("uid://bslwnv8q4raki")
 
 #region CORPSES
-
+const HUMANOID_CORPSE = preload("uid://bslwnv8q4raki")
 
 #endregion
 
@@ -157,6 +156,12 @@ const LEVEL_CHART: Dictionary = {
 	38: 1800000,
 	39: 1900000,
 	40: 2000000,
+}
+
+const LIQUID_COLOR: Dictionary = {
+	"Indigo" : Color.INDIGO,
+	"Green" : Color.GREEN_YELLOW,
+	"Golden" : Color.GOLD,
 }
 
 

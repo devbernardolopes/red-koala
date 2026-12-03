@@ -517,52 +517,6 @@ func _refresh_hover() -> void:
 	animator.set_hover_channel(VisualAnimator.Hover.FLYING, _alive and is_flying)
 	animator.set_hover_channel(VisualAnimator.Hover.PHASING, _alive and is_phasing)
 
-## The item worn on [param part], or [code]null[/code] when the slot is empty.
-func get_equipped_item(part: AnatomyData) -> Item:
-	return equipment.get(part) as Item
-
-
-## Every item currently equipped by this entity, in no particular order.
-func get_equipped_items() -> Array[Item]:
-	var result: Array[Item] = []
-	for value: Variant in equipment.values():
-		if value is Item and not result.has(value as Item):
-			result.append(value as Item)
-	return result
-
-
-## Every body part occupied by [param item], in this race's authored body order.
-func get_item_slots(item: Item) -> Array[AnatomyData]:
-	var result: Array[AnatomyData] = []
-	if not item or not (data is EntityData):
-		return result
-	var race: RaceData = (data as EntityData).race
-	if not race:
-		return result
-	for part: AnatomyData in race.body:
-		if equipment.get(part) == item:
-			result.append(part)
-	return result
-
-
-## Every property granted to this entity, deduplicated by [member BaseData.id].
-## The order of precedence is [member EntityData.properties], the properties of
-## every equipped item and finally [member added_properties]. Always returns a
-## new array, so callers may modify their copy without touching the shared data
-## resources.
-func get_properties() -> Array[PropertyData]:
-	var result: Array[PropertyData] = []
-	var seen: Dictionary[StringName, bool] = {}
-	if data is EntityData:
-		_collect_properties((data as EntityData).properties, result, seen)
-	for item: Item in get_equipped_items():
-		_collect_properties(item.properties, result, seen)
-		if item.data and item.data is ItemData:
-			if (item.data as ItemData).properties and not (item.data as ItemData).properties.is_empty():
-				_collect_properties((item.data as ItemData).properties, result, seen)
-	_collect_properties(added_properties, result, seen)
-	return result
-
 
 ## Appends the properties of [param source] that have not been seen yet.
 func _collect_properties(
@@ -582,24 +536,6 @@ func has_property_id(property_id: StringName) -> bool:
 		if property.id == property_id:
 			return true
 	return false
-
-
-## Grants [param property] to this entity at runtime, such as through a spell.
-func add_property(property: PropertyData) -> void:
-	if not property or added_properties.has(property):
-		return
-	added_properties.append(property)
-	_update_properties()
-	stats_changed.emit()
-
-
-## Revokes a property previously granted through [method add_property].
-func remove_property(property: PropertyData) -> void:
-	if not property or not added_properties.has(property):
-		return
-	added_properties.erase(property)
-	_update_properties()
-	stats_changed.emit()
 
 
 ## Reveals the mystic modifier of every item this entity can currently perceive:
@@ -638,105 +574,6 @@ func _connect_item(item: Item) -> void:
 
 func _on_item_mystic_changed() -> void:
 	inventory_changed.emit()
-
-
-## Also acts as the unequip action.
-## If an item is [Helper.MysticModifier.CURSED] then it can't be unequiped.
-## Equipping an item reveals its true mystic modifier to a playable entity.
-func equip(item: Item) -> EquipResult:
-	if not data:
-		return EquipResult.INVALID
-	if not (data as EntityData).race:
-		return EquipResult.INVALID
-	if not (data as EntityData).race.body:
-		return EquipResult.INVALID
-	if not item:
-		return EquipResult.INVALID
-	if not item.data:
-		return EquipResult.INVALID
-	if not inventory.has(item):
-		return EquipResult.INVALID
-	if not polygon:
-		return EquipResult.INVALID
-	var result: EquipResult = EquipResult.INVALID
-	# Unequip item.
-	if item.is_equipped:
-		if item.mystic_modifier == Helper.MysticModifier.CURSED:
-			# Can't unequip a cursed item.
-			result = EquipResult.REFUSED_CURSED
-		elif force_unequip(item):
-			result = EquipResult.UNEQUIPPED
-	else:
-		if not (item.data as ItemData).equipped_on:
-			return EquipResult.INVALID
-		var item_data: ItemData = item.data as ItemData
-		var slots: Array[AnatomyData] = _resolve_equipment_slots(item_data)
-		if slots.is_empty():
-			var candidate_slots: Array[AnatomyData] = []
-			for bodypart: AnatomyData in item_data.equipped_on:
-				var slot: AnatomyData = _find_body_part(bodypart)
-				if not slot:
-					if item_data.requires_all_slots:
-						result = EquipResult.NO_BODY_PART
-						break
-					continue
-				candidate_slots.append(slot)
-			if result != EquipResult.NO_BODY_PART:
-				if candidate_slots.is_empty():
-					result = EquipResult.NO_BODY_PART
-				else:
-					var displaced: Array[Item] = []
-					var occupied_slot: bool = false
-					var target_slots: Array[AnatomyData] = []
-					if item_data.requires_all_slots:
-						target_slots.append_array(candidate_slots)
-						for slot: AnatomyData in candidate_slots:
-							var equipped_item: Item = equipment.get(slot) as Item
-							if equipped_item and not displaced.has(equipped_item):
-								displaced.append(equipped_item)
-					else:
-						for slot: AnatomyData in candidate_slots:
-							var equipped_item: Item = equipment.get(slot) as Item
-							if not equipped_item:
-								target_slots.append(slot)
-								break
-							occupied_slot = true
-							if equipped_item.mystic_modifier != Helper.MysticModifier.CURSED:
-								displaced.append(equipped_item)
-								target_slots.append(slot)
-								break
-					var blocked_by_curse: bool = false
-					for equipped_item: Item in displaced:
-						if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
-							blocked_by_curse = true
-							break
-					if blocked_by_curse:
-						result = EquipResult.REFUSED_CURSED
-					elif displaced.is_empty():
-						if not item_data.requires_all_slots and occupied_slot:
-							result = EquipResult.REFUSED_CURSED
-						else:
-							result = EquipResult.NO_BODY_PART
-					elif target_slots.is_empty():
-						result = EquipResult.NO_BODY_PART
-					else:
-						for equipped_item: Item in displaced:
-							force_unequip(equipped_item)
-						slots = target_slots
-		if not slots.is_empty():
-			for slot: AnatomyData in slots:
-				equipment[slot] = item
-			item.is_equipped = true
-			item.position = item.equipped_offset_override if item_data.requires_all_slots else slots[0].equipped_offset
-			# TODO: Equipped item visuals only inherit the hit material when
-			# their Polygon2D uses the parent material; the extra Item node
-			# between it and the entity polygon needs more than one line.
-			polygon.add_child(item)
-			result = EquipResult.EQUIPPED
-	_update_properties()
-	inventory_changed.emit()
-	_sort_equipped_items()
-	return result
 
 
 func _update_properties() -> void:
@@ -847,23 +684,6 @@ func _sort_equipped_items() -> void:
 			polygon.move_child(item, polygon.get_child_count() - 1)
 
 
-## Clears the slot holding [param item] regardless of its mystic modifier.
-## Returns whether the item was equipped. Used by [method drop] on death, where
-## the cursed rule no longer applies.
-func force_unequip(item: Item) -> bool:
-	if not item:
-		return false
-	var slots: Array[AnatomyData] = get_item_slots(item)
-	if slots.is_empty():
-		return false
-	for slot: AnatomyData in slots:
-		equipment.erase(slot)
-	item.is_equipped = false
-	if polygon and item.get_parent() == polygon:
-		polygon.remove_child(item)
-	return true
-
-
 func _find_body_part(bodypart: AnatomyData) -> AnatomyData:
 	if not data or not (data is EntityData):
 		return null
@@ -889,6 +709,71 @@ func _resolve_equipment_slots(item_data: ItemData) -> Array[AnatomyData]:
 		elif slot and not equipment.has(slot):
 			return [slot]
 	return slots
+
+
+## The item worn on [param part], or [code]null[/code] when the slot is empty.
+func get_equipped_item(part: AnatomyData) -> Item:
+	return equipment.get(part) as Item
+
+
+## Every item currently equipped by this entity, in no particular order.
+func get_equipped_items() -> Array[Item]:
+	var result: Array[Item] = []
+	for value: Variant in equipment.values():
+		if value is Item and not result.has(value as Item):
+			result.append(value as Item)
+	return result
+
+
+## Every body part occupied by [param item], in this race's authored body order.
+func get_item_slots(item: Item) -> Array[AnatomyData]:
+	var result: Array[AnatomyData] = []
+	if not item or not (data is EntityData):
+		return result
+	var race: RaceData = (data as EntityData).race
+	if not race:
+		return result
+	for part: AnatomyData in race.body:
+		if equipment.get(part) == item:
+			result.append(part)
+	return result
+
+
+## Every property granted to this entity, deduplicated by [member BaseData.id].
+## The order of precedence is [member EntityData.properties], the properties of
+## every equipped item and finally [member added_properties]. Always returns a
+## new array, so callers may modify their copy without touching the shared data
+## resources.
+func get_properties() -> Array[PropertyData]:
+	var result: Array[PropertyData] = []
+	var seen: Dictionary[StringName, bool] = {}
+	if data is EntityData:
+		_collect_properties((data as EntityData).properties, result, seen)
+	for item: Item in get_equipped_items():
+		_collect_properties(item.properties, result, seen)
+		if item.data and item.data is ItemData:
+			if (item.data as ItemData).properties and not (item.data as ItemData).properties.is_empty():
+				_collect_properties((item.data as ItemData).properties, result, seen)
+	_collect_properties(added_properties, result, seen)
+	return result
+
+
+## Grants [param property] to this entity at runtime, such as through a spell.
+func add_property(property: PropertyData) -> void:
+	if not property or added_properties.has(property):
+		return
+	added_properties.append(property)
+	_update_properties()
+	stats_changed.emit()
+
+
+## Revokes a property previously granted through [method add_property].
+func remove_property(property: PropertyData) -> void:
+	if not property or not added_properties.has(property):
+		return
+	added_properties.erase(property)
+	_update_properties()
+	stats_changed.emit()
 
 
 func face(direction: Vector2i) -> void:
@@ -930,4 +815,130 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 	inventory.erase(item)
 	item.position = position
 	inventory_changed.emit()
+	return true
+
+
+func drink(item: Item) -> void:
+	if not item:
+		return
+	if not item.data:
+		return
+	if not item.data is ConsumableData:
+		return
+	
+
+
+## Also acts as the unequip action.
+## If an item is [Helper.MysticModifier.CURSED] then it can't be unequiped.
+## Equipping an item reveals its true mystic modifier to a playable entity.
+func equip(item: Item) -> EquipResult:
+	if not data:
+		return EquipResult.INVALID
+	if not (data as EntityData).race:
+		return EquipResult.INVALID
+	if not (data as EntityData).race.body:
+		return EquipResult.INVALID
+	if not item:
+		return EquipResult.INVALID
+	if not item.data:
+		return EquipResult.INVALID
+	if not inventory.has(item):
+		return EquipResult.INVALID
+	if not polygon:
+		return EquipResult.INVALID
+	var result: EquipResult = EquipResult.INVALID
+	# Unequip item.
+	if item.is_equipped:
+		if item.mystic_modifier == Helper.MysticModifier.CURSED:
+			# Can't unequip a cursed item.
+			result = EquipResult.REFUSED_CURSED
+		elif force_unequip(item):
+			result = EquipResult.UNEQUIPPED
+	else:
+		if not (item.data as ItemData).equipped_on:
+			return EquipResult.INVALID
+		var item_data: ItemData = item.data as ItemData
+		var slots: Array[AnatomyData] = _resolve_equipment_slots(item_data)
+		if slots.is_empty():
+			var candidate_slots: Array[AnatomyData] = []
+			for bodypart: AnatomyData in item_data.equipped_on:
+				var slot: AnatomyData = _find_body_part(bodypart)
+				if not slot:
+					if item_data.requires_all_slots:
+						result = EquipResult.NO_BODY_PART
+						break
+					continue
+				candidate_slots.append(slot)
+			if result != EquipResult.NO_BODY_PART:
+				if candidate_slots.is_empty():
+					result = EquipResult.NO_BODY_PART
+				else:
+					var displaced: Array[Item] = []
+					var occupied_slot: bool = false
+					var target_slots: Array[AnatomyData] = []
+					if item_data.requires_all_slots:
+						target_slots.append_array(candidate_slots)
+						for slot: AnatomyData in candidate_slots:
+							var equipped_item: Item = equipment.get(slot) as Item
+							if equipped_item and not displaced.has(equipped_item):
+								displaced.append(equipped_item)
+					else:
+						for slot: AnatomyData in candidate_slots:
+							var equipped_item: Item = equipment.get(slot) as Item
+							if not equipped_item:
+								target_slots.append(slot)
+								break
+							occupied_slot = true
+							if equipped_item.mystic_modifier != Helper.MysticModifier.CURSED:
+								displaced.append(equipped_item)
+								target_slots.append(slot)
+								break
+					var blocked_by_curse: bool = false
+					for equipped_item: Item in displaced:
+						if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
+							blocked_by_curse = true
+							break
+					if blocked_by_curse:
+						result = EquipResult.REFUSED_CURSED
+					elif displaced.is_empty():
+						if not item_data.requires_all_slots and occupied_slot:
+							result = EquipResult.REFUSED_CURSED
+						else:
+							result = EquipResult.NO_BODY_PART
+					elif target_slots.is_empty():
+						result = EquipResult.NO_BODY_PART
+					else:
+						for equipped_item: Item in displaced:
+							force_unequip(equipped_item)
+						slots = target_slots
+		if not slots.is_empty():
+			for slot: AnatomyData in slots:
+				equipment[slot] = item
+			item.is_equipped = true
+			item.position = item.equipped_offset_override if item_data.requires_all_slots else slots[0].equipped_offset
+			# TODO: Equipped item visuals only inherit the hit material when
+			# their Polygon2D uses the parent material; the extra Item node
+			# between it and the entity polygon needs more than one line.
+			polygon.add_child(item)
+			result = EquipResult.EQUIPPED
+	_update_properties()
+	inventory_changed.emit()
+	_sort_equipped_items()
+	return result
+
+
+## Clears the slot holding [param item] regardless of its mystic modifier.
+## Returns whether the item was equipped. Used by [method drop] on death, where
+## the cursed rule no longer applies.
+func force_unequip(item: Item) -> bool:
+	if not item:
+		return false
+	var slots: Array[AnatomyData] = get_item_slots(item)
+	if slots.is_empty():
+		return false
+	for slot: AnatomyData in slots:
+		equipment.erase(slot)
+	item.is_equipped = false
+	if polygon and item.get_parent() == polygon:
+		polygon.remove_child(item)
 	return true

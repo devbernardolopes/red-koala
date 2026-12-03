@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://bjxn4vjd6r8ge"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_r4tow"]
+[ext_resource type="Texture2D" uid="uid://c713ps0bkid65" path="res://assets/properties/extra-vision.svg" id="2_qtiwr"]
 
 [resource]
 script = ExtResource("1_r4tow")
+visual = ExtResource("2_qtiwr")
 id = &"clairvoyance"
 name = "Clairvoyance"
 description = "Uncanny awareness of other entities beyond your immediate vicinity."

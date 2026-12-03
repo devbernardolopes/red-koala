@@ -27,7 +27,10 @@
 [ext_resource type="PackedScene" uid="uid://bgiasnqmdktoo" path="res://scenes/items/weapons/two_handed_sword.tscn" id="21_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bydx4yc7lbs4j" path="res://scenes/items/weapons/ax.tscn" id="22_stkom"]
 [ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="23_5t8rk"]
+[ext_resource type="PackedScene" uid="uid://b5fqrg5abc1qt" path="res://scenes/items/potions/glass_flask.tscn" id="24_cag23"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
+[ext_resource type="Resource" uid="uid://57c73hfomqja" path="res://resources/items/potions/potion_of_speed.tres" id="25_3pila"]
+[ext_resource type="Resource" uid="uid://crme2uheljvgh" path="res://resources/items/potions/potion_of_flight.tres" id="26_d86x1"]
 [ext_resource type="Resource" uid="uid://lb8i2y6i7bk4" path="res://resources/classes/barbarian.tres" id="28_stkom"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
@@ -156,6 +159,18 @@ position = Vector2(544, 1055.9734)
 position = Vector2(544, 1120)
 enchantment_level = 2
 damage_element_override = ExtResource("23_5t8rk")
+
+[node name="GlassFlask" parent="Items" unique_id=615328827 instance=ExtResource("24_cag23")]
+position = Vector2(416, 1056)
+liquid_color = Color(0.6745098, 0.8509804, 0.07450981, 0.8)
+data = ExtResource("25_3pila")
+
+[node name="GlassFlask2" parent="Items" unique_id=1526964994 instance=ExtResource("24_cag23")]
+position = Vector2(352, 1056)
+liquid_color = Color(0, 0.62470937, 0.4437876, 0.8)
+mystic_modifier = 1
+mystic_known = true
+data = ExtResource("26_d86x1")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

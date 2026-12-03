@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://vihq1887xpw0"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_eop13"]
+[ext_resource type="Texture2D" uid="uid://bsw4ey16hnejr" path="res://assets/properties/speedometer.svg" id="2_u565f"]
 
 [resource]
 script = ExtResource("1_eop13")
+visual = ExtResource("2_u565f")
 id = &"quickness"
 name = "Quickness"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

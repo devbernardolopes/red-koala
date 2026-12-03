@@ -1,23 +1,19 @@
-[gd_resource type="Resource" script_class="TerrainData" load_steps=5 format=3]
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://cpdr63vervixw"]
 
-[ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
-[ext_resource type="Script" path="res://resources/damage_effect.gd" id="2_effect"]
-[ext_resource type="Resource" path="res://resources/resistances/fire.tres" id="3_fire"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_nuu7g"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Script" uid="uid://dvlbv1q5pyw1a" path="res://resources/damage_effect.gd" id="2_effect"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_fyjvb"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_fire"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="4_flight"]
 
 [sub_resource type="Resource" id="DamageEffect_lava"]
 script = ExtResource("2_effect")
 damage_type = ExtResource("3_fire")
-dice_count = 1
-dice_sides = 6
-bonus = 0
-contact_immunity_properties = [ExtResource("4_flight")]
-on_enter = true
-each_round = true
+contact_immunity_properties = Array[ExtResource("2_fyjvb")]([ExtResource("4_flight")])
 
 [resource]
 script = ExtResource("1_terrain")
+effects = Array[ExtResource("1_nuu7g")]([SubResource("DamageEffect_lava")])
 id = &"lava"
 name = "Lava"
-walkable = true
-effects = [SubResource("DamageEffect_lava")]

@@ -264,6 +264,9 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("debug_toggle_music"):
+		#audio
+		return
 	if event.is_action_pressed("debug_toggle_canvas_modulate"):
 		if not canvas_modulate:
 			return

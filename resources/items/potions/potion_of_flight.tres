@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://crme2uheljvgh"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_4l6cp"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="2_x6fqa"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_oen7l"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_pbvtb"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_jxq7o"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_oy0dk"]
+[ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="7_x6fqa"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="8_oen7l"]
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("7_oy0dk")
+mystic_modifier = -1
+min_turns = 10
+max_turns = 25
+properties = Array[ExtResource("3_oen7l")]([ExtResource("7_x6fqa")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("7_oy0dk")
+min_turns = 50
+max_turns = 100
+properties = Array[ExtResource("3_oen7l")]([ExtResource("7_x6fqa")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("7_oy0dk")
+mystic_modifier = 1
+min_turns = 150
+max_turns = 200
+properties = Array[ExtResource("3_oen7l")]([ExtResource("7_x6fqa")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[resource]
+script = ExtResource("6_jxq7o")
+transient_effects = Array[ExtResource("7_oy0dk")]([SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd")])
+weight = 0.0
+material = ExtResource("2_x6fqa")
+id = &"potion_of_flight"
+name = "Potion of Flight"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

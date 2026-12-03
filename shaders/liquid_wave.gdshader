@@ -14,7 +14,7 @@ uniform float wave_speed : hint_range(0.0, 5.0) = 2.0;
 
 // Gravity property
 uniform float gravity_angle : hint_range(-3.14159, 3.14159) = 0.0; // rotate in radian
-uniform vec2 gravity_direction = vec2(0.0, 1.0);
+//uniform vec2 gravity_direction = vec2(0.0, 1.0);
 
 // Visual property
 uniform float foam_thickness : hint_range(0.0, 0.1) = 0.02;

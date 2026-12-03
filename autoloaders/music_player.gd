@@ -51,6 +51,12 @@ func play_music(stream: AudioStream, loop: bool = false, fade_time: float = cros
 	_tween.tween_callback(Callable(self, "_finish_crossfade").bind(next_player))
 
 
+#func toggle_mute(toggle: bool) -> void:
+	#if not _active_player:
+		#return
+	##_active_player.volume_db
+
+
 func _finish_crossfade(next_player: AudioStreamPlayer) -> void:
 	var old_player: AudioStreamPlayer = _active_player
 	_active_player = next_player

@@ -32,6 +32,10 @@ func set_listener_target(node: Node2D) -> void:
 	_listener_target = node
 
 
+func mute() -> void:
+	pass
+
+
 func play(stream: AudioStream) -> AudioStreamPlayer:
 	if stream == null:
 		return null

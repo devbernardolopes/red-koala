@@ -3,6 +3,10 @@
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_d1d6t"]
 [ext_resource type="Shader" uid="uid://cv3hcxr1jpvsq" path="res://shaders/liquid_wave.gdshader" id="2_ric5o"]
 [ext_resource type="Resource" uid="uid://b65w0sjaqsx80" path="res://resources/items/potions/green_potion.tres" id="2_v5bo4"]
+[ext_resource type="Texture2D" uid="uid://ghoel0q18qqh" path="res://resources/textures/potion_noise_texture_2d.tres" id="4_nbpdr"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_green_potion"]
+size = Vector2(64, 64)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_d1d6t"]
 shader = ExtResource("2_ric5o")
@@ -20,16 +24,7 @@ shader_parameter/add_bubble = true
 shader_parameter/bubble_scale = 10.0
 shader_parameter/bubble_speed = 0.5
 
-[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_nbpdr"]
-width = 32
-height = 32
-seamless = true
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_green_potion"]
-size = Vector2(64, 64)
-
 [node name="GreenPotion" type="Area2D" unique_id=1031172198]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -37,7 +32,8 @@ monitorable = false
 script = ExtResource("1_d1d6t")
 data = ExtResource("2_v5bo4")
 metadata/_custom_type_script = "uid://14tv4s742ots"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1216530008]
 shape = SubResource("RectangleShape2D_green_potion")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1076739473]
@@ -51,5 +47,5 @@ polygon = PackedVector2Array(-8, 0, -8, -8, 8, -8, 8, 0)
 [node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=278122587]
 material = SubResource("ShaderMaterial_d1d6t")
 color = Color(0.14509805, 1, 0.09019608, 1)
-texture = SubResource("NoiseTexture2D_nbpdr")
+texture = ExtResource("4_nbpdr")
 polygon = PackedVector2Array(-16, 0, 16, 0, 16, 16, 0, 24, -16, 16)

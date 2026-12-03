@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://57c73hfomqja"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_f35br"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="2_ddwd6"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_rye76"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_5lqbb"]
+[ext_resource type="Resource" uid="uid://vihq1887xpw0" path="res://resources/properties/quickness.tres" id="4_ddwd6"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="5_n07j1"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_rye76"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="8_5lqbb"]
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("7_rye76")
+mystic_modifier = -1
+min_turns = 10
+max_turns = 50
+properties = Array[ExtResource("3_rye76")]([ExtResource("4_ddwd6")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("7_rye76")
+min_turns = 100
+max_turns = 150
+properties = Array[ExtResource("3_rye76")]([ExtResource("4_ddwd6")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("7_rye76")
+mystic_modifier = 1
+min_turns = 200
+max_turns = 250
+properties = Array[ExtResource("3_rye76")]([ExtResource("4_ddwd6")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[resource]
+script = ExtResource("5_n07j1")
+transient_effects = Array[ExtResource("7_rye76")]([SubResource("Resource_hoe0h"), SubResource("Resource_f8pna"), SubResource("Resource_evimd")])
+weight = 0.0
+material = ExtResource("2_ddwd6")
+id = &"potion_of_speed"
+name = "Potion of Speed"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"
