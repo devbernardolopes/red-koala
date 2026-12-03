@@ -372,6 +372,7 @@ func _resolve_action() -> void:
 	var actor: Entity = current_actor
 	var acted: bool = actions.end_turn()
 	if is_instance_valid(actor) and acted:
+		actor.tick_transient_effects()
 		actor.energy = maxi(0, actor.energy - actions.last_cost)
 		if actor.is_playable:
 			_party_done.append(actor)

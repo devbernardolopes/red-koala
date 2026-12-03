@@ -196,6 +196,13 @@ icon = ExtResource("10_camp_icon")
 disabled = true
 layout_mode = 2
 
+[node name="TransientEffects" type="HBoxContainer" parent="Root/BottomLeftButtons"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 4
+
 [node name="BottomRightButtons" type="HBoxContainer" parent="Root"]
 layout_mode = 1
 anchors_preset = 3

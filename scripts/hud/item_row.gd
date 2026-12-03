@@ -1,7 +1,6 @@
 class_name HudItemRow
 extends PanelContainer
 
-@onready var _marker: Label = %Marker
 @onready var _visual: HudItemVisual = %Visual
 @onready var _subtitle_label: Label = %SubtitleLabel
 @onready var _name_label: Label = %NameLabel
@@ -64,4 +63,3 @@ func _apply_selection() -> void:
 	if not is_node_ready():
 		return
 	theme_type_variation = &"HudRowSelected" if _selected else &"HudRow"
-	_marker.text = ">" if _selected else ""

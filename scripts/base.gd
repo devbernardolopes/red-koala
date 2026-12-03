@@ -8,6 +8,7 @@ signal blocks_sight_changed
 @export var data: BaseData:
 	set(v):
 		data = v
+		_on_data_changed()
 @export var tile_size: int = 1
 @export var walkable: bool = true:
 	set(v):
@@ -266,6 +267,11 @@ func toggle_concealment(toggle: bool) -> void:
 ## Name shown in the journal and other UI. Subclasses may override it.
 func get_display_name() -> String:
 	return name
+
+
+## Subclasses can keep runtime state in sync when their data resource changes.
+func _on_data_changed() -> void:
+	pass
 
 
 ## Choices are dictionaries with a display "text" and stable StringName "meta".

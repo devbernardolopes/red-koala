@@ -210,6 +210,7 @@ func _ready() -> void:
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	hud.inventory_item_activated.connect(_on_inventory_item_activated)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
+	hud.ground_item_drink_requested.connect(_on_ground_item_drink_requested)
 	hud.choice_activated.connect(_on_choice_activated)
 	Journal.speaker = current_player_entity
 	AudioManager.set_listener_target(current_player_entity)
@@ -447,13 +448,17 @@ func _unhandled_input(event: InputEvent) -> void:
 					current_player_entity, stairs)
 		get_viewport().set_input_as_handled()
 		return
-	# The contextual interact action equips or unequips inventory items.
+	# The contextual interact action drinks from flasks or equips items.
 	if event.is_action_pressed("interact"):
 		var item: Item = current_player_entity.current_inventory_item
 		if not item:
 			return
-		turn_manager.actions.equip(current_player_entity, item)
-		turn_manager.on_player_action()
+		if item is GlassFlask:
+			if turn_manager.actions.drink(current_player_entity, item):
+				turn_manager.on_player_action()
+		else:
+			turn_manager.actions.equip(current_player_entity, item)
+			turn_manager.on_player_action()
 		get_viewport().set_input_as_handled()
 		return
 	
@@ -673,9 +678,11 @@ func _visible_items_at(tile: Vector2i) -> Array[Item]:
 	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
 		return items
 	for element: Base in board.get_elements_at(tile):
-		if (element is Item and element.visible
-				and (element as Item).data is ItemData):
-			items.append(element as Item)
+		if not element is Item or not element.visible:
+			continue
+		var item: Item = element as Item
+		if item.get_item_data() is ItemData:
+			items.append(item)
 	return items
 
 
@@ -1290,6 +1297,11 @@ func _update_inventory() -> void:
 ## inventory flow (combat, levelling), so callers refresh it when that happens.
 func _update_character() -> void:
 	hud.set_character(current_player_entity)
+	if is_instance_valid(current_player_entity):
+		hud.set_transient_effects(
+				current_player_entity.get_active_transient_effects())
+	else:
+		hud.set_transient_effects([])
 
 
 func _update_ground() -> void:
@@ -1298,7 +1310,8 @@ func _update_ground() -> void:
 		return
 	var items: Array[Item] = []
 	for t: Base in board.get_elements_at(board.get_origin(current_player_entity)):
-		if t is Item and (t as Item).data is ItemData:
+		if t is Item and (
+				(t as Item).data is ItemData or t is GlassFlask):
 			var item: Item = t as Item
 			items.append(item)
 			if not item.mystic_changed.is_connected(after_item_change):
@@ -1328,13 +1341,23 @@ func _connect_stats(entity: Entity) -> void:
 		return
 	_stats_entity = entity
 	entity.stats_changed.connect(_on_active_stats_changed)
+	entity.transient_effects_changed.connect(_on_active_transient_effects_changed)
 
 
 func _disconnect_stats() -> void:
 	if is_instance_valid(_stats_entity):
 		if _stats_entity.stats_changed.is_connected(_on_active_stats_changed):
 			_stats_entity.stats_changed.disconnect(_on_active_stats_changed)
+		if _stats_entity.transient_effects_changed.is_connected(
+				_on_active_transient_effects_changed):
+			_stats_entity.transient_effects_changed.disconnect(
+					_on_active_transient_effects_changed)
 	_stats_entity = null
+
+
+func _on_active_transient_effects_changed() -> void:
+	if is_instance_valid(_stats_entity):
+		hud.set_transient_effects(_stats_entity.get_active_transient_effects())
 
 
 func _on_active_stats_changed() -> void:
@@ -1392,6 +1415,16 @@ func _on_ground_items_activated(items: Array[Item]) -> void:
 			or turn_manager.get_current_actor() != current_player_entity):
 		return
 	if turn_manager.actions.take_stack(current_player_entity, items):
+		turn_manager.on_player_action()
+
+
+func _on_ground_item_drink_requested(item: Item) -> void:
+	_cancel_held_move()
+	if (not is_instance_valid(current_player_entity)
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	if turn_manager.actions.drink(current_player_entity, item):
 		turn_manager.on_player_action()
 
 
@@ -1477,6 +1510,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 			hud.set_character(null)
 			hud.set_inventory([])
 			hud.set_ground([])
+			hud.set_transient_effects([])
 	if turn_manager:
 		turn_manager.unregister_actor(entity)
 	var died_entity_level: Level = Level.of(entity)

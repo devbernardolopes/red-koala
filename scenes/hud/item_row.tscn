@@ -14,14 +14,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Marker" type="Label" parent="Row"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(10, 0)
-layout_mode = 2
-theme_type_variation = &"HudRowMarker"
-text = ">"
-vertical_alignment = 1
-
 [node name="Visual" type="Control" parent="Row"]
 unique_name_in_owner = true
 visible = false

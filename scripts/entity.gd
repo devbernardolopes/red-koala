@@ -65,6 +65,8 @@ var skills: Dictionary[SkillData, int] = {}
 	set(v):
 		added_properties = v
 		_update_properties()
+var added_resistances: Array[ResistanceEntry] = []
+var active_transient_effects: Array[Dictionary] = []
 @export var is_invisible: bool = false:
 	set(v):
 		is_invisible = v
@@ -134,6 +136,7 @@ signal died(source: Entity)
 signal leveled_up(new_level: int)
 signal encumbrance_changed(level: Encumbrance.EncumbranceLevel)
 signal stats_changed
+signal transient_effects_changed
 signal skill_tier_changed(skill: SkillData, new_tier: SkillLevelData)
 signal effective_properties_changed(
 		previous_property_ids: Array[StringName],
@@ -484,8 +487,9 @@ func get_carried_weight() -> float:
 		if not item or counted.has(item):
 			continue
 		counted[item] = true
-		if item.data is ItemData:
-			total += (item.data as ItemData).weight
+		var item_data: ItemData = item.get_item_data()
+		if item_data:
+			total += item_data.weight
 	return total
 
 
@@ -628,6 +632,11 @@ func _update_resistances() -> void:
 	for item: Item in get_equipped_items():
 		if item.data is ItemData:
 			_collect_resistance_entries((item.data as ItemData).resistances)
+	_collect_resistance_entries(added_resistances)
+	for active_effect: Dictionary in active_transient_effects:
+		var effect: TransientEffectData = active_effect.get("effect")
+		if effect:
+			_collect_resistance_types(effect.resistances)
 	# TODO: Class feats are authored but not yet unlocked or applied by Entity.
 	# When that feature exists, sum feats whose level <= level here.
 	for id: StringName in _resistances:
@@ -642,6 +651,15 @@ func _collect_resistance_entries(entries: Array[ResistanceEntry]) -> void:
 		if id == &"":
 			continue
 		_resistances[id] = _resistances.get(id, 0) + entry.percent
+
+
+func _collect_resistance_types(types: Array[ResistanceData]) -> void:
+	# Transient effects specify resistance types without a percentage.
+	for resistance: ResistanceData in types:
+		if not resistance or resistance.id == &"":
+			continue
+		# Each type therefore grants full resistance while its effect is active.
+		_resistances[resistance.id] = _resistances.get(resistance.id, 0) + 100
 
 
 ## Recomputes the encumbrance band and reports a change only when it moves.
@@ -755,6 +773,10 @@ func get_properties() -> Array[PropertyData]:
 			if (item.data as ItemData).properties and not (item.data as ItemData).properties.is_empty():
 				_collect_properties((item.data as ItemData).properties, result, seen)
 	_collect_properties(added_properties, result, seen)
+	for active_effect: Dictionary in active_transient_effects:
+		var effect: TransientEffectData = active_effect.get("effect")
+		if effect:
+			_collect_properties(effect.properties, result, seen)
 	return result
 
 
@@ -818,14 +840,63 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 	return true
 
 
-func drink(item: Item) -> void:
-	if not item:
+func drink(item: Item) -> bool:
+	if (not item is GlassFlask or not item.data is ConsumableData
+			or (item as GlassFlask).liquid_amount != 100):
+		return false
+	var flask: GlassFlask = item as GlassFlask
+	var liquid_data: ConsumableData = flask.data as ConsumableData
+	for property: PropertyData in liquid_data.properties:
+		if property and not added_properties.has(property):
+			added_properties.append(property)
+	for resistance: ResistanceEntry in liquid_data.resistances:
+		if resistance and not added_resistances.has(resistance):
+			added_resistances.append(resistance)
+	for effect: TransientEffectData in liquid_data.transient_effects:
+		if not effect or effect.mystic_modifier != flask.mystic_modifier:
+			continue
+		var min_turns: int = maxi(0, mini(effect.min_turns, effect.max_turns))
+		var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
+		if max_turns <= 0:
+			continue
+		active_transient_effects.append({
+			"effect": effect,
+			"turns_remaining": randi_range(min_turns, max_turns),
+			"fresh": true,
+		})
+	flask.set_liquid(null)
+	_update_properties()
+	stats_changed.emit()
+	transient_effects_changed.emit()
+	return true
+
+
+func get_active_transient_effects() -> Array[Dictionary]:
+	return active_transient_effects.duplicate()
+
+
+## Advances timed effects after this entity spends an action. Newly applied
+## effects skip their first action boundary so they last for the full duration.
+func tick_transient_effects() -> void:
+	var changed: bool = false
+	for index: int in range(active_transient_effects.size() - 1, -1, -1):
+		var active_effect: Dictionary = active_transient_effects[index]
+		if bool(active_effect.get("fresh", false)):
+			active_effect["fresh"] = false
+			active_transient_effects[index] = active_effect
+			continue
+		var turns_remaining: int = int(active_effect.get("turns_remaining", 0)) - 1
+		if turns_remaining <= 0:
+			active_transient_effects.remove_at(index)
+		else:
+			active_effect["turns_remaining"] = turns_remaining
+			active_transient_effects[index] = active_effect
+		changed = true
+	if not changed:
 		return
-	if not item.data:
-		return
-	if not item.data is ConsumableData:
-		return
-	
+	_update_properties()
+	stats_changed.emit()
+	transient_effects_changed.emit()
 
 
 ## Also acts as the unequip action.

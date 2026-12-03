@@ -191,6 +191,22 @@ func take(entity: Entity, item: Item) -> bool:
 	return take_stack(entity, items)
 
 
+## Drinks from a full flask in the entity's inventory or on its current tile.
+func drink(entity: Entity, item: Item) -> bool:
+	if not _can_act(entity) or not item is GlassFlask:
+		return false
+	var resolved_board: Board = _board_for(entity)
+	var on_ground: bool = resolved_board.get_elements_at(
+			resolved_board.get_origin(entity)).has(item)
+	if not entity.inventory.has(item) and not on_ground:
+		return false
+	if not entity.drink(item):
+		return false
+	_acted = true
+	_after_item_change()
+	return true
+
+
 func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if items.is_empty() or not _can_act(entity):
 		return false
@@ -246,9 +262,10 @@ func _auto_take(entity: Entity) -> void:
 		if not element is Item:
 			continue
 		var item: Item = element as Item
-		if item.is_equipped or not item.data:
+		var item_data: ItemData = item.get_item_data()
+		if item.is_equipped or not item_data:
 			continue
-		if not entity.auto_take.has(item.data):
+		if not entity.auto_take.has(item_data):
 			continue
 		candidates.append(item)
 	var processed: Array[Item] = []

@@ -21,13 +21,20 @@ func _ready() -> void:
 
 func get_display_name() -> String:
 	var item_name: String = ""
-	if data and not data.name.is_empty():
-		item_name = data.name
+	var item_data: ItemData = get_item_data()
+	if item_data and not item_data.name.is_empty():
+		item_name = item_data.name
 	else:
 		item_name = name
 	if enchantment_level > 0:
 		item_name = "+%d %s" % [enchantment_level, item_name]
 	return item_name
+
+
+## Item metadata can differ from [member Base.data] for containers whose data
+## resource represents their contents.
+func get_item_data() -> ItemData:
+	return data as ItemData
 
 
 func get_label_color() -> Color:
@@ -47,6 +54,11 @@ func is_same_stack_as(other: Item) -> bool:
 			or mystic_modifier != other.mystic_modifier
 			or enchantment_level != other.enchantment_level):
 		return false
+	var item_data: ItemData = get_item_data()
+	var other_item_data: ItemData = other.get_item_data()
+	if item_data != null or other_item_data != null:
+		if item_data != other_item_data:
+			return false
 	if data != null and other.data != null:
 		return data == other.data
 	return get_display_name() == other.get_display_name()

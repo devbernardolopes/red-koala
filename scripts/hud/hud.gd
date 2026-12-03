@@ -17,6 +17,7 @@ extends CanvasLayer
 signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
 signal ground_items_activated(items: Array[Item])
+signal ground_item_drink_requested(item: Item)
 signal choice_activated(choice: Variant)
 signal camera_recenter_requested
 
@@ -40,6 +41,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var grimoire_button: HudIconButton = %GrimoireButton
 @onready var inventory_button: HudIconButton = %InventoryButton
 @onready var ground_button: HudIconButton = %GroundButton
+@onready var transient_effects: HBoxContainer = %TransientEffects
 
 var _inventory_items: Array[Item] = []
 var _ground_items: Array[Item] = []
@@ -160,6 +162,10 @@ func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 					inventory_item_activated.emit(
 							hud_panel.get_selected_meta() as Item,
 							button_index)
+				elif (button_index == MOUSE_BUTTON_RIGHT
+						and hud_panel == ground_panel):
+					ground_item_drink_requested.emit(
+							hud_panel.get_selected_meta() as Item)
 			return true
 		var character: HudCharacterPanel = panel as HudCharacterPanel
 		if not character.contains_position(position):
@@ -240,6 +246,53 @@ func set_ground(items: Array[Item]) -> void:
 ## Replaces the character sheet with [param entity]'s data.
 func set_character(entity: Entity) -> void:
 	character_panel.set_entity(entity)
+
+
+## Shows each visible property from active timed effects, with the duration
+## shared by all properties granted by that effect.
+func set_transient_effects(effects: Array[Dictionary]) -> void:
+	for child: Node in transient_effects.get_children():
+		transient_effects.remove_child(child)
+		child.queue_free()
+	for active_effect: Dictionary in effects:
+		var effect: TransientEffectData = active_effect.get("effect")
+		if not effect:
+			continue
+		var turns_remaining: int = int(active_effect.get("turns_remaining", 0))
+		for property: PropertyData in effect.properties:
+			if not property or not property.visual:
+				continue
+			transient_effects.add_child(
+					_create_transient_effect_icon(property.visual, turns_remaining))
+
+
+func _create_transient_effect_icon(texture: Texture2D,
+		turns_remaining: int) -> Control:
+	var icon_slot: Control = Control.new()
+	icon_slot.custom_minimum_size = Vector2(48, 48)
+	icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon: TextureRect = TextureRect.new()
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.texture = texture
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_slot.add_child(icon)
+	var duration: Label = Label.new()
+	duration.text = str(turns_remaining)
+	duration.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	duration.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	duration.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	duration.offset_left = -28
+	duration.offset_top = -20
+	duration.offset_right = 0
+	duration.offset_bottom = 0
+	duration.add_theme_color_override("font_color", Color.WHITE)
+	duration.add_theme_color_override("font_outline_color", Color.BLACK)
+	duration.add_theme_constant_override("outline_size", 3)
+	duration.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_slot.add_child(duration)
+	return icon_slot
 
 
 ## Re-reads the character sheet, for when the active entity's stats changed.
@@ -546,9 +599,8 @@ func _is_same_stack(group: Dictionary, item: Item) -> bool:
 
 
 func _get_weight(item: Item) -> float:
-	if item.data is ItemData:
-		return (item.data as ItemData).weight
-	return 0.0
+	var item_data: ItemData = item.get_item_data()
+	return item_data.weight if item_data else 0.0
 
 
 ## Mystic modifiers are shown after the count, but only once the party has
