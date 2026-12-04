@@ -70,6 +70,9 @@ var _selected_index: int = -1
 var _collapsed: bool = false
 var _focused: bool = false
 var _scroll_to_bottom_pending: bool = false
+var _scroll_restore_revision: int = 0
+var _scroll_restore_pending: bool = false
+var _pending_scroll_vertical: int = 0
 
 
 func _ready() -> void:
@@ -172,6 +175,9 @@ func set_collapsed(collapsed: bool) -> void:
 		_apply_collapsed()
 		if not _collapsed and _scroll_to_bottom_pending:
 			scroll_to_bottom()
+		elif not _collapsed and _scroll_restore_pending:
+			_restore_scroll_after_layout.call_deferred(
+					_scroll_restore_revision, _pending_scroll_vertical)
 	collapsed_changed.emit(_collapsed)
 
 
@@ -190,6 +196,8 @@ func set_focused(focused: bool) -> void:
 
 
 func scroll_to_bottom() -> void:
+	_scroll_restore_revision += 1
+	_scroll_restore_pending = false
 	_scroll_to_bottom_pending = true
 	_scroll_to_bottom_async()
 
@@ -201,6 +209,9 @@ func scroll_content(direction: int) -> void:
 
 
 func _rebuild(selected_meta: Variant) -> void:
+	var previous_scroll: int = (
+			_pending_scroll_vertical if _scroll_restore_pending
+			else _body.scroll_vertical)
 	for child: Node in _rows_container.get_children():
 		_rows_container.remove_child(child)
 		child.queue_free()
@@ -209,6 +220,7 @@ func _rebuild(selected_meta: Variant) -> void:
 		_selected_index = -1
 		_add_empty_label()
 		_update_header()
+		_schedule_scroll_restore(previous_scroll)
 		return
 	for row_data: Dictionary in _rows:
 		var row: Control = ROW_SCENE.instantiate()
@@ -220,7 +232,7 @@ func _rebuild(selected_meta: Variant) -> void:
 		_selected_index = 0
 	_apply_selection()
 	_update_header()
-	_scroll_to_selection()
+	_schedule_scroll_restore(previous_scroll)
 
 
 func _add_empty_label() -> void:
@@ -258,6 +270,8 @@ func _find_index(meta: Variant) -> int:
 
 
 func _set_selected(index: int, notify: bool) -> void:
+	_scroll_restore_revision += 1
+	_scroll_restore_pending = false
 	if index == _selected_index:
 		_apply_selection()
 		_scroll_to_selection()
@@ -300,6 +314,30 @@ func _update_header() -> void:
 
 func _scroll_to_selection() -> void:
 	call_deferred(&"_ensure_selection_visible")
+
+
+func _schedule_scroll_restore(scroll_vertical: int) -> void:
+	_scroll_restore_revision += 1
+	_scroll_restore_pending = true
+	_pending_scroll_vertical = scroll_vertical
+	if _collapsed:
+		return
+	_restore_scroll_after_layout.call_deferred(
+			_scroll_restore_revision, scroll_vertical)
+
+
+func _restore_scroll_after_layout(revision: int, scroll_vertical: int) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_inside_tree() or revision != _scroll_restore_revision:
+		return
+	if _collapsed:
+		return
+	var scroll_bar: VScrollBar = _body.get_v_scroll_bar()
+	var max_scroll: int = maxi(
+			0, int(scroll_bar.max_value - scroll_bar.page))
+	_body.scroll_vertical = clampi(scroll_vertical, 0, max_scroll)
+	_scroll_restore_pending = false
 
 
 func _ensure_selection_visible() -> void:

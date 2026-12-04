@@ -23,10 +23,10 @@ func _ready() -> void:
 	_apply_style()
 
 
-func set_halo_visible(is_visible: bool) -> void:
-	if _halo_visible == is_visible:
+func set_halo_visible(_is_visible: bool) -> void:
+	if _halo_visible == _is_visible:
 		return
-	_halo_visible = is_visible
+	_halo_visible = _is_visible
 	queue_redraw()
 
 

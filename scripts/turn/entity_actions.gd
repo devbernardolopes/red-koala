@@ -444,7 +444,8 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## entities never trigger an attack.
 func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		allow_hazard: bool = false,
-		allow_interaction_prompts: bool = true) -> bool:
+		allow_interaction_prompts: bool = true,
+		allow_walkable_interaction_prompts: bool = false) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
@@ -478,14 +479,18 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 			var door: Door = element as Door
 			if door.is_concealed_by_wall() or door.is_broken():
 				continue
-		if entity.is_playable and allow_interaction_prompts:
+		var can_prompt_for_element: bool = (
+				entity.is_playable
+				and allow_interaction_prompts
+				and (not element.walkable or allow_walkable_interaction_prompts))
+		if can_prompt_for_element:
 			var choices: Array[Dictionary] = element.get_interaction_choices(entity)
 			if not choices.is_empty():
 				interaction_choices_requested.emit(entity, element, choices)
 				if universe:
 					universe._cancel_held_move()
 				return false
-		if element.is_locked() and entity.is_playable and allow_interaction_prompts:
+		if element.is_locked() and can_prompt_for_element:
 			if element.has_equipped_key_for_lock(entity):
 				lock_confirmation_requested.emit(entity, element)
 				if universe:
@@ -497,8 +502,7 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 					if universe:
 						universe._cancel_held_move()
 			return false
-		if (element.is_breakable() and entity.is_playable
-				and allow_interaction_prompts):
+		if element.is_breakable() and can_prompt_for_element:
 			break_confirmation_requested.emit(entity, element)
 			if universe:
 				universe._cancel_held_move()

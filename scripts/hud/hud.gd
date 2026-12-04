@@ -148,11 +148,15 @@ func _input(event: InputEvent) -> void:
 
 
 func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
-	if _action_open and action_panel.contains_position(position):
-		var action_index: int = action_panel.row_index_at(position)
-		if button_index == MOUSE_BUTTON_LEFT and action_index >= 0:
-			action_panel.select(action_index)
-			choice_activated.emit(action_panel.get_selected_meta())
+	if _action_open:
+		if action_panel.contains_position(position):
+			var action_index: int = action_panel.row_index_at(position)
+			if button_index == MOUSE_BUTTON_LEFT and action_index >= 0:
+				action_panel.select(action_index)
+				choice_activated.emit(action_panel.get_selected_meta())
+			return true
+		if button_index == MOUSE_BUTTON_LEFT:
+			choice_activated.emit(&"cancel")
 		return true
 	for panel: Control in [
 			ground_panel, inventory_panel, grimoire_panel, character_panel,

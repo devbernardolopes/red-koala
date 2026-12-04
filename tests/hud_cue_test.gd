@@ -1,6 +1,8 @@
 extends Node
 
 var failures: PackedStringArray = []
+var activated_choices: Array[Variant] = []
+var player_action_actors: Array[Entity] = []
 
 
 func _ready() -> void:
@@ -50,10 +52,152 @@ func _run() -> void:
 			== int(journal_scrollbar.max_value - journal_scrollbar.page),
 			"Opening the Journal should show its latest entry after collapsed updates.")
 
+	var scroll_rows: Array[Dictionary] = []
+	for index: int in 24:
+		scroll_rows.append({
+			"text": "Scrollable row %d" % index,
+			"meta": StringName("scroll_%d" % index),
+		})
+	hud.inventory_panel.set_collapsed(false)
+	hud.ground_panel.set_collapsed(false)
+	hud.inventory_panel.set_rows(scroll_rows, &"scroll_0")
+	hud.ground_panel.set_rows(scroll_rows, &"scroll_0")
+	await _wait_for_layout()
+	var inventory_scroll_bar: VScrollBar = (
+			hud.inventory_panel._body.get_v_scroll_bar())
+	var ground_scroll_bar: VScrollBar = (
+			hud.ground_panel._body.get_v_scroll_bar())
+	var inventory_max_scroll: int = int(
+			inventory_scroll_bar.max_value - inventory_scroll_bar.page)
+	var ground_max_scroll: int = int(
+			ground_scroll_bar.max_value - ground_scroll_bar.page)
+	_expect(
+			inventory_max_scroll > 0 and ground_max_scroll > 0,
+			"Inventory and Ground rows should create independent scroll ranges.")
+	var inventory_scroll: int = int(inventory_max_scroll * 0.4)
+	var ground_scroll: int = int(ground_max_scroll * 0.7)
+	hud.inventory_panel._body.scroll_vertical = inventory_scroll
+	hud.ground_panel._body.scroll_vertical = ground_scroll
+	hud.inventory_panel.set_rows(scroll_rows, &"scroll_0")
+	hud.ground_panel.set_rows(scroll_rows, &"scroll_0")
+	await _wait_for_layout()
+	_expect(
+			hud.inventory_panel._body.scroll_vertical == inventory_scroll,
+			"Inventory refreshes should preserve its scroll offset.")
+	_expect(
+			hud.ground_panel._body.scroll_vertical == ground_scroll,
+			"Ground refreshes should preserve its independent scroll offset.")
+	hud.inventory_panel.set_collapsed(true)
+	hud.inventory_panel.set_rows(scroll_rows, &"scroll_0")
+	await _wait_for_layout()
+	hud.inventory_panel.set_collapsed(false)
+	await _wait_for_layout()
+	_expect(
+			hud.inventory_panel._body.scroll_vertical == inventory_scroll,
+			"Inventory refreshes while collapsed should preserve its scroll offset.")
+	var short_rows: Array[Dictionary] = [
+		{"text": "Only row", "meta": &"only_row"},
+	]
+	hud.inventory_panel.set_rows(short_rows, &"only_row")
+	hud.ground_panel.set_rows(short_rows, &"only_row")
+	await _wait_for_layout()
+	_expect(
+			hud.inventory_panel._body.scroll_vertical == 0
+			and hud.ground_panel._body.scroll_vertical == 0,
+			"Removing rows should clamp both offsets to the new scroll range.")
+
+	hud.choice_activated.connect(_record_choice)
+	hud.show_choices("Modal", [{"text": "Confirm", "meta": true}], false)
+	_expect(
+			hud._handle_mouse_click(Vector2(-1, -1), MOUSE_BUTTON_LEFT),
+			"A left click outside an open choice panel should be consumed.")
+	_expect(
+			activated_choices == [&"cancel"],
+			"A left click outside choices should request dismissal only.")
+	_expect(
+			hud._handle_mouse_click(Vector2(-1, -1), MOUSE_BUTTON_RIGHT)
+			and activated_choices.size() == 1,
+			"A right click outside choices should be consumed without dismissing.")
+	hud.dismiss_confirmation()
+
+	var world_universe: Universe = Universe.new()
+	var wait_level: Level = Level.new()
+	var wait_board: Board = Board.new()
+	wait_level.board = wait_board
+	var player: Entity = Entity.new()
+	player.is_playable = true
+	wait_board.place(player, Vector2i.ZERO)
+	var overlay: Base = Base.new()
+	wait_board.place(overlay, Vector2i.ZERO)
+	var wait_hud: Hud = Hud.new()
+	var wait_turn_manager: TurnManager = TurnManager.new()
+	var wait_actions: EntityActions = EntityActions.new()
+	wait_actions.board = wait_board
+	wait_actions.begin_turn(player)
+	wait_actions.board = wait_board
+	wait_turn_manager.actions = wait_actions
+	wait_turn_manager.state = TurnManager.State.PLAYER
+	wait_turn_manager.current_actor = player
+	world_universe.hud = wait_hud
+	world_universe.turn_manager = wait_turn_manager
+	world_universe.active_level = wait_level
+	world_universe.current_player_entity = player
+	wait_turn_manager.player_action_performed.connect(_record_player_action)
+	world_universe._handle_world_double_click(Vector2i.ZERO)
+	_expect(
+			player_action_actors.has(player),
+			"Double-clicking the player on a non-interactable element should wait.")
+
+	var open_door: Door = Door.new()
+	open_door._is_open = true
+	open_door.walkable = true
+	wait_board.place(open_door, Vector2i.RIGHT)
+	wait_turn_manager.state = TurnManager.State.PLAYER
+	wait_turn_manager.current_actor = player
+	wait_actions.begin_turn(player)
+	wait_actions.board = wait_board
+	world_universe._on_world_secondary_clicked(Vector2i.RIGHT, open_door)
+	_expect(
+			world_universe._path_move_active
+			and world_universe._path_move_kind == Universe.PathMoveKind.INTERACTION
+			and world_universe._path_move_target == open_door,
+			"Right-click interaction should route through the adjacent-choice path.")
+	world_universe._cancel_path_move()
+	wait_actions.begin_turn(player)
+	wait_actions.board = wait_board
+	_expect(
+			wait_actions.bump(player, Vector2i.RIGHT, false),
+			"Movement should enter an open Door instead of opening its choices.")
+	_expect(
+			wait_board.get_origin(player) == Vector2i.RIGHT,
+			"Movement into a walkable choice-bearing Door should occupy its tile.")
+	wait_board.place(player, Vector2i.ZERO)
+	wait_actions.begin_turn(player)
+	wait_actions.board = wait_board
+	_expect(
+			not wait_actions.bump(player, Vector2i.RIGHT, false, false, true, true),
+			"Explicit interaction should still open choices for an open Door.")
+	_expect(
+			wait_board.get_origin(player) == Vector2i.ZERO
+			and not wait_actions.has_acted(),
+			"Opening choices for a walkable Door should not move or spend an action.")
+
+	world_universe.free()
+	wait_hud.free()
+	wait_turn_manager.free()
+	wait_actions.free()
+	wait_board.free()
+	wait_level.free()
+	player.free()
+	overlay.free()
+	open_door.free()
+
 	var ground_data: ItemData = ItemData.new()
 	ground_data.name = "Ground token"
 	var ground_item: Item = Item.new()
 	ground_item.data = ground_data
+	hud.ground_panel.set_collapsed(true)
+	hud.ground_panel.set_rows([])
 	hud.set_ground([ground_item])
 	_expect(
 			hud.ground_button.is_halo_visible(),
@@ -67,6 +211,7 @@ func _run() -> void:
 			hud.ground_button.is_halo_visible(),
 			"Remaining ground items should cue the collapsed Ground button again.")
 	hud.set_ground([])
+	await _wait_for_layout()
 	_expect(
 			not hud.ground_button.is_halo_visible(),
 			"Removing the ground items should clear the Ground cue.")
@@ -85,6 +230,19 @@ func _run() -> void:
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
 		failures.append(message)
+
+
+func _record_choice(choice: Variant) -> void:
+	activated_choices.append(choice)
+
+
+func _record_player_action(actor: Entity) -> void:
+	player_action_actors.append(actor)
+
+
+func _wait_for_layout() -> void:
+	for _frame: int in 4:
+		await get_tree().process_frame
 
 
 func _finish(exit_code: int) -> void:

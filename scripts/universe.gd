@@ -56,6 +56,7 @@ enum ConfirmationKind {
 enum PathMoveKind {
 	TILE,
 	BUMP,
+	INTERACTION,
 	HAZARD,
 	PUSH,
 	TAKE_ITEMS,
@@ -212,6 +213,7 @@ func _ready() -> void:
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.ground_item_drink_requested.connect(_on_ground_item_drink_requested)
 	hud.choice_activated.connect(_on_choice_activated)
+	world_secondary_clicked.connect(_on_world_secondary_clicked)
 	Journal.speaker = current_player_entity
 	AudioManager.set_listener_target(current_player_entity)
 	if fog_of_war:
@@ -373,8 +375,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					if pending_stairs_action:
 						if turn_manager:
 							turn_manager.on_player_action()
-					else:
-						_start_path_move(_world_tile_at_cursor())
 				get_viewport().set_input_as_handled()
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -384,8 +384,14 @@ func _unhandled_input(event: InputEvent) -> void:
 					_start_path_move(_world_tile_at_cursor())
 			else:
 				var clicked_tile: Vector2i = _world_tile_at_cursor()
+				var clicked_target: Base = _visible_entity_at(clicked_tile)
+				if not clicked_target:
+					clicked_target = _first_visible_interaction_target_at(
+							clicked_tile)
+				if not clicked_target:
+					clicked_target = _first_visible_element_at(clicked_tile)
 				world_secondary_clicked.emit(
-						clicked_tile, _first_visible_element_at(clicked_tile))
+						clicked_tile, clicked_target)
 			get_viewport().set_input_as_handled()
 			return
 	# Any direction (which starts its own hold below) or turn/HUD action ends
@@ -560,7 +566,8 @@ func _on_player_action_performed(actor: Entity) -> void:
 	_refresh_pending_interaction_choices(actor)
 
 
-func _start_path_move(destination: Vector2i) -> void:
+func _start_path_move(
+		destination: Vector2i, interaction_target: Base = null) -> void:
 	if (not current_player_entity or not turn_manager
 			or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != current_player_entity
@@ -568,7 +575,10 @@ func _start_path_move(destination: Vector2i) -> void:
 		return
 	_cancel_held_move()
 	var actor: Entity = current_player_entity
-	var target: Base = _first_visible_element_at(destination)
+	var has_interaction_target: bool = is_instance_valid(interaction_target)
+	var target: Base = (
+			interaction_target if has_interaction_target
+			else _first_visible_element_at(destination))
 	_path_move_actor = actor
 	actor.damaged.connect(_on_path_actor_damaged)
 	_path_move_destination = destination
@@ -584,7 +594,10 @@ func _start_path_move(destination: Vector2i) -> void:
 	if turn_manager.perception:
 		_path_visible_hostiles.append_array(
 				turn_manager.perception.visible_hostiles(actor))
-	if (target is Entity
+	if has_interaction_target:
+		_path_move_kind = PathMoveKind.INTERACTION
+		_path_prompt_stairs_at_destination = false
+	elif (target is Entity
 			or (target and not target is Stairs and not target.walkable)):
 		if target is Crate:
 			_path_move_kind = PathMoveKind.PUSH
@@ -605,22 +618,7 @@ func _start_path_move(destination: Vector2i) -> void:
 
 func _handle_world_double_click(tile: Vector2i) -> void:
 	if hud.has_confirmation():
-		var pending_stairs_action: bool = (
-				_confirmation_kind == ConfirmationKind.STAIRS
-				and _confirmation_action_pending)
-		var pending_stairs: Stairs = _confirmation_payload.get(
-				"stairs") as Stairs
-		if (pending_stairs_action and is_instance_valid(current_player_entity)
-				and board and board.get_origin(current_player_entity) == tile
-				and pending_stairs == _visible_stairs_at(tile)):
-			_dismiss_confirmation()
-			_use_path_stairs(current_player_entity, pending_stairs)
-			return
-		_dismiss_confirmation()
-		if pending_stairs_action:
-			if turn_manager:
-				turn_manager.on_player_action()
-			return
+		return
 	_cancel_held_move()
 	if _visible_entity_at(tile):
 		_start_path_move(tile)
@@ -642,17 +640,30 @@ func _handle_world_double_click(tile: Vector2i) -> void:
 			_path_prompt_stairs_at_destination = false
 			_path_move_take_stacks = _item_stack_representatives(items)
 		return
-	if _first_visible_element_at(tile):
-		_start_path_move(tile)
-		return
 	if (is_instance_valid(current_player_entity) and board
-			and board.get_origin(current_player_entity) == tile
-			and _tile_is_empty_except_actor(tile, current_player_entity)):
+			and board.get_origin(current_player_entity) == tile):
 		if (turn_manager and turn_manager.is_player_turn()
 				and turn_manager.get_current_actor() == current_player_entity):
 			turn_manager.request_wait()
 		return
+	if _first_visible_element_at(tile):
+		_start_path_move(tile)
+		return
 	_start_path_move(tile)
+
+
+func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
+	if (not is_instance_valid(current_player_entity)
+			or not is_instance_valid(target)
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	if target is Entity:
+		_start_path_move(tile)
+		return
+	if target.get_interaction_choices(current_player_entity).is_empty():
+		return
+	_start_path_move(tile, target)
 
 
 func _visible_entity_at(tile: Vector2i) -> Entity:
@@ -692,13 +703,20 @@ func _visible_items_at(tile: Vector2i) -> Array[Item]:
 	return items
 
 
-func _tile_is_empty_except_actor(tile: Vector2i, actor: Entity) -> bool:
-	if not board:
-		return false
+func _first_visible_interaction_target_at(tile: Vector2i) -> Base:
+	if (not board or not is_instance_valid(current_player_entity)
+			or (fog_of_war and not fog_of_war.is_tile_visible(tile))):
+		return null
 	for element: Base in board.get_elements_at(tile):
-		if is_instance_valid(element) and element != actor:
-			return false
-	return true
+		if (not is_instance_valid(element)
+				or element == current_player_entity
+				or not element.visible or element.concealed):
+			continue
+		if element is Door and (element as Door).is_concealed_by_wall():
+			continue
+		if not element.get_interaction_choices(current_player_entity).is_empty():
+			return element
+	return null
 
 
 func _item_stack_representatives(items: Array[Item]) -> Array[Item]:
@@ -815,12 +833,14 @@ func _process_path_move(delta: float) -> void:
 	var prompt_stairs: bool = (
 			_path_prompt_stairs_at_destination
 			and _path_move_kind != PathMoveKind.STAIRS
+			and _path_move_kind != PathMoveKind.INTERACTION
 			and _path_move_kind != PathMoveKind.TAKE_ITEMS
 			and next_origin == _path_move_destination)
 	var allow_interaction_prompts: bool = (
 			next_origin == _path_move_destination)
 	turn_manager.actions.bump(
-			actor, direction, prompt_stairs, false, allow_interaction_prompts)
+			actor, direction, prompt_stairs, false, allow_interaction_prompts,
+			_path_move_kind == PathMoveKind.INTERACTION)
 	if hud.has_confirmation():
 		_cancel_path_move()
 		return
@@ -890,7 +910,8 @@ func _take_next_path_item_stack(actor: Entity) -> void:
 func _next_path_move_direction(actor: Entity) -> Vector2i:
 	_path_move_finishing_action = false
 	var origin: Vector2i = board.get_origin(actor)
-	if _path_move_kind == PathMoveKind.BUMP:
+	if (_path_move_kind == PathMoveKind.BUMP
+			or _path_move_kind == PathMoveKind.INTERACTION):
 		if not is_instance_valid(_path_move_target):
 			return Vector2i.ZERO
 		if _path_move_target is Entity:
