@@ -7,8 +7,11 @@ const ACTIVE_COLOR: Color = Color("#a58bff")
 const INACTIVE_COLOR: Color = Color("#08050f")
 const DISABLED_COLOR: Color = Color("#17131f")
 const BORDER_COLOR: Color = Color("#6a5a91")
+const HALO_WIDTH: float = 3.0
+const HALO_PADDING: float = 3.0
 
 var _active: bool = false
+var _halo_visible: bool = false
 var _icon_view: TextureRect
 
 
@@ -20,6 +23,17 @@ func _ready() -> void:
 	_apply_style()
 
 
+func set_halo_visible(is_visible: bool) -> void:
+	if _halo_visible == is_visible:
+		return
+	_halo_visible = is_visible
+	queue_redraw()
+
+
+func is_halo_visible() -> bool:
+	return _halo_visible
+
+
 func set_active(is_active: bool) -> void:
 	_active = is_active
 	set_pressed_no_signal(is_active)
@@ -29,6 +43,21 @@ func set_active(is_active: bool) -> void:
 func _on_toggled(_is_pressed: bool) -> void:
 	_active = _is_pressed
 	_apply_style()
+
+
+func _draw() -> void:
+	if not _halo_visible:
+		return
+	var halo_radius: float = minf(size.x, size.y) * 0.5 + HALO_PADDING
+	draw_arc(
+			size * 0.5,
+			halo_radius,
+			0.0,
+			TAU,
+			64,
+			ACTIVE_COLOR,
+			HALO_WIDTH,
+			true)
 
 
 func _apply_style() -> void:

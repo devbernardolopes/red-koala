@@ -69,6 +69,7 @@ var _row_nodes: Array[Control] = []
 var _selected_index: int = -1
 var _collapsed: bool = false
 var _focused: bool = false
+var _scroll_to_bottom_pending: bool = false
 
 
 func _ready() -> void:
@@ -169,6 +170,8 @@ func set_collapsed(collapsed: bool) -> void:
 	_collapsed = collapsed
 	if is_node_ready():
 		_apply_collapsed()
+		if not _collapsed and _scroll_to_bottom_pending:
+			scroll_to_bottom()
 	collapsed_changed.emit(_collapsed)
 
 
@@ -187,6 +190,7 @@ func set_focused(focused: bool) -> void:
 
 
 func scroll_to_bottom() -> void:
+	_scroll_to_bottom_pending = true
 	_scroll_to_bottom_async()
 
 
@@ -314,3 +318,5 @@ func _scroll_to_bottom_async() -> void:
 	if not is_inside_tree():
 		return
 	_body.scroll_vertical = int(_body.get_v_scroll_bar().max_value)
+	if _body.visible:
+		_scroll_to_bottom_pending = false

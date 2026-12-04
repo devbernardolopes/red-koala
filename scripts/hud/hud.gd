@@ -48,6 +48,7 @@ var _ground_items: Array[Item] = []
 var _panel_focus_order: Array[Control] = []
 var _focused_panel: Control = null
 var _previous_focused_panel: Control = null
+var _journal_has_unread_entries: bool = false
 var _action_open: bool = false
 
 
@@ -104,6 +105,23 @@ func _on_panel_toggle_button_toggled(is_active: bool, panel: Control) -> void:
 func _on_panel_collapsed_changed(is_collapsed: bool,
 		button: HudIconButton) -> void:
 	button.set_active(not is_collapsed)
+	if button == journal_button:
+		if not is_collapsed:
+			_journal_has_unread_entries = false
+			journal_panel.scroll_to_bottom()
+		_update_journal_halo()
+	elif button == ground_button:
+		_update_ground_halo()
+
+
+func _update_journal_halo() -> void:
+	journal_button.set_halo_visible(
+			_journal_has_unread_entries and journal_panel.is_collapsed())
+
+
+func _update_ground_halo() -> void:
+	ground_button.set_halo_visible(
+			not _ground_items.is_empty() and ground_panel.is_collapsed())
 
 
 func _input(event: InputEvent) -> void:
@@ -241,6 +259,7 @@ func set_ground(items: Array[Item]) -> void:
 	for group: Dictionary in _group_items(_ground_items, no_exclusions, false):
 		rows.append(_make_group_row(group))
 	ground_panel.set_rows(rows, previous)
+	_update_ground_halo()
 
 
 ## Replaces the character sheet with [param entity]'s data.
@@ -681,10 +700,15 @@ func _on_journal_entry_added(_text: String) -> void:
 		return
 	journal_panel.append_row(_make_journal_row(last_index), Journal.MAX_ENTRIES)
 	journal_panel.scroll_to_bottom()
+	if journal_panel.is_collapsed():
+		_journal_has_unread_entries = true
+	_update_journal_halo()
 
 
 func _on_journal_cleared() -> void:
+	_journal_has_unread_entries = false
 	journal_panel.set_rows([])
+	_update_journal_halo()
 
 
 func _on_inventory_selection_changed(_index: int, meta: Variant) -> void:
