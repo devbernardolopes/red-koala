@@ -3,11 +3,14 @@
 [ext_resource type="Resource" uid="uid://ctibsna4aaqw3" path="res://resources/damages/magical.tres" id="1_trwnf"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="1_ydy68"]
 [ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="2_iuc3f"]
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="2_t72qn"]
+[ext_resource type="Texture2D" uid="uid://cw6mppckbeopm" path="res://assets/spells/silver-bullet.svg" id="5_c4r3c"]
 
 [resource]
 script = ExtResource("1_ydy68")
 school = ExtResource("2_iuc3f")
 damage_type = ExtResource("1_trwnf")
+visual = ExtResource("5_c4r3c")
 id = &"magic_missile"
 name = "Magic Missile"
 metadata/_custom_type_script = "uid://cubeh12efn10j"

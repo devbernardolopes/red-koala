@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="5_1ctv2"]
 [ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="6_ggq07"]
 [ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="7_a2r0m"]
+[ext_resource type="Texture2D" uid="uid://chw6edfd56csp" path="res://assets/spells/health-normal.svg" id="10_5wp7x"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("1_bqv1g")
@@ -49,6 +50,7 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 script = ExtResource("1_vtifo")
 school = ExtResource("1_0ul8d")
 effects = Array[ExtResource("1_bqv1g")]([SubResource("Resource_m2qgp"), SubResource("Resource_q4wxq"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd")])
+visual = ExtResource("10_5wp7x")
 id = &"healing"
 name = "Healing"
 metadata/_custom_type_script = "uid://cubeh12efn10j"
