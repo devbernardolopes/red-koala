@@ -17,6 +17,10 @@ signal mystic_changed
 
 func _ready() -> void:
 	super._ready()
+	if damage_element_override:
+		var resistance_particles: ResistanceParticles = ResistanceParticles.new()
+		resistance_particles.color = damage_element_override.label_color
+		add_child(resistance_particles)
 
 
 func get_display_name() -> String:

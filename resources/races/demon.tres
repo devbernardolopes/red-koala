@@ -25,6 +25,7 @@
 [ext_resource type="Resource" uid="uid://bfmx0eoljwlo4" path="res://resources/bodyparts/flesh/left_foot.tres" id="20_yikni"]
 [ext_resource type="Resource" uid="uid://dusnsot4djsg6" path="res://resources/bodyparts/flesh/right_leg.tres" id="21_aanrm"]
 [ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="22_ep37t"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="25_6hsf0"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("1_fysgh")
