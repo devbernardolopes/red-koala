@@ -5,9 +5,12 @@
 [ext_resource type="PackedScene" uid="uid://dl60jciov650o" path="res://scenes/decals/wooden_chest.tscn" id="7_mhiu8"]
 [ext_resource type="PackedScene" uid="uid://d12xchcrktinl" path="res://scenes/door.tscn" id="8_7ahc8"]
 [ext_resource type="PackedScene" uid="uid://dv7m0vn1ffgeq" path="res://scenes/decals/goal.tscn" id="8_ouimb"]
+[ext_resource type="PackedScene" uid="uid://cct7u075uxb35" path="res://scenes/decals/fountain.tscn" id="8_qcx6o"]
 [ext_resource type="PackedScene" uid="uid://mmghofrx4gy1" path="res://scenes/crate.tscn" id="9_1dpui"]
 [ext_resource type="PackedScene" uid="uid://d06hs660053wm" path="res://scenes/items/weapons/dagger.tscn" id="9_4c3kv"]
+[ext_resource type="PackedScene" uid="uid://xtk67jvkxfwe" path="res://scenes/decals/hole.tscn" id="9_pff7q"]
 [ext_resource type="PackedScene" uid="uid://fgb6up4u4dbg" path="res://scenes/items/weapons/sword.tscn" id="10_exv6n"]
+[ext_resource type="PackedScene" uid="uid://ud2kq4a0rbtn" path="res://scenes/decals/acid_puddle.tscn" id="10_pff7q"]
 [ext_resource type="PackedScene" uid="uid://bf08ht43aa8bw" path="res://scenes/items/weapons/chakram.tscn" id="11_y3mqg"]
 [ext_resource type="PackedScene" uid="uid://bwabw8psj03hc" path="res://scenes/entities/humans/female_human.tscn" id="12_4yhaq"]
 [ext_resource type="PackedScene" uid="uid://cub2bnerb05qq" path="res://scenes/items/amulets/jade_amulet.tscn" id="12_neukn"]
@@ -37,6 +40,8 @@
 [ext_resource type="Resource" uid="uid://crme2uheljvgh" path="res://resources/items/potions/potion_of_flight.tres" id="30_yj8ph"]
 [ext_resource type="PackedScene" uid="uid://cafi27sp1y3tf" path="res://scenes/items/books/thin_book.tscn" id="31_yj8ph"]
 [ext_resource type="Resource" uid="uid://dhfvyax0qga7p" path="res://resources/items/books/book_of_magic_missile.tres" id="32_3xboy"]
+[ext_resource type="PackedScene" uid="uid://141li5j8dtly" path="res://scenes/items/books/wide_book.tscn" id="33_yl48f"]
+[ext_resource type="Resource" uid="uid://cqlljk7vv7l8y" path="res://resources/items/books/book_of_acid_stream.tres" id="34_i652i"]
 [ext_resource type="Resource" uid="uid://drj4uj21d5sjf" path="res://resources/classes/mystic.tres" id="37_2y4a5"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
@@ -70,6 +75,34 @@ target_stairs_id = &"lvl02_su01"
 [node name="WoodenChest" parent="Decals" unique_id=572391818 instance=ExtResource("7_mhiu8")]
 position = Vector2(480, 992)
 flammable = true
+
+[node name="Fountain" parent="Decals" unique_id=969903013 instance=ExtResource("8_qcx6o")]
+position = Vector2(224, 1119.8698)
+
+[node name="Hole" parent="Decals" unique_id=426290350 instance=ExtResource("9_pff7q")]
+position = Vector2(160, 1184)
+
+[node name="Hole2" parent="Decals" unique_id=1089111342 instance=ExtResource("9_pff7q")]
+position = Vector2(224, 1184)
+concealed = true
+
+[node name="AcidPuddle" parent="Decals" unique_id=459410297 instance=ExtResource("10_pff7q")]
+position = Vector2(288, 1119.8698)
+
+[node name="AcidPuddle2" parent="Decals" unique_id=1501713149 instance=ExtResource("10_pff7q")]
+position = Vector2(352, 1119.8698)
+
+[node name="AcidPuddle3" parent="Decals" unique_id=408478171 instance=ExtResource("10_pff7q")]
+position = Vector2(352, 1056)
+
+[node name="AcidPuddle5" parent="Decals" unique_id=1814225474 instance=ExtResource("10_pff7q")]
+position = Vector2(288, 1184)
+
+[node name="AcidPuddle6" parent="Decals" unique_id=1660371731 instance=ExtResource("10_pff7q")]
+position = Vector2(224, 1184)
+
+[node name="AcidPuddle4" parent="Decals" unique_id=1408342842 instance=ExtResource("10_pff7q")]
+position = Vector2(288, 1055.9734)
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
@@ -190,6 +223,10 @@ data = ExtResource("30_yj8ph")
 [node name="ThinBook" parent="Items" unique_id=169791652 instance=ExtResource("31_yj8ph")]
 position = Vector2(352, 1119.8698)
 data = ExtResource("32_3xboy")
+
+[node name="WideBook" parent="Items" unique_id=1470130460 instance=ExtResource("33_yl48f")]
+position = Vector2(480, 1184)
+data = ExtResource("34_i652i")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

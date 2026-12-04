@@ -1,8 +1,40 @@
 extends Node
 
+class InventoryActionRecorder:
+	extends EntityActions
+
+	var calls: Array[StringName] = []
+	var succeeds: bool = true
+
+	func drop(_actor: Entity, _item: Item) -> bool:
+		calls.append(&"drop")
+		return succeeds
+
+	func drink(_actor: Entity, _item: Item) -> bool:
+		calls.append(&"drink")
+		return succeeds
+
+	func read(_actor: Entity, _item: Item) -> bool:
+		calls.append(&"read")
+		return succeeds
+
+	func equip(_actor: Entity, _item: Item) -> Entity.EquipResult:
+		calls.append(&"equip")
+		return Entity.EquipResult.EQUIPPED
+
+	func has_acted() -> bool:
+		return true
+
+	func end_turn() -> bool:
+		return true
+
+
 var failures: PackedStringArray = []
 var activated_choices: Array[Variant] = []
 var player_action_actors: Array[Entity] = []
+var inventory_activations: Array[Item] = []
+var inventory_activation_buttons: Array[int] = []
+var inventory_selections: Array[Item] = []
 
 
 func _ready() -> void:
@@ -15,6 +47,58 @@ func _run() -> void:
 	add_child(hud)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+	var first_inventory_data: ItemData = ItemData.new()
+	first_inventory_data.name = "First inventory item"
+	var first_inventory_item: Item = Item.new()
+	first_inventory_item.data = first_inventory_data
+	var second_inventory_data: ItemData = ItemData.new()
+	second_inventory_data.name = "Second inventory item"
+	var second_inventory_item: Item = Item.new()
+	second_inventory_item.data = second_inventory_data
+	hud.inventory_item_activated.connect(_record_inventory_activation)
+	hud.inventory_selection_changed.connect(_record_inventory_selection)
+	hud.inventory_panel.set_collapsed(false)
+	hud.set_inventory([first_inventory_item, second_inventory_item])
+	await _wait_for_layout()
+	var second_row: Control = hud.inventory_panel._row_nodes[1] as Control
+	var second_row_position: Vector2 = second_row.get_global_rect().get_center()
+	var single_left_click: InputEventMouseButton = InputEventMouseButton.new()
+	single_left_click.button_index = MOUSE_BUTTON_LEFT
+	single_left_click.pressed = true
+	single_left_click.position = second_row_position
+	hud._input(single_left_click)
+	_expect(
+			hud.get_selected_inventory_item() == second_inventory_item
+			and inventory_selections == [second_inventory_item],
+			"A single left-click should select the Inventory row.")
+	_expect(
+			inventory_activations.is_empty(),
+			"A single left-click should not activate the Inventory item.")
+	var double_left_click: InputEventMouseButton = InputEventMouseButton.new()
+	double_left_click.button_index = MOUSE_BUTTON_LEFT
+	double_left_click.pressed = true
+	double_left_click.double_click = true
+	double_left_click.position = second_row_position
+	hud._input(double_left_click)
+	_expect(
+			inventory_activations == [second_inventory_item]
+			and inventory_activation_buttons == [MOUSE_BUTTON_LEFT],
+			"A double left-click should activate the selected Inventory item.")
+	var single_right_click: InputEventMouseButton = InputEventMouseButton.new()
+	single_right_click.button_index = MOUSE_BUTTON_RIGHT
+	single_right_click.pressed = true
+	single_right_click.position = second_row_position
+	hud._input(single_right_click)
+	_expect(
+			inventory_activations == [
+				second_inventory_item, second_inventory_item,
+			]
+			and inventory_activation_buttons == [
+				MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
+			],
+			"A single right-click should keep its existing activation behavior.")
+	_test_inventory_action_routing()
 
 	hud.journal_panel.set_collapsed(true)
 	Journal.add("An entry while the Journal is collapsed")
@@ -218,6 +302,8 @@ func _run() -> void:
 
 	Journal.clear()
 	hud.free()
+	first_inventory_item.free()
+	second_inventory_item.free()
 	ground_item.free()
 	if failures.is_empty():
 		print("HUD cue tests passed.")
@@ -238,6 +324,106 @@ func _record_choice(choice: Variant) -> void:
 
 func _record_player_action(actor: Entity) -> void:
 	player_action_actors.append(actor)
+
+
+func _record_inventory_activation(item: Item, button_index: int) -> void:
+	inventory_activations.append(item)
+	inventory_activation_buttons.append(button_index)
+
+
+func _record_inventory_selection(item: Item) -> void:
+	inventory_selections.append(item)
+
+
+func _test_inventory_action_routing() -> void:
+	var test_universe: Universe = Universe.new()
+	var actor: Entity = Entity.new()
+	actor.is_playable = true
+	var turn_manager: TurnManager = TurnManager.new()
+	var actions: InventoryActionRecorder = InventoryActionRecorder.new()
+	turn_manager.actions = actions
+	test_universe.current_player_entity = actor
+	test_universe.turn_manager = turn_manager
+
+	var flask: GlassFlask = GlassFlask.new()
+	var book: Item = Item.new()
+	book.data = BookData.new()
+	var scroll: Item = Item.new()
+	scroll.data = ScrollData.new()
+	var generic_item: Item = Item.new()
+	generic_item.data = ItemData.new()
+	var equipped_flask: GlassFlask = GlassFlask.new()
+	equipped_flask.is_equipped = true
+	actor.inventory = [flask, book, scroll, generic_item, equipped_flask]
+
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(flask, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"drink"],
+			"Double-left activation should drink a flask.")
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(book, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"read"],
+			"Double-left activation should read a book.")
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(scroll, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"read"],
+			"Double-left activation should read a scroll.")
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(
+			generic_item, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"equip"],
+			"Double-left activation should equip other items.")
+	actions.succeeds = false
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(flask, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"drink"],
+			"An unsuccessful drink should not fall back to equipping.")
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(book, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"read"],
+			"An unsuccessful read should not fall back to equipping.")
+	actions.succeeds = true
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(flask, MOUSE_BUTTON_RIGHT)
+	_expect(
+			actions.calls == [&"drop"],
+			"Right-clicking an unequipped item should still drop it.")
+	actions.calls.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(
+			equipped_flask, MOUSE_BUTTON_RIGHT)
+	_expect(
+			actions.calls == [&"equip"],
+			"Right-clicking an equipped item should still use equip/unequip.")
+
+	test_universe.free()
+	turn_manager.free()
+	actions.free()
+	if Journal.speaker == actor:
+		Journal.speaker = null
+	actor.free()
+	flask.free()
+	book.free()
+	scroll.free()
+	generic_item.free()
+	equipped_flask.free()
+
+
+func _begin_recorded_turn(turn_manager: TurnManager, actor: Entity) -> void:
+	turn_manager.state = TurnManager.State.PLAYER
+	turn_manager.current_actor = actor
 
 
 func _wait_for_layout() -> void:

@@ -1423,12 +1423,26 @@ func _on_inventory_item_activated(item: Item, button_index: int) -> void:
 	if (not is_instance_valid(current_player_entity)
 			or not is_instance_valid(item)
 			or not current_player_entity.inventory.has(item)
-			or not turn_manager or not turn_manager.is_player_turn()
+			or not turn_manager or not turn_manager.actions
+			or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != current_player_entity):
 		return
 	current_player_entity.current_inventory_item = item
-	if (button_index == MOUSE_BUTTON_RIGHT and not item.is_equipped):
-		if turn_manager.actions.drop(current_player_entity, item):
+	if button_index == MOUSE_BUTTON_RIGHT:
+		if not item.is_equipped:
+			if turn_manager.actions.drop(current_player_entity, item):
+				turn_manager.on_player_action()
+		else:
+			turn_manager.actions.equip(current_player_entity, item)
+			if turn_manager.actions.has_acted():
+				turn_manager.on_player_action()
+		return
+	if item is GlassFlask:
+		if turn_manager.actions.drink(current_player_entity, item):
+			turn_manager.on_player_action()
+		return
+	if item.data is BookData or item.data is ScrollData:
+		if turn_manager.actions.read(current_player_entity, item):
 			turn_manager.on_player_action()
 		return
 	turn_manager.actions.equip(current_player_entity, item)

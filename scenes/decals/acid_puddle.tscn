@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://ud2kq4a0rbtn"]
+
+[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_jmy2h"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="AcidPuddle" type="Area2D" unique_id=459410297]
+script = ExtResource("1_jmy2h")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=52194451]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=906809918]
+color = Color(0.29803923, 0.81960785, 0, 0.49411765)
+polygon = PackedVector2Array(-27, 8, -25, 0, -17, -4, -12, -7, 0, -8, 10, -6, 17, -3, 24, 0, 25, 10, 18, 15, 0, 18, -19, 14)
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="." unique_id=1743395410]
+amount = 16
+lifetime = 1.5
+speed_scale = 1.75
+emission_shape = 3
+emission_rect_extents = Vector2(24, 12)
+gravity = Vector2(0, -16)
+scale_amount_max = 4.0
+color = Color(0.42745098, 1, 0.21176471, 1)

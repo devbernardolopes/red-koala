@@ -1,0 +1,27 @@
+[gd_scene format=3 uid="uid://141li5j8dtly"]
+
+[ext_resource type="Script" uid="uid://bks104q7o6rwr" path="res://scripts/book.gd" id="1_4j87h"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="WideBook" type="Area2D" unique_id=169791652]
+monitoring = false
+monitorable = false
+script = ExtResource("1_4j87h")
+metadata/_custom_type_script = "uid://bks104q7o6rwr"
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=289493803]
+polygon = PackedVector2Array(9.204414, -20.334597, 16.908455, -19.495543, 16.14568, 12.922457, 9.890911, 12.312235)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D2" unique_id=201156419]
+color = Color(0.4392157, 0.8901961, 0.54901963, 1)
+polygon = PackedVector2Array(-18.255539, 13.83779, -18.789482, -3.400959, -16.882542, -21.555038, -4.830673, -22.470371, 14.6964035, -20.86854, 16.221954, -10.418503, 15.916847, 2.4724197, 14.925236, 13.83779, -3.4619389, 16.344439)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Polygon2D2" unique_id=68690694]
+color = Color(0.8392157, 0.4627451, 0.4627451, 1)
+polygon = PackedVector2Array(-12.458437, -18.503933, -3.5339546, -19.266708, 13.399685, -17.741158, 13.094574, -2.7144604, -1.703289, -2.256796, -13.526325, -3.400959)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=675486339]
+shape = SubResource("RectangleShape2D_m7uww")
+metadata/_edit_lock_ = true

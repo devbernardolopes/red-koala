@@ -18,3 +18,6 @@ extends BaseData
 ## Duration in turns of this spell at this level. This isn't relevant to all
 ## spells.
 @export var duration: int = 0
+## This is the kind of "element" this spells harms (not applicable to all 
+## spells).
+@export var harm_element: ResistanceData = null

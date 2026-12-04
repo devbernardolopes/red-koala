@@ -143,11 +143,14 @@ func _input(event: InputEvent) -> void:
 	if (mouse_event.button_index != MOUSE_BUTTON_LEFT
 			and mouse_event.button_index != MOUSE_BUTTON_RIGHT):
 		return
-	if _handle_mouse_click(mouse_event.position, mouse_event.button_index):
+	if _handle_mouse_click(
+			mouse_event.position, mouse_event.button_index,
+			mouse_event.double_click):
 		get_viewport().set_input_as_handled()
 
 
-func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
+func _handle_mouse_click(position: Vector2, button_index: int,
+		double_click: bool = false) -> bool:
 	if _action_open:
 		if action_panel.contains_position(position):
 			var action_index: int = action_panel.row_index_at(position)
@@ -172,7 +175,7 @@ func _handle_mouse_click(position: Vector2, button_index: int) -> bool:
 				hud_panel.select(row_index)
 				_set_focus(hud_panel)
 				if button_index == MOUSE_BUTTON_LEFT:
-					if hud_panel == inventory_panel:
+					if hud_panel == inventory_panel and double_click:
 						inventory_item_activated.emit(
 								hud_panel.get_selected_meta() as Item,
 								button_index)
