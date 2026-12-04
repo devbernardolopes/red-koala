@@ -88,6 +88,7 @@ base_mana_points = 6
 mana_die_count = 1
 mana_die_sides = 2
 feats = Array[ExtResource("2_ags2y")]([SubResource("Resource_m2qgp"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd"), SubResource("Resource_g5pax"), SubResource("Resource_owino"), SubResource("Resource_tv8vw"), SubResource("Resource_o730d"), SubResource("Resource_qhp5q"), SubResource("Resource_278yk")])
+skills = Array[ExtResource("14_class_skill")]([null])
 id = &"mystic"
 name = "Mystic"
 description = "After many years of intense contemplation these soothsayers are ready to venture into the world. Masters of their own mind, they are capable of acts of formidable willpower."

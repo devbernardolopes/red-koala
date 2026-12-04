@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://bxs6lfd4drsnn"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_lf56p"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="RegularScroll" type="Area2D" unique_id=1998986270]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_lf56p")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1328872858]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1971872334]
+color = Color(1, 1, 0.83137256, 1)
+polygon = PackedVector2Array(-8, 16, -8, -8, 8, -8, 8, 16)

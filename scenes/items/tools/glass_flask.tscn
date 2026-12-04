@@ -12,7 +12,7 @@ size = Vector2(64, 64)
 resource_local_to_scene = true
 shader = ExtResource("2_4u3w3")
 shader_parameter/liquid_level = 0.70000003325
-shader_parameter/liquid_color = Color(0.2, 0.5, 1, 0.8)
+shader_parameter/liquid_color = Color(0.2, 0.5019608, 1, 0.8)
 shader_parameter/foam_color = Color(0.8, 0.9, 1, 0.6)
 shader_parameter/wave_amplitude = 0.02
 shader_parameter/wave_frequency = 5.0
@@ -43,6 +43,7 @@ polygon = PackedVector2Array(-5.4634895, -1.001049, -7.295204, 6.233524, -6.3065
 
 [node name="Liquid" type="Polygon2D" parent="Polygon2D2" unique_id=1307194187]
 unique_name_in_owner = true
+visible = false
 material = SubResource("ShaderMaterial_weo1o")
 texture = ExtResource("3_etf4l")
 texture_offset = Vector2(16, 8)

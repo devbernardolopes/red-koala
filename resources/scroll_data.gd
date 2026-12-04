@@ -1,0 +1,2 @@
+class_name ScrollData
+extends ItemData

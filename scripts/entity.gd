@@ -1119,3 +1119,12 @@ func force_unequip(item: Item) -> bool:
 	if polygon and item.get_parent() == polygon:
 		polygon.remove_child(item)
 	return true
+
+
+func read(item: Item) -> void:
+	if not item:
+		return
+	if not item.data:
+		return
+	if not (item.data is BookData or item.data is ScrollData):
+		return
