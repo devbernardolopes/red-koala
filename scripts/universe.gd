@@ -9,7 +9,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 ## Actions that end a held move when pressed, either because they consume the
 ## turn (switch, wait, take, drop, equip) or because the HUD uses them.
 const INTERRUPT_ACTIONS: Array[StringName] = [
-	&"switch_player_entity", &"wait", &"take", &"drop", &"interact",
+	&"switch_player_entity", &"wait", &"take", &"drop", &"read", &"interact",
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
 	&"toggle_entity", &"toggle_grimoire",
 	&"character_tab_previous", &"character_tab_next",
@@ -427,6 +427,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("wait"):
 		turn_manager.request_wait()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"read"):
+		var item: Item = hud.get_focused_item()
+		if turn_manager.actions.read(current_player_entity, item):
+			turn_manager.on_player_action()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("take"):
@@ -1297,6 +1303,7 @@ func _update_inventory() -> void:
 ## inventory flow (combat, levelling), so callers refresh it when that happens.
 func _update_character() -> void:
 	hud.set_character(current_player_entity)
+	hud.set_grimoire(current_player_entity)
 	if is_instance_valid(current_player_entity):
 		hud.set_transient_effects(
 				current_player_entity.get_active_transient_effects())
@@ -1361,6 +1368,7 @@ func _on_active_transient_effects_changed() -> void:
 
 func _on_active_stats_changed() -> void:
 	_update_inventory()
+	hud.set_grimoire(_stats_entity)
 	_refresh_pending_interaction_choices(_stats_entity)
 
 

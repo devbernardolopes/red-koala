@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://bkcjkdfkuv2t5"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_p5smt"]
+[ext_resource type="Texture2D" uid="uid://qthbaojmwjv7" path="res://assets/properties/blindfold.svg" id="2_77ukf"]
+
+[resource]
+script = ExtResource("1_p5smt")
+visual = ExtResource("2_77ukf")
+id = &"blindness"
+name = "Blindness"
+metadata/_custom_type_script = "uid://bja1b0sh8xer7"

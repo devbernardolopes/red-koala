@@ -207,6 +207,31 @@ func drink(entity: Entity, item: Item) -> bool:
 	return true
 
 
+## Reads a book or scroll from the entity's inventory or current tile.
+func read(entity: Entity, item: Item) -> bool:
+	if (not _can_act(entity) or not is_instance_valid(item)
+			or not item.data
+			or not (item.data is BookData or item.data is ScrollData)):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	var in_inventory: bool = entity.inventory.has(item)
+	var on_ground: bool = resolved_board.get_elements_at(
+			resolved_board.get_origin(entity)).has(item)
+	if not in_inventory and not on_ground:
+		return false
+	if not entity.read(item):
+		return false
+	if in_inventory:
+		if not entity.drop(item, true):
+			return false
+	else:
+		resolved_board.unregister(item)
+	item.queue_free()
+	_acted = true
+	_after_item_change()
+	return true
+
+
 func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if items.is_empty() or not _can_act(entity):
 		return false

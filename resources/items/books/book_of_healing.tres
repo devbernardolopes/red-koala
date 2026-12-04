@@ -10,6 +10,7 @@
 [resource]
 script = ExtResource("1_bfvin")
 grants = ExtResource("1_13b4e")
+weight = 2.5
 material = ExtResource("3_o168n")
 id = &"book_of_healing"
 name = "Book of Healing"

@@ -24,6 +24,7 @@ const CARRY_KG_PER_STRENGTH: float = 7.5
 ## Project-wide fallback when neither the entity nor its data sets a material.
 const DEFAULT_HIT_MATERIAL: ShaderMaterial = preload("res://resources/materials/hit_flash.tres")
 const FLOATING_LABEL_SCENE: PackedScene = preload("res://scenes/floating_label.tscn")
+const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres")
 
 @export_category("Basic")
 ## Not all entities have a class and the player can eventually control entities
@@ -56,6 +57,7 @@ const FLOATING_LABEL_SCENE: PackedScene = preload("res://scenes/floating_label.t
 ## is per entity even though [RaceData.body] is a shared resource.
 var equipment: Dictionary[AnatomyData, Item] = {}
 var skills: Dictionary[SkillData, int] = {}
+@export var known_spells: Array[SpellData] = []
 ## Items that this entity will auto-take when entering the same tile.
 @export var auto_take: Array[ItemData] = []
 ## These are properties that can be added via equipped items or spells or other
@@ -1121,10 +1123,41 @@ func force_unequip(item: Item) -> bool:
 	return true
 
 
-func read(item: Item) -> void:
-	if not item:
-		return
-	if not item.data:
-		return
-	if not (item.data is BookData or item.data is ScrollData):
-		return
+func read(item: Item) -> bool:
+	if (not is_instance_valid(item) or not item.data
+			or not (item.data is BookData or item.data is ScrollData)):
+		return false
+	if has_property_id(&"blindness"):
+		Journal.cannot_see(self)
+		return false
+	if not skills.has(LITERACY_SKILL):
+		Journal.cannot_read(self)
+		return false
+
+	exercise_skill(LITERACY_SKILL)
+	if item.data is BookData:
+		var book: BookData = item.data as BookData
+		var spell: SpellData = book.grants
+		if spell:
+			if known_spells.has(spell):
+				exercise_skill(spell.school, 200)
+			else:
+				known_spells.append(spell)
+				if spell.school and not skills.has(spell.school):
+					exercise_skill(spell.school, 0)
+				Journal.spell_learned(self, spell)
+				stats_changed.emit()
+
+		var mana_points_increased: int = randi_range(
+				book.min_mana_points_increase,
+				book.max_mana_points_increase)
+		max_mana_points += mana_points_increased
+		if mana_points_increased > 0:
+			Journal.gained_mana_points(self, mana_points_increased)
+		var mana_recovered: int = restore_mana(randi_range(
+				book.min_mana_points_recovery,
+				book.max_mana_points_recovery))
+		if mana_points_increased != 0 and mana_recovered == 0:
+			stats_changed.emit()
+
+	return true

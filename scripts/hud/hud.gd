@@ -248,6 +248,32 @@ func set_character(entity: Entity) -> void:
 	character_panel.set_entity(entity)
 
 
+## Replaces the Grimoire rows with the active entity's learned spells.
+func set_grimoire(entity: Entity) -> void:
+	var rows: Array[Dictionary] = []
+	if is_instance_valid(entity):
+		for spell: SpellData in entity.known_spells:
+			if not spell:
+				continue
+			var accent_color: Color = (
+					spell.school.accent_color if spell.school else Color.WHITE)
+			rows.append({
+				"text": _spell_display_name(spell),
+				"suffix": "%d MP" % spell.mana_cost,
+				"meta": spell,
+				"spell_icon": spell.visual,
+				"icon_color": accent_color,
+				"dim": entity.mana_points < spell.mana_cost,
+			})
+	grimoire_panel.set_rows(rows)
+
+
+func _spell_display_name(spell: SpellData) -> String:
+	if not spell.name.is_empty():
+		return spell.name
+	return String(spell.id).replace("_", " ").capitalize()
+
+
 ## Shows each visible property from active timed effects, with the duration
 ## shared by all properties granted by that effect.
 func set_transient_effects(effects: Array[Dictionary]) -> void:
@@ -321,6 +347,15 @@ func get_selected_ground_items() -> Array[Item]:
 
 func get_selected_inventory_item() -> Item:
 	return inventory_panel.get_selected_meta() as Item
+
+
+## Item selected in whichever item panel currently has focus.
+func get_focused_item() -> Item:
+	if _focused_panel == inventory_panel:
+		return get_selected_inventory_item()
+	if _focused_panel == ground_panel:
+		return get_selected_ground_item()
+	return null
 
 
 func show_confirmation(title: String) -> void:

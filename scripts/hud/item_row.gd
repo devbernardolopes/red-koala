@@ -47,9 +47,13 @@ func setup(data: Dictionary) -> void:
 	var visual: Variant = data.get("visual")
 	if visual is Item:
 		_visual.setup(visual as Item)
+	elif data.get("spell_icon") is Texture2D:
+		_visual.setup_texture(
+				data.get("spell_icon") as Texture2D,
+				data.get("icon_color", Color.WHITE))
 	else:
 		_visual.clear()
-	_visual.visible = visual is Item
+	_visual.visible = visual is Item or data.get("spell_icon") is Texture2D
 	modulate.a = 0.6 if bool(data.get("dim", false)) else 1.0
 	_apply_selection()
 

@@ -51,6 +51,7 @@ script = ExtResource("1_vtifo")
 school = ExtResource("1_0ul8d")
 effects = Array[ExtResource("1_bqv1g")]([SubResource("Resource_m2qgp"), SubResource("Resource_q4wxq"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd")])
 visual = ExtResource("10_5wp7x")
+mana_cost = 5
 id = &"healing"
 name = "Healing"
 metadata/_custom_type_script = "uid://cubeh12efn10j"

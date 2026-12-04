@@ -5,9 +5,11 @@
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="2_kxeiu"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_kwkjj"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_nn602"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_kxeiu"]
 
 [resource]
 script = ExtResource("1_y7dnu")
+weight = 0.25
 material = ExtResource("2_kxeiu")
 id = &"scroll_of_enchantment"
 name = "Scroll of Enchantment"

@@ -8,8 +8,11 @@ extends Control
 
 const CELL_SIZE: float = 24.0
 const PREVIEW_MARGIN: float = 3.0
+const SPELL_ICON_SHADER: Shader = preload(
+		"res://shaders/grimoire_spell_icon.gdshader")
 
 var _preview: Node2D = null
+var _icon: TextureRect = null
 
 
 func _ready() -> void:
@@ -56,6 +59,24 @@ func setup(item: Item) -> void:
 			- ((min_point + max_point) * 0.5) * preview_scale)
 
 
+## Displays a spell texture with its black pixels made transparent.
+func setup_texture(texture: Texture2D, accent_color: Color) -> void:
+	clear()
+	if not texture:
+		return
+	_icon = TextureRect.new()
+	_icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_icon.texture = texture
+	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon_material: ShaderMaterial = ShaderMaterial.new()
+	icon_material.shader = SPELL_ICON_SHADER
+	icon_material.set_shader_parameter("accent_color", accent_color)
+	_icon.material = icon_material
+	add_child(_icon)
+
+
 func _collect_preview_geometry(
 		node: Node,
 		parent_transform: Transform2D,
@@ -78,8 +99,11 @@ func _collect_preview_geometry(
 
 ## Removes the current preview, if any.
 func clear() -> void:
-	if not _preview:
-		return
-	remove_child(_preview)
-	_preview.queue_free()
-	_preview = null
+	if is_instance_valid(_icon):
+		remove_child(_icon)
+		_icon.queue_free()
+		_icon = null
+	if is_instance_valid(_preview):
+		remove_child(_preview)
+		_preview.queue_free()
+		_preview = null

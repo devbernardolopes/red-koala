@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_3okkq")
 category = 3
+accent_color = Color(0.35686275, 1, 0.1882353, 1)
 id = &"enchantment"
 name = "Enchantment"
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"

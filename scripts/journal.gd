@@ -142,6 +142,12 @@ func gained_xp(actor: Entity, amount: int) -> void:
 	_add_for(actor, "%s gains %d XP" % [_actor_name(actor), amount])
 
 
+func gained_mana_points(actor: Entity, amount: int) -> void:
+	if amount <= 0:
+		return
+	_add_for(actor, "%s gained +%d mana points" % [_actor_name(actor), amount])
+
+
 func leveled_up(actor: Entity, level: int) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable:
 		return
@@ -170,6 +176,21 @@ func skill_learned(actor: Entity, skill: SkillData) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable or not skill:
 		return
 	_add_for(actor, "%s begins to learn %s" % [_actor_name(actor), _skill_name(skill)])
+
+
+func cannot_read(actor: Entity = null) -> void:
+	_add_for(actor, "%s can't read" % _actor_name(actor))
+
+
+func cannot_see(actor: Entity = null) -> void:
+	_add_for(actor, "%s can't see" % _actor_name(actor))
+
+
+func spell_learned(actor: Entity, spell: SpellData) -> void:
+	if not is_instance_valid(actor) or not spell:
+		return
+	_add_for(actor, "%s learned %s"
+			% [_actor_name(actor), _spell_name(spell)])
 
 
 func skill_tier_changed(actor: Entity, skill: SkillData,
@@ -345,6 +366,12 @@ func _skill_name(skill: SkillData) -> String:
 	if not skill.name.is_empty():
 		return skill.name.to_lower()
 	return String(skill.id).replace("_", " ")
+
+
+func _spell_name(spell: SpellData) -> String:
+	if not spell.name.is_empty():
+		return spell.name
+	return String(spell.id).replace("_", " ").capitalize()
 
 
 ## The roll is shown as the natural die, the total modifier, the final total and
