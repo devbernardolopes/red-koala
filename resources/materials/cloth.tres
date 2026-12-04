@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3 uid="uid://3ovugvi5vwj7"]
+
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_kscwe"]
+[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="2_1xbhh"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="2_8x22s"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_8x22s"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_l2fyt"]
+
+[resource]
+script = ExtResource("2_1xbhh")
+flammable = true
+damage_weakness = Array[ExtResource("1_kscwe")]([ExtResource("2_8x22s")])
+weakness = Array[ExtResource("3_8x22s")]([ExtResource("5_l2fyt")])
+id = &"cloth"
+name = "Cloth"
+metadata/_custom_type_script = "uid://conaxrapxg6n6"

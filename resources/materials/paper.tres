@@ -2,12 +2,14 @@
 
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_cf7c4"]
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_pyvq5"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="2_3vd0w"]
 [ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_0beru"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="4_0beru"]
 
 [resource]
 script = ExtResource("1_cf7c4")
 flammable = true
+damage_weakness = Array[ExtResource("1_pyvq5")]([ExtResource("2_3vd0w")])
 weakness = Array[ExtResource("3_0beru")]([ExtResource("4_0beru")])
 id = &"paper"
 name = "Paper"

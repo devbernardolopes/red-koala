@@ -43,6 +43,15 @@
 [ext_resource type="PackedScene" uid="uid://141li5j8dtly" path="res://scenes/items/books/wide_book.tscn" id="33_yl48f"]
 [ext_resource type="Resource" uid="uid://cqlljk7vv7l8y" path="res://resources/items/books/book_of_acid_stream.tres" id="34_i652i"]
 [ext_resource type="Resource" uid="uid://drj4uj21d5sjf" path="res://resources/classes/mystic.tres" id="37_2y4a5"]
+[ext_resource type="PackedScene" uid="uid://k6sv27fuxovo" path="res://scenes/items/armors/studded_leather_vest.tscn" id="38_h45qn"]
+[ext_resource type="PackedScene" uid="uid://7hg3xv3x2tlt" path="res://scenes/items/armors/leather_leggings.tscn" id="39_octqu"]
+[ext_resource type="PackedScene" uid="uid://duasdvtpste4a" path="res://scenes/items/armors/leather_gloves.tscn" id="40_droki"]
+[ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/wooden_shield.tscn" id="41_8405h"]
+[ext_resource type="PackedScene" uid="uid://cy2v61fypty18" path="res://scenes/items/armors/speed_boots.tscn" id="42_mq8rv"]
+[ext_resource type="PackedScene" uid="uid://bodu83nsn4ao5" path="res://scenes/items/armors/purple_cloak.tscn" id="43_droki"]
+[ext_resource type="Resource" uid="uid://d0v42iwwepsr4" path="res://resources/items/armors/cloak_of_blinking.tres" id="44_8405h"]
+[ext_resource type="PackedScene" uid="uid://pp2pl6uj1y6t" path="res://scenes/items/armors/standard_helmet.tscn" id="45_8405h"]
+[ext_resource type="Resource" uid="uid://d2lnpjfgqch56" path="res://resources/items/armors/helmet.tres" id="46_mq8rv"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -227,6 +236,29 @@ data = ExtResource("32_3xboy")
 [node name="WideBook" parent="Items" unique_id=1470130460 instance=ExtResource("33_yl48f")]
 position = Vector2(480, 1184)
 data = ExtResource("34_i652i")
+
+[node name="StuddedLeatherVest" parent="Items" unique_id=2007858883 instance=ExtResource("38_h45qn")]
+position = Vector2(352, 1184)
+
+[node name="LeatherLeggings" parent="Items" unique_id=695206935 instance=ExtResource("39_octqu")]
+position = Vector2(416, 1184)
+
+[node name="LeatherGloves" parent="Items" unique_id=1786480454 instance=ExtResource("40_droki")]
+position = Vector2(544, 1184)
+
+[node name="WoodenShield" parent="Items" unique_id=1822166103 instance=ExtResource("41_8405h")]
+position = Vector2(608, 1120)
+
+[node name="SpeedBoots" parent="Items" unique_id=196797950 instance=ExtResource("42_mq8rv")]
+position = Vector2(608, 1184)
+
+[node name="PurpleCloak" parent="Items" unique_id=2002954799 instance=ExtResource("43_droki")]
+position = Vector2(416, 992)
+data = ExtResource("44_8405h")
+
+[node name="StandardHelmet" parent="Items" unique_id=910727903 instance=ExtResource("45_8405h")]
+position = Vector2(544, 992)
+data = ExtResource("46_mq8rv")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

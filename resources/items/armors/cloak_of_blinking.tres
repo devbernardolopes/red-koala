@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://d0v42iwwepsr4"]
+
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_f8q5u"]
+[ext_resource type="Resource" uid="uid://bhym46nj5uns1" path="res://resources/skills/light_armor.tres" id="2_0xvvw"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_2s5gn"]
+[ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="4_0xvvw"]
+[ext_resource type="Resource" uid="uid://3ovugvi5vwj7" path="res://resources/materials/cloth.tres" id="5_2s5gn"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_ew7w0"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="7_7nm81"]
+[ext_resource type="Resource" uid="uid://5pw461mwd0k" path="res://resources/properties/blinking.tres" id="7_28bwk"]
+[ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="8_7lt3t"]
+
+[resource]
+script = ExtResource("8_7lt3t")
+category = ExtResource("2_0xvvw")
+weight = 0.5
+material = ExtResource("5_2s5gn")
+equipped_on = Array[ExtResource("3_2s5gn")]([ExtResource("4_0xvvw")])
+properties = Array[ExtResource("6_ew7w0")]([ExtResource("7_28bwk")])
+id = &"cloak_of_blinking"
+name = "Cloak of Blinking"
+metadata/_custom_type_script = "uid://c41diincm70lm"

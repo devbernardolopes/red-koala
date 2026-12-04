@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://d2lnpjfgqch56"]
+
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_8s4ch"]
+[ext_resource type="Resource" uid="uid://c6rfy2do3bcie" path="res://resources/skills/heavy_armor.tres" id="2_qtjj2"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_fodfy"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="4_qtjj2"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_8s4ch"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_tmgnj"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="8_vinaf"]
+[ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="9_80e7q"]
+
+[resource]
+script = ExtResource("9_80e7q")
+category = ExtResource("2_qtjj2")
+weight = 2.5
+material = ExtResource("5_8s4ch")
+equipped_on = Array[ExtResource("3_fodfy")]([ExtResource("4_qtjj2")])
+id = &"helmet"
+name = "Helmet"
+metadata/_custom_type_script = "uid://c41diincm70lm"
