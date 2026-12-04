@@ -25,6 +25,8 @@ shader_parameter/bubble_scale = 30.000001425
 shader_parameter/bubble_speed = 1.50000007125
 
 [node name="GlassFlask" type="Area2D" unique_id=615328827]
+monitoring = false
+monitorable = false
 script = ExtResource("1_4u3w3")
 container_data = ExtResource("2_etf4l")
 liquid_color = Color(0.2, 0.5019608, 1, 0.8)

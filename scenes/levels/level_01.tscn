@@ -33,9 +33,11 @@
 [ext_resource type="Resource" uid="uid://b2nrcdla1qkv2" path="res://resources/items/scrolls/scroll_of_enchantment.tres" id="27_154ug"]
 [ext_resource type="PackedScene" uid="uid://djliwmc4ji0pp" path="res://scenes/items/books/thick_book.tscn" id="27_bfb10"]
 [ext_resource type="Resource" uid="uid://c4k7a1gw3g8me" path="res://resources/items/books/book_of_healing.tres" id="28_154ug"]
-[ext_resource type="Resource" uid="uid://lb8i2y6i7bk4" path="res://resources/classes/barbarian.tres" id="28_stkom"]
 [ext_resource type="Resource" uid="uid://57c73hfomqja" path="res://resources/items/potions/potion_of_speed.tres" id="29_2y4a5"]
 [ext_resource type="Resource" uid="uid://crme2uheljvgh" path="res://resources/items/potions/potion_of_flight.tres" id="30_yj8ph"]
+[ext_resource type="PackedScene" uid="uid://cafi27sp1y3tf" path="res://scenes/items/books/thin_book.tscn" id="31_yj8ph"]
+[ext_resource type="Resource" uid="uid://dhfvyax0qga7p" path="res://resources/items/books/book_of_magic_missile.tres" id="32_3xboy"]
+[ext_resource type="Resource" uid="uid://drj4uj21d5sjf" path="res://resources/classes/mystic.tres" id="37_2y4a5"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -185,6 +187,10 @@ liquid_color = Color(0, 0.64012647, 0.18539232, 0.8)
 mystic_modifier = -1
 data = ExtResource("30_yj8ph")
 
+[node name="ThinBook" parent="Items" unique_id=169791652 instance=ExtResource("31_yj8ph")]
+position = Vector2(352, 1119.8698)
+data = ExtResource("32_3xboy")
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -213,9 +219,11 @@ tile_set = ExtResource("fog_tiles")
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(480, 1056)
-entity_class = ExtResource("28_stkom")
-max_hit_points = 14
-hit_points = 14
+entity_class = ExtResource("37_2y4a5")
+max_hit_points = 10
+hit_points = 10
+max_mana_points = 6
+mana_points = 6
 auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
 team = 2
 

@@ -13,4 +13,6 @@ script = ExtResource("2_6p11t")
 weight = 0.1
 material = ExtResource("4_k5xjh")
 equipped_on = Array[ExtResource("1_ih6mu")]([ExtResource("2_w71ie"), ExtResource("3_e0uif")])
+id = &"iron_ring"
+name = "Iron Ring"
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"
