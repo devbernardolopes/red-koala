@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_4bbrk"]
 [ext_resource type="Resource" uid="uid://byujt6n4lpj05" path="res://resources/spells/healing.tres" id="1_13b4e"]
 [ext_resource type="Script" uid="uid://1bfvw8x40ch" path="res://resources/book_data.gd" id="1_bfvin"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_o168n"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="3_o168n"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_y205u"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_yx8fx"]
@@ -12,6 +13,7 @@ script = ExtResource("1_bfvin")
 grants = ExtResource("1_13b4e")
 weight = 2.5
 material = ExtResource("3_o168n")
+can_be_enchanted = false
 id = &"book_of_healing"
 name = "Book of Healing"
 metadata/_custom_type_script = "uid://1bfvw8x40ch"

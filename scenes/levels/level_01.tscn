@@ -52,6 +52,11 @@
 [ext_resource type="Resource" uid="uid://d0v42iwwepsr4" path="res://resources/items/armors/cloak_of_blinking.tres" id="44_8405h"]
 [ext_resource type="PackedScene" uid="uid://pp2pl6uj1y6t" path="res://scenes/items/armors/standard_helmet.tscn" id="45_8405h"]
 [ext_resource type="Resource" uid="uid://d2lnpjfgqch56" path="res://resources/items/armors/helmet.tres" id="46_mq8rv"]
+[ext_resource type="PackedScene" uid="uid://dk1ypv4eywlq1" path="res://scenes/items/wands/iron_wand.tscn" id="47_syaoa"]
+[ext_resource type="Resource" uid="uid://b4fmq8hb37lrv" path="res://resources/items/wands/wand_of_lighting.tres" id="48_uvhx5"]
+[ext_resource type="PackedScene" uid="uid://5k3t1x432u5g" path="res://scenes/items/weapons/arrow.tscn" id="49_uvhx5"]
+[ext_resource type="PackedScene" uid="uid://bhukngb6y1gko" path="res://scenes/items/weapons/bow.tscn" id="50_3jppf"]
+[ext_resource type="PackedScene" uid="uid://bly3nv5cxrhrh" path="res://scenes/entities/aberrations/beholder.tscn" id="57_xwjd6"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -260,6 +265,16 @@ data = ExtResource("44_8405h")
 position = Vector2(544, 992)
 data = ExtResource("46_mq8rv")
 
+[node name="IronWand" parent="Items" unique_id=894008985 instance=ExtResource("47_syaoa")]
+position = Vector2(608, 992)
+data = ExtResource("48_uvhx5")
+
+[node name="Arrow" parent="Items" unique_id=1134074925 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Bow" parent="Items" unique_id=1978127924 instance=ExtResource("50_3jppf")]
+position = Vector2(672, 992)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -289,12 +304,16 @@ tile_set = ExtResource("fog_tiles")
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(480, 1056)
 entity_class = ExtResource("37_2y4a5")
-max_hit_points = 10
-hit_points = 10
+max_hit_points = 1000
+hit_points = 1000
 max_mana_points = 6
 mana_points = 6
 auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
+speed = 50.0
 team = 2
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
 position = Vector2(1248, 1245.517)
+
+[node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
+position = Vector2(1056, 932.21216)

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cyuxff81cphyb"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_pqa0f"]
+[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="2_eg4iy"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_nd6j8"]
+[ext_resource type="Resource" uid="uid://dosy0nteu6wno" path="res://resources/skills/bow.tres" id="2_wu87s"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_eg4iy"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_wu87s"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="5_2f4e5"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="5_o6s33"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_wu87s"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="6_86dci"]
+
+[resource]
+script = ExtResource("5_2f4e5")
+category = ExtResource("2_wu87s")
+damage_type = ExtResource("2_eg4iy")
+damage_sides = 6
+ranged = true
+requires_weapon = true
+weight = 0.05
+material = ExtResource("5_wu87s")
+equipped_on = Array[ExtResource("2_nd6j8")]([ExtResource("5_o6s33"), ExtResource("6_86dci")])
+id = &"arrow"
+name = "Arrow"
+description = "A projectile consisting of a wooden shaft with a sharp metal tip at its front and stabilizing fins at its rear."
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

@@ -1,0 +1,41 @@
+[gd_scene format=3 uid="uid://5k3t1x432u5g"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_ven4p"]
+[ext_resource type="Resource" uid="uid://cyuxff81cphyb" path="res://resources/items/weapons/arrow.tres" id="2_ven4p"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="Arrow" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_ven4p")
+data = ExtResource("2_ven4p")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(11.353787, -13.447929, 11.301688, -11.832871, 13.802423, -9.696827, 15.677974, -10.322011, 18.126614, -15.896566)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
+color = Color(0.21176471, 0.24313726, 0.21568628, 1)
+polygon = PackedVector2Array(3.538989, -4.434864, 1.1424513, -5.3205395, -2.2439613, -1.9341278, 1.2466478, -2.9240017, 2.8096075, -2.0383263, 2.3407202, 1.1917915, 5.779231, -1.8299313, 4.8935537, -3.7575817, 12.968844, -10.686702, 12.03107, -11.259787)
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=486512319]
+position = Vector2(17.381369, -15.3754425)
+
+[node name="ProjectileVisual" type="Node2D" parent="." unique_id=1345955228]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="ProjectileVisual" unique_id=926605304]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(7.158553, -2.813294, 6.042237, -1.6449767, 6.4799747, 1.6145856, 8.294195, 2.4001758, 13.837353, -0.11873599)
+
+[node name="Polygon2D" type="Polygon2D" parent="ProjectileVisual/Polygon2D" unique_id=1649579791]
+color = Color(0.21176471, 0.24313726, 0.21568628, 1)
+polygon = PackedVector2Array(-4.628381, -0.8600522, -5.9150953, -3.0673542, -10.681982, -2.6065135, -7.3583465, -1.1512969, -6.715045, 0.5260308, -9.130617, 2.7211452, -4.555381, 2.5749192, -4.0134406, 0.5239289, 6.6250334, 0.30969223, 6.2655506, -0.7288748)

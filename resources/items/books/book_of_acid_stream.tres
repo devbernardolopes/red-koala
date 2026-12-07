@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="BookData" format=3 uid="uid://cqlljk7vv7l8y"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_6q7j1"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_d3oik"]
 [ext_resource type="Resource" uid="uid://dklc8nwdcxtx5" path="res://resources/spells/acid_stream.tres" id="2_d3oik"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="3_2fcjj"]
@@ -12,6 +13,7 @@ script = ExtResource("6_6ujxd")
 grants = ExtResource("2_d3oik")
 weight = 2.5
 material = ExtResource("3_2fcjj")
+can_be_enchanted = false
 id = &"book_of_acid_stream"
 name = "Book of Acid Stream"
 metadata/_custom_type_script = "uid://1bfvw8x40ch"

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://4uu01yu4cled"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_13ste"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_yvlug"]
 [ext_resource type="Resource" uid="uid://bamm23xrotag3" path="res://resources/materials/glass.tres" id="2_13ste"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_irnjs"]
@@ -10,6 +11,7 @@
 script = ExtResource("5_e8bqo")
 weight = 0.5
 material = ExtResource("2_13ste")
+can_be_enchanted = false
 id = &"glass_flask"
 name = "Glass Flask"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

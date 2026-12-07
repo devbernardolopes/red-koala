@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://c4sdx107qkhtw"]
+
+[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_cnbg0"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_sqob4"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_kjw7u"]
+[ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_e478h"]
+
+[resource]
+script = ExtResource("4_e478h")
+id = &"aberration"
+name = "Aberration"
+metadata/_custom_type_script = "uid://c86idpjgqck1t"

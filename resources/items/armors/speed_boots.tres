@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://bki8i8pu8bkhb" path="res://resources/materials/leather.tres" id="6_eju8d"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_3ui42"]
 [ext_resource type="Resource" uid="uid://vihq1887xpw0" path="res://resources/properties/quickness.tres" id="8_eju8d"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_eju8d"]
 
 [resource]
 script = ExtResource("3_kuu33")
@@ -17,4 +18,7 @@ material = ExtResource("6_eju8d")
 equipped_on = Array[ExtResource("2_28xs2")]([ExtResource("4_x024k"), ExtResource("5_3ui42")])
 requires_all_slots = true
 properties = Array[ExtResource("7_3ui42")]([ExtResource("8_eju8d")])
+id = &"speed_boots"
+name = "Speed Boots"
+description = "Boosts speed by enchantment."
 metadata/_custom_type_script = "uid://c41diincm70lm"

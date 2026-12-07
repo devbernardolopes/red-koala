@@ -20,6 +20,9 @@ func _ready() -> void:
 	if damage_element_override:
 		var resistance_particles: ResistanceParticles = ResistanceParticles.new()
 		resistance_particles.color = damage_element_override.label_color
+		var marker: Marker2D = Helper.find_control(self, "Marker2D")
+		if marker:
+			resistance_particles.position = marker.position
 		add_child(resistance_particles)
 
 

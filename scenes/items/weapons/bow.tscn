@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://bhukngb6y1gko"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_4p377"]
+[ext_resource type="Resource" uid="uid://ib4nc1av2oys" path="res://resources/items/weapons/bow.tres" id="2_4p377"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="Bow" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_4p377")
+equipped_offset_override = Vector2(16, -16)
+data = ExtResource("2_4p377")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(-18.97204, -6.511162, 3.5330124, 18.641544, 3.1589203, 19.226759, -19.250515, -6.3788204)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
+color = Color(0.21176471, 0.24313726, 0.21568628, 1)
+polygon = PackedVector2Array(3.4699745, -4.935178, 0.88536453, -6.2590065, -7.531561, -9.276258, -19.556385, -6.407806, -20.304665, -5.573719, -8.759117, -8.022808, 0.88536453, -4.1156673, 2.8096075, -2.0383263, 4.6046867, 0.3601284, 6.0411224, 6.976798, 2.7894, 19.054731, 2.906826, 20.972712, 7.2523384, 8.050933, 6.8740997, 0.044932365, 5.613312, -3.4852724)
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=486512319]
+position = Vector2(4.1243114, -3.2091599)

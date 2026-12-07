@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="BookData" format=3 uid="uid://dhfvyax0qga7p"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_1fgqc"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_ut1ny"]
 [ext_resource type="Resource" uid="uid://whgppot0todb" path="res://resources/spells/magic_missile.tres" id="2_scq4b"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_y1um5"]
@@ -12,6 +13,7 @@ script = ExtResource("4_1fgqc")
 grants = ExtResource("2_scq4b")
 weight = 2.5
 material = ExtResource("3_1fgqc")
+can_be_enchanted = false
 id = &"book_of_magic_missile"
 name = "Book of Magic Missile"
 metadata/_custom_type_script = "uid://1bfvw8x40ch"

@@ -1,0 +1,56 @@
+[gd_resource type="Resource" script_class="WandData" format=3 uid="uid://b4fmq8hb37lrv"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_e63tr"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_b83hd"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_nayiv"]
+[ext_resource type="Resource" uid="uid://c6teq3hmvn38v" path="res://resources/resistances/shock.tres" id="2_rqees"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="3_pw71m"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_rkadw"]
+[ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_cwdt8"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_pw71m"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="4_rqees"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_pw71m"]
+[ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="8_pw71m"]
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("2_b83hd")
+mystic_modifier = -1
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
+target_kind = 2
+min_range = 5
+max_range = 8
+dice = 5
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_b83hd"]
+script = ExtResource("2_b83hd")
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
+target_kind = 2
+min_range = 5
+max_range = 8
+dice = 6
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("2_b83hd")
+mystic_modifier = 1
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
+target_kind = 2
+min_range = 5
+max_range = 8
+dice = 6
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[resource]
+script = ExtResource("8_pw71m")
+effects = Array[ExtResource("2_b83hd")]([SubResource("Resource_f8pna"), SubResource("Resource_b83hd"), SubResource("Resource_hoe0h")])
+weight = 0.35
+material = ExtResource("5_pw71m")
+equipped_on = Array[ExtResource("2_nayiv")]([ExtResource("3_pw71m"), ExtResource("4_rqees")])
+can_be_enchanted = false
+id = &"wand_of_lighting"
+name = "Wand of Lighting"
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

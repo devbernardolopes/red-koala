@@ -1,13 +1,17 @@
 [gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bf0c7wgtf8xjp"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_11db4"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_nbm8l"]
 [ext_resource type="Resource" uid="uid://dgwb4wfs8oure" path="res://resources/materials/gold.tres" id="2_65msy"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="3_6xbxq"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_mabfr"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_s20sc"]
 
 [resource]
 script = ExtResource("3_6xbxq")
 weight = 0.0
 material = ExtResource("2_65msy")
+can_be_enchanted = false
 id = &"gold_piece"
 name = "Gold Piece"
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

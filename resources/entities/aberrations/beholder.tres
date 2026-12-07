@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://dhunv2kb0p7cg"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_toesa"]
+[ext_resource type="Resource" uid="uid://c4sdx107qkhtw" path="res://resources/races/aberration.tres" id="2_krojw"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_nuwiw"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_krojw"]
+
+[resource]
+script = ExtResource("3_krojw")
+race = ExtResource("2_krojw")
+id = &"beholder"
+name = "Beholder"
+description = "Beholders—also known as eye tyrants—number among the most notorious inhabitants of the Underdark. Few creatures in the multiverse are as loathed and feared as these maniacal horrors."
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

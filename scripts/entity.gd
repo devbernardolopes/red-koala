@@ -180,10 +180,10 @@ func _init_values() -> void:
 		if class_skill and class_skill.skill:
 			skills[class_skill.skill] = clampi(class_skill.starting_level,
 					SkillProgression.min_value(), SkillProgression.max_value())
-	max_hit_points = (entity_class as ClassData).base_hit_points
-	hit_points = max_hit_points
-	max_mana_points = (entity_class as ClassData).base_mana_points
-	mana_points = max_mana_points
+	#max_hit_points = (entity_class as ClassData).base_hit_points
+	#hit_points = max_hit_points
+	#max_mana_points = (entity_class as ClassData).base_mana_points
+	#mana_points = max_mana_points
 	base_speed = speed
 	xp = Helper.LEVEL_CHART.get(level)
 

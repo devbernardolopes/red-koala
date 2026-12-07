@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bg0wip2x25h5w"]
+
+[ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="1_lvp5e"]
+
+[resource]
+script = ExtResource("1_lvp5e")
+category = 2
+id = &"crossbow"
+name = "Crossbow"
+metadata/_custom_type_script = "uid://bja1b0sh8xer7"

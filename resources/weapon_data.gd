@@ -1,16 +1,32 @@
 class_name WeaponData
 extends ItemData
 
+## Category here indicates which skill is needed to wield this weapon without 
+## penalty.
+@export var category: SkillData = null
+@export var damage_type: DamageData = null
+@export var damage_element: ResistanceData = null
 @export var damage_dice: int = 1
 @export var damage_sides: int = 4
 @export var attack_bonus: int = 0
 @export var damage_bonus: int = 0
 ## Finesse weapons use the higher of Strength and Dexterity.
 @export var finesse: bool = false
-## Ranged weapons use Dexterity. Ranged attacks are not implemented yet.
+@export_category("Ranged")
+## Projectiles that this weapon can accept to fire them. If this item is a 
+## projectile itself then this should be empty.
+@export var projectiles: Array[WeaponData] = []
+## If this is true then this item is a projectile and can be thrown, shot, or 
+## fired. Ranged items use Dexterity.
 @export var ranged: bool = false
-## Category here indicates which skill is needed to wield this weapon without 
-## penalty.
-@export var category: SkillData = null
-@export var damage_type: DamageData = null
-@export var damage_element: ResistanceData = null
+## Only meaningful if [param ranged] is true. Meaning that this item can only be
+## fired if a weapon that accepts this projectile item is equipped. If 
+## [param ranged] is true but [param requires_weapon] is false, it means that
+## this item is a projectile that can be thrown, shot, or fired without the 
+## need of a weapon to do so.
+@export var requires_weapon: bool = false
+## If this is true it means this item will get destroyed after being thrown,
+## shot, or fired. It only matters if [param ranged] is true. If this is false 
+## then after being thrown, shot, or fired, this item will be on the ground at 
+## its landing location.
+@export var gets_destroyed: bool = false

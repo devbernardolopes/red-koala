@@ -99,9 +99,17 @@ func load_elements() -> void:
 				var item: Item = child as Item
 				if not item.data:
 					push_warning("%s has no data!" % child.name)
-				elif (item.data is ArmorData or item.data is WeaponData):
-					if not item.data.category:
-						push_warning("%s has no category!" % child.name)
+				else:
+					if not (item.data as ItemData).material:
+						push_warning("%s has no material!" % child.name)
+					if (item.data is ArmorData or item.data is WeaponData):
+						if not item.data.equipped_on:
+							push_warning("%s has no equipped_on!" % child.name)
+						if not item.data.category:
+							push_warning("%s has no category!" % child.name)
+					if item.data is WeaponData:
+						if not (item.data as WeaponData).damage_type:
+							push_warning("%s has no damage_type!" % child.name)
 	_validate_stairs()
 	for entity: Entity in board.get_entities():
 		if not entity.inventory:

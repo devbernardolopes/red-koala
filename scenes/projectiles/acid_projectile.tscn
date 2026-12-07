@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://boivn37jljmj7"]
+
+[ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_dymwl"]
+[ext_resource type="Resource" uid="uid://dxfsaxi06yy6j" path="res://resources/resistances/acid.tres" id="2_dymwl"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="AcidProjectile" type="Area2D" unique_id=1171952532]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_dymwl")
+element = ExtResource("2_dymwl")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=287672333]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1089414054]
+color = Color(0.1254902, 1, 0.14901961, 1)
+polygon = PackedVector2Array(-24, 0, -7.9725647, -8.013718, 8, -16, 16, -8, 24, 0, 8, 8, -8, 0)

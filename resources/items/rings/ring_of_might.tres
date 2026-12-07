@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://dj604voj834l6"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_46h2x"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_ovjal"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_3u5aq"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_ibggc"]
+[ext_resource type="Resource" uid="uid://d0ahyovs484h4" path="res://resources/bodyparts/flesh/left_finger.tres" id="3_3u5aq"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_vqanx"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="4_mtf7t"]
+[ext_resource type="Resource" uid="uid://bpt5swh7par4j" path="res://resources/bodyparts/flesh/right_finger.tres" id="4_rirhp"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_cueri"]
+
+[resource]
+script = ExtResource("4_mtf7t")
+weight = 0.1
+material = ExtResource("5_cueri")
+equipped_on = Array[ExtResource("1_46h2x")]([ExtResource("3_3u5aq"), ExtResource("4_rirhp")])
+abilities = Array[ExtResource("1_ovjal")]([ExtResource("2_3u5aq")])
+can_be_enchanted = true
+id = &"ring_of_might"
+name = "Ring of Might"
+description = "Augments STRENGTH by enchantment."
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

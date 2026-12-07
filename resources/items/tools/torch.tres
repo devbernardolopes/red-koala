@@ -1,14 +1,18 @@
 [gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://bk7isbrv1sn3n"]
 
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="1_5eovj"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_82w62"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_ayygc"]
 [ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="2_a857i"]
 [ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="4_ple34"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_66dv5"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="6_gxe1q"]
 
 [resource]
 script = ExtResource("1_5eovj")
 material = ExtResource("4_ple34")
 equipped_on = Array[ExtResource("1_ayygc")]([ExtResource("2_a857i")])
+can_be_enchanted = false
 id = &"torch"
 name = "Torch"
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

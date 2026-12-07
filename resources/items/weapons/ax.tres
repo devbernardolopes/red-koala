@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://77q280dmmakh"]
 
 [ext_resource type="Resource" uid="uid://dtqsfsifdmyu3" path="res://resources/skills/ax.tres" id="1_1xyx3"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_4v8yt"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_j8i47"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_fhkwl"]
 [ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="2_llubu"]
@@ -11,12 +12,13 @@
 
 [resource]
 script = ExtResource("4_1xyx3")
-damage_sides = 7
 category = ExtResource("1_1xyx3")
 damage_type = ExtResource("2_llubu")
+damage_sides = 7
 weight = 3.0
 material = ExtResource("4_4v8yt")
 equipped_on = Array[ExtResource("1_j8i47")]([ExtResource("4_llubu")])
+can_be_enchanted = true
 id = &"ax"
 name = "Ax"
 metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

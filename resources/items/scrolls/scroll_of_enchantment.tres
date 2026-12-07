@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ScrollData" format=3 uid="uid://b2nrcdla1qkv2"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_kwkjj"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_vwmut"]
 [ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="1_y7dnu"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="2_kxeiu"]
@@ -11,6 +12,7 @@
 script = ExtResource("1_y7dnu")
 weight = 0.25
 material = ExtResource("2_kxeiu")
+can_be_enchanted = false
 id = &"scroll_of_enchantment"
 name = "Scroll of Enchantment"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

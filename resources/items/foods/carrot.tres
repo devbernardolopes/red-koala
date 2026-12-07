@@ -1,13 +1,18 @@
 [gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://b5iamfwdc80dn"]
 
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_sm0iv"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_y77vu"]
 [ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="2_k37ih"]
 [ext_resource type="Resource" uid="uid://k44nlgao53mq" path="res://resources/materials/plant.tres" id="2_nlfi3"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_sqxu7"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_2u50j"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_f60gk"]
 
 [resource]
 script = ExtResource("2_k37ih")
 weight = 0.2
 material = ExtResource("2_nlfi3")
+can_be_enchanted = false
 id = &"carrot"
 name = "Carrot"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

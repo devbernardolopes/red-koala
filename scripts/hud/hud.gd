@@ -403,7 +403,10 @@ func show_choices(title: String, choices: Array[Dictionary],
 	var rows: Array[Dictionary] = choices.duplicate()
 	if include_cancel and not _has_cancel_choice(rows):
 		rows.append({"text": "Cancel", "meta": &"cancel", "dim": false})
-	var selected_meta: Variant = &"cancel" if include_cancel else false
+	#var selected_meta: Variant = &"cancel" if include_cancel else false
+	var selected_meta: Variant = false
+	if include_cancel:
+		selected_meta = &"cancel"
 	if (was_open
 			and _has_choice_meta(rows, action_panel.get_selected_meta())):
 		selected_meta = action_panel.get_selected_meta()

@@ -219,7 +219,7 @@ func _ready() -> void:
 	if fog_of_war:
 		fog_of_war.visible = true
 	if canvas_modulate:
-		canvas_modulate.visible = true
+		canvas_modulate.visible = false
 	if filters:
 		filters.visible = true
 		for filter in filters.get_children():

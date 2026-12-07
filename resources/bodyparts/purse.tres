@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AnatomyData" format=3 uid="uid://doaiywm0lg2e3"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_pirrb"]
+
+[resource]
+script = ExtResource("1_pirrb")
+id = &"purse"
+name = "Purse"
+metadata/_custom_type_script = "uid://dovglatpiuiwq"
