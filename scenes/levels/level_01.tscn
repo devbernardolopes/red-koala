@@ -56,6 +56,7 @@
 [ext_resource type="Resource" uid="uid://b4fmq8hb37lrv" path="res://resources/items/wands/wand_of_lighting.tres" id="48_uvhx5"]
 [ext_resource type="PackedScene" uid="uid://5k3t1x432u5g" path="res://scenes/items/weapons/arrow.tscn" id="49_uvhx5"]
 [ext_resource type="PackedScene" uid="uid://bhukngb6y1gko" path="res://scenes/items/weapons/bow.tscn" id="50_3jppf"]
+[ext_resource type="PackedScene" uid="uid://cpqgf5bdmociw" path="res://scenes/items/weapons/explosive_arrow.tscn" id="51_yfn7s"]
 [ext_resource type="PackedScene" uid="uid://bly3nv5cxrhrh" path="res://scenes/entities/aberrations/beholder.tscn" id="57_xwjd6"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
@@ -329,6 +330,9 @@ position = Vector2(672, 1056.068)
 
 [node name="Bow" parent="Items" unique_id=1978127924 instance=ExtResource("50_3jppf")]
 position = Vector2(672, 992)
+
+[node name="ExplosiveArrow" parent="Items" unique_id=526893532 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

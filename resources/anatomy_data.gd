@@ -8,3 +8,6 @@ extends BaseData
 ## Local render priority for an item occupying this body part. Negative values
 ## render behind the entity; non-negative values render over it.
 @export var draw_order: int = 0
+@export var draw_equipped_item_visual: bool = true
+@export var allow_multiple_of_the_same: bool = false
+@export var holds_projectiles: bool = false

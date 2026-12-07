@@ -4,6 +4,8 @@
 
 [resource]
 script = ExtResource("1_pirrb")
+draw_equipped_item_visual = false
+allow_multiple_of_the_same = true
 id = &"purse"
 name = "Purse"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"
