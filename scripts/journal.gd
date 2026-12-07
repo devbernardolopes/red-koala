@@ -69,10 +69,14 @@ func ranged_shot(actor: Entity, projectile: Item, launcher: Item = null) -> void
 	_add_for(actor, message, rich_message)
 
 
-func equipped(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s equipped %s" % [_actor_name(actor), _item_name(item)],
-			"%s equipped %s" % [
-				_rich_actor_name(actor), _item_name(item, true, true, true)])
+func equipped(item: Item, actor: Entity = null, quantity: int = 1) -> void:
+	var item_text: String = _item_name(item)
+	var rich_item_text: String = _item_name(item, true, true, true)
+	if quantity > 1:
+		item_text += " x %d" % quantity
+		rich_item_text += " x %d" % quantity
+	_add_for(actor, "%s equipped %s" % [_actor_name(actor), item_text],
+			"%s equipped %s" % [_rich_actor_name(actor), rich_item_text])
 
 
 func unequipped(item: Item, actor: Entity = null) -> void:

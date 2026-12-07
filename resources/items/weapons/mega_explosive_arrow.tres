@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://b02y45yjeaycf"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_1ooxe"]
+[ext_resource type="Resource" uid="uid://dosy0nteu6wno" path="res://resources/skills/bow.tres" id="2_7eulv"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_8tfhl"]
+[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="4_jmx1o"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="5_o40n0"]
+[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/quiver.tres" id="6_84jct"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="7_g6jea"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="8_xc64u"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="9_r5xh0"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="10_ykdsf"]
+
+[resource]
+script = ExtResource("8_xc64u")
+category = ExtResource("2_7eulv")
+damage_type = ExtResource("4_jmx1o")
+damage_element = ExtResource("3_8tfhl")
+damage_sides = 10
+damage_bonus = 2
+ranged = true
+requires_weapon = true
+max_distance = 10
+weight = 0.25
+material = ExtResource("7_g6jea")
+equipped_on = Array[ExtResource("5_o40n0")]([ExtResource("6_84jct")])
+id = &"mega_explosive_arrow"
+name = "Mega Explosive Arrow"
+description = "A projectile consisting of a wooden shaft with an explosive payload tip at its front and stabilizing fins at its rear."
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

@@ -18,7 +18,9 @@ class InventoryActionRecorder:
 		calls.append(&"read")
 		return succeeds
 
-	func equip(_actor: Entity, _item: Item) -> Entity.EquipResult:
+	func equip(_actor: Entity, _item: Item,
+			_preferred_slot: AnatomyData = null,
+			_merge_matching_equipped_stack: bool = false) -> Entity.EquipResult:
 		calls.append(&"equip")
 		return Entity.EquipResult.EQUIPPED
 

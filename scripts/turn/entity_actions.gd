@@ -180,6 +180,7 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	if not resolved_board.can_occupy(entity, move_to, mode):
 		return false
 	_move_element(entity, dir)
+	_schedule_auto_slot_actions(entity)
 	_auto_take(entity)
 	_acted = true
 	return true
@@ -260,6 +261,97 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	return true
 
 
+## Performs one queued auto-take or auto-equip as a standalone action at the
+## start of this entity's turn.
+func perform_pending_auto_slot_action(entity: Entity) -> bool:
+	if not _can_act(entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	while not entity.pending_auto_slot_actions.is_empty():
+		var request: Dictionary = entity.pending_auto_slot_actions.front()
+		var slot: AnatomyData = request.get("slot") as AnatomyData
+		var identity: Dictionary = request.get("identity", {})
+		if not is_instance_valid(slot) or identity.is_empty():
+			entity.pending_auto_slot_actions.pop_front()
+			continue
+		var phase: StringName = request.get("phase", &"")
+		if phase == &"take":
+			if resolved_board.get_origin(entity) != request.get("origin"):
+				entity.pending_auto_slot_actions.pop_front()
+				continue
+			var ground_stack: Array[Item] = []
+			for element: Base in resolved_board.get_elements_at(
+					resolved_board.get_origin(entity)):
+				if (element is Item
+						and entity.item_matches_stack_identity(
+								element as Item, identity)):
+					ground_stack.append(element as Item)
+			if ground_stack.is_empty():
+				entity.pending_auto_slot_actions.pop_front()
+				continue
+			if not slot.allow_multiple_of_the_same and ground_stack.size() > 1:
+				ground_stack.resize(1)
+			if not take_stack(entity, ground_stack):
+				entity.pending_auto_slot_actions.pop_front()
+				continue
+			request["phase"] = &"equip"
+			entity.pending_auto_slot_actions[0] = request
+			return true
+		if phase == &"equip":
+			var inventory_item: Item = null
+			for item: Item in entity.inventory:
+				if (not item.is_equipped
+						and entity.item_matches_stack_identity(item, identity)):
+					inventory_item = item
+					break
+			if not inventory_item:
+				entity.pending_auto_slot_actions.pop_front()
+				continue
+			var equip_result: Entity.EquipResult = equip(
+					entity, inventory_item, slot, true)
+			if equip_result == Entity.EquipResult.EQUIPPED or has_acted():
+				entity.pending_auto_slot_actions.pop_front()
+				return has_acted()
+			entity.pending_auto_slot_actions.pop_front()
+			continue
+		entity.pending_auto_slot_actions.pop_front()
+	return false
+
+
+func _schedule_auto_slot_actions(entity: Entity) -> void:
+	if not is_instance_valid(entity):
+		return
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var ground_items: Array[Item] = []
+	for element: Base in resolved_board.get_elements_at(origin):
+		if element is Item and not (element as Item).is_equipped:
+			ground_items.append(element as Item)
+	if ground_items.is_empty() or not (entity.data is EntityData):
+		return
+	var race: RaceData = (entity.data as EntityData).race
+	if not race:
+		return
+	for slot: AnatomyData in race.body:
+		for identity: Dictionary in entity.get_auto_take_identities(slot):
+			var matching_items: Array[Item] = []
+			for item: Item in ground_items:
+				if entity.item_matches_stack_identity(item, identity):
+					matching_items.append(item)
+			if matching_items.is_empty():
+				continue
+			entity.pending_auto_slot_actions.append({
+				"slot": slot,
+				"identity": identity,
+				"origin": origin,
+				"phase": &"take",
+			})
+
+
 ## Picks up every item under the entity whose data is in [member Entity.auto_take].
 ## Part of a move, so it costs no extra action and ignores the carry limit:
 ## encumbrance then applies through the normal inventory signals.
@@ -277,6 +369,8 @@ func _auto_take(entity: Entity) -> void:
 		if item.is_equipped or not item_data:
 			continue
 		if not entity.auto_take.has(item_data):
+			continue
+		if _matches_last_equipped_auto_slot(entity, item):
 			continue
 		candidates.append(item)
 	var processed: Array[Item] = []
@@ -298,6 +392,19 @@ func _auto_take(entity: Entity) -> void:
 		taken = true
 	if taken:
 		_after_item_change()
+
+
+func _matches_last_equipped_auto_slot(entity: Entity, item: Item) -> bool:
+	if not (entity.data is EntityData):
+		return false
+	var race: RaceData = (entity.data as EntityData).race
+	if not race:
+		return false
+	for slot: AnatomyData in race.body:
+		for identity: Dictionary in entity.get_auto_take_identities(slot):
+			if entity.item_matches_stack_identity(item, identity):
+				return true
+	return false
 
 
 ## Drops an item onto the entity's tile.
@@ -365,20 +472,34 @@ func _place_item(item: Item, level: Level, origin: Vector2i) -> bool:
 
 
 ## Equips or unequips an item. A refused cursed item does not spend the turn.
-func equip(entity: Entity, item: Item) -> Entity.EquipResult:
+func equip(
+		entity: Entity,
+		item: Item,
+		preferred_slot: AnatomyData = null,
+		merge_matching_equipped_stack: bool = false) -> Entity.EquipResult:
 	if not _can_act(entity) or not item:
 		return Entity.EquipResult.INVALID
 	var equipped_before: Array[Item] = entity.get_equipped_items()
-	var result: Entity.EquipResult = entity.equip(item)
+	var result: Entity.EquipResult = entity.equip(
+			item, false, preferred_slot, merge_matching_equipped_stack)
 	match result:
 		Entity.EquipResult.EQUIPPED:
 			var equipped_after: Array[Item] = entity.get_equipped_items()
 			for previous_item: Item in equipped_before:
 				if not equipped_after.has(previous_item):
 					Journal.unequipped(previous_item, entity)
+			var processed: Array[Item] = []
 			for equipped_item: Item in equipped_after:
-				if not equipped_before.has(equipped_item):
-					Journal.equipped(equipped_item, entity)
+				if (equipped_before.has(equipped_item)
+						or processed.has(equipped_item)):
+					continue
+				var stack: Array[Item] = []
+				for candidate: Item in equipped_after:
+					if (not equipped_before.has(candidate)
+							and equipped_item.is_same_stack_as(candidate)):
+						stack.append(candidate)
+						processed.append(candidate)
+				Journal.equipped(equipped_item, entity, stack.size())
 			_acted = true
 		Entity.EquipResult.UNEQUIPPED:
 			Journal.unequipped(item, entity)
@@ -725,6 +846,7 @@ func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> 
 	# while the push is still in progress.
 	_move_element(crate, dir)
 	_move_element(entity, dir)
+	_schedule_auto_slot_actions(entity)
 	_auto_take(entity)
 	_acted = true
 	return true

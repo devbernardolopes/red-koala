@@ -56,6 +56,8 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 ## Items currently worn or wielded by this entity, keyed by body part. Slots
 ## that allow duplicates hold multiple independent Item nodes.
 var equipment: Dictionary[AnatomyData, Array] = {}
+var last_equipped_item_identities: Dictionary[AnatomyData, Dictionary] = {}
+var pending_auto_slot_actions: Array[Dictionary] = []
 var skills: Dictionary[SkillData, int] = {}
 @export var known_spells: Array[SpellData] = []
 ## Items that this entity will auto-take when entering the same tile.
@@ -846,6 +848,58 @@ func get_item_slots(item: Item) -> Array[AnatomyData]:
 	return result
 
 
+func make_item_stack_identity(item: Item) -> Dictionary:
+	if not is_instance_valid(item):
+		return {}
+	return {
+		"item_data": item.get_item_data(),
+		"data": item.data,
+		"mystic_modifier": item.mystic_modifier,
+		"enchantment_level": item.enchantment_level,
+		"display_name": item.get_display_name(),
+	}
+
+
+func item_matches_stack_identity(item: Item, identity: Dictionary) -> bool:
+	if not is_instance_valid(item) or identity.is_empty():
+		return false
+	if (item.mystic_modifier != identity.get("mystic_modifier")
+			or item.enchantment_level != identity.get("enchantment_level")):
+		return false
+	var item_data: ItemData = item.get_item_data()
+	if item_data != identity.get("item_data"):
+		return false
+	if item.data != identity.get("data"):
+		return false
+	if item.data == null:
+		return item.get_display_name() == identity.get("display_name")
+	return true
+
+
+func get_auto_take_identities(slot: AnatomyData) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not is_instance_valid(slot) or not slot.auto_take_and_equip_last_equipped:
+		return result
+	var current_items: Array[Item] = get_equipped_items_in_slot(slot)
+	if not current_items.is_empty():
+		var representatives: Array[Item] = []
+		for item: Item in current_items:
+			var has_identity: bool = false
+			for representative: Item in representatives:
+				if representative.is_same_stack_as(item):
+					has_identity = true
+					break
+			if has_identity:
+				continue
+			representatives.append(item)
+			result.append(make_item_stack_identity(item))
+		return result
+	var remembered: Dictionary = last_equipped_item_identities.get(slot, {})
+	if not remembered.is_empty():
+		result.append(remembered.duplicate())
+	return result
+
+
 ## Every property granted to this entity, deduplicated by [member BaseData.id].
 ## The order of precedence is [member EntityData.properties], the properties of
 ## every equipped item and finally [member added_properties]. Always returns a
@@ -937,7 +991,7 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 		if _ignore_cursed:
 			force_unequip(item)
 			item.is_equipped = false
-		elif equip(item) != EquipResult.UNEQUIPPED:
+		elif equip(item, true) != EquipResult.UNEQUIPPED:
 			return false
 	inventory.erase(item)
 	item.position = position
@@ -1034,7 +1088,11 @@ func tick_transient_effects() -> void:
 ## Also acts as the unequip action.
 ## If an item is [Helper.MysticModifier.CURSED] then it can't be unequiped.
 ## Equipping an item reveals its true mystic modifier to a playable entity.
-func equip(item: Item) -> EquipResult:
+func equip(
+		item: Item,
+		preserve_last_equipped: bool = false,
+		preferred_slot: AnatomyData = null,
+		merge_matching_equipped_stack: bool = false) -> EquipResult:
 	if not data:
 		return EquipResult.INVALID
 	if not (data as EntityData).race:
@@ -1054,7 +1112,16 @@ func equip(item: Item) -> EquipResult:
 	if item.is_equipped:
 		if item.mystic_modifier == Helper.MysticModifier.CURSED:
 			result = EquipResult.REFUSED_CURSED
-		elif force_unequip(item):
+		else:
+			var previously_equipped_slots: Array[AnatomyData] = (
+					get_item_slots(item))
+			if not force_unequip(item):
+				return result
+			if not preserve_last_equipped:
+				for slot: AnatomyData in previously_equipped_slots:
+					if (slot.auto_take_and_equip_last_equipped
+							and get_equipped_items_in_slot(slot).is_empty()):
+						last_equipped_item_identities.erase(slot)
 			result = EquipResult.UNEQUIPPED
 	else:
 		if not item.data is ItemData:
@@ -1064,6 +1131,9 @@ func equip(item: Item) -> EquipResult:
 			return EquipResult.INVALID
 		var candidate_slots: Array[AnatomyData] = (
 				_candidate_equipment_slots(item_data))
+		if preferred_slot and candidate_slots.has(preferred_slot):
+			candidate_slots.erase(preferred_slot)
+			candidate_slots.insert(0, preferred_slot)
 		if candidate_slots.is_empty():
 			result = EquipResult.NO_BODY_PART
 		else:
@@ -1092,11 +1162,24 @@ func equip(item: Item) -> EquipResult:
 						EquipResult.REFUSED_CURSED if refused_by_curse
 						else EquipResult.NO_BODY_PART)
 			else:
+				var can_merge_equipped_stack: bool = merge_matching_equipped_stack
+				if can_merge_equipped_stack:
+					for slot: AnatomyData in target_slots:
+						if not slot.allow_multiple_of_the_same:
+							can_merge_equipped_stack = false
+							break
+						for equipped_item: Item in get_equipped_items_in_slot(slot):
+							if not equipped_item.is_same_stack_as(item):
+								can_merge_equipped_stack = false
+								break
+						if not can_merge_equipped_stack:
+							break
 				var displaced: Array[Item] = []
-				for slot: AnatomyData in target_slots:
-					for equipped_item: Item in get_equipped_items_in_slot(slot):
-						if not displaced.has(equipped_item):
-							displaced.append(equipped_item)
+				if not can_merge_equipped_stack:
+					for slot: AnatomyData in target_slots:
+						for equipped_item: Item in get_equipped_items_in_slot(slot):
+							if not displaced.has(equipped_item):
+								displaced.append(equipped_item)
 				var blocked_by_curse: bool = false
 				for equipped_item: Item in displaced:
 					if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
@@ -1127,6 +1210,9 @@ func equip(item: Item) -> EquipResult:
 								equipment[slot] = slot_items
 							if not slot_items.has(item_to_equip):
 								slot_items.append(item_to_equip)
+							if slot.auto_take_and_equip_last_equipped:
+								last_equipped_item_identities[slot] = (
+										make_item_stack_identity(item_to_equip))
 						item_to_equip.is_equipped = true
 						item_to_equip.position = (
 								item_to_equip.equipped_offset_override

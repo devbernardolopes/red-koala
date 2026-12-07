@@ -301,6 +301,13 @@ func _begin_actor(actor: Entity) -> void:
 	current_actor = actor
 	actions.begin_turn(actor)
 	state = State.CPU
+	var performed_auto_action: bool = (
+			actions.perform_pending_auto_slot_action(actor))
+	if performed_auto_action or actions.has_acted():
+		_resolve_action()
+		state = State.CPU
+		_advance.call_deferred()
+		return
 	var brain: BrainComponent = universe.get_brain(actor)
 	var actor_level: Level = Level.of(actor)
 	if (instant or not brain or actor_level != universe.active_level
@@ -318,6 +325,12 @@ func _begin_party_member(member: Entity) -> void:
 	state = State.PLAYER
 	set_process(false)
 	universe.set_active_player(member)
+	var performed_auto_action: bool = (
+			actions.perform_pending_auto_slot_action(member))
+	if performed_auto_action or actions.has_acted():
+		player_action_performed.emit(member)
+		_resolve_action()
+		_advance.call_deferred()
 
 
 func _start_party_phase() -> void:

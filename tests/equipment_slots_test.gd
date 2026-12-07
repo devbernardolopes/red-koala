@@ -100,15 +100,169 @@ func _run() -> void:
 			"Substitution should replace all slot contents with the full row.")
 	_expect(not arrow_a.is_equipped,
 			"Substituted projectiles should return to inventory unequipped.")
-	_expect(not Ranged.can_use(entity),
-			"Non-compatible equipped projectiles should not enable the bow.")
+	_expect(Ranged.can_use(entity),
+			"Equipped explosive arrows should remain compatible with the bow.")
+
+	var board: Board = Board.new()
+	var actions: EntityActions = EntityActions.new()
+	var ground: Node2D = Node2D.new()
+	add_child(board)
+	add_child(actions)
+	add_child(ground)
+	board.place(entity, Vector2i.ZERO)
+	var auto_item_a: Item = _make_item(explosive_arrow_data)
+	var auto_item_b: Item = _make_item(explosive_arrow_data)
+	ground.add_child(auto_item_a)
+	ground.add_child(auto_item_b)
+	board.place(auto_item_a, Vector2i.RIGHT)
+	board.place(auto_item_b, Vector2i.RIGHT)
+	actions.begin_turn(entity)
+	actions.board = board
+	Journal.clear()
+	_expect(actions.move(entity, Vector2i.RIGHT),
+			"Moving onto a remembered item stack should succeed.")
+	_expect(entity.pending_auto_slot_actions.size() == 1,
+			"Entering a tile with matching items should schedule auto-take.")
+	_expect(board.get_elements_at(Vector2i.RIGHT).has(auto_item_a),
+			"Auto-take should not happen as part of the movement action.")
+	actions.end_turn()
+	actions.begin_turn(entity)
+	actions.board = board
+	_expect(actions.perform_pending_auto_slot_action(entity),
+			"Auto-take should consume its own action.")
+	_expect(actions.has_acted(),
+			"Auto-take should use the current action opportunity.")
+	_expect(entity.pending_auto_slot_actions[0].get("phase") == &"equip",
+			"Auto-equip should remain queued after the separate take action.")
+	_expect(entity.inventory.has(auto_item_a) and entity.inventory.has(auto_item_b),
+			"Auto-take should transfer the full matching stack.")
+	_expect(Journal.entries.size() == 1 and Journal.entries[0].contains("x 2"),
+			"Auto-taking a matching stack should produce one quantity journal entry.")
+	actions.end_turn()
+	actions.begin_turn(entity)
+	actions.board = board
+	Journal.clear()
+	_expect(actions.perform_pending_auto_slot_action(entity),
+			"Auto-equip should consume a separate action.")
+	var equipped_projectiles: Array[Item] = (
+			entity.get_equipped_items_in_slot(quiver))
+	_expect(equipped_projectiles.size() == 4
+			and equipped_projectiles.has(explosive_a)
+			and equipped_projectiles.has(explosive_b)
+			and equipped_projectiles.has(auto_item_a)
+			and equipped_projectiles.has(auto_item_b),
+			"Auto-equip should merge recovered items with the existing slot stack.")
+	_expect(Journal.entries.size() == 1 and Journal.entries[0].contains("x 2"),
+			"Equipping an identical inventory stack should create one journal entry.")
+	_expect(Ranged.can_use(entity),
+			"Recovered equipped projectiles should remain usable by the launcher.")
+
+	actions.end_turn()
+	actions.begin_turn(entity)
+	actions.board = board
+	_expect(actions.fire_ranged(entity, Vector2i.RIGHT),
+			"Ranged fire should work on the next action opportunity after auto-equip.")
+	_expect(actions.has_acted(),
+			"Successful ranged fire should consume its action opportunity.")
+	var equipped_after_shot: Array[Item] = (
+			entity.get_equipped_items_in_slot(quiver).duplicate())
+	actions.end_turn()
+	for item: Item in equipped_after_shot:
+		actions.begin_turn(entity)
+		actions.board = board
+		_expect(actions.equip(entity, item) == Entity.EquipResult.UNEQUIPPED,
+				"Manually unequipping a stack member should succeed.")
+		actions.end_turn()
+	_expect(entity.get_auto_take_identities(quiver).is_empty(),
+			"Manually emptying the slot should clear its remembered identity.")
+
+	var empty_entity: Entity = _make_entity(entity_data)
+	add_child(empty_entity)
+	board.place(empty_entity, Vector2i(9, 0))
+	_expect(empty_entity.get_auto_take_identities(quiver).is_empty(),
+			"An entity that starts without an item should have no remembered identity.")
+
+	var single_slot: AnatomyData = main_hand.duplicate() as AnatomyData
+	single_slot.auto_take_and_equip_last_equipped = true
+	single_slot.allow_multiple_of_the_same = false
+	var single_slot_race: RaceData = RaceData.new()
+	single_slot_race.body = [single_slot]
+	var single_slot_entity_data: EntityData = EntityData.new()
+	single_slot_entity_data.race = single_slot_race
+	var single_slot_entity: Entity = _make_entity(single_slot_entity_data)
+	add_child(single_slot_entity)
+	board.place(single_slot_entity, Vector2i(5, 0))
+	var single_slot_weapon_data: WeaponData = (
+			explosive_arrow_data.duplicate() as WeaponData)
+	single_slot_weapon_data.equipped_on = [single_slot]
+	var single_slot_item: Item = _make_item(single_slot_weapon_data)
+	single_slot_entity.inventory = [single_slot_item]
+	_expect(single_slot_entity.equip(single_slot_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Single-slot test item should equip and establish remembered identity.")
+	var single_ground_items: Array[Item] = []
+	for item_index: int in 3:
+		var ground_item: Item = _make_item(single_slot_weapon_data)
+		ground.add_child(ground_item)
+		board.place(ground_item, Vector2i(6, 0))
+		single_ground_items.append(ground_item)
+	actions.begin_turn(single_slot_entity)
+	actions.board = board
+	_expect(actions.move(single_slot_entity, Vector2i.RIGHT),
+			"Moving onto a matching single-slot stack should succeed.")
+	_expect(single_slot_entity.pending_auto_slot_actions.size() == 1,
+			"A matching stack should schedule recovery for a single-item slot.")
+	actions.end_turn()
+	actions.begin_turn(single_slot_entity)
+	actions.board = board
+	_expect(actions.perform_pending_auto_slot_action(single_slot_entity),
+			"Single-slot recovery should take one item as its own action.")
+	var remaining_single_slot_items: int = 0
+	for element: Base in board.get_elements_at(Vector2i(6, 0)):
+		if element is Item and (element as Item).data == single_slot_weapon_data:
+			remaining_single_slot_items += 1
+	_expect(remaining_single_slot_items == 2,
+			"Single-slot recovery should leave the rest of the stack on the ground.")
+	actions.end_turn()
+	actions.begin_turn(single_slot_entity)
+	actions.board = board
+	_expect(actions.perform_pending_auto_slot_action(single_slot_entity),
+			"Single-slot recovery should equip its selected item as another action.")
+	_expect(single_slot_entity.get_equipped_items_in_slot(single_slot) == [
+			single_ground_items[0]],
+			"Single-item slots should equip one recovered item.")
+	_expect(not single_slot_item.is_equipped,
+			"Equipping into an occupied single-item slot should substitute its prior item.")
+
+	var item_after_clear: Item = _make_item(explosive_arrow_data)
+	ground.add_child(item_after_clear)
+	board.place(item_after_clear, Vector2i(2, 0))
+	actions.end_turn()
+	actions.begin_turn(entity)
+	actions.board = board
+	_expect(actions.move(entity, Vector2i.RIGHT),
+			"Moving onto a ground item after clearing memory should succeed.")
+	_expect(entity.pending_auto_slot_actions.is_empty(),
+			"An empty slot with cleared memory should not auto-take an item.")
+	_expect(board.get_elements_at(Vector2i(2, 0)).has(item_after_clear),
+			"The unmatched ground item should remain on its tile.")
 
 	await get_tree().process_frame
 	await get_tree().process_frame
 	hud.free()
-	for item: Item in [bow, arrow_a, arrow_b, explosive_a, explosive_b]:
+	for item: Item in [
+			bow, arrow_a, arrow_b, explosive_a, explosive_b,
+			auto_item_a, auto_item_b, item_after_clear, single_slot_item]:
 		if is_instance_valid(item):
 			item.free()
+	for item: Item in single_ground_items:
+		if is_instance_valid(item):
+			item.free()
+	empty_entity.free()
+	single_slot_entity.free()
+	ground.free()
+	actions.free()
+	board.free()
 	entity.free()
 	if failures.is_empty():
 		print("Equipment slot tests passed.")
