@@ -7,9 +7,7 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_eg4iy"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_wu87s"]
 [ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="5_2f4e5"]
-[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="5_o6s33"]
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_wu87s"]
-[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="6_86dci"]
 
 [resource]
 script = ExtResource("5_2f4e5")
@@ -20,7 +18,6 @@ ranged = true
 requires_weapon = true
 weight = 0.05
 material = ExtResource("5_wu87s")
-equipped_on = Array[ExtResource("2_nd6j8")]([ExtResource("5_o6s33"), ExtResource("6_86dci")])
 id = &"arrow"
 name = "Arrow"
 description = "A projectile consisting of a wooden shaft with a sharp metal tip at its front and stabilizing fins at its rear."

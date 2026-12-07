@@ -103,7 +103,9 @@ func load_elements() -> void:
 					if not (item.data as ItemData).material:
 						push_warning("%s has no material!" % child.name)
 					if (item.data is ArmorData or item.data is WeaponData):
-						if not item.data.equipped_on:
+						if not item.data.equipped_on and item.data.ranged == false:
+							push_warning("%s has no equipped_on!" % child.name)
+						if not item.data.equipped_on and item.data.ranged == true and item.data.requires_weapon == false:
 							push_warning("%s has no equipped_on!" % child.name)
 						if not item.data.category:
 							push_warning("%s has no category!" % child.name)

@@ -30,3 +30,7 @@ extends ItemData
 ## then after being thrown, shot, or fired, this item will be on the ground at 
 ## its landing location.
 @export var gets_destroyed: bool = false
+## Maximum distance this projectile can travel in tiles.
+@export var max_distance: int = 25
+@export var passes_through: int = 0
+@export var bounces: bool = false
