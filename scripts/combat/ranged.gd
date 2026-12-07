@@ -16,31 +16,27 @@ static func get_loadout(entity: Entity) -> Dictionary:
 	if not race:
 		return result
 	for part: AnatomyData in race.body:
-		var equipped: Item = entity.get_equipped_item(part)
-		if not equipped or not equipped.data is WeaponData:
-			continue
-		var equipped_weapon: WeaponData = equipped.data as WeaponData
-		if not equipped_weapon.projectiles.is_empty():
-			var ammo: Item = null
-			var selected: Item = entity.current_inventory_item
-			if (is_instance_valid(selected)
-					and _is_compatible_ammo(selected, equipped_weapon)):
-				ammo = selected
-			if not ammo:
-				for inventory_item: Item in entity.inventory:
-					if _is_compatible_ammo(inventory_item, equipped_weapon):
-						ammo = inventory_item
-						break
-			if ammo:
-				result.launcher = equipped
-				result.projectile = ammo
-				result.thrown = false
+		for equipped: Item in entity.get_equipped_items_in_slot(part):
+			if not equipped.data is WeaponData:
+				continue
+			var equipped_weapon: WeaponData = equipped.data as WeaponData
+			if not equipped_weapon.projectiles.is_empty():
+				var ammo: Item = _equipped_ammo(entity, race, equipped_weapon)
+				if ammo:
+					result.launcher = equipped
+					result.projectile = ammo
+					result.thrown = false
+					return result
+	for part: AnatomyData in race.body:
+		for equipped: Item in entity.get_equipped_items_in_slot(part):
+			if not equipped.data is WeaponData:
+				continue
+			var equipped_weapon: WeaponData = equipped.data as WeaponData
+			if equipped_weapon.ranged and not equipped_weapon.requires_weapon:
+				result.launcher = null
+				result.projectile = equipped
+				result.thrown = true
 				return result
-		if equipped_weapon.ranged and not equipped_weapon.requires_weapon:
-			result.launcher = null
-			result.projectile = equipped
-			result.thrown = true
-			return result
 	return result
 
 
@@ -83,3 +79,20 @@ static func _is_compatible_ammo(item: Item, launcher: WeaponData) -> bool:
 		return false
 	var ammo_data: WeaponData = item.data as WeaponData
 	return launcher.projectiles.has(ammo_data)
+
+
+static func _equipped_ammo(
+		entity: Entity, race: RaceData, launcher: WeaponData) -> Item:
+	var selected: Item = entity.current_inventory_item
+	if is_instance_valid(selected) and _is_compatible_ammo(selected, launcher):
+		for part: AnatomyData in race.body:
+			if (part.holds_projectiles
+					and entity.get_equipped_items_in_slot(part).has(selected)):
+				return selected
+	for part: AnatomyData in race.body:
+		if not part.holds_projectiles:
+			continue
+		for item: Item in entity.get_equipped_items_in_slot(part):
+			if _is_compatible_ammo(item, launcher):
+				return item
+	return null

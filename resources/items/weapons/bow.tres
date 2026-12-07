@@ -11,14 +11,14 @@
 [ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="5_r8yr0"]
 [ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="6_j50ea"]
 [ext_resource type="Resource" uid="uid://cyuxff81cphyb" path="res://resources/items/weapons/arrow.tres" id="8_84ybq"]
+[ext_resource type="Resource" uid="uid://bat3av4h6pq2j" path="res://resources/items/weapons/explosive_arrow.tres" id="10_j50ea"]
 
 [resource]
 script = ExtResource("5_r8yr0")
 category = ExtResource("2_r8yr0")
 damage_type = ExtResource("3_nnqo1")
 damage_sides = 1
-projectiles = Array[ExtResource("5_r8yr0")]([ExtResource("8_84ybq")])
-requires_weapon = false
+projectiles = Array[ExtResource("5_r8yr0")]([ExtResource("8_84ybq"), ExtResource("10_j50ea")])
 weight = 1.5
 material = ExtResource("6_j50ea")
 equipped_on = Array[ExtResource("2_3v2ml")]([ExtResource("4_84ybq"), ExtResource("5_nnqo1")])

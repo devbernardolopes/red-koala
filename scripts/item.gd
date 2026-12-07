@@ -15,6 +15,7 @@ signal mystic_changed
 @export var damage_element_override: ResistanceData = null
 
 var _flight_hidden_nodes: Dictionary = {}
+var equipped_visual_visible: bool = true
 
 
 func _ready() -> void:
@@ -53,6 +54,12 @@ func get_label_color() -> Color:
 	if element:
 		return element.label_color
 	return Color.WHITE
+
+
+func set_equipped_visual_visible(should_be_visible: bool) -> void:
+	equipped_visual_visible = should_be_visible
+	if polygon:
+		polygon.visible = should_be_visible
 
 
 ## Whether [param other] can share a stack with this item. Knowledge of the

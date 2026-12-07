@@ -8,6 +8,11 @@ extends BaseData
 ## Local render priority for an item occupying this body part. Negative values
 ## render behind the entity; non-negative values render over it.
 @export var draw_order: int = 0
+## Whether equipped items in this slot render on the entity.
 @export var draw_equipped_item_visual: bool = true
+## Allows a slot to hold multiple equipped item nodes. Equipping a matching
+## inventory stack replaces the slot contents with that stack.
 @export var allow_multiple_of_the_same: bool = false
+## This slot can supply compatible projectiles to equipped launchers.
 @export var holds_projectiles: bool = false
+@export var auto_take_and_equip_last_equipped: bool = false

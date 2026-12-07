@@ -7,6 +7,7 @@ script = ExtResource("1_xufot")
 draw_equipped_item_visual = false
 allow_multiple_of_the_same = true
 holds_projectiles = true
+auto_take_and_equip_last_equipped = true
 id = &"quiver"
 name = "Quiver"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"

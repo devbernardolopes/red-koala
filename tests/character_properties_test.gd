@@ -22,7 +22,7 @@ func _run() -> void:
 	equipment_data.name = "Ring of Speed"
 	equipment_data.properties = [innate, quickness]
 	equipment_item.data = equipment_data
-	entity.equipment[AnatomyData.new()] = equipment_item
+	entity.equipment[AnatomyData.new()] = [equipment_item]
 
 	var quickness_effect: TransientEffectData = _make_effect([innate, quickness], 4)
 	entity.active_transient_effects.append({
@@ -60,7 +60,7 @@ func _run() -> void:
 
 	var mixed_entity: Entity = Entity.new()
 	mixed_entity.data = entity_data
-	mixed_entity.equipment[AnatomyData.new()] = equipment_item
+	mixed_entity.equipment[AnatomyData.new()] = [equipment_item]
 	var mixed_effect: TransientEffectData = _make_effect([innate, quickness], 3)
 	var mixed_liquid: ConsumableData = _make_liquid([], [mixed_effect])
 	var mixed_flask: GlassFlask = _make_flask(mixed_liquid)

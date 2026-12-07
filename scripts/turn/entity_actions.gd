@@ -376,7 +376,9 @@ func equip(entity: Entity, item: Item) -> Entity.EquipResult:
 			for previous_item: Item in equipped_before:
 				if not equipped_after.has(previous_item):
 					Journal.unequipped(previous_item, entity)
-			Journal.equipped(item, entity)
+			for equipped_item: Item in equipped_after:
+				if not equipped_before.has(equipped_item):
+					Journal.equipped(equipped_item, entity)
 			_acted = true
 		Entity.EquipResult.UNEQUIPPED:
 			Journal.unequipped(item, entity)
@@ -468,19 +470,10 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	var target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
 
-	var thrown: bool = loadout.get("thrown", false)
-	if thrown:
-		if not entity.drop(projectile):
-			Journal.refused_removal(projectile, entity)
-			return false
-	else:
-		if not entity.inventory.has(projectile):
-			return false
-		if entity.current_inventory_item == projectile:
-			entity.current_inventory_item = null
-		entity.inventory.erase(projectile)
-		entity.inventory_changed.emit()
-		_after_item_change()
+	if not entity.drop(projectile):
+		Journal.refused_removal(projectile, entity)
+		return false
+	_after_item_change()
 
 	entity.face(dir)
 	var animator: VisualAnimator = entity.get_visual()

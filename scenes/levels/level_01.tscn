@@ -334,6 +334,99 @@ position = Vector2(672, 992)
 [node name="ExplosiveArrow" parent="Items" unique_id=526893532 instance=ExtResource("51_yfn7s")]
 position = Vector2(672, 928.21216)
 
+[node name="ExplosiveArrow2" parent="Items" unique_id=1564065460 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow3" parent="Items" unique_id=494204641 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow4" parent="Items" unique_id=300004854 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow5" parent="Items" unique_id=1570735458 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow6" parent="Items" unique_id=1391010205 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow7" parent="Items" unique_id=344666197 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow8" parent="Items" unique_id=1388787204 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow9" parent="Items" unique_id=2005778483 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow10" parent="Items" unique_id=1462559858 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow11" parent="Items" unique_id=206702020 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow12" parent="Items" unique_id=1950358685 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow13" parent="Items" unique_id=367393776 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow14" parent="Items" unique_id=2001555856 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow15" parent="Items" unique_id=1676283936 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow16" parent="Items" unique_id=541560686 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow17" parent="Items" unique_id=658249377 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow18" parent="Items" unique_id=1968602124 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow19" parent="Items" unique_id=553590388 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow20" parent="Items" unique_id=1950395089 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow21" parent="Items" unique_id=899602680 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow22" parent="Items" unique_id=1613635706 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow23" parent="Items" unique_id=566939882 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow24" parent="Items" unique_id=358584711 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow25" parent="Items" unique_id=319218038 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow26" parent="Items" unique_id=1050977651 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow27" parent="Items" unique_id=1750378646 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow28" parent="Items" unique_id=1768205487 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow29" parent="Items" unique_id=372054411 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow30" parent="Items" unique_id=1460240622 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow31" parent="Items" unique_id=1697332869 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
+[node name="ExplosiveArrow32" parent="Items" unique_id=2017685016 instance=ExtResource("51_yfn7s")]
+position = Vector2(672, 928.21216)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]

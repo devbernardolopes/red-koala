@@ -99,7 +99,12 @@ func set_visual_state(state: StringName) -> void:
 		var state_node: Node2D = _visual_state_nodes[state_name]
 		state_node.visible = state_node == selected
 	if polygon:
-		polygon.visible = not is_instance_valid(selected)
+		var should_be_visible: bool = not is_instance_valid(selected)
+		if self is Item:
+			should_be_visible = (
+					should_be_visible
+					and (self as Item).equipped_visual_visible)
+		polygon.visible = should_be_visible
 
 
 func _find_default_polygon(node: Node, visual_state_root: Node2D) -> Polygon2D:

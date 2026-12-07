@@ -53,9 +53,9 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 @export var fov: int = 4
 @export_category("In-Game")
 @export var inventory: Array[Item] = []
-## Items currently worn or wielded by this entity, keyed by body part. Equipment
-## is per entity even though [RaceData.body] is a shared resource.
-var equipment: Dictionary[AnatomyData, Item] = {}
+## Items currently worn or wielded by this entity, keyed by body part. Slots
+## that allow duplicates hold multiple independent Item nodes.
+var equipment: Dictionary[AnatomyData, Array] = {}
 var skills: Dictionary[SkillData, int] = {}
 @export var known_spells: Array[SpellData] = []
 ## Items that this entity will auto-take when entering the same tile.
@@ -748,10 +748,13 @@ func _sort_equipped_items() -> void:
 	var entries: Array[Dictionary] = []
 	for item: Item in get_equipped_items():
 		var slots: Array[AnatomyData] = get_item_slots(item)
+		var draw_visual: bool = false
 		var order: int = slots[0].draw_order if not slots.is_empty() else 0
 		for slot: AnatomyData in slots:
 			order = maxi(order, slot.draw_order)
+			draw_visual = draw_visual or slot.draw_equipped_item_visual
 		item.show_behind_parent = order < 0
+		item.set_equipped_visual_visible(draw_visual)
 		var slot_rank: int = 0
 		if data is EntityData and (data as EntityData).race and not slots.is_empty():
 			slot_rank = ((data as EntityData).race.body as Array[AnatomyData]).find(slots[0])
@@ -779,32 +782,53 @@ func _find_body_part(bodypart: AnatomyData) -> AnatomyData:
 	return null
 
 
-## Compatible free slots for an item. All-or-nothing equipment must resolve
-## every requested part before changing any equipment state.
-func _resolve_equipment_slots(item_data: ItemData) -> Array[AnatomyData]:
+## Every anatomy slot this item can use, in the entity's authored body order.
+func _candidate_equipment_slots(item_data: ItemData) -> Array[AnatomyData]:
 	var slots: Array[AnatomyData] = []
-	for bodypart: AnatomyData in item_data.equipped_on:
-		var slot: AnatomyData = _find_body_part(bodypart)
-		if item_data.requires_all_slots:
-			if not slot or equipment.has(slot):
-				return []
-			slots.append(slot)
-		elif slot and not equipment.has(slot):
-			return [slot]
+	if not (data is EntityData) or not (data as EntityData).race:
+		return slots
+	var race: RaceData = (data as EntityData).race
+	for bodypart: AnatomyData in race.body:
+		if item_data.equipped_on.has(bodypart):
+			slots.append(bodypart)
+	if item_data.requires_all_slots and slots.size() != item_data.equipped_on.size():
+		slots.clear()
 	return slots
 
 
 ## The item worn on [param part], or [code]null[/code] when the slot is empty.
 func get_equipped_item(part: AnatomyData) -> Item:
-	return equipment.get(part) as Item
+	var items: Array = equipment.get(part, [])
+	for value: Variant in items:
+		if is_instance_valid(value) and value is Item:
+			return value as Item
+	return null
+
+
+## Every item occupying [param part], in equip order.
+func get_equipped_items_in_slot(part: AnatomyData) -> Array[Item]:
+	var result: Array[Item] = []
+	for value: Variant in equipment.get(part, []):
+		if is_instance_valid(value) and value is Item:
+			result.append(value as Item)
+	return result
 
 
 ## Every item currently equipped by this entity, in no particular order.
 func get_equipped_items() -> Array[Item]:
 	var result: Array[Item] = []
-	for value: Variant in equipment.values():
-		if value is Item and not result.has(value as Item):
-			result.append(value as Item)
+	var body_parts: Array[AnatomyData] = []
+	if data is EntityData and (data as EntityData).race:
+		body_parts = (data as EntityData).race.body
+	for part: AnatomyData in body_parts:
+		for item: Item in get_equipped_items_in_slot(part):
+			if not result.has(item):
+				result.append(item)
+	for slot_value: Variant in equipment.keys():
+		var part: AnatomyData = slot_value as AnatomyData
+		for item: Item in get_equipped_items_in_slot(part):
+			if not result.has(item):
+				result.append(item)
 	return result
 
 
@@ -817,7 +841,7 @@ func get_item_slots(item: Item) -> Array[AnatomyData]:
 	if not race:
 		return result
 	for part: AnatomyData in race.body:
-		if equipment.get(part) == item:
+		if get_equipped_items_in_slot(part).has(item):
 			result.append(part)
 	return result
 
@@ -1029,77 +1053,87 @@ func equip(item: Item) -> EquipResult:
 	# Unequip item.
 	if item.is_equipped:
 		if item.mystic_modifier == Helper.MysticModifier.CURSED:
-			# Can't unequip a cursed item.
 			result = EquipResult.REFUSED_CURSED
 		elif force_unequip(item):
 			result = EquipResult.UNEQUIPPED
 	else:
-		if not (item.data as ItemData).equipped_on:
+		if not item.data is ItemData:
 			return EquipResult.INVALID
 		var item_data: ItemData = item.data as ItemData
-		var slots: Array[AnatomyData] = _resolve_equipment_slots(item_data)
-		if slots.is_empty():
-			var candidate_slots: Array[AnatomyData] = []
-			for bodypart: AnatomyData in item_data.equipped_on:
-				var slot: AnatomyData = _find_body_part(bodypart)
-				if not slot:
-					if item_data.requires_all_slots:
-						result = EquipResult.NO_BODY_PART
+		if item_data.equipped_on.is_empty():
+			return EquipResult.INVALID
+		var candidate_slots: Array[AnatomyData] = (
+				_candidate_equipment_slots(item_data))
+		if candidate_slots.is_empty():
+			result = EquipResult.NO_BODY_PART
+		else:
+			var target_slots: Array[AnatomyData] = []
+			var refused_by_curse: bool = false
+			if item_data.requires_all_slots:
+				target_slots.append_array(candidate_slots)
+			else:
+				for slot: AnatomyData in candidate_slots:
+					var slot_items: Array[Item] = get_equipped_items_in_slot(slot)
+					if slot_items.is_empty() or slot.allow_multiple_of_the_same:
+						target_slots.append(slot)
 						break
-					continue
-				candidate_slots.append(slot)
-			if result != EquipResult.NO_BODY_PART:
-				if candidate_slots.is_empty():
-					result = EquipResult.NO_BODY_PART
-				else:
-					var displaced: Array[Item] = []
-					var occupied_slot: bool = false
-					var target_slots: Array[AnatomyData] = []
-					if item_data.requires_all_slots:
-						target_slots.append_array(candidate_slots)
-						for slot: AnatomyData in candidate_slots:
-							var equipped_item: Item = equipment.get(slot) as Item
-							if equipped_item and not displaced.has(equipped_item):
-								displaced.append(equipped_item)
-					else:
-						for slot: AnatomyData in candidate_slots:
-							var equipped_item: Item = equipment.get(slot) as Item
-							if not equipped_item:
-								target_slots.append(slot)
-								break
-							occupied_slot = true
-							if equipped_item.mystic_modifier != Helper.MysticModifier.CURSED:
-								displaced.append(equipped_item)
-								target_slots.append(slot)
-								break
-					var blocked_by_curse: bool = false
-					for equipped_item: Item in displaced:
+					var slot_cursed: bool = false
+					for equipped_item: Item in slot_items:
 						if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
-							blocked_by_curse = true
+							slot_cursed = true
 							break
-					if blocked_by_curse:
-						result = EquipResult.REFUSED_CURSED
-					elif displaced.is_empty():
-						if not item_data.requires_all_slots and occupied_slot:
-							result = EquipResult.REFUSED_CURSED
-						else:
-							result = EquipResult.NO_BODY_PART
-					elif target_slots.is_empty():
-						result = EquipResult.NO_BODY_PART
-					else:
-						for equipped_item: Item in displaced:
-							force_unequip(equipped_item)
-						slots = target_slots
-		if not slots.is_empty():
-			for slot: AnatomyData in slots:
-				equipment[slot] = item
-			item.is_equipped = true
-			item.position = item.equipped_offset_override if item_data.requires_all_slots else slots[0].equipped_offset
-			# TODO: Equipped item visuals only inherit the hit material when
-			# their Polygon2D uses the parent material; the extra Item node
-			# between it and the entity polygon needs more than one line.
-			polygon.add_child(item)
-			result = EquipResult.EQUIPPED
+					if slot_cursed:
+						refused_by_curse = true
+						continue
+					target_slots.append(slot)
+					break
+			if target_slots.is_empty():
+				result = (
+						EquipResult.REFUSED_CURSED if refused_by_curse
+						else EquipResult.NO_BODY_PART)
+			else:
+				var displaced: Array[Item] = []
+				for slot: AnatomyData in target_slots:
+					for equipped_item: Item in get_equipped_items_in_slot(slot):
+						if not displaced.has(equipped_item):
+							displaced.append(equipped_item)
+				var blocked_by_curse: bool = false
+				for equipped_item: Item in displaced:
+					if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
+						blocked_by_curse = true
+						break
+				if blocked_by_curse:
+					result = EquipResult.REFUSED_CURSED
+				else:
+					var items_to_equip: Array[Item] = [item]
+					var can_equip_stack: bool = true
+					for slot: AnatomyData in target_slots:
+						if not slot.allow_multiple_of_the_same:
+							can_equip_stack = false
+							break
+					if can_equip_stack:
+						for inventory_item: Item in inventory:
+							if (inventory_item != item
+									and not inventory_item.is_equipped
+									and inventory_item.is_same_stack_as(item)):
+								items_to_equip.append(inventory_item)
+					for equipped_item: Item in displaced:
+						force_unequip(equipped_item)
+					for item_to_equip: Item in items_to_equip:
+						for slot: AnatomyData in target_slots:
+							var slot_items: Array = equipment.get(slot, [])
+							if not equipment.has(slot):
+								slot_items = []
+								equipment[slot] = slot_items
+							if not slot_items.has(item_to_equip):
+								slot_items.append(item_to_equip)
+						item_to_equip.is_equipped = true
+						item_to_equip.position = (
+								item_to_equip.equipped_offset_override
+								if item_data.requires_all_slots
+								else target_slots[0].equipped_offset)
+						polygon.add_child(item_to_equip)
+					result = EquipResult.EQUIPPED
 	_update_properties()
 	inventory_changed.emit()
 	_sort_equipped_items()
@@ -1116,10 +1150,15 @@ func force_unequip(item: Item) -> bool:
 	if slots.is_empty():
 		return false
 	for slot: AnatomyData in slots:
-		equipment.erase(slot)
+		var slot_items: Array = equipment.get(slot, [])
+		slot_items.erase(item)
+		if slot_items.is_empty():
+			equipment.erase(slot)
 	item.is_equipped = false
 	if polygon and item.get_parent() == polygon:
 		polygon.remove_child(item)
+	item.set_equipped_visual_visible(true)
+	_sort_equipped_items()
 	return true
 
 

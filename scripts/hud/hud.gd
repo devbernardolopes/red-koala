@@ -228,16 +228,21 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 	var rows: Array[Dictionary] = []
 	var equipped: Array[Item] = []
 	for body_part: AnatomyData in _get_body_parts(entity):
-		var item: Item = entity.get_equipped_item(body_part)
-		if not item or not item.is_equipped:
-			continue
-		if not _inventory_items.has(item) or equipped.has(item):
-			continue
-		var slot_names: Array[String] = []
-		for slot: AnatomyData in entity.get_item_slots(item):
-			slot_names.append(slot.name)
-		rows.append(_make_equipped_row(item, " + ".join(slot_names)))
-		equipped.append(item)
+		for item: Item in entity.get_equipped_items_in_slot(body_part):
+			if (not item.is_equipped or not _inventory_items.has(item)
+					or equipped.has(item)):
+				continue
+			var stack: Array[Item] = []
+			for candidate: Item in entity.get_equipped_items_in_slot(body_part):
+				if (not equipped.has(candidate)
+						and candidate.is_same_stack_as(item)):
+					stack.append(candidate)
+			var slot_names: Array[String] = []
+			for slot: AnatomyData in entity.get_item_slots(item):
+				slot_names.append(slot.name)
+			rows.append(_make_equipped_row(
+					item, " + ".join(slot_names), stack))
+			equipped.append_array(stack)
 	# An equipped item missing from the anatomy still deserves a row, even if
 	# that state should not happen.
 	for item: Item in _inventory_items:
@@ -588,22 +593,31 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 
 ## A body-part slot row: the body part is the title and the item name sits
 ## below it in a smaller font.
-func _make_equipped_row(item: Item, body_part_name: String = "") -> Dictionary:
+func _make_equipped_row(item: Item, body_part_name: String = "",
+		items: Array[Item] = []) -> Dictionary:
 	var subtitle: String = ""
 	var title: String = body_part_name
 	if title.is_empty():
 		title = item.get_display_name()
 	else:
 		subtitle = item.get_display_name()
-	var row_items: Array[Item] = [item]
+	var row_items: Array[Item] = items if not items.is_empty() else [item]
+	var suffix: String = (
+			"×%d" % row_items.size() if row_items.size() > 1 else "")
+	var modifier: String = _modifier_suffix(item)
+	if not modifier.is_empty():
+		suffix = (suffix + " " + modifier).strip_edges()
+	var total_weight: float = 0.0
+	for row_item: Item in row_items:
+		total_weight += _get_weight(row_item)
 	return {
 		"text": title,
 		"subtitle": subtitle,
-		"suffix": _modifier_suffix(item),
+		"suffix": suffix,
 		"meta": item,
 		"items": row_items,
 		"visual": item,
-		"weight": _get_weight(item),
+		"weight": total_weight,
 		"label_color": item.get_label_color(),
 		"dim": false,
 	}
