@@ -92,6 +92,7 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 	profile.damage_bonus = weapon_data.damage_bonus
 	profile.skill = weapon_data.category
 	profile.is_ranged = weapon_data.ranged
+	profile.grants_skill = not weapon_data.ranged and weapon_data.projectiles.is_empty()
 	if weapon_data.ranged:
 		profile.ability = &"DEX"
 	elif weapon_data.finesse:

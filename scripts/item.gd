@@ -14,6 +14,8 @@ signal mystic_changed
 @export var enchantment_level: int = 0
 @export var damage_element_override: ResistanceData = null
 
+var _flight_hidden_nodes: Dictionary = {}
+
 
 func _ready() -> void:
 	super._ready()
@@ -80,3 +82,50 @@ func set_mystic_modifier(value: Helper.MysticModifier) -> void:
 		return
 	mystic_modifier = value
 	mystic_changed.emit()
+
+
+## Plays a visual-only flight. Logic placement and board registration are owned
+## by the action layer, so this method never changes board state.
+func play_flight(from_world: Vector2, to_world: Vector2,
+		direction: Vector2i) -> void:
+	var projectile_visual: Node2D = find_child(
+			"ProjectileVisual", true, false) as Node2D
+	if not projectile_visual:
+		return
+	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
+	var marker: Node = Helper.find_control(self, "Marker2D")
+	_flight_hidden_nodes.clear()
+	for child: Node in get_children():
+		if not child is CanvasItem:
+			continue
+		if child == projectile_visual or child == _collision or child == marker:
+			continue
+		var canvas_child: CanvasItem = child as CanvasItem
+		var hide_node: bool = true
+		if child is CPUParticles2D or child is GPUParticles2D:
+			hide_node = false
+		if hide_node:
+			_flight_hidden_nodes[child] = canvas_child.visible
+			canvas_child.visible = false
+	for child: Node in projectile_visual.get_children():
+		if child is CPUParticles2D or child is GPUParticles2D:
+			continue
+	projectile_visual.visible = true
+	projectile_visual.rotation = Vector2(direction).angle()
+	projectile_visual.position = to_local(from_world)
+	var distance: float = from_world.distance_to(to_world) / Helper.LENGTH
+	var duration: float = clampf(distance * 0.05, 0.08, 0.4)
+	var tween: Tween = create_tween()
+	tween.tween_property(
+			projectile_visual, "position", Vector2.ZERO, duration)
+	tween.finished.connect(_on_flight_finished.bind(projectile_visual))
+
+
+func _on_flight_finished(projectile_visual: Node2D) -> void:
+	projectile_visual.visible = false
+	for node: Variant in _flight_hidden_nodes:
+		if is_instance_valid(node):
+			(node as CanvasItem).visible = _flight_hidden_nodes[node]
+	_flight_hidden_nodes.clear()
+	if data is WeaponData and (data as WeaponData).gets_destroyed:
+		queue_free()

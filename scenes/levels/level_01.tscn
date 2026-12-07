@@ -88,6 +88,7 @@ target_stairs_id = &"lvl02_su01"
 
 [node name="WoodenChest" parent="Decals" unique_id=572391818 instance=ExtResource("7_mhiu8")]
 position = Vector2(480, 992)
+walkable = false
 flammable = true
 
 [node name="Fountain" parent="Decals" unique_id=969903013 instance=ExtResource("8_qcx6o")]
@@ -270,6 +271,60 @@ position = Vector2(608, 992)
 data = ExtResource("48_uvhx5")
 
 [node name="Arrow" parent="Items" unique_id=1134074925 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow2" parent="Items" unique_id=1698359765 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow3" parent="Items" unique_id=1745366216 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow4" parent="Items" unique_id=1434210821 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow5" parent="Items" unique_id=1830882025 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow6" parent="Items" unique_id=119276240 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow7" parent="Items" unique_id=370849223 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow8" parent="Items" unique_id=620950913 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow9" parent="Items" unique_id=800993074 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow10" parent="Items" unique_id=445430349 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow11" parent="Items" unique_id=232954714 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow12" parent="Items" unique_id=2009609966 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow13" parent="Items" unique_id=1521596362 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow14" parent="Items" unique_id=1908930696 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow15" parent="Items" unique_id=1756368439 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow16" parent="Items" unique_id=101430862 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow17" parent="Items" unique_id=791123119 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow18" parent="Items" unique_id=472793174 instance=ExtResource("49_uvhx5")]
+position = Vector2(672, 1056.068)
+
+[node name="Arrow19" parent="Items" unique_id=128068694 instance=ExtResource("49_uvhx5")]
 position = Vector2(672, 1056.068)
 
 [node name="Bow" parent="Items" unique_id=1978127924 instance=ExtResource("50_3jppf")]

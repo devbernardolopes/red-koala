@@ -243,6 +243,62 @@ func is_tile_blocked(tile: Vector2i, mover: Base = null, mode: Helper.MoveMode =
 	return false
 
 
+## Shared projectile-solid predicate. Living entities are deliberately
+## handled separately by [method trace_projectile] because they are targets,
+## not walls.
+func is_projectile_solid(tile: Vector2i) -> bool:
+	var terrain: TerrainData = get_terrain(tile)
+	if terrain and (not terrain.walkable or terrain.blocks_sight):
+		return true
+	for element: Base in _get_cell(tile):
+		if not is_instance_valid(element) or element is Entity:
+			continue
+		if not element.walkable or element.blocks_sight:
+			return true
+	return false
+
+
+## Traces a ranged projectile without mutating the board or items.
+func trace_projectile(origin: Vector2i, direction: Vector2i,
+		max_distance: int, shooter: Entity) -> Dictionary:
+	var normalized: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	var result: Dictionary = {
+		"landing": origin,
+		"hit": null,
+		"path": [origin],
+	}
+	if normalized == Vector2i.ZERO:
+		return result
+	var resolved_max: int = maxi(max_distance, 0)
+	var previous: Vector2i = origin
+	for step: int in resolved_max:
+		var next_tile: Vector2i = previous + normalized
+		if normalized.x != 0 and normalized.y != 0:
+			var orthogonal_x: Vector2i = previous + Vector2i(normalized.x, 0)
+			var orthogonal_y: Vector2i = previous + Vector2i(0, normalized.y)
+			if is_projectile_solid(orthogonal_x) or is_projectile_solid(orthogonal_y):
+				break
+		if is_projectile_solid(next_tile):
+			break
+		var living_target: Entity = null
+		for element: Base in get_elements_at(next_tile):
+			if element is Entity:
+				var candidate: Entity = element as Entity
+				if (is_instance_valid(candidate) and candidate != shooter
+						and not candidate.is_dead):
+					living_target = candidate
+					break
+		result.path.append(next_tile)
+		result.landing = next_tile
+		previous = next_tile
+		if living_target:
+			result.hit = living_target
+			break
+	return result
+
+
 func can_occupy(mover: Base, origin: Vector2i, mode: Helper.MoveMode = Helper.MoveMode.WALK) -> bool:
 	if not mover:
 		return false

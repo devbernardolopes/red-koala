@@ -79,6 +79,11 @@ var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
 var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
+var _ranged_active: bool = false
+var _ranged_actor: Entity = null
+var _ranged_valid_tiles: Dictionary[Vector2i, bool] = {}
+var _ranged_overlays: Array[MouseTileOverlay] = []
+var _suppress_left_double_click: bool = false
 var _mouse_tile_level: Level = null
 var _mouse_tile: Vector2i = Vector2i.ZERO
 
@@ -194,6 +199,14 @@ func _ready() -> void:
 	_mouse_tile_overlay.z_index = 100
 	_mouse_tile_overlay.visible = false
 	add_child(_mouse_tile_overlay)
+	for index: int in range(8):
+		var ranged_overlay: MouseTileOverlay = MouseTileOverlay.new()
+		ranged_overlay.name = "RangedTileOverlay%d" % index
+		ranged_overlay.z_index = 101
+		ranged_overlay.overlay_color = Color(0.95, 0.18, 0.18, 0.82)
+		ranged_overlay.visible = false
+		add_child(ranged_overlay)
+		_ranged_overlays.append(ranged_overlay)
 	follow_camera = Helper.find_control(self, "FollowCamera")
 	hud.camera_recenter_requested.connect(_on_camera_recenter_requested)
 	if follow_camera:
@@ -305,7 +318,9 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
+	_validate_ranged_mode()
 	_update_mouse_tile_overlay()
+	_update_ranged_overlays()
 	if held_move and held_move.active:
 		_process_held_move(delta)
 	if _path_move_active:
@@ -351,12 +366,54 @@ func _process_held_move(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _input_disabled:
 		return
+	if event.is_action_pressed(&"toggle_ranged"):
+		if _ranged_active:
+			_exit_ranged_mode()
+		else:
+			_enter_ranged_mode()
+		get_viewport().set_input_as_handled()
+		return
+	if _ranged_active:
+		if hud.has_confirmation():
+			_exit_ranged_mode()
+		if event is InputEventMouseButton:
+			var ranged_mouse: InputEventMouseButton = event as InputEventMouseButton
+			if ranged_mouse.pressed:
+				if ranged_mouse.button_index == MOUSE_BUTTON_RIGHT:
+					_exit_ranged_mode()
+					get_viewport().set_input_as_handled()
+					return
+				if ranged_mouse.button_index == MOUSE_BUTTON_LEFT:
+					if ranged_mouse.double_click and _suppress_left_double_click:
+						_suppress_left_double_click = false
+						get_viewport().set_input_as_handled()
+						return
+					var clicked_ranged_tile: Vector2i = _world_tile_at_cursor()
+					_handle_ranged_click(clicked_ranged_tile)
+					get_viewport().set_input_as_handled()
+					return
+		var ranged_action: StringName = _action_for_event(event)
+		if ranged_action != &"":
+			var ranged_direction: Vector2i = _direction_from_action(ranged_action)
+			if _ranged_valid_tiles.has(ranged_direction):
+				_fire_ranged_direction(ranged_direction)
+			get_viewport().set_input_as_handled()
+			return
+		if _ranged_command_pressed(event):
+			_exit_ranged_mode()
 	if event.is_action_pressed(&"wait") and _path_move_active:
 		_cancel_held_move()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
 		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+		if (mouse_event.pressed
+				and mouse_event.button_index == MOUSE_BUTTON_LEFT
+				and mouse_event.double_click
+				and _suppress_left_double_click):
+			_suppress_left_double_click = false
+			get_viewport().set_input_as_handled()
+			return
 		if (mouse_event.pressed
 				and mouse_event.button_index == MOUSE_BUTTON_LEFT
 				and mouse_event.double_click):
@@ -384,6 +441,13 @@ func _unhandled_input(event: InputEvent) -> void:
 					_start_path_move(_world_tile_at_cursor())
 			else:
 				var clicked_tile: Vector2i = _world_tile_at_cursor()
+				if (is_instance_valid(current_player_entity)
+						and board
+						and board.get_origin(current_player_entity) == clicked_tile):
+					if mouse_event.double_click:
+						_enter_ranged_mode()
+					get_viewport().set_input_as_handled()
+					return
 				var clicked_target: Base = _visible_entity_at(clicked_tile)
 				if not clicked_target:
 					clicked_target = _first_visible_interaction_target_at(
@@ -657,6 +721,8 @@ func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 			or not is_instance_valid(target)
 			or not turn_manager or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	if board and board.get_origin(current_player_entity) == tile:
 		return
 	if target is Entity:
 		_start_path_move(tile)
@@ -1075,6 +1141,125 @@ func _update_mouse_tile_overlay() -> void:
 	_mouse_tile_overlay.visible = true
 
 
+func _enter_ranged_mode() -> void:
+	if _ranged_active:
+		return
+	if hud and hud.has_confirmation():
+		return
+	if (not is_instance_valid(current_player_entity)
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board):
+		return
+	if not Ranged.can_use(current_player_entity):
+		Journal.add("There is nothing to shoot or throw.")
+		return
+	_cancel_held_move()
+	_ranged_active = true
+	_ranged_actor = current_player_entity
+	_ranged_valid_tiles.clear()
+	var origin: Vector2i = board.get_origin(_ranged_actor)
+	for direction: Vector2i in [
+			Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT,
+			Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
+			Vector2i(1, 1),
+	]:
+		var tile: Vector2i = origin + direction
+		if board.is_projectile_solid(tile):
+			continue
+		if direction.x != 0 and direction.y != 0:
+			if (board.is_projectile_solid(origin + Vector2i(direction.x, 0))
+					or board.is_projectile_solid(origin + Vector2i(0, direction.y))):
+				continue
+		_ranged_valid_tiles[direction] = true
+	_update_ranged_overlays()
+
+
+func _exit_ranged_mode() -> void:
+	_ranged_active = false
+	_ranged_actor = null
+	_ranged_valid_tiles.clear()
+	_suppress_left_double_click = false
+	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
+		if is_instance_valid(ranged_overlay):
+			ranged_overlay.visible = false
+
+
+func _handle_ranged_click(clicked_tile: Vector2i) -> void:
+	if (not _ranged_active or not is_instance_valid(_ranged_actor)
+			or not board):
+		_exit_ranged_mode()
+		return
+	var origin: Vector2i = board.get_origin(_ranged_actor)
+	var difference: Vector2i = clicked_tile - origin
+	if (abs(difference.x) > 1 or abs(difference.y) > 1):
+		_suppress_left_double_click = true
+		_exit_ranged_mode()
+		return
+	var direction: Vector2i = Vector2i(
+			int(difference.x > 0) - int(difference.x < 0),
+			int(difference.y > 0) - int(difference.y < 0))
+	if (difference != Vector2i.ZERO
+			and _ranged_valid_tiles.has(direction)):
+		_fire_ranged_direction(direction)
+		return
+	_exit_ranged_mode()
+	_suppress_left_double_click = true
+
+
+func _fire_ranged_direction(direction: Vector2i) -> void:
+	if (not _ranged_active or not is_instance_valid(_ranged_actor)
+			or not turn_manager or not turn_manager.actions):
+		return
+	var actor: Entity = _ranged_actor
+	if turn_manager.actions.fire_ranged(actor, direction):
+		turn_manager.on_player_action()
+		_exit_ranged_mode()
+
+
+func _ranged_command_pressed(event: InputEvent) -> bool:
+	for action: StringName in [
+			&"wait", &"take", &"drop", &"interact", &"read",
+			&"use_stairs", &"switch_player_entity",
+	]:
+		if event.is_action_pressed(action):
+			return true
+	return false
+
+
+func _validate_ranged_mode() -> void:
+	if not _ranged_active:
+		return
+	if (not is_instance_valid(_ranged_actor)
+			or _ranged_actor.is_dead
+			or _ranged_actor != current_player_entity
+			or not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != _ranged_actor
+			or not Ranged.can_use(_ranged_actor)
+			or (active_level and Level.of(_ranged_actor) != active_level)):
+		_exit_ranged_mode()
+
+
+func _update_ranged_overlays() -> void:
+	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
+		if is_instance_valid(ranged_overlay):
+			ranged_overlay.visible = false
+	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
+		return
+	var origin: Vector2i = board.get_origin(_ranged_actor)
+	var index: int = 0
+	for direction: Vector2i in _ranged_valid_tiles:
+		if index >= _ranged_overlays.size():
+			break
+		var tile: Vector2i = origin + direction
+		var tile_center: Vector2 = active_level.to_global(
+				Board.tile_to_world(tile))
+		var ranged_overlay: MouseTileOverlay = _ranged_overlays[index]
+		ranged_overlay.position = to_local(tile_center)
+		ranged_overlay.visible = true
+		index += 1
+
+
 func _confirmation_should_dismiss(event: InputEvent) -> bool:
 	var move_action: StringName = _action_for_event(event)
 	if move_action != &"" and Input.is_action_pressed(&"inventory_modifier"):
@@ -1351,6 +1536,7 @@ func _on_inventory_changed(entity: Entity) -> void:
 	if entity == current_player_entity:
 		_update_inventory()
 		_refresh_pending_interaction_choices(entity)
+		_validate_ranged_mode()
 
 
 ## Journal note for a party member crossing an encumbrance band.
@@ -1596,6 +1782,7 @@ func _take_item() -> void:
 func set_active_player(entity: Entity) -> void:
 	if not entity:
 		return
+	_exit_ranged_mode()
 	var entity_level: Level = Level.of(entity)
 	if entity_level:
 		active_level = entity_level

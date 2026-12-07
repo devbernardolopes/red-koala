@@ -56,6 +56,19 @@ func dropped(item: Item, actor: Entity = null) -> void:
 				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
+func ranged_shot(actor: Entity, projectile: Item, launcher: Item = null) -> void:
+	var projectile_name: String = _item_name(projectile)
+	var rich_projectile_name: String = _item_name(projectile, true, true, true)
+	var message: String = "%s fired %s" % [
+			_actor_name(actor), projectile_name]
+	var rich_message: String = "%s fired %s" % [
+			_rich_actor_name(actor), rich_projectile_name]
+	if is_instance_valid(launcher):
+		message += " with %s" % _item_name(launcher)
+		rich_message += " with %s" % _item_name(launcher, true, true, true)
+	_add_for(actor, message, rich_message)
+
+
 func equipped(item: Item, actor: Entity = null) -> void:
 	_add_for(actor, "%s equipped %s" % [_actor_name(actor), _item_name(item)],
 			"%s equipped %s" % [

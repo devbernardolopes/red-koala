@@ -331,21 +331,36 @@ func _drop_item(entity: Entity, item: Item, _ignore_cursed: bool) -> bool:
 	if not entity.drop(item, _ignore_cursed):
 		return false
 	var entity_level: Level = Level.of(entity)
-	var items_parent: Node2D = entity_level.items_node if entity_level else null
-	var resolved_board: Board = entity_level.board if entity_level else _board_for(entity)
+	var origin: Vector2i = (
+			_board_for(entity).get_origin(entity)
+			if _board_for(entity) else Vector2i.ZERO)
+	if not _place_item(item, entity_level, origin):
+		return false
+	Journal.dropped(item, entity)
+	_after_item_change()
+	return true
+
+
+## Shared ground-placement path for normal drops and landed projectiles.
+func _place_item(item: Item, level: Level, origin: Vector2i) -> bool:
+	if not is_instance_valid(item) or not level:
+		return false
+	var items_parent: Node2D = level.items_node
 	if items_parent:
-		items_parent.add_child(item)
+		if item.get_parent() != items_parent:
+			items_parent.add_child(item)
 	else:
-		add_child(item)
+		if item.get_parent() != self:
+			add_child(item)
+	var resolved_board: Board = level.board
 	if not resolved_board:
 		return false
-	resolved_board.register(item)
-	Journal.dropped(item, entity)
-	for element: Base in resolved_board.get_elements_at(resolved_board.get_origin(item)):
+	resolved_board.place(item, origin)
+	for element: Base in resolved_board.get_elements_at(
+			resolved_board.get_origin(item)):
 		if element is TeleportPad:
 			(element as TeleportPad).teleport(item)
 	resolved_board.sync_from_position(item)
-	_after_item_change()
 	return true
 
 
@@ -387,9 +402,6 @@ func attack(entity: Entity, target: Entity,
 	if not resolved_board:
 		return false
 	var _profile: AttackProfile = profile if profile else Combat.attack_profile(entity)
-	# TODO: Exercise ranged weapon skills when ranged attacks are implemented.
-	if _profile.is_ranged:
-		return false
 	if not resolved_board.can_reach_adjacent_attack(entity, target):
 		return false
 	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
@@ -408,7 +420,7 @@ func attack(entity: Entity, target: Entity,
 	elif result.critical:
 		entity.show_floating_label("CRITICAL")
 	if result.hit:
-		if _profile.skill:
+		if _profile.skill and _profile.grants_skill:
 			entity.exercise_skill(_profile.skill)
 		target.take_damage(result.damage, entity)
 		result.killed = target.is_dead
@@ -418,6 +430,116 @@ func attack(entity: Entity, target: Entity,
 	if result.killed:
 		Journal.slain(entity, target)
 		award_kill_xp(entity, target)
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Fires the entity's currently resolved ranged loadout in [param direction].
+## The action layer owns all board mutations and turn costs.
+func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if not is_instance_valid(entity) or entity.tile_size != 1:
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var dir: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if dir == Vector2i.ZERO:
+		return false
+	if dir.x != 0 and dir.y != 0:
+		var _origin: Vector2i = resolved_board.get_origin(entity)
+		if (resolved_board.is_projectile_solid(_origin + Vector2i(dir.x, 0))
+				or resolved_board.is_projectile_solid(_origin + Vector2i(0, dir.y))):
+			return false
+	var loadout: Dictionary = Ranged.get_loadout(entity)
+	var projectile: Item = loadout.get("projectile") as Item
+	if not is_instance_valid(projectile):
+		return false
+	var projectile_weapon: WeaponData = projectile.data as WeaponData
+	if not projectile_weapon:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var trace: Dictionary = resolved_board.trace_projectile(
+			origin, dir, projectile_weapon.max_distance, entity)
+	var target: Entity = trace.get("hit") as Entity
+	var landing: Vector2i = trace.get("landing") as Vector2i
+
+	var thrown: bool = loadout.get("thrown", false)
+	if thrown:
+		if not entity.drop(projectile):
+			Journal.refused_removal(projectile, entity)
+			return false
+	else:
+		if not entity.inventory.has(projectile):
+			return false
+		if entity.current_inventory_item == projectile:
+			entity.current_inventory_item = null
+		entity.inventory.erase(projectile)
+		entity.inventory_changed.emit()
+		_after_item_change()
+
+	entity.face(dir)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(dir))
+
+	var launcher: Item = loadout.get("launcher") as Item
+	Journal.ranged_shot(entity, projectile, launcher)
+
+	var entity_level: Level = Level.of(entity)
+	var items_parent: Node2D = entity_level.items_node if entity_level else null
+	var from_world: Vector2 = (
+			entity_level.to_global(Board.tile_to_world(origin))
+			if entity_level else Board.tile_to_world(origin))
+	var to_world: Vector2 = (
+			entity_level.to_global(Board.tile_to_world(landing))
+			if entity_level else Board.tile_to_world(landing))
+
+	if projectile_weapon.gets_destroyed:
+		projectile.in_board = false
+		projectile.remove_from_group(&"Elements")
+		if items_parent:
+			items_parent.add_child(projectile)
+		else:
+			add_child(projectile)
+		projectile.position = Board.tile_to_world(landing)
+	else:
+		_place_item(projectile, entity_level, landing)
+
+	var should_play_flight: bool = (
+			entity_level
+			and universe
+			and entity_level == Level.of(universe.current_player_entity))
+	if should_play_flight:
+		projectile.play_flight(from_world, to_world, dir)
+	elif projectile_weapon.gets_destroyed:
+		projectile.queue_free()
+
+	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
+	if is_instance_valid(target):
+		var result: AttackResult = Combat.resolve_attack(entity, target, profile)
+		Journal.attack_result(result, profile)
+		if not result.hit:
+			entity.show_floating_label("MISSED")
+		elif result.critical:
+			entity.show_floating_label("CRITICAL")
+		if result.hit:
+			if profile.skill:
+				entity.exercise_skill(profile.skill)
+			target.take_damage(result.damage, entity)
+			result.killed = target.is_dead
+		else:
+			target.on_attack_evaded()
+		last_attack_killed = result.killed
+		if result.killed:
+			Journal.slain(entity, target)
+			award_kill_xp(entity, target)
+
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true

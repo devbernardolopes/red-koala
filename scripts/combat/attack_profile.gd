@@ -16,5 +16,6 @@ var damage_dice: int = 1
 var damage_sides: int = 4
 var damage_bonus: int = 0
 var is_ranged: bool = false
+var grants_skill: bool = true
 ## Reserved for future resistances; nothing reads it yet.
 var damage_type: StringName = &"physical"

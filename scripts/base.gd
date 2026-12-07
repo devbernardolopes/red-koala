@@ -105,6 +105,8 @@ func set_visual_state(state: StringName) -> void:
 func _find_default_polygon(node: Node, visual_state_root: Node2D) -> Polygon2D:
 	if node == visual_state_root:
 		return null
+	if node is Node and node.name == &"ProjectileVisual":
+		return null
 	if node is Polygon2D:
 		return node as Polygon2D
 	for child: Node in node.get_children():
