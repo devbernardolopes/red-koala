@@ -57,6 +57,11 @@ func _run() -> void:
 	add_child(hud)
 	await get_tree().process_frame
 	hud.set_inventory(entity.inventory, arrow_a, entity)
+	hud.set_ground([arrow_a])
+	_expect(_panel_draws_item(hud.inventory_panel, arrow_a),
+			"Inventory panel item visuals should ignore equipped-world visibility.")
+	_expect(_panel_draws_item(hud.ground_panel, arrow_a),
+			"Ground panel item visuals should ignore equipped-world visibility.")
 	var found_group: bool = false
 	for row: Dictionary in hud.inventory_panel.get_rows():
 		var row_items: Variant = row.get("items")
@@ -292,6 +297,29 @@ func _make_item(item_data: WeaponData) -> Item:
 	])
 	item.add_child(visual)
 	return item
+
+
+func _panel_draws_item(panel: HudPanel, item: Item) -> bool:
+	var row_data: Array[Dictionary] = panel.get_rows()
+	var rows_container: VBoxContainer = panel.get_node("%Body/%Rows")
+	for index: int in row_data.size():
+		var row_items: Variant = row_data[index].get("items")
+		if (row_data[index].get("meta") != item
+				and not (row_items is Array
+						and (row_items as Array).has(item))):
+			continue
+		var row: HudItemRow = rows_container.get_child(index) as HudItemRow
+		if not row:
+			return false
+		var visual: HudItemVisual = row.get_node("%Visual") as HudItemVisual
+		if not visual or visual.get_child_count() == 0:
+			return false
+		var preview: Node2D = visual.get_child(0) as Node2D
+		if not preview or preview.get_child_count() == 0:
+			return false
+		var polygon: Polygon2D = preview.get_child(0) as Polygon2D
+		return is_instance_valid(polygon) and polygon.visible
+	return false
 
 
 func _expect(condition: bool, failure: String) -> void:

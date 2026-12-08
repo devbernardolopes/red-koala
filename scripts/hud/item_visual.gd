@@ -19,8 +19,8 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Replaces the current preview with the polygons of [param item]. Passing
-## [code]null[/code] only clears it.
+## Replaces the current preview with the polygons of [param item], independent
+## of their world visibility. Passing [code]null[/code] only clears it.
 func setup(item: Item) -> void:
 	clear()
 	if not item:
@@ -31,6 +31,7 @@ func setup(item: Item) -> void:
 			continue
 		var polygon: Polygon2D = child as Polygon2D
 		var _duplicate: Polygon2D = polygon.duplicate() as Polygon2D
+		_duplicate.visible = true
 		polygons.append(_duplicate)
 	if polygons.is_empty():
 		return
