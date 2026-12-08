@@ -809,6 +809,7 @@ func _configure_push_target(actor: Entity, crate: Crate) -> bool:
 	var known_tiles: Dictionary[Vector2i, bool] = _known_tiles_for(actor)
 	var visible_tiles: Dictionary[Vector2i, bool] = _visible_tiles_for(actor)
 	var known_blocked_modes: Dictionary[Vector2i, int] = _known_blocked_modes_for()
+	var path_options: PathOptions = _path_options_for(actor)
 	var crate_origin: Vector2i = board.get_origin(crate)
 	var best_path: Array[Vector2i] = []
 	var best_direction: Vector2i = Vector2i.ZERO
@@ -845,8 +846,7 @@ func _configure_push_target(actor: Entity, crate: Crate) -> bool:
 		if blocked_by_element:
 			continue
 		var path: Array[Vector2i] = board.find_path(
-				actor, stand_tile, actor.get_move_mode(), known_tiles,
-				known_blocked_modes, visible_tiles, true, true)
+				actor, stand_tile, actor.get_move_mode(), path_options)
 		if path.is_empty() and board.get_origin(actor) != stand_tile:
 			continue
 		if not path.is_empty() and path.back() != stand_tile:
@@ -1077,17 +1077,26 @@ func _visible_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
 
 func _find_known_path(actor: Entity, destination: Vector2i) -> Array[Vector2i]:
 	return board.find_path(
-			actor, destination, actor.get_move_mode(),
-			_known_tiles_for(actor), _known_blocked_modes_for(),
-			_visible_tiles_for(actor), true, true)
+			actor, destination, actor.get_move_mode(), _path_options_for(actor))
 
 
 func _find_known_path_to_adjacent(
 		actor: Entity, target: Base) -> Array[Vector2i]:
 	return board.find_path_to_adjacent(
-			actor, target, actor.get_move_mode(),
-			_known_tiles_for(actor), _known_blocked_modes_for(),
-			_visible_tiles_for(actor), true, true)
+			actor, target, actor.get_move_mode(), _path_options_for(actor))
+
+
+## Path options for a playable actor's known and visible board state. Harmful
+## terrain is avoided, and unreachable destinations fall back to the closest
+## reachable tile.
+func _path_options_for(actor: Entity) -> PathOptions:
+	var options: PathOptions = PathOptions.new()
+	options.known_tiles = _known_tiles_for(actor)
+	options.known_blocked_modes = _known_blocked_modes_for()
+	options.visible_tiles = _visible_tiles_for(actor)
+	options.avoid_harmful = true
+	options.allow_partial = true
+	return options
 
 
 func _is_harmful_to_entity_on_tile(actor: Entity, tile: Vector2i) -> bool:

@@ -33,6 +33,7 @@ var _bounds: Rect2i = Rect2i()
 var _has_bounds: bool = false
 var _terrain: Dictionary[Vector2i, TerrainData] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
+var _default_path_options: PathOptions = null
 
 
 ## Converts an origin tile to the world position of the centre of the
@@ -438,19 +439,12 @@ func has_line_of_sight(from_tile: Vector2i, to_tile: Vector2i) -> bool:
 
 
 ## A* path between footprint origins. Returns the tiles to walk through,
-## excluding the start and including the destination. A non-empty
-## [param known_tiles] set limits route tiles to that knowledge; when
-## [param allow_partial] is true, the closest reachable tile is returned if
-## the destination cannot be reached. Last-seen blockers can be supplied in
-## [param known_blocked_modes], with [param visible_tiles] selecting cells whose
-## current board occupancy is known.
+## excluding the start and including the destination. [param options] bundles
+## the knowledge, harmful-terrain and partial-route settings; a null value uses
+## the board's shared default options.
 func find_path(mover: Base, destination: Vector2i,
 		mode: Helper.MoveMode = Helper.MoveMode.WALK,
-		known_tiles: Dictionary[Vector2i, bool] = {},
-		known_blocked_modes: Dictionary[Vector2i, int] = {},
-		visible_tiles: Dictionary[Vector2i, bool] = {},
-		avoid_harmful: bool = false,
-		allow_partial: bool = false) -> Array[Vector2i]:
+		options: PathOptions = null) -> Array[Vector2i]:
 	if not mover:
 		return []
 	var start: Vector2i = get_origin(mover)
@@ -458,19 +452,14 @@ func find_path(mover: Base, destination: Vector2i,
 		return []
 	return _find_path(
 			mover, start, destination, mode, false, 1,
-			known_tiles, known_blocked_modes, visible_tiles,
-			avoid_harmful, allow_partial)
+			_options_or_default(options))
 
 
 ## A* path to any tile from which [param mover] is adjacent to [param target].
-## Knowledge, harmful-terrain and partial-route options match [method find_path].
+## Options match [method find_path].
 func find_path_to_adjacent(mover: Base, target: Base,
 		mode: Helper.MoveMode = Helper.MoveMode.WALK,
-		known_tiles: Dictionary[Vector2i, bool] = {},
-		known_blocked_modes: Dictionary[Vector2i, int] = {},
-		visible_tiles: Dictionary[Vector2i, bool] = {},
-		avoid_harmful: bool = false,
-		allow_partial: bool = false) -> Array[Vector2i]:
+		options: PathOptions = null) -> Array[Vector2i]:
 	if not mover or not target:
 		return []
 	var start: Vector2i = get_origin(mover)
@@ -478,16 +467,22 @@ func find_path_to_adjacent(mover: Base, target: Base,
 		return []
 	return _find_path(
 			mover, start, get_origin(target), mode, true, target.tile_size,
-			known_tiles, known_blocked_modes, visible_tiles,
-			avoid_harmful, allow_partial)
+			_options_or_default(options))
+
+
+## Shared options for callers that pass none. Lazily created so the AI's
+## per-tick path calls do not allocate, and never mutated.
+func _options_or_default(options: PathOptions) -> PathOptions:
+	if options:
+		return options
+	if not _default_path_options:
+		_default_path_options = PathOptions.new()
+	return _default_path_options
 
 
 func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.MoveMode,
 		stop_adjacent: bool, target_size: int,
-		known_tiles: Dictionary[Vector2i, bool],
-		known_blocked_modes: Dictionary[Vector2i, int],
-		visible_tiles: Dictionary[Vector2i, bool],
-		avoid_harmful: bool, allow_partial: bool) -> Array[Vector2i]:
+		options: PathOptions) -> Array[Vector2i]:
 	var open_tiles: Array[Vector2i] = []
 	var open_scores: Array[float] = []
 	var closed: Dictionary[Vector2i, bool] = {}
@@ -533,9 +528,7 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 			if _has_bounds and (next.x < min_tile.x or next.x > max_tile.x
 					or next.y < min_tile.y or next.y > max_tile.y):
 				continue
-			if not _can_step_from(
-					mover, current, dir, mode, known_tiles,
-					known_blocked_modes, visible_tiles, avoid_harmful):
+			if not _can_step_from(mover, current, dir, mode, options):
 				continue
 			var base_step_cost: float = (
 					1.4142135 if dir.x != 0 and dir.y != 0 else 1.0)
@@ -548,7 +541,7 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 			_heap_push(open_tiles, open_scores, next,
 					tentative + _heuristic(next, target))
 	if not has_found:
-		if not allow_partial or best == start:
+		if not options.allow_partial or best == start:
 			return []
 		found = best
 	var path: Array[Vector2i] = []
@@ -612,41 +605,29 @@ func _heap_swap(tiles: Array[Vector2i], scores: Array[float], a: int, b: int) ->
 
 
 func _can_step_from(mover: Base, from: Vector2i, dir: Vector2i,
-		mode: Helper.MoveMode, known_tiles: Dictionary[Vector2i, bool],
-		known_blocked_modes: Dictionary[Vector2i, int],
-		visible_tiles: Dictionary[Vector2i, bool],
-		avoid_harmful: bool) -> bool:
+		mode: Helper.MoveMode, options: PathOptions) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	if dir.x != 0 and dir.y != 0:
 		return (_can_occupy_for_path(
-						mover, from + Vector2i(dir.x, 0), mode,
-						known_tiles, known_blocked_modes, visible_tiles,
-						avoid_harmful, false)
+						mover, from + Vector2i(dir.x, 0), mode, options, false)
 				and _can_occupy_for_path(
-						mover, from + Vector2i(0, dir.y), mode,
-						known_tiles, known_blocked_modes, visible_tiles,
-						avoid_harmful, false)
+						mover, from + Vector2i(0, dir.y), mode, options, false)
 				and _can_occupy_for_path(
-						mover, from + dir, mode, known_tiles,
-						known_blocked_modes, visible_tiles, avoid_harmful, true))
+						mover, from + dir, mode, options, true))
 	return _can_occupy_for_path(
-			mover, from + dir, mode, known_tiles,
-			known_blocked_modes, visible_tiles, avoid_harmful, true)
+			mover, from + dir, mode, options, true)
 
 
 func _can_occupy_for_path(mover: Base, origin: Vector2i,
-		mode: Helper.MoveMode, known_tiles: Dictionary[Vector2i, bool],
-		known_blocked_modes: Dictionary[Vector2i, int],
-		visible_tiles: Dictionary[Vector2i, bool],
-		avoid_harmful: bool, check_harmful: bool) -> bool:
+		mode: Helper.MoveMode, options: PathOptions, check_harmful: bool) -> bool:
 	for cell: Vector2i in footprint_cells(origin, mover.tile_size):
-		if not known_tiles.is_empty() and not known_tiles.has(cell):
+		if (not options.known_tiles.is_empty()
+				and not options.known_tiles.has(cell)):
 			return false
-		if _is_tile_blocked_for_path(
-				cell, mover, mode, known_blocked_modes, visible_tiles):
+		if _is_tile_blocked_for_path(cell, mover, mode, options):
 			return false
-		if not avoid_harmful or not check_harmful or not mover is Entity:
+		if not options.avoid_harmful or not check_harmful or not mover is Entity:
 			continue
 		var terrain: TerrainData = get_terrain(cell)
 		if not terrain:
@@ -658,11 +639,10 @@ func _can_occupy_for_path(mover: Base, origin: Vector2i,
 
 
 func _is_tile_blocked_for_path(tile: Vector2i, mover: Base,
-		mode: Helper.MoveMode,
-		known_blocked_modes: Dictionary[Vector2i, int],
-		visible_tiles: Dictionary[Vector2i, bool]) -> bool:
-	if not known_blocked_modes.is_empty() and not visible_tiles.has(tile):
-		var blocked_modes: int = known_blocked_modes.get(tile, 0)
+		mode: Helper.MoveMode, options: PathOptions) -> bool:
+	if (not options.known_blocked_modes.is_empty()
+			and not options.visible_tiles.has(tile)):
+		var blocked_modes: int = options.known_blocked_modes.get(tile, 0)
 		return (blocked_modes & (1 << int(mode))) != 0
 	return is_tile_blocked(tile, mover, mode)
 
