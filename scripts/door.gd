@@ -115,12 +115,14 @@ func perform_interaction(actor: Entity, action_id: StringName) -> bool:
 		ACTION_OPEN:
 			if _is_open or is_locked():
 				return false
+			AudioManager.play(Helper.DOOR_OPEN_1)
 			_is_open = true
 			_sync_walkability()
 			return true
 		ACTION_CLOSE:
 			if not _is_open or is_locked():
 				return false
+			AudioManager.play(Helper.DOOR_CLOSE_4)
 			_is_open = false
 			_sync_walkability()
 			return true
@@ -128,13 +130,18 @@ func perform_interaction(actor: Entity, action_id: StringName) -> bool:
 			if (not lock_state or not lock_data or is_locked() or _is_open
 					or not has_equipped_key_for_lock(actor)):
 				return false
+			AudioManager.play(Helper.DOOR_CLOSE_2)
 			lock_state.locked = true
 			Journal.lock_locked(self, actor)
 			return true
 		ACTION_UNLOCK:
 			if not is_locked() or not has_equipped_key_for_lock(actor):
 				return false
-			return attempt_unlock(actor)
+			if attempt_unlock(actor):
+				AudioManager.play(Helper.BELT_HANDLE_2)
+				return true
+			else:
+				return false
 		ACTION_BREAK:
 			if not is_breakable():
 				return false

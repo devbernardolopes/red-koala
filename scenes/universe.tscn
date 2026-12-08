@@ -99,4 +99,4 @@ grow_vertical = 2
 
 [node name="FollowCamera" type="Camera2D" parent="." unique_id=523783693]
 script = ExtResource("9_5fwve")
-max_zoom_in = 2.0
+max_zoom_in = 2.5

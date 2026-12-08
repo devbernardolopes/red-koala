@@ -61,6 +61,7 @@
 [ext_resource type="PackedScene" uid="uid://cd310xsg5uxcp" path="res://scenes/items/weapons/mega_explosive_arrow.tscn" id="52_uyhfn"]
 [ext_resource type="PackedScene" uid="uid://tcihe7kj34wp" path="res://scenes/items/tools/torch.tscn" id="54_bfhwr"]
 [ext_resource type="PackedScene" uid="uid://bly3nv5cxrhrh" path="res://scenes/entities/aberrations/beholder.tscn" id="57_xwjd6"]
+[ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -486,7 +487,6 @@ hit_points = 1000
 max_mana_points = 6
 mana_points = 6
 auto_take = Array[ExtResource("14_1dpui")]([ExtResource("15_5qg6o"), ExtResource("15_5qg6o")])
-speed = 50.0
 team = 2
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
@@ -494,3 +494,8 @@ position = Vector2(1248, 1245.517)
 
 [node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
 position = Vector2(1056, 932.21216)
+xp = 0
+
+[node name="AdultRedDragon" parent="Entities" unique_id=1609378603 instance=ExtResource("66_bfhwr")]
+position = Vector2(832, 1280)
+max_hit_points = 260

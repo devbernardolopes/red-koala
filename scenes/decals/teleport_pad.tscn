@@ -5,6 +5,9 @@
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_kquvk"]
 [ext_resource type="Texture2D" uid="uid://ct5io32p8p2b1" path="res://resources/textures/shine_gradient_texture_2d.tres" id="3_1ys1e"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_teleport_pad"]
+size = Vector2(64, 64)
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_kquvk"]
 shader = ExtResource("2_1p1e7")
 shader_parameter/shine_color = Color(0.3254902, 0.5019608, 1, 1)
@@ -20,25 +23,26 @@ shader_parameter/tail_color = Color(1, 1, 1, 1)
 shader_parameter/auto_speed = 1.0000000475
 shader_parameter/auto_pause = 1.0
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_teleport_pad"]
-size = Vector2(64, 64)
-
 [node name="TeleportPad" type="Area2D" unique_id=32353222]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_8vb0p")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2094414616]
 shape = SubResource("RectangleShape2D_teleport_pad")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1976806353]
+color = Color(0.4745098, 0.23921569, 1, 1)
+polygon = PackedVector2Array(-23.819052, 1.5827754, -15.819052, -6.417225, 16.180948, -6.417225, 24.180948, 1.5827754, 24.180948, 17.582775, 16.180948, 25.582775, -15.819052, 25.582775, -23.819052, 17.582775)
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1903842688]
 material = SubResource("ShaderMaterial_kquvk")
 color = Color(0.4745098, 0.23921569, 1, 1)
 texture = ExtResource("3_1ys1e")
-polygon = PackedVector2Array(-24, -16, -16, -24, 16, -24, 24, -16, 24, 16, 16, 24, -16, 24, -24, 16)
+polygon = PackedVector2Array(-24, 0, -16, -8, 16, -8, 24, 0, 24, 16, 16, 24, -16, 24, -24, 16)
 
 [node name="PointLight2D" type="PointLight2D" parent="." unique_id=531282851]
 enabled = false

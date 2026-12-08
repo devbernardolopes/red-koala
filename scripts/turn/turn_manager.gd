@@ -20,7 +20,7 @@ enum State {
 
 ## Energy a standard action costs. With the default speed of 10 an actor gets
 ## one action per round; speed 20 gives two, and so on.
-const ACTION_COST: int = 10
+const ACTION_COST: int = 1
 ## Upper bound for the energy pool, so a fast actor cannot bank an unbounded
 ## number of actions across rounds.
 const MAX_ENERGY: int = ACTION_COST * 20

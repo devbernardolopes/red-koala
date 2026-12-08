@@ -15,6 +15,7 @@ percent = 100
 [resource]
 script = ExtResource("3_pemil")
 race = ExtResource("3_11xnx")
+weight = 500.0
 resistances = Array[ExtResource("2_m5hgl")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_1hnd1")]([ExtResource("2_ntma0")])
 id = &"baby_red_dragon"

@@ -7,7 +7,6 @@
 size = Vector2(64, 64)
 
 [node name="LeatherLeggings" type="Area2D" unique_id=695206935]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -15,9 +14,10 @@ monitorable = false
 script = ExtResource("1_7dado")
 data = ExtResource("2_7dado")
 metadata/_custom_type_script = "uid://14tv4s742ots"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1857577157]
 shape = SubResource("RectangleShape2D_leather_leggings")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=632072719]
 color = Color(0.2509804, 0.26666668, 0.09019608, 1)
-polygon = PackedVector2Array(-8, 0, 0, 0, 8, 0, 16, 24, 8, 24, 8, 16, 0, 8, -8, 16, -8, 24, -16, 24)
+polygon = PackedVector2Array(-4.5739956, -3.218704, -0.38574982, -3.140419, 2.980503, -3.2578464, 3.234747, -1.8667693, 4.7318974, -0.7171712, 7.942528, 2.7094975, 11.27684, 9.065533, 11.849926, 12.764537, 13.725479, 20.475136, 12.038816, 21.89094, 9.922276, 21.465012, 8, 16, 5.4240227, 11.094301, 1.3260002, 7.2420797, 0.005674362, 4.8837895, -2.713787, 8.630035, -5.137785, 12.880441, -7.452241, 16.423254, -8.940303, 21.59912, -11.75252, 21.949757, -12.983948, 21.081533, -12.045822, 16.261507, -10.295551, 11.734271, -9.975658, 7.4280515, -7.7053947, 2.8483806, -4.5450926, -1.225133)

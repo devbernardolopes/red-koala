@@ -94,6 +94,31 @@ const FORCE_FIELD_001 = preload("uid://bjav7rlibej4q")
 const IMPACT_BELL_HEAVY_001 = preload("uid://233in7fel5ws")
 ## Teleport.
 const LASER_LARGE_004 = preload("uid://bojat5bcaoa58")
+## Study book.
+const BOOK_FLIP_1 = preload("uid://bw0oje7mcxbyx")
+## Non-explosive projectile fired/shot.
+const CHOP = preload("uid://cvttwo26slgy5")
+## Close door.
+const DOOR_CLOSE_4 = preload("uid://bbufbm0gk5vlq")
+## Open door.
+const DOOR_OPEN_1 = preload("uid://bd7623yoxlgcn")
+## Lock door.
+const DOOR_CLOSE_2 = preload("uid://u6tmwmaiqtyu")
+## Unlock door.
+const BELT_HANDLE_2 = preload("uid://c7fyw0fnfmiej")
+## Take gold coins.
+#const CLOTH_BELT_2 = preload("uid://dcvk02bcrj6pc")
+const HANDLE_COINS = preload("uid://byasitloqqko")
+## Take in general.
+const DRAW_KNIFE_3 = preload("uid://drbh2cih0b6xm")
+## Equip in general.
+const CLOTH_3 = preload("uid://iffcj53egh1h")
+## Unequip in general.
+const HANDLE_SMALL_LEATHER_2 = preload("uid://baccq1nhkhq66")
+## UNUSED
+const FORCE_FIELD_004 = preload("uid://8m1bpnplk48q")
+## Drink.
+const SLIME_000 = preload("uid://xfnp6003n0n6")
 
 #endregion
 

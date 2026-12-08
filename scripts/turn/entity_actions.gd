@@ -203,6 +203,7 @@ func drink(entity: Entity, item: Item) -> bool:
 		return false
 	if not entity.drink(item):
 		return false
+	AudioManager.play(Helper.SLIME_000)
 	_acted = true
 	_after_item_change()
 	return true
@@ -222,6 +223,8 @@ func read(entity: Entity, item: Item) -> bool:
 		return false
 	if not entity.read(item):
 		return false
+	if item.data is BookData:
+		AudioManager.play(Helper.BOOK_FLIP_1)
 	if in_inventory:
 		if not entity.drop(item, true):
 			return false
@@ -255,6 +258,10 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 		return false
 	for item: Item in transferred:
 		resolved_board.unregister(item)
+	if representative.data.id == &"gold_piece":
+		AudioManager.play(Helper.HANDLE_COINS)
+	else:
+		AudioManager.play(Helper.DRAW_KNIFE_3)
 	Journal.took(representative, entity, transferred.size())
 	_acted = true
 	_after_item_change()
@@ -388,6 +395,10 @@ func _auto_take(entity: Entity) -> void:
 			continue
 		for item: Item in transferred:
 			resolved_board.unregister(item)
+		if representative.data.id == &"gold_piece":
+			AudioManager.play(Helper.HANDLE_COINS)
+		else:
+			AudioManager.play(Helper.DRAW_KNIFE_3)
 		Journal.took(representative, entity, transferred.size())
 		taken = true
 	if taken:
@@ -499,9 +510,11 @@ func equip(
 							and equipped_item.is_same_stack_as(candidate)):
 						stack.append(candidate)
 						processed.append(candidate)
+				AudioManager.play(Helper.CLOTH_3)
 				Journal.equipped(equipped_item, entity, stack.size())
 			_acted = true
 		Entity.EquipResult.UNEQUIPPED:
+			AudioManager.play(Helper.HANDLE_SMALL_LEATHER_2)
 			Journal.unequipped(item, entity)
 			_acted = true
 		Entity.EquipResult.REFUSED_CURSED:
@@ -604,6 +617,8 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 
 	var launcher: Item = loadout.get("launcher") as Item
 	Journal.ranged_shot(entity, projectile, launcher)
+	AudioManager.play(Helper.CHOP)
+
 
 	var entity_level: Level = Level.of(entity)
 	var items_parent: Node2D = entity_level.items_node if entity_level else null

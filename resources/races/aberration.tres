@@ -7,6 +7,7 @@
 
 [resource]
 script = ExtResource("4_e478h")
+base_weight = 125.0
 id = &"aberration"
 name = "Aberration"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"

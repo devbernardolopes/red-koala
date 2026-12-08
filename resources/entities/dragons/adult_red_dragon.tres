@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://6kc6mxfe5db"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_dunc3"]
+[ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="2_0k0dv"]
+[ext_resource type="Resource" uid="uid://d14l6pyrrwm0f" path="res://resources/races/dragon.tres" id="3_majjd"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_11qgg"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_18ve1"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="6_nuklg"]
+
+[sub_resource type="Resource" id="ResistanceEntry_fire"]
+script = ExtResource("4_11qgg")
+type = ExtResource("5_18ve1")
+percent = 100
+
+[resource]
+script = ExtResource("6_nuklg")
+race = ExtResource("3_majjd")
+weight = 1000.0
+resistances = Array[ExtResource("4_11qgg")]([SubResource("ResistanceEntry_fire")])
+properties = Array[ExtResource("1_dunc3")]([ExtResource("2_0k0dv")])
+id = &"adult_red_dragon"
+name = "Adult Red Dragon"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

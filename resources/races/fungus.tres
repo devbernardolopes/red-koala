@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://cgyjr2x35ulv8"]
+
+[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_l7kb3"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_auvea"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_2rocu"]
+[ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_4yw0y"]
+
+[resource]
+script = ExtResource("4_4yw0y")
+id = &"fungus"
+name = "Fungus"
+metadata/_custom_type_script = "uid://c86idpjgqck1t"

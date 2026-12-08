@@ -9,22 +9,28 @@
 size = Vector2(64, 64)
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_rm4n1"]
+width = 32
+height = 32
 seamless = true
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_m7uww"]
 shader = ExtResource("1_8mlg6")
 shader_parameter/inner_color = Color(5.47, 4.813, 0, 1)
 shader_parameter/outer_color = Color(0.84313726, 0.29803923, 0.14901961, 1)
-shader_parameter/inner_threshold = 0.36
+shader_parameter/inner_threshold = 0.5
 shader_parameter/outer_threshold = 0.1
 shader_parameter/soft_edge = 0.0
-shader_parameter/fire_radius = 0.2
+shader_parameter/fire_radius = 0.09
 shader_parameter/noise_texture = SubResource("NoiseTexture2D_rm4n1")
 shader_parameter/multiplier = 1.0
-shader_parameter/stretch = Vector2(0.1, 0.1)
-shader_parameter/center = Vector2(0.2, 0.1)
+shader_parameter/stretch = Vector2(0.1, 0.12)
+shader_parameter/center = Vector2(0.18, 0.12)
 
 [sub_resource type="NoiseTexture2D" id="NoiseTexture2D_5j3g4"]
+
+[sub_resource type="OccluderPolygon2D" id="OccluderPolygon2D_m7uww"]
+cull_mode = 2
+polygon = PackedVector2Array(-4.0326214, -12.283063, -0.14391708, -11.112033, 4.1203995, -11.0678425, 3.5017433, -8.526928, 0.4084549, -7.6873217, -0.69629, -7.5326576, -2.110364, -8.085031, -4.2756653, -10.316616)
 
 [node name="Torch" type="Area2D" unique_id=1543020104]
 collision_layer = 0
@@ -39,15 +45,37 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_torch")
 
 [node name="Light" type="PointLight2D" parent="." unique_id=1990649286]
-enabled = false
+position = Vector2(0.9154358, -16.461628)
+color = Color(1, 1, 0.25882354, 1)
+energy = 0.75
+shadow_enabled = true
+shadow_color = Color(0.45490196, 0.45490196, 0.45490196, 0.40392157)
 texture = ExtResource("2_rm4n1")
 texture_scale = 5.0
 
 [node name="Flame" type="Polygon2D" parent="." unique_id=1374488465]
 material = SubResource("ShaderMaterial_m7uww")
+position = Vector2(-2, -12)
 texture = SubResource("NoiseTexture2D_5j3g4")
-polygon = PackedVector2Array(-8, 8, 0, -8, 8, -16, 16, -8, 24, 8)
+texture_offset = Vector2(16, 16)
+texture_scale = Vector2(0.5, 0.5)
+polygon = PackedVector2Array(-5.2171535, 0.15535164, -6.6380253, -7.508748, -1.0054245, -21.857046, 7.613756, -17.584024, 12.13471, -7.508748, 9.8096485, 3.5137768, -1.9017849, 2.0929031)
+uv = PackedVector2Array(-5.2171535, 0.15535164, -6.6380253, -7.508748, -1.0054245, -21.857046, 7.613756, -17.584024, 12.13471, -7.508748, 9.8096485, 3.5137768, -1.9017849, 2.0929031)
 
 [node name="Handle" type="Polygon2D" parent="Flame" unique_id=140324389]
-color = Color(0.56078434, 0.32941177, 0, 1)
-polygon = PackedVector2Array(8, 16, 8, 8, 16, 8)
+color = Color(0.5158125, 0.3013378, 0, 1)
+polygon = PackedVector2Array(-2.258226, 8.357127, -1.0861906, 4.858026, -2.4383774, 2.7946606, -1.9877409, -0.34751076, 1.8086067, 0.88229233, 6.219856, 0.8288227, 5.4135323, 3.634633, 2.3428197, 4.9874225, 0.4989181, 9.451608, -1.3126348, 10.2926855, -2.121364, 9.710401)
+
+[node name="Polygon2D" type="Polygon2D" parent="Flame/Handle" unique_id=1858291745]
+position = Vector2(-0.5866804, 2.5929565)
+color = Color(0.30451193, 0.16816905, 0, 1)
+polygon = PackedVector2Array(-1.484375, 5.203125, -0.78895664, 5.984209, 0.3428774, 6.3313046, 0.659791, 6.2709403, 1.4375, 6.1015625, 1.7463512, 5.2900176, 0.99179554, 5.1843796, 0.1617837, 5.0032864, -0.44186068, 4.837284, -1.2115078, 4.3845506)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Flame/Handle" unique_id=1304139639]
+position = Vector2(-0.5843277, 2.5564356)
+color = Color(0.30451193, 0.16816905, 0, 1)
+polygon = PackedVector2Array(-0.984375, 3.703125, -0.19112515, 4.4587083, 0.9407089, 4.805804, 1.2576225, 4.745439, 2.0441585, 4.598867, 2.40625, 3.71875, 1.589627, 3.6588786, 0.7596152, 3.4777853, 0.15597084, 3.311783, -0.6796875, 2.8515625)
+
+[node name="LightOccluder2D" type="LightOccluder2D" parent="." unique_id=889824204]
+position = Vector2(-0.052099228, -0.10419464)
+occluder = SubResource("OccluderPolygon2D_m7uww")

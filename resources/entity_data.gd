@@ -3,6 +3,8 @@ extends BaseData
 
 @export var playable: bool = false
 @export var race: RaceData = null
+@export var diet: DietData = null
+@export var weight: float = 0.0
 @export var resistances: Array[ResistanceEntry] = []
 @export var properties: Array[PropertyData] = []
 ## Experience awarded to whoever lands the killing blow on this entity. Heroes

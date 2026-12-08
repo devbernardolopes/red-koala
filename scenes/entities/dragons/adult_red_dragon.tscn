@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://b6n8trupsclwg"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_b6fiw"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="2_d411i"]
+[ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="3_v2p81"]
+[ext_resource type="Resource" uid="uid://6kc6mxfe5db" path="res://resources/entities/dragons/adult_red_dragon.tres" id="4_b6fiw"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="5_b8xsb"]
+[ext_resource type="BehaviorTree" uid="uid://duqe8y21y1i6n" path="res://ai/brains/neutral_or_foe.tres" id="6_c0y4q"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_baby_dragon"]
+size = Vector2(128, 128)
+
+[node name="AdultRedDragon" type="Area2D" unique_id=175289423]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_b6fiw")
+fov = 6
+auto_take = Array[ExtResource("2_d411i")]([ExtResource("3_v2p81")])
+is_flying = true
+facing = 2
+data = ExtResource("4_b6fiw")
+tile_size = 2
+walkable = false
+blocks_sight = true
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=348250162]
+shape = SubResource("RectangleShape2D_baby_dragon")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1076457945]
+position = Vector2(0, -3.4830577)
+color = Color(1, 0.15686275, 0.18431373, 1)
+polygon = PackedVector2Array(-35, 65.483055, -28.520544, 65.21935, -15, 65.483055, -10, 61.48306, -23, 57.48306, -25, 48.48306, -13.008218, 49.70702, -7, 43.48306, -7, 36.48306, -1, 39.48306, 9, 39.48306, 19, 36.48306, 18.016438, 49.70702, 28, 57.48306, 33.528763, 65.21935, 49.04109, 65.21935, 51, 61.48306, 49, 57.48306, 33, 47.48306, 35, 32.48306, 33.528763, 18.68237, 30, 12.483058, 39, 10.483058, 51, 13.483058, 55, 19.483057, 64, 22.483057, 64, 2.4830577, 55, 6.483058, 44, 6.483058, 34, 4.483058, 24, -3.5169423, 17, -18.516943, 20, -25.516943, 33.528763, -12.342285, 39, -16.516943, 50, -13.516942, 64, -7.516942, 62, -17.516943, 64, -22.516943, 58, -33.51694, 49.04109, -43.366943, 41, -47.51694, 30, -47.51694, 23, -59.51694, 9, -69.516945, 9, -64.516945, 14, -57.51694, 14, -52.51694, 14, -45.51694, 4, -43.51694, -1, -38.51694, -9, -25.516943, 2, -13.516942, 2, -6.516942, -11, -7.516942, -10, -47.51694, -27, -55.51694, -44.032875, -43.366943, -52, -33.51694, -59, -2.5169423, -45, -14.516942, -28.520544, -12.342285, -22, -2.5169423, -28.520544, 3.1700425, -38, 2.4830577, -46, 7.483058, -55, 22.483057, -58, 40.48306, -49, 50.48306, -52, 34.48306, -45, 22.483057, -42, 14.483058, -37, 12.483058, -32, 13.483058, -28.520544, 18.68237, -21, 34.48306, -30, 38.48306, -38, 45.48306, -34, 58.48306)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=502632722]
+color = Color(1, 0.6392157, 0.15686275, 1)
+polygon = PackedVector2Array(48, -24.516943, 48, -33.51694, 40, -41.51694, 32, -44.51694, 33, -33.51694, 34, -27.516943, 40, -24.516943)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Polygon2D" unique_id=925481954]
+color = Color(1, 0.14901961, 0.2, 1)
+polygon = PackedVector2Array(38.5431, -36.38193, 40.5431, -34.38193, 41.5431, -32.38193, 38, -26.516943, 39.5431, -31.381931, 38.5431, -33.38193, 37, -40.51694)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=1450403769]
+script = ExtResource("5_b8xsb")
+behavior_tree = ExtResource("6_c0y4q")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

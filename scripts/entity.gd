@@ -87,7 +87,6 @@ var active_transient_effects: Array[Dictionary] = []
 ## Logical eight-way facing. Vertical facing preserves the latest visual side.
 @export var facing: Helper.Facing = Helper.Facing.SOUTH
 var _visual_facing_right: bool = true
-@export var speed: float = 10.0
 @export var team: Helper.EntityTeam = Helper.EntityTeam.NEUTRAL
 @export_category("Hit effect")
 ## Per-entity override for the damage flash. Falls back to
@@ -99,8 +98,8 @@ var _visual_facing_right: bool = true
 ## [member speed] at the start of every round; the turn manager spends one
 ## action's cost per action taken.
 var energy: int = 0
-var base_speed: float = 0.0
-var speed_bonus: float = 0.0
+var speed_modifier: float = 0.0
+var total_speed: float = 0.0
 ## Cached encumbrance band, recomputed whenever the inventory or the stats
 ## change.
 var encumbrance_level: Encumbrance.EncumbranceLevel = Encumbrance.EncumbranceLevel.NONE
@@ -175,19 +174,46 @@ func _ready() -> void:
 
 
 func _init_values() -> void:
-	skills.clear()
-	if not entity_class:
+	if not data:
 		return
-	for class_skill: ClassSkillData in entity_class.skills:
-		if class_skill and class_skill.skill:
-			skills[class_skill.skill] = clampi(class_skill.starting_level,
-					SkillProgression.min_value(), SkillProgression.max_value())
+	if not data is EntityData:
+		return
+	var entity_data: EntityData = (data as EntityData)
+	if not entity_data.race:
+		return
+	if not (entity_data.race is RaceData):
+		return
+	var entity_race_data: RaceData = (entity_data.race as RaceData)
+	skills.clear()
+	if entity_class:
+		for class_skill: ClassSkillData in entity_class.skills:
+			if class_skill and class_skill.skill:
+				skills[class_skill.skill] = clampi(class_skill.starting_level,
+						SkillProgression.min_value(), SkillProgression.max_value())
 	#max_hit_points = (entity_class as ClassData).base_hit_points
 	#hit_points = max_hit_points
 	#max_mana_points = (entity_class as ClassData).base_mana_points
 	#mana_points = max_mana_points
-	base_speed = speed
+	total_speed = entity_race_data.base_speed + speed_modifier
 	xp = Helper.LEVEL_CHART.get(level)
+
+
+func _get_total_speed() -> float:
+	var result: float = 0.0
+	if not data:
+		return result
+	if not data is EntityData:
+		return result
+	var entity_data: EntityData = (data as EntityData)
+	if not entity_data.race:
+		return result
+	if not (entity_data.race is RaceData):
+		return result
+	var entity_race_data: RaceData = (entity_data.race as RaceData)
+	result = entity_race_data.base_speed
+	if has_property_id(&"quickness"):
+		result += 2.5
+	return result
 
 
 ## Adds [param amount] experience and applies every level-up it unlocks.
@@ -247,7 +273,7 @@ func get_contact_flags() -> int:
 ## slow. The exported [member speed] stays the base value; this is the single
 ## place every speed modifier is applied.
 func get_effective_speed() -> float:
-	return speed * Encumbrance.speed_multiplier(encumbrance_level)
+	return total_speed * Encumbrance.speed_multiplier(encumbrance_level)
 
 
 func get_display_name() -> String:
@@ -658,11 +684,10 @@ func _update_properties() -> void:
 	is_flying = false
 	is_phasing = false
 	is_invisible = false
-	speed_bonus = 0.0
+	#speed_bonus = 0.0
 	_update_resistances()
-	if is_zero_approx(base_speed):
-		base_speed = speed
-	speed = base_speed
+	total_speed = _get_total_speed()
+	#total_speed = base_speed
 	for property: PropertyData in current_properties:
 		if property.id == &"flight":
 			is_flying = true
@@ -670,9 +695,9 @@ func _update_properties() -> void:
 			is_phasing = true
 		elif property.id == &"invisibility":
 			is_invisible = true
-		elif property.id == &"quickness":
-			speed_bonus = 25.0
-			speed = base_speed + speed_bonus
+		#elif property.id == &"quickness":
+			#speed_bonus = 2.5
+			#speed = base_speed + speed_bonus
 	_effective_property_ids = current_property_ids
 	_effective_properties = current_properties.duplicate()
 	_update_mystic_knowledge()
