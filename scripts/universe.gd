@@ -810,6 +810,9 @@ func _configure_push_target(actor: Entity, crate: Crate) -> bool:
 	var visible_tiles: Dictionary[Vector2i, bool] = _visible_tiles_for(actor)
 	var known_blocked_modes: Dictionary[Vector2i, int] = _known_blocked_modes_for()
 	var path_options: PathOptions = _path_options_for(actor)
+	# Arriving on the pad would teleport the pusher before the push, so the
+	# stand tile must never be exempt.
+	path_options.exempt_destination = false
 	var crate_origin: Vector2i = board.get_origin(crate)
 	var best_path: Array[Vector2i] = []
 	var best_direction: Vector2i = Vector2i.ZERO
@@ -1058,7 +1061,10 @@ func _known_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
 
 
 func _known_blocked_modes_for() -> Dictionary[Vector2i, int]:
-	return fog_of_war.get_known_blocked_modes() if fog_of_war else {}
+	var blocked: Dictionary[Vector2i, int] = {}
+	if fog_of_war:
+		blocked = fog_of_war.get_known_blocked_modes()
+	return blocked
 
 
 func _visible_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
@@ -1086,15 +1092,17 @@ func _find_known_path_to_adjacent(
 			actor, target, actor.get_move_mode(), _path_options_for(actor))
 
 
-## Path options for a playable actor's known and visible board state. Harmful
-## terrain is avoided, and unreachable destinations fall back to the closest
-## reachable tile.
+## Path options for an actor's known and visible board state. Harmful terrain is
+## avoided, and unreachable destinations fall back to the closest reachable
+## tile. Playable actors also route around avoided elements such as teleport
+## pads.
 func _path_options_for(actor: Entity) -> PathOptions:
 	var options: PathOptions = PathOptions.new()
 	options.known_tiles = _known_tiles_for(actor)
 	options.known_blocked_modes = _known_blocked_modes_for()
 	options.visible_tiles = _visible_tiles_for(actor)
 	options.avoid_harmful = true
+	options.avoid_path_elements = actor.is_playable
 	options.allow_partial = true
 	return options
 
