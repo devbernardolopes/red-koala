@@ -609,7 +609,10 @@ func _cancel_path_move() -> void:
 		_path_move_actor.damaged.disconnect(_on_path_actor_damaged)
 	_path_move_active = false
 	_path_move_actor = null
+	_path_move_kind = PathMoveKind.TILE
+	_path_move_destination = Vector2i.ZERO
 	_path_move_target = null
+	_path_move_target_origin = Vector2i.ZERO
 	_path_move_direction = Vector2i.ZERO
 	_path_move_cooldown = 0.0
 	_path_move_finishing_action = false
@@ -914,13 +917,15 @@ func _process_path_move(delta: float) -> void:
 		_cancel_path_move()
 		return
 	var moved: bool = board.get_origin(actor) != from_origin
+	var moved_to_unexpected_origin: bool = (
+			moved and board.get_origin(actor) != next_origin)
 	if (_path_move_kind == PathMoveKind.STAIRS and moved
 			and board.get_origin(actor) == _path_move_destination):
 		_use_path_stairs(actor, _path_move_target as Stairs)
 		return
 	var attacked: bool = turn_manager.actions.last_attack_killed or not moved
 	turn_manager.on_player_action()
-	if finish_action or attacked:
+	if finish_action or attacked or moved_to_unexpected_origin:
 		_cancel_path_move()
 		return
 	_path_move_cooldown = HeldMove.REPEAT_INTERVAL

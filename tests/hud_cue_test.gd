@@ -31,6 +31,21 @@ class InventoryActionRecorder:
 		return true
 
 
+class PathMoveTestTurnManager:
+	extends TurnManager
+
+	func on_player_action() -> void:
+		pass
+
+
+class TeleportPathTestUniverse:
+	extends Universe
+
+	func _find_known_path(
+			_actor: Entity, _destination: Vector2i) -> Array[Vector2i]:
+		return [Vector2i.RIGHT]
+
+
 var failures: PackedStringArray = []
 var activated_choices: Array[Variant] = []
 var player_action_actors: Array[Entity] = []
@@ -101,6 +116,7 @@ func _run() -> void:
 			],
 			"A single right-click should keep its existing activation behavior.")
 	_test_inventory_action_routing()
+	_test_mouse_path_stops_after_teleport()
 
 	hud.journal_panel.set_collapsed(true)
 	Journal.add("An entry while the Journal is collapsed")
@@ -335,6 +351,58 @@ func _record_inventory_activation(item: Item, button_index: int) -> void:
 
 func _record_inventory_selection(item: Item) -> void:
 	inventory_selections.append(item)
+
+
+func _test_mouse_path_stops_after_teleport() -> void:
+	var test_universe: TeleportPathTestUniverse = (
+			TeleportPathTestUniverse.new())
+	var level: Level = Level.new()
+	var board: Board = Board.new()
+	level.board = board
+	var actor: Entity = Entity.new()
+	actor.is_playable = true
+	var source: TeleportPad = TeleportPad.new()
+	var destination: TeleportPad = TeleportPad.new()
+	source.destination = destination
+	board.place(actor, Vector2i.ZERO)
+	board.place(source, Vector2i.RIGHT)
+	board.place(destination, Vector2i(5, 0))
+
+	var actions: EntityActions = EntityActions.new()
+	actions.begin_turn(actor)
+	actions.board = board
+	var turn_manager: PathMoveTestTurnManager = (
+			PathMoveTestTurnManager.new())
+	turn_manager.actions = actions
+	turn_manager.current_actor = actor
+	turn_manager.state = TurnManager.State.PLAYER
+	test_universe.active_level = level
+	test_universe.hud = Hud.new()
+	test_universe.turn_manager = turn_manager
+	var previous_speaker: Entity = Journal.speaker
+	test_universe.current_player_entity = actor
+	Journal.speaker = null
+	test_universe._start_path_move(Vector2i.RIGHT)
+	test_universe._process_path_move(1.0)
+
+	_expect(
+			board.get_origin(actor) == Vector2i(5, 0),
+			"Stepping onto a TeleportPad should still teleport the actor.")
+	_expect(
+			not test_universe._path_move_active
+			and test_universe._path_move_destination == Vector2i.ZERO,
+			"A mouse path should stop and clear its destination after teleporting.")
+
+	Journal.speaker = previous_speaker
+	test_universe.hud.free()
+	test_universe.free()
+	turn_manager.free()
+	actions.free()
+	level.free()
+	board.free()
+	actor.free()
+	source.free()
+	destination.free()
 
 
 func _test_inventory_action_routing() -> void:
