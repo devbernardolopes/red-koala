@@ -12,5 +12,12 @@ var known_blocked_modes: Dictionary[Vector2i, int] = {}
 var visible_tiles: Dictionary[Vector2i, bool] = {}
 ## Treat terrain that is harmful to the mover as impassable.
 var avoid_harmful: bool = false
+## Treat elements that ask to be avoided (see [method Base.is_avoided_by_pathing])
+## as impassable, e.g. teleport pads. Only meaningful for an Entity mover.
+var avoid_path_elements: bool = false
+## When true, an avoided element may still be entered if its tile is the
+## destination of [method Board.find_path]. Ignored by find_path_to_adjacent,
+## whose stop tile is not the target.
+var exempt_destination: bool = true
 ## Return the closest reachable tile when the destination cannot be reached.
 var allow_partial: bool = false

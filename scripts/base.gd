@@ -281,6 +281,13 @@ func _on_data_changed() -> void:
 	pass
 
 
+## Whether pathfinding should route around this element for [param mover] when
+## [member PathOptions.avoid_path_elements] is set. This only affects route
+## planning: it never changes walkability, blocking, prompts or step cost.
+func is_avoided_by_pathing(_mover: Entity) -> bool:
+	return false
+
+
 ## Choices are dictionaries with a display "text" and stable StringName "meta".
 ## Subclasses can override these hooks without coupling their actions to the HUD.
 func get_interaction_choices(_actor: Entity) -> Array[Dictionary]:

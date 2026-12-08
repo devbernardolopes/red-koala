@@ -501,6 +501,8 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 	var found: Vector2i = start
 	var has_found: bool = false
 	var search_limit: int = 4096
+	# Adjacent-stop searches have no destination tile to exempt.
+	var exempt_destination: bool = options.exempt_destination and not stop_adjacent
 	while not open_tiles.is_empty() and search_limit > 0:
 		search_limit -= 1
 		var current: Vector2i = _heap_pop(open_tiles, open_scores)
@@ -528,7 +530,9 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 			if _has_bounds and (next.x < min_tile.x or next.x > max_tile.x
 					or next.y < min_tile.y or next.y > max_tile.y):
 				continue
-			if not _can_step_from(mover, current, dir, mode, options):
+			if not _can_step_from(
+					mover, current, dir, mode, options,
+					target, exempt_destination):
 				continue
 			var base_step_cost: float = (
 					1.4142135 if dir.x != 0 and dir.y != 0 else 1.0)
@@ -605,27 +609,39 @@ func _heap_swap(tiles: Array[Vector2i], scores: Array[float], a: int, b: int) ->
 
 
 func _can_step_from(mover: Base, from: Vector2i, dir: Vector2i,
-		mode: Helper.MoveMode, options: PathOptions) -> bool:
+		mode: Helper.MoveMode, options: PathOptions,
+		exempt_origin: Vector2i, exempt_destination: bool) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	if dir.x != 0 and dir.y != 0:
 		return (_can_occupy_for_path(
-						mover, from + Vector2i(dir.x, 0), mode, options, false)
+						mover, from + Vector2i(dir.x, 0), mode, options, false,
+						exempt_origin, exempt_destination)
 				and _can_occupy_for_path(
-						mover, from + Vector2i(0, dir.y), mode, options, false)
+						mover, from + Vector2i(0, dir.y), mode, options, false,
+						exempt_origin, exempt_destination)
 				and _can_occupy_for_path(
-						mover, from + dir, mode, options, true))
+						mover, from + dir, mode, options, true,
+						exempt_origin, exempt_destination))
 	return _can_occupy_for_path(
-			mover, from + dir, mode, options, true)
+			mover, from + dir, mode, options, true,
+			exempt_origin, exempt_destination)
 
 
 func _can_occupy_for_path(mover: Base, origin: Vector2i,
-		mode: Helper.MoveMode, options: PathOptions, check_harmful: bool) -> bool:
+		mode: Helper.MoveMode, options: PathOptions, check_harmful: bool,
+		exempt_origin: Vector2i, exempt_destination: bool) -> bool:
 	for cell: Vector2i in footprint_cells(origin, mover.tile_size):
 		if (not options.known_tiles.is_empty()
 				and not options.known_tiles.has(cell)):
 			return false
 		if _is_tile_blocked_for_path(cell, mover, mode, options):
+			return false
+		# check_harmful marks the cell being entered rather than a
+		# corner-cutting neighbour, so it also guards path avoidance.
+		if (options.avoid_path_elements and mover is Entity and check_harmful
+				and not (exempt_destination and origin == exempt_origin)
+				and _is_path_avoided(mover as Entity, cell)):
 			return false
 		if not options.avoid_harmful or not check_harmful or not mover is Entity:
 			continue
@@ -645,6 +661,20 @@ func _is_tile_blocked_for_path(tile: Vector2i, mover: Base,
 		var blocked_modes: int = options.known_blocked_modes.get(tile, 0)
 		return (blocked_modes & (1 << int(mode))) != 0
 	return is_tile_blocked(tile, mover, mode)
+
+
+## Whether any element on [param cell] asks pathfinding to route around it for
+## [param mover]. Concealed elements are ignored for playable movers, so path
+## planning cannot reveal them.
+func _is_path_avoided(mover: Entity, cell: Vector2i) -> bool:
+	for element: Base in _get_cell(cell):
+		if element == mover or not is_instance_valid(element):
+			continue
+		if mover.is_playable and element.concealed:
+			continue
+		if element.is_avoided_by_pathing(mover):
+			return true
+	return false
 
 
 func _is_adjacent_to(origin: Vector2i, size: int, target_origin: Vector2i,
