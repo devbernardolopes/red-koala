@@ -12,6 +12,7 @@ collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_1ji0s")
+walkable = false
 lock_data = ExtResource("2_lock")
 break_dc = 12
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
@@ -19,10 +20,61 @@ metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1590979049]
 shape = SubResource("RectangleShape2D_wooden_chest")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1574027649]
-color = Color(0.24705882, 0.21176471, 0.08235294, 1)
-polygon = PackedVector2Array(-24, -8, -8, -16, 8, -16, 24, -8, 24, 24, 16, 24, -16, 24, -24, 24)
+[node name="Polygon" type="Polygon2D" parent="." unique_id=1574027649]
+color = Color(0.2987763, 0.17962623, 0.106341965, 1)
+polygon = PackedVector2Array(-13, -5, -8, -8, 8, -8, 14, -5, 16, 0, 16, 24, -16, 24, -16, 20, -16, 0)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=921053171]
-color = Color(0.36078432, 0.30588236, 0.09803922, 1)
-polygon = PackedVector2Array(-8, 16, -8, 0, 8, 0, 8, 16)
+[node name="Polygon2D" type="Polygon2D" parent="Polygon" unique_id=944711350]
+color = Color(0.47007585, 0.47007585, 0.47007585, 1)
+polygon = PackedVector2Array(-17, 24, -17, 22, 17, 22, 17, 24)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Polygon" unique_id=1931587448]
+color = Color(0.47007585, 0.47007585, 0.47007585, 1)
+polygon = PackedVector2Array(-16, 8, -16, 6.0000005, 16, 6.0000005, 16, 8)
+
+[node name="Polygon2D3" type="Polygon2D" parent="Polygon" unique_id=1225191976]
+color = Color(0.4871801, 0.37755117, 0.26311755, 1)
+polygon = PackedVector2Array(-5, 5, -6, 11, 0, 16, 6, 11, 5, 5, 0, 4)
+
+[node name="Polygon2D4" type="Polygon2D" parent="Polygon" unique_id=1357423400]
+color = Color(0.008202022, 0.008202025, 0.008202025, 1)
+polygon = PackedVector2Array(0, 6, -2, 6, -3, 8, 0, 12, 3, 8, 2, 6)
+
+[node name="VisualStates" type="Node2D" parent="." unique_id=1375958340]
+visible = false
+
+[node name="Closed" type="Node2D" parent="VisualStates" unique_id=956385952]
+
+[node name="Polygon" type="Polygon2D" parent="VisualStates/Closed" unique_id=757618567]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+polygon = PackedVector2Array(-32, 32, -32, -8, -16, -32, 16, -32, 32, -8, 32, 32)
+
+[node name="Open" type="Node2D" parent="VisualStates" unique_id=1394493858]
+visible = false
+
+[node name="Polygon" type="Polygon2D" parent="VisualStates/Open" unique_id=1820258245]
+position = Vector2(15, 0)
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+polygon = PackedVector2Array(-4, 32, -4, -8, 0, -32, 10, -8, 10, 32)
+
+[node name="Locked" type="Node2D" parent="VisualStates" unique_id=485532548]
+visible = false
+
+[node name="Polygon" type="Polygon2D" parent="VisualStates/Locked" unique_id=587525095]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+polygon = PackedVector2Array(-32, 32, -32, -8, -16, -32, 16, -32, 32, -8, 32, 32)
+
+[node name="LockPlate" type="Polygon2D" parent="VisualStates/Locked" unique_id=975632750]
+color = Color(0.254902, 0.235294, 0.180392, 1)
+polygon = PackedVector2Array(-8, -6, 8, -6, 8, 12, -8, 12)
+
+[node name="Broken" type="Node2D" parent="VisualStates" unique_id=158774782]
+visible = false
+
+[node name="LeftFragment" type="Polygon2D" parent="VisualStates/Broken" unique_id=488725783]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+polygon = PackedVector2Array(-32, 32, -32, -8, -16, -32, -4, -28, -10, -10, -4, 4, -14, 14, -8, 32)
+
+[node name="RightFragment" type="Polygon2D" parent="VisualStates/Broken" unique_id=130131668]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+polygon = PackedVector2Array(5, -24, 16, -32, 32, -8, 32, 32, 13, 32, 17, 15, 9, 6, 17, -4)

@@ -2,12 +2,12 @@
 
 [ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_b66cd"]
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_dwt0d"]
+[ext_resource type="Texture2D" uid="uid://cr7ew8axx5skn" path="res://assets/textures/crates_study_x2.png" id="2_kn6iu"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(64, 64)
 
 [node name="Crate" type="Area2D" unique_id=2082852312]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -15,9 +15,17 @@ monitorable = false
 script = ExtResource("1_b66cd")
 walkable = false
 pushable = true
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2128424329]
+visible = false
 shape = SubResource("RectangleShape2D_crate")
 
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=726786689]
+texture = ExtResource("2_kn6iu")
+texture_offset = Vector2(24, 24)
+texture_scale = Vector2(5.3, 5.3)
+polygon = PackedVector2Array(-24, -24, 24, -24, 24, 24, -24, 24)
+
 [node name="Light" type="PointLight2D" parent="." unique_id=1077701961]
-enabled = false
+visible = false
 texture = ExtResource("2_dwt0d")

@@ -93,7 +93,6 @@ target_stairs_id = &"lvl02_su01"
 
 [node name="WoodenChest" parent="Decals" unique_id=572391818 instance=ExtResource("7_mhiu8")]
 position = Vector2(480, 992)
-walkable = false
 flammable = true
 
 [node name="Fountain" parent="Decals" unique_id=969903013 instance=ExtResource("8_qcx6o")]

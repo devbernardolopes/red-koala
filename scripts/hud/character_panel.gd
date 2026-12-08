@@ -108,7 +108,7 @@ func refresh() -> void:
 	var profile: AttackProfile = Combat.attack_profile(entity)
 	_attack_label.text = "ATK: %+d" % Combat.attack_bonus(entity, profile)
 	_defense_label.text = "DEF: %d" % entity.get_armor_class()
-	_speed_label.text = "Speed: %0.2f" % entity.total_speed
+	_speed_label.text = "Speed: %0.1f" % entity.total_speed
 	_encumbrance_label.text = Encumbrance.display_name(entity.encumbrance_level)
 	_encumbrance_label.visible = entity.encumbrance_level != Encumbrance.EncumbranceLevel.NONE
 	_refresh_properties(entity)

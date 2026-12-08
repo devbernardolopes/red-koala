@@ -21,3 +21,16 @@ shape = SubResource("RectangleShape2D_m7uww")
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1089414054]
 color = Color(0.1254902, 1, 0.14901961, 1)
 polygon = PackedVector2Array(-24, 0, -7.9725647, -8.013718, 8, -16, 16, -8, 24, 0, 8, 8, -8, 0)
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="." unique_id=1695136058]
+position = Vector2(0, 20)
+amount = 12
+lifetime = 1.75
+speed_scale = 1.2
+randomness = 0.5
+emission_shape = 3
+emission_rect_extents = Vector2(24, 6)
+gravity = Vector2(0, -8)
+scale_amount_max = 2.0
+color = Color(0.42745098, 1, 0.21176471, 1)
+hue_variation_max = 1.0
