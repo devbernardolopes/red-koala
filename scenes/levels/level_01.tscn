@@ -545,14 +545,15 @@ team = 2
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
 position = Vector2(1248, 1245.517)
-abilities_modifier = null
 
 [node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
 position = Vector2(1056, 932.21216)
-abilities_modifier = null
 xp = 0
 
 [node name="AdultRedDragon" parent="Entities" unique_id=1609378603 instance=ExtResource("66_bfhwr")]
 position = Vector2(832, 1280)
-abilities_modifier = null
 max_hit_points = 260
+
+[node name="BabyRedDragon2" parent="Entities" unique_id=2059599123 instance=ExtResource("24_esvp2")]
+position = Vector2(352, 991.8958)
+team = 3

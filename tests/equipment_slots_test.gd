@@ -18,7 +18,8 @@ func _run() -> void:
 	var explosive_arrow_data: WeaponData = load(
 			"res://resources/items/weapons/explosive_arrow.tres")
 	var race: RaceData = RaceData.new()
-	race.body = [main_hand, offhand, quiver]
+	race.body = BodyData.new()
+	race.body.anatomy = [main_hand, offhand, quiver]
 	var entity_data: EntityData = EntityData.new()
 	entity_data.race = race
 	var entity: Entity = _make_entity(entity_data)
@@ -191,7 +192,8 @@ func _run() -> void:
 	single_slot.auto_take_and_equip_last_equipped = true
 	single_slot.allow_multiple_of_the_same = false
 	var single_slot_race: RaceData = RaceData.new()
-	single_slot_race.body = [single_slot]
+	single_slot_race.body = BodyData.new()
+	single_slot_race.body.anatomy = [single_slot]
 	var single_slot_entity_data: EntityData = EntityData.new()
 	single_slot_entity_data.race = single_slot_race
 	var single_slot_entity: Entity = _make_entity(single_slot_entity_data)
@@ -252,12 +254,73 @@ func _run() -> void:
 	_expect(board.get_elements_at(Vector2i(2, 0)).has(item_after_clear),
 			"The unmatched ground item should remain on its tile.")
 
+	# Launcher-required projectiles must not be selected as melee weapons,
+	# even when their slot comes first in body order.
+	var sword_data: WeaponData = load(
+			"res://resources/items/weapons/long_sword.tres")
+	var chakram_data: WeaponData = load(
+			"res://resources/items/weapons/chakram.tres")
+	var projectile_first_race: RaceData = RaceData.new()
+	projectile_first_race.body = BodyData.new()
+	projectile_first_race.body.anatomy = [quiver, main_hand, offhand]
+	var projectile_first_entity_data: EntityData = EntityData.new()
+	projectile_first_entity_data.race = projectile_first_race
+	var projectile_first_entity: Entity = _make_entity(
+			projectile_first_entity_data)
+	add_child(projectile_first_entity)
+	var melee_item: Item = _make_item(sword_data)
+	var projectile_item: Item = _make_item(arrow_data)
+	projectile_first_entity.inventory = [melee_item, projectile_item]
+	_expect(projectile_first_entity.equip(projectile_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Projectile-first test arrow should equip into the quiver.")
+	_expect(projectile_first_entity.equip(melee_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Projectile-first test sword should equip into the main hand.")
+	var melee_profile: AttackProfile = Combat.attack_profile(
+			projectile_first_entity)
+	_expect(melee_profile.weapon == melee_item,
+			("Launcher-required projectile ahead of a melee weapon "
+					+ "in body order should not be selected."))
+	_expect(not melee_profile.is_ranged,
+			"Melee profile selected past a projectile should not be ranged.")
+
+	var projectile_only_entity: Entity = _make_entity(
+			projectile_first_entity_data)
+	add_child(projectile_only_entity)
+	var lone_projectile_item: Item = _make_item(arrow_data)
+	projectile_only_entity.inventory = [lone_projectile_item]
+	_expect(projectile_only_entity.equip(lone_projectile_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Projectile-only test arrow should equip into the quiver.")
+	var unarmed_profile: AttackProfile = Combat.attack_profile(
+			projectile_only_entity)
+	_expect(unarmed_profile.weapon == null,
+			"Launcher-required projectile alone should fall back to unarmed.")
+	_expect(unarmed_profile.damage_sides == 1
+			and not unarmed_profile.is_ranged,
+			"Unarmed fallback past a projectile should use the unarmed profile.")
+
+	var thrown_entity: Entity = _make_entity(projectile_first_entity_data)
+	add_child(thrown_entity)
+	var thrown_item: Item = _make_item(chakram_data)
+	thrown_entity.inventory = [thrown_item]
+	_expect(thrown_entity.equip(thrown_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Thrown test chakram should equip into the offhand.")
+	var thrown_profile: AttackProfile = Combat.attack_profile(thrown_entity)
+	_expect(thrown_profile.weapon == thrown_item,
+			"Thrown ranged weapon without a launcher should remain selected.")
+	_expect(thrown_profile.is_ranged,
+			"Thrown ranged weapon profile should remain ranged.")
+
 	await get_tree().process_frame
 	await get_tree().process_frame
 	hud.free()
 	for item: Item in [
 			bow, arrow_a, arrow_b, explosive_a, explosive_b,
-			auto_item_a, auto_item_b, item_after_clear, single_slot_item]:
+			auto_item_a, auto_item_b, item_after_clear, single_slot_item,
+			melee_item, projectile_item, lone_projectile_item, thrown_item]:
 		if is_instance_valid(item):
 			item.free()
 	for item: Item in single_ground_items:
@@ -265,6 +328,9 @@ func _run() -> void:
 			item.free()
 	empty_entity.free()
 	single_slot_entity.free()
+	projectile_first_entity.free()
+	projectile_only_entity.free()
+	thrown_entity.free()
 	ground.free()
 	actions.free()
 	board.free()

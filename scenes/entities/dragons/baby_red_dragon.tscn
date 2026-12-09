@@ -8,7 +8,7 @@
 [ext_resource type="BehaviorTree" uid="uid://duqe8y21y1i6n" path="res://ai/brains/neutral_or_foe.tres" id="6_e1ce3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_baby_dragon"]
-size = Vector2(128, 128)
+size = Vector2(64, 64)
 
 [node name="BabyRedDragon" type="Area2D" unique_id=175289423]
 collision_layer = 0

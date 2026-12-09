@@ -74,8 +74,9 @@ static func armor_class(entity: Entity) -> int:
 			- Encumbrance.defense_penalty(entity.encumbrance_level))
 
 
-## The first equipped weapon in [member RaceData.body] order, or an unarmed
-## strike (1d1, Strength) when nothing is equipped.
+## The first equipped weapon in [member RaceData.body] order, skipping
+## launcher-required projectiles, or an unarmed strike (1d1, Strength) when
+## nothing else is equipped.
 static func attack_profile(entity: Entity) -> AttackProfile:
 	var profile: AttackProfile = AttackProfile.new()
 	profile.damage_sides = 1
@@ -152,6 +153,10 @@ static func _first_equipped_weapon(entity: Entity) -> Item:
 		return null
 	for part: AnatomyData in race.body.anatomy:
 		var item: Item = entity.get_equipped_item(part)
-		if item and item.data is WeaponData:
-			return item
+		if not item or not (item.data is WeaponData):
+			continue
+		var weapon_data: WeaponData = item.data as WeaponData
+		if weapon_data.ranged and weapon_data.requires_weapon:
+			continue
+		return item
 	return null
