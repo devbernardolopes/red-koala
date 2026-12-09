@@ -187,6 +187,9 @@ func _sync_terrain_view_cell(cell: Vector2i) -> void:
 		&"dungeon_floor":
 			if ground:
 				ground.set_cell(cell, 0, Vector2i(1, 0))
+		&"cobblestone_floor":
+			if ground:
+				ground.set_cell(cell, 1, Vector2i(39, 0))
 		&"grass":
 			if ground:
 				ground.set_cell(cell, 0, Vector2i(2, 0))

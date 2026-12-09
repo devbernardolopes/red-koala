@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://dpac7j6oilm4r"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_gax52"]
+[ext_resource type="Texture2D" uid="uid://cbgtvip7hct16" path="res://assets/properties/all-seeing-eye.svg" id="2_dn2vk"]
 
 [resource]
 script = ExtResource("1_gax52")
+visual = ExtResource("2_dn2vk")
 id = &"clarity"
 name = "Clarity"
 description = "Protection against deception, trickery and falsehoods that cloud the mind."

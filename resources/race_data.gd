@@ -1,10 +1,19 @@
 class_name RaceData
 extends BaseData
 
-@export var body: Array[AnatomyData] = []
+@export var body_old: Array[AnatomyData] = []
+@export var body: BodyData = null
 @export var corpse_visual: PackedScene = null
+## Natural talents (properties) for all entities of this race.
+@export var talents: Array[PropertyData] = []
+## Common shared resistances of this race. Entities can have their own set of
+## resistances as well.
 @export var resistances: Array[ResistanceEntry] = []
-## Starting scores for abilities of an entity of this race at level 1.
-@export var base_abilities: Array[AbilityScoreData] = []
+## TODO: Not implemented yet! Don't forget!!!
+## Materials this race is vulnerable.
+@export var vulnerabilities: Array[MaterialData] = []
+## The maximum values of the abilities for this race.
+@export var base_abilities_cap: Array[AbilityScoreData] = []
 @export var base_weight: float = 60.0
 @export var base_speed: float = 5.0
+@export var base_defense: int = 10

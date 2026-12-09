@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://d2wo2ar4afa6c"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_hsn57"]
+[ext_resource type="Texture2D" uid="uid://c3k5nncgun32c" path="res://assets/properties/heart-plus.svg" id="2_k7cu3"]
+
+[resource]
+script = ExtResource("1_hsn57")
+visual = ExtResource("2_k7cu3")
+id = &"life_regeneration"
+name = "Life Regeneration"
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

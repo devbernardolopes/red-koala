@@ -258,7 +258,7 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 		return false
 	for item: Item in transferred:
 		resolved_board.unregister(item)
-	if representative.data.id == &"gold_piece":
+	if representative.data and representative.data.id == &"gold_piece":
 		AudioManager.play(Helper.HANDLE_COINS)
 	else:
 		AudioManager.play(Helper.DRAW_KNIFE_3)
@@ -343,7 +343,9 @@ func _schedule_auto_slot_actions(entity: Entity) -> void:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return
-	for slot: AnatomyData in race.body:
+	if not race.body:
+		return
+	for slot: AnatomyData in race.body.anatomy:
 		for identity: Dictionary in entity.get_auto_take_identities(slot):
 			var matching_items: Array[Item] = []
 			for item: Item in ground_items:
@@ -395,7 +397,7 @@ func _auto_take(entity: Entity) -> void:
 			continue
 		for item: Item in transferred:
 			resolved_board.unregister(item)
-		if representative.data.id == &"gold_piece":
+		if representative.data and representative.data.id == &"gold_piece":
 			AudioManager.play(Helper.HANDLE_COINS)
 		else:
 			AudioManager.play(Helper.DRAW_KNIFE_3)
@@ -411,7 +413,7 @@ func _matches_last_equipped_auto_slot(entity: Entity, item: Item) -> bool:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return false
-	for slot: AnatomyData in race.body:
+	for slot: AnatomyData in race.body.anatomy:
 		for identity: Dictionary in entity.get_auto_take_identities(slot):
 			if entity.item_matches_stack_identity(item, identity):
 				return true

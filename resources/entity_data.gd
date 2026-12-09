@@ -4,7 +4,22 @@ extends BaseData
 @export var playable: bool = false
 @export var race: RaceData = null
 @export var diet: DietData = null
+@export var level: int = 1
+@export var abilities: Array[AbilityScoreData] = []
+@export var challenge: int = 1
+@export var difficulty: int = 1
+## If greater than 0.0 it will override [param base_weight] of the race of this
+## entity.
 @export var weight: float = 0.0
+@export var hit_points: int = 1
+@export var mana_points: int = 1
+## Overrides [param base_speed] from the race of this entity.
+@export var speed: float = 5.0
+@export var attack: int = 10
+## Overrides [param base_defense] from the race of this entity.
+@export var defense: int = 10
+## Resistances of this entity. It should not collide with the resistances set
+## for the race of this entity.
 @export var resistances: Array[ResistanceEntry] = []
 @export var properties: Array[PropertyData] = []
 ## Experience awarded to whoever lands the killing blow on this entity. Heroes

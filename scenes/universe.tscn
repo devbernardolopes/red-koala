@@ -76,6 +76,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="SimpleCrt" type="ColorRect" parent="Filters" unique_id=913339426]
 visible = false
@@ -85,6 +86,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="VhsCrt" type="ColorRect" parent="Filters" unique_id=581983991]
 visible = false
@@ -94,6 +96,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="Hud" parent="." unique_id=1111322279 instance=ExtResource("18_hud")]
 

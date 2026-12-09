@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://dhvostlh25xg1"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_sqtts"]
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="2_0t070"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_kt4as"]
+[ext_resource type="Resource" uid="uid://c6rfy2do3bcie" path="res://resources/skills/heavy_armor.tres" id="3_sqtts"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_0cgh4"]
+[ext_resource type="Resource" uid="uid://h6s3b72dukmt" path="res://resources/bodyparts/flesh/left_hand.tres" id="5_dfu3i"]
+[ext_resource type="Resource" uid="uid://do7mb8vthvo56" path="res://resources/bodyparts/flesh/right_hand.tres" id="6_1x703"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="7_0t070"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_cfjm5"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_1dxnn"]
+[ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="10_ltav6"]
+
+[resource]
+script = ExtResource("10_ltav6")
+category = ExtResource("3_sqtts")
+weight = 1.5
+material = ExtResource("7_0t070")
+equipped_on = Array[ExtResource("4_0cgh4")]([ExtResource("5_dfu3i"), ExtResource("6_1x703")])
+requires_all_slots = true
+abilities = Array[ExtResource("1_sqtts")]([ExtResource("2_kt4as")])
+id = &"gauntlets_of_power"
+name = "Gauntlets of Power"
+metadata/_custom_type_script = "uid://c41diincm70lm"

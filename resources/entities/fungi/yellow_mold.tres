@@ -1,0 +1,70 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://cv1fwqjrt3cd2"]
+
+[ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="1_1w02h"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_17y7m"]
+[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_efuky"]
+[ext_resource type="Resource" uid="uid://cgyjr2x35ulv8" path="res://resources/races/fungus.tres" id="2_1w02h"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_hedca"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_ox4nd"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_1w02h"]
+[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="3_2vvh3"]
+[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_jsyip"]
+[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_rajh5"]
+[ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="5_u4rrp"]
+[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_i1heu"]
+[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_84vku"]
+
+[sub_resource type="Resource" id="Resource_eys7j"]
+script = ExtResource("1_efuky")
+ability = ExtResource("2_ox4nd")
+score = 3
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_d28l8"]
+script = ExtResource("1_efuky")
+ability = ExtResource("3_2vvh3")
+score = 1
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_y4bjq"]
+script = ExtResource("1_efuky")
+ability = ExtResource("4_jsyip")
+score = 10
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_pgk81"]
+script = ExtResource("1_efuky")
+ability = ExtResource("5_rajh5")
+score = 1
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_jea4r"]
+script = ExtResource("1_efuky")
+ability = ExtResource("6_i1heu")
+score = 2
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_3lni2"]
+script = ExtResource("1_efuky")
+ability = ExtResource("7_84vku")
+score = 1
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("2_hedca")
+type = ExtResource("5_u4rrp")
+percent = 100
+metadata/_custom_type_script = "uid://bj5xnxfj5o4ru"
+
+[resource]
+script = ExtResource("3_1w02h")
+race = ExtResource("2_1w02h")
+diet = ExtResource("1_1w02h")
+abilities = Array[ExtResource("1_efuky")]([SubResource("Resource_eys7j"), SubResource("Resource_d28l8"), SubResource("Resource_y4bjq"), SubResource("Resource_pgk81"), SubResource("Resource_jea4r"), SubResource("Resource_3lni2")])
+challenge = 3
+difficulty = 2
+weight = 2.5
+resistances = Array[ExtResource("2_hedca")]([SubResource("Resource_m2qgp")])
+id = &"yellow_mold"
+name = "Yellow Mold"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

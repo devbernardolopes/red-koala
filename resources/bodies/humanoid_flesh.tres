@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://cdvkisammt4a8"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_wo5xn"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/purse.tres" id="2_hrsn2"]
+[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/quiver.tres" id="3_2bh2l"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="4_4mruw"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="5_0v3go"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="6_7ntm7"]
+[ext_resource type="Resource" uid="uid://hq5538mtrkmo" path="res://resources/bodyparts/flesh/neck.tres" id="7_elufi"]
+[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="8_f0oy1"]
+[ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="9_mj6pf"]
+[ext_resource type="Resource" uid="uid://h6s3b72dukmt" path="res://resources/bodyparts/flesh/left_hand.tres" id="10_o5xo5"]
+[ext_resource type="Resource" uid="uid://d0ahyovs484h4" path="res://resources/bodyparts/flesh/left_finger.tres" id="11_xljbg"]
+[ext_resource type="Resource" uid="uid://do7mb8vthvo56" path="res://resources/bodyparts/flesh/right_hand.tres" id="12_ctk28"]
+[ext_resource type="Resource" uid="uid://bpt5swh7par4j" path="res://resources/bodyparts/flesh/right_finger.tres" id="13_2agsy"]
+[ext_resource type="Resource" uid="uid://2a6ijiu5l7pn" path="res://resources/bodyparts/flesh/left_leg.tres" id="14_884da"]
+[ext_resource type="Resource" uid="uid://bfmx0eoljwlo4" path="res://resources/bodyparts/flesh/left_foot.tres" id="15_lxy20"]
+[ext_resource type="Resource" uid="uid://dusnsot4djsg6" path="res://resources/bodyparts/flesh/right_leg.tres" id="16_m8gx8"]
+[ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="17_vbil0"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="18_8sia5"]
+
+[resource]
+script = ExtResource("18_8sia5")
+anatomy = Array[ExtResource("1_wo5xn")]([ExtResource("2_hrsn2"), ExtResource("3_2bh2l"), ExtResource("4_4mruw"), ExtResource("5_0v3go"), ExtResource("6_7ntm7"), ExtResource("7_elufi"), ExtResource("8_f0oy1"), ExtResource("9_mj6pf"), ExtResource("10_o5xo5"), ExtResource("11_xljbg"), ExtResource("12_ctk28"), ExtResource("13_2agsy"), ExtResource("14_884da"), ExtResource("15_lxy20"), ExtResource("16_m8gx8"), ExtResource("17_vbil0")])
+id = &"humanoid_flesh"
+name = "Humanoid Flesh"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

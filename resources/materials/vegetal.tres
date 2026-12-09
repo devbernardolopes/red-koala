@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="MaterialData" format=3 uid="uid://c20c50fw4kgqe"]
+
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_nfls4"]
+[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="2_a73vm"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_melw3"]
+
+[resource]
+script = ExtResource("2_a73vm")
+flammable = true
+id = &"vegetal"
+name = "Vegetal"
+metadata/_custom_type_script = "uid://conaxrapxg6n6"

@@ -587,7 +587,7 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 		return body_parts
 	var race: RaceData = (entity.data as EntityData).race
 	if race:
-		body_parts = race.body
+		body_parts = race.body.anatomy
 	return body_parts
 
 

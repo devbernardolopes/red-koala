@@ -8,4 +8,5 @@ script = ExtResource("1_g1wyq")
 visual = ExtResource("2_0pbr7")
 id = &"flight"
 name = "Flight"
+description = "Fly above the ground, avoiding many types of traps."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

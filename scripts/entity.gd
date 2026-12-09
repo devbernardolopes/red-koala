@@ -33,12 +33,13 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 ## Optional name used by the journal; falls back to the node name when empty.
 @export var display_name: String = ""
 @export_category("Abilities")
-@export_range(1, 30) var strength: int = 10
-@export_range(1, 30) var dexterity: int = 10
-@export_range(1, 30) var constitution: int = 10
-@export_range(1, 30) var charisma: int = 10
-@export_range(1, 30) var wisdom: int = 10
-@export_range(1, 30) var intelligence: int = 10
+#@export_range(1, 30) var strength: int = 10
+#@export_range(1, 30) var dexterity: int = 10
+#@export_range(1, 30) var constitution: int = 10
+#@export_range(1, 30) var charisma: int = 10
+#@export_range(1, 30) var wisdom: int = 10
+#@export_range(1, 30) var intelligence: int = 10
+@export var abilities_modifier: Array[AbilityScoreData] = []
 @export_category("Points")
 @export_range(1, 40, 1) var level: int = 1:
 	set(v):
@@ -94,6 +95,7 @@ var _visual_facing_right: bool = true
 @export var hit_material: ShaderMaterial = null
 @export var hit_duration: float = 0.25
 
+var abilities: Array[AbilityScoreData] = []
 ## Action points left in the current round. Starts empty and accumulates from
 ## [member speed] at the start of every round; the turn manager spends one
 ## action's cost per action taken.
@@ -170,7 +172,28 @@ func _ready() -> void:
 	_toggle_invisible(is_invisible)
 	_refresh_hover()
 	_update_properties()
+	_update_abilities()
 	_init_values()
+
+
+func _update_abilities() -> void:
+	if not data:
+		return
+	if not data is EntityData:
+		return
+	var entity_data: EntityData = (data as EntityData)
+	#if not entity_data.race:
+		#return
+	#if not (entity_data.race is RaceData):
+		#return
+	#var entity_race_data: RaceData = (entity_data.race as RaceData)
+	abilities = entity_data.abilities.duplicate(true)
+	if not abilities_modifier or abilities_modifier.is_empty():
+		return
+	for modifier in abilities_modifier:
+		for ability in abilities:
+			if ability.ability.code == modifier.ability.code:
+				ability.score += modifier.score
 
 
 func _init_values() -> void:
@@ -421,22 +444,29 @@ func tick_regeneration() -> void:
 		mana_regen_progress = 0
 
 
+func get_ability_score(code: StringName) -> int:
+	for ability in abilities:
+		if ability.ability.code == code:
+			return ability.score
+	return 0
+
+
 ## Ability modifier for [param code] ([code]STR[/code], [code]DEX[/code],
 ## [code]CON[/code], [code]INT[/code], [code]WIS[/code] or [code]CHA[/code]).
 func get_ability_modifier(code: StringName) -> int:
 	match code:
 		&"STR":
-			return Combat.ability_modifier(strength)
+			return Combat.ability_modifier(get_ability_score(&"STR"))
 		&"DEX":
-			return Combat.ability_modifier(dexterity)
+			return Combat.ability_modifier(get_ability_score(&"DEX"))
 		&"CON":
-			return Combat.ability_modifier(constitution)
+			return Combat.ability_modifier(get_ability_score(&"CON"))
 		&"INT":
-			return Combat.ability_modifier(intelligence)
+			return Combat.ability_modifier(get_ability_score(&"INT"))
 		&"WIS":
-			return Combat.ability_modifier(wisdom)
+			return Combat.ability_modifier(get_ability_score(&"WIS"))
 		&"CHA":
-			return Combat.ability_modifier(charisma)
+			return Combat.ability_modifier(get_ability_score(&"CHA"))
 	return 0
 
 
@@ -502,7 +532,7 @@ func get_strength_bonus() -> int:
 
 ## Kilograms this entity can carry before being encumbered.
 func get_carry_capacity() -> float:
-	return float(strength + get_strength_bonus()) * CARRY_KG_PER_STRENGTH
+	return float(get_ability_score(&"STR") + get_strength_bonus()) * CARRY_KG_PER_STRENGTH
 
 
 ## Total weight in kilograms of every carried item. Equipped items count even
@@ -784,7 +814,7 @@ func _sort_equipped_items() -> void:
 		item.set_equipped_visual_visible(draw_visual)
 		var slot_rank: int = 0
 		if data is EntityData and (data as EntityData).race and not slots.is_empty():
-			slot_rank = ((data as EntityData).race.body as Array[AnatomyData]).find(slots[0])
+			slot_rank = ((data as EntityData).race.body.anatomy as Array[AnatomyData]).find(slots[0])
 		entries.append({"item": item, "order": order, "slot_rank": slot_rank})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["order"]) != int(b["order"]):
@@ -803,7 +833,7 @@ func _find_body_part(bodypart: AnatomyData) -> AnatomyData:
 	var race: RaceData = (data as EntityData).race
 	if not race:
 		return null
-	for candidate: AnatomyData in race.body:
+	for candidate: AnatomyData in race.body.anatomy:
 		if candidate == bodypart:
 			return candidate
 	return null
@@ -815,7 +845,7 @@ func _candidate_equipment_slots(item_data: ItemData) -> Array[AnatomyData]:
 	if not (data is EntityData) or not (data as EntityData).race:
 		return slots
 	var race: RaceData = (data as EntityData).race
-	for bodypart: AnatomyData in race.body:
+	for bodypart: AnatomyData in race.body.anatomy:
 		if item_data.equipped_on.has(bodypart):
 			slots.append(bodypart)
 	if item_data.requires_all_slots and slots.size() != item_data.equipped_on.size():
@@ -845,8 +875,14 @@ func get_equipped_items_in_slot(part: AnatomyData) -> Array[Item]:
 func get_equipped_items() -> Array[Item]:
 	var result: Array[Item] = []
 	var body_parts: Array[AnatomyData] = []
+	if not data:
+		return result
+	if not (data as EntityData).race:
+		return result
+	if not (data as EntityData).race.body:
+		return result
 	if data is EntityData and (data as EntityData).race:
-		body_parts = (data as EntityData).race.body
+		body_parts = (data as EntityData).race.body.anatomy
 	for part: AnatomyData in body_parts:
 		for item: Item in get_equipped_items_in_slot(part):
 			if not result.has(item):
@@ -867,7 +903,7 @@ func get_item_slots(item: Item) -> Array[AnatomyData]:
 	var race: RaceData = (data as EntityData).race
 	if not race:
 		return result
-	for part: AnatomyData in race.body:
+	for part: AnatomyData in race.body.anatomy:
 		if get_equipped_items_in_slot(part).has(item):
 			result.append(part)
 	return result

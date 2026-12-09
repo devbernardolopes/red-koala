@@ -60,7 +60,7 @@ static func armor_class(entity: Entity) -> int:
 			has_heavy_armor = true
 		elif armor.category and armor.category.id == &"medium_armor":
 			has_medium_armor = true
-	var dexterity: int = ability_modifier(entity.dexterity)
+	var dexterity: int = ability_modifier(entity.get_ability_score(&"DEX"))
 	if has_heavy_armor:
 		dexterity = 0
 	elif has_medium_armor:
@@ -96,7 +96,7 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 	if weapon_data.ranged:
 		profile.ability = &"DEX"
 	elif weapon_data.finesse:
-		if ability_modifier(entity.dexterity) > ability_modifier(entity.strength):
+		if ability_modifier(entity.get_ability_score(&"DEX")) > ability_modifier(entity.get_ability_score(&"STR")):
 			profile.ability = &"DEX"
 		else:
 			profile.ability = &"STR"
@@ -148,7 +148,9 @@ static func _first_equipped_weapon(entity: Entity) -> Item:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return null
-	for part: AnatomyData in race.body:
+	if not race.body:
+		return null
+	for part: AnatomyData in race.body.anatomy:
 		var item: Item = entity.get_equipped_item(part)
 		if item and item.data is WeaponData:
 			return item

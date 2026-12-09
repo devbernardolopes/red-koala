@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://bkuu0smdclcp6"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_n1wxf"]
+[ext_resource type="Texture2D" uid="uid://sbc04nqi58e2" path="res://assets/properties/meditation.svg" id="2_b02bq"]
+
+[resource]
+script = ExtResource("1_n1wxf")
+visual = ExtResource("2_b02bq")
+id = &"levitation"
+name = "Levitation"
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"
