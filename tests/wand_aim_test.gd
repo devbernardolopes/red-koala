@@ -202,12 +202,12 @@ func _test_zap_wand(healing_data: WandData, fireball_data: WandData) -> void:
 
 	_begin_action(actions, entity, board)
 	Journal.clear()
-	_expect(not actions.zap_wand(entity, charged_wand, Vector2i.RIGHT),
-			"Charged wand effects should be a stub for now.")
-	_expect(not actions.has_acted(),
-			"A stub zap should not spend the turn.")
-	_expect(charged_wand.get_charges() == 2 and not charged_wand.has_been_used,
-			"A stub zap should not consume a charge.")
+	_expect(actions.zap_wand(entity, charged_wand, Vector2i.RIGHT),
+			"A charged damage wand should zap successfully.")
+	_expect(actions.has_acted(),
+			"A charged zap should spend the turn.")
+	_expect(charged_wand.get_charges() == 1 and charged_wand.has_been_used,
+			"A charged zap should consume one charge.")
 
 	actions.free()
 	board.free()

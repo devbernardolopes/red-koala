@@ -14,6 +14,18 @@ func _ready() -> void:
 	_update_color()
 
 
+## Flies to [param to_world] in the parent's local space and frees itself on
+## arrival. Visual only; callers resolve hits immediately.
+func fly(from_world: Vector2, to_world: Vector2, direction: Vector2i) -> void:
+	position = from_world
+	rotation = Vector2(direction).angle()
+	var distance: float = from_world.distance_to(to_world) / Helper.LENGTH
+	var duration: float = clampf(distance * 0.05, 0.08, 0.4)
+	var tween: Tween = create_tween()
+	tween.tween_property(self, "position", to_world, duration)
+	tween.finished.connect(queue_free)
+
+
 func _update_color() -> void:
 	if element:
 		var _polygon: Polygon2D = Helper.find_control(self, "Polygon2D")

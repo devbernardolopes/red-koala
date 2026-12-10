@@ -10,6 +10,7 @@ var board_debug_overlay: Node2D = null
 var decals_node: Node2D = null
 var goals_node: Node2D = null
 var items_node: Node2D = null
+var projectiles_node: Node2D = null
 var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
@@ -38,9 +39,24 @@ func ensure_references() -> void:
 	decals_node = get_node_or_null("Decals") as Node2D
 	goals_node = get_node_or_null("Goals") as Node2D
 	items_node = get_node_or_null("Items") as Node2D
+	projectiles_node = get_node_or_null("Projectiles") as Node2D
 	crates_node = get_node_or_null("Crates") as Node2D
 	entities_node = get_node_or_null("Entities") as Node2D
 	walls_node = get_node_or_null("Walls") as TileMapLayer
+
+
+## Lazily creates the node wand projectiles fly under. As a child of the
+## level it is hidden and freed together with the level.
+func get_projectiles_node() -> Node2D:
+	if is_instance_valid(projectiles_node):
+		return projectiles_node
+	projectiles_node = get_node_or_null("Projectiles") as Node2D
+	if not projectiles_node:
+		projectiles_node = Node2D.new()
+		projectiles_node.name = "Projectiles"
+		projectiles_node.z_index = 1
+		add_child(projectiles_node)
+	return projectiles_node
 
 
 func get_actors() -> Array[Entity]:

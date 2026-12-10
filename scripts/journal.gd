@@ -78,6 +78,49 @@ func wand_empty(actor: Entity, wand: Wand) -> void:
 			% [_rich_actor_name(actor), rich_item_name])
 
 
+func wand_zapped(actor: Entity, wand: Wand) -> void:
+	var item_name: String = _item_name(wand)
+	var rich_item_name: String = _item_name(wand, true, true, true)
+	_add_for(actor, "%s zapped %s" % [_actor_name(actor), item_name],
+			"%s zapped %s" % [_rich_actor_name(actor), rich_item_name])
+
+
+func wand_healed(actor: Entity, wand: Wand, amount: int) -> void:
+	var item_name: String = _item_name(wand)
+	var rich_item_name: String = _item_name(wand, true, true, true)
+	if amount == 0:
+		_add_for(actor, "%s already felt fine" % _actor_name(actor),
+				"%s already felt fine" % _rich_actor_name(actor))
+	else:
+		_add_for(actor,
+				"%s healed %d hit points with %s"
+				% [_actor_name(actor), amount, item_name],
+				"%s healed %d hit points with %s"
+				% [_rich_actor_name(actor), amount, rich_item_name])
+
+
+func wand_hit(actor: Entity, wand: Wand, target: Entity, damage: int) -> void:
+	var item_name: String = _item_name(wand)
+	var rich_item_name: String = _item_name(wand, true, true, true)
+	_add_for(actor,
+			"%s hit %s with %s for %d damage"
+			% [_actor_name(actor), _actor_name(target), item_name, damage],
+			"%s hit %s with %s for %d damage"
+			% [_rich_actor_name(actor), _rich_actor_name(target),
+					rich_item_name, damage])
+
+
+func wand_no_effect(actor: Entity, wand: Wand, target: Entity) -> void:
+	var item_name: String = _item_name(wand)
+	var rich_item_name: String = _item_name(wand, true, true, true)
+	_add_for(actor,
+			"%s zapped %s, but it had no effect on %s"
+			% [_actor_name(actor), item_name, _actor_name(target)],
+			"%s zapped %s, but it had no effect on %s"
+			% [_rich_actor_name(actor), rich_item_name,
+					_rich_actor_name(target)])
+
+
 func equipped(item: Item, actor: Entity = null, quantity: int = 1) -> void:
 	var item_text: String = _item_name(item)
 	var rich_item_text: String = _item_name(item, true, true, true)

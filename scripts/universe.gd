@@ -2042,4 +2042,5 @@ func after_element_moved(element: Base) -> void:
 
 
 func after_item_change() -> void:
+	_update_inventory()
 	_update_ground()

@@ -677,14 +677,16 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 
 
 ## Zaps an equipped wand. An empty wand still costs the turn and reveals its
-## charge count. Effects for charged wands are not implemented yet.
+## charge count. Healing and damage effects resolve here; teleportation and
+## area effects are not implemented yet.
 func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 	if not _can_act(entity):
 		return false
 	if (not is_instance_valid(wand)
 			or not Wands.get_equipped_wands(entity).has(wand)):
 		return false
-	if not _board_for(entity):
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
 		return false
 	if entity.tile_size != 1:
 		return false
@@ -694,8 +696,151 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		_acted = true
 		last_cost = TurnManager.ACTION_COST
 		return true
-	push_warning("zap_wand: effects not implemented yet")
-	return false
+	var effect: WandEffectData = Wands.get_effect(wand)
+	if effect == null:
+		Journal.nothing_happened(entity)
+		return false
+	if effect.get_target_kind() == Helper.SpellTarget.AREA:
+		push_warning("zap_wand: area wand effects are not implemented")
+		Journal.nothing_happened(entity)
+		return false
+	var resolved: bool = false
+	match effect.get_kind():
+		MagicEffectData.Kind.HEALING:
+			if wand.consume_charge():
+				_resolve_wand_healing(entity, wand, effect)
+				resolved = true
+		MagicEffectData.Kind.DAMAGE:
+			if (_is_valid_wand_damage_zap(
+					entity, wand, effect, direction, resolved_board)
+					and wand.consume_charge()):
+				_resolve_wand_damage(
+						entity, wand, effect, direction, resolved_board)
+				resolved = true
+		MagicEffectData.Kind.TELEPORT:
+			push_warning("zap_wand: teleport effects not implemented yet")
+		MagicEffectData.Kind.NONE:
+			push_warning("zap_wand: wand %s has no effect kind"
+					% wand.get_display_name())
+			Journal.nothing_happened(entity)
+	if not resolved:
+		return false
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	_after_item_change()
+	return true
+
+
+func _resolve_wand_healing(entity: Entity, wand: Wand,
+		effect: WandEffectData) -> void:
+	AudioManager.play(Helper.LASER_LARGE_004)
+	var healed: int = entity.heal(effect.roll())
+	entity.apply_transient_effects(effect.transients, true)
+	Journal.wand_zapped(entity, wand)
+	Journal.wand_healed(entity, wand, healed)
+
+
+func _is_valid_wand_damage_zap(entity: Entity, wand: Wand,
+		effect: WandEffectData, direction: Vector2i,
+		resolved_board: Board) -> bool:
+	var failure_reason: String = ""
+	var dir: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if effect.get_target_kind() != Helper.SpellTarget.DIRECTION:
+		failure_reason = "damage wands must target a direction"
+	elif dir == Vector2i.ZERO:
+		failure_reason = "damage wands need a direction"
+	else:
+		if dir.x != 0 and dir.y != 0:
+			var origin: Vector2i = resolved_board.get_origin(entity)
+			if (resolved_board.is_projectile_solid(origin + Vector2i(dir.x, 0))
+					or resolved_board.is_projectile_solid(
+							origin + Vector2i(0, dir.y))):
+				failure_reason = "a corner blocks the zap"
+		if failure_reason.is_empty():
+			var wand_data: WandData = wand.data as WandData
+			if not wand_data or wand_data.projectile_scene == null:
+				failure_reason = "the wand has no projectile scene"
+	if not failure_reason.is_empty():
+		push_warning("zap_wand: %s" % failure_reason)
+		Journal.nothing_happened(entity)
+		return false
+	return true
+
+
+func _resolve_wand_damage(entity: Entity, wand: Wand,
+		effect: WandEffectData, direction: Vector2i,
+		resolved_board: Board) -> void:
+	AudioManager.play(Helper.LASER_LARGE_004)
+	var dir: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	entity.face(dir)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(dir))
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var length: int = effect.roll_range()
+	var trace: Dictionary = resolved_board.trace_projectile(
+			origin, dir, length, entity)
+	var hit_target: Entity = trace.get("hit") as Entity
+	var landing: Vector2i = trace.get("landing") as Vector2i
+	var wand_data: WandData = wand.data as WandData
+	_spawn_wand_projectile(entity, wand_data.projectile_scene, effect,
+			origin, landing, dir)
+	Journal.wand_zapped(entity, wand)
+	last_attack_killed = false
+	if is_instance_valid(hit_target) and not hit_target.is_dead:
+		var amount: int = effect.roll()
+		var dealt: int = (hit_target.take_typed_damage(
+				amount, effect.damage_element.id, entity)
+				if effect.damage_element
+				else hit_target.take_damage(amount, entity))
+		if dealt <= 0:
+			Journal.wand_no_effect(entity, wand, hit_target)
+		else:
+			Journal.wand_hit(entity, wand, hit_target, dealt)
+		if dealt > 0 and not hit_target.is_dead:
+			hit_target.apply_transient_effects(effect.transients, true)
+		if hit_target.is_dead:
+			Journal.slain(entity, hit_target)
+			award_kill_xp(entity, hit_target)
+			last_attack_killed = true
+
+
+func _spawn_wand_projectile(entity: Entity, projectile_scene: PackedScene,
+		effect: WandEffectData, origin_tile: Vector2i,
+		landing_tile: Vector2i, dir: Vector2i) -> void:
+	var instance: Node = projectile_scene.instantiate()
+	var projectile: Projectile = instance as Projectile
+	if not projectile:
+		instance.free()
+		push_warning("zap_wand: projectile scene root is not a Projectile")
+		return
+	projectile.in_board = false
+	if effect.damage_element:
+		projectile.element = effect.damage_element
+	var entity_level: Level = Level.of(entity)
+	var parent_node: Node = (
+			entity_level.get_projectiles_node() if entity_level else self)
+	parent_node.add_child(projectile)
+	var should_play_flight: bool = (
+			entity_level
+			and universe
+			and entity_level == Level.of(universe.current_player_entity))
+	if should_play_flight and landing_tile != origin_tile:
+		var parent_2d: Node2D = parent_node as Node2D
+		var from_world: Vector2 = entity_level.to_global(
+				Board.tile_to_world(origin_tile))
+		var to_world: Vector2 = entity_level.to_global(
+				Board.tile_to_world(landing_tile))
+		# fly() moves in its parent's local space, so convert globals back.
+		projectile.fly(parent_2d.to_local(from_world),
+				parent_2d.to_local(to_world), dir)
+	else:
+		projectile.queue_free()
 
 
 ## Awards [param victim]'s experience to the [param killer] that landed the
