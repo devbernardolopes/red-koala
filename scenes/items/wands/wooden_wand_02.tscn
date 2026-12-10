@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://xpkjxlctwqro"]
+
+[ext_resource type="Script" uid="uid://cfu0wgwqqvuwm" path="res://scripts/wand.gd" id="1_d4pn3"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="WoodenWand02" type="Area2D" unique_id=894008985]
+script = ExtResource("1_d4pn3")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=737925536]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1026598679]
+scale = Vector2(1.05, 1.05)
+color = Color(0, 0, 0, 1)
+polygon = PackedVector2Array(-5.5178604, 3.4994564, -4.314373, 4.932167, -2.313604, 5.070569, 2.0333214, -1.1098614, 5.029826, -3.4140692, 9.545042, -9.665907, 13.320648, -14.347616, 14.484898, -16.218472, 14.953787, -18.406612, 10.803486, -15.339226, 6.0970154, -9.185152, 2.046875, -5.0968227, -2.7597551, 1.4950714)
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1606081763]
+color = Color(0.27790204, 0.18222079, 0.08066272, 1)
+polygon = PackedVector2Array(-4.6090345, 2.669262, -5.0004597, 4.4484663, -2.9389648, 4.9894753, -0.6947861, 3.4165277, 2.0333214, -1.1098614, 4.7403755, -3.6641102, 9.118738, -9.810337, 13.320648, -14.347616, 16.546244, -14.1634, 18.81964, -15.584272, 19.293264, -17.289318, 17.209318, -15.915809, 15.977896, -17.052505, 13.7045, -16.342072, 14.8412, -18.947002, 13.13615, -18.662828, 10.803486, -15.339226, 6.0970154, -9.185152, 4.3741055, -11.084843, 5.3687153, -7.769474, 2.046875, -5.0968227, -0.6236172, -0.71122456, -2.7597551, 1.4950714)

@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="WandData" format=3 uid="uid://dq4cha04pswc1"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_hngbf"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_ak444"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_4hel1"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_fc6k1"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="7_y55sl"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="8_j4jbk"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="9_o2tk2"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="10_3mfpf"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="11_05fo3"]
+[ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="12_68hkg"]
+
+[sub_resource type="Resource" id="Resource_gxca1"]
+script = ExtResource("2_ak444")
+target_kind = 2
+min_range = 4
+max_range = 14
+teleport_item = true
+teleport_entity = true
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[resource]
+script = ExtResource("12_68hkg")
+max_charges = 4
+effects = Array[ExtResource("2_ak444")]([SubResource("Resource_gxca1")])
+weight = 0.35
+material = ExtResource("10_3mfpf")
+equipped_on = Array[ExtResource("7_y55sl")]([ExtResource("9_o2tk2"), ExtResource("8_j4jbk")])
+can_be_enchanted = false
+id = &"wand_of_teleportation"
+name = "Wand of Teleportation"
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

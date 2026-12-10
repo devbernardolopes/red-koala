@@ -9,48 +9,64 @@
 [ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_cwdt8"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_pw71m"]
 [ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="4_rqees"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_cwdt8"]
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="5_pw71m"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="7_fjyc0"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="7_pmfcn"]
 [ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="8_pw71m"]
+[ext_resource type="PackedScene" uid="uid://deg7r81n0isx4" path="res://scenes/projectiles/shock_projectile.tscn" id="13_gxptn"]
 
 [sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("5_cwdt8")
+probability = 0.5
+min_turns = 2
+max_turns = 5
+properties = Array[ExtResource("3_rkadw")]([ExtResource("7_fjyc0")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_fjyc0"]
 script = ExtResource("2_b83hd")
 mystic_modifier = -1
-damage_type = ExtResource("4_cwdt8")
-damage_element = ExtResource("2_rqees")
 target_kind = 2
 min_range = 5
 max_range = 8
 dice = 5
+sides = 2
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
+transients = Array[ExtResource("5_cwdt8")]([SubResource("Resource_f8pna")])
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_b83hd"]
 script = ExtResource("2_b83hd")
-damage_type = ExtResource("4_cwdt8")
-damage_element = ExtResource("2_rqees")
 target_kind = 2
 min_range = 5
 max_range = 8
 dice = 6
+sides = 2
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_hoe0h"]
 script = ExtResource("2_b83hd")
 mystic_modifier = 1
-damage_type = ExtResource("4_cwdt8")
-damage_element = ExtResource("2_rqees")
 target_kind = 2
 min_range = 5
 max_range = 8
-dice = 6
+dice = 7
+sides = 2
+damage_type = ExtResource("4_cwdt8")
+damage_element = ExtResource("2_rqees")
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [resource]
 script = ExtResource("8_pw71m")
-effects = Array[ExtResource("2_b83hd")]([SubResource("Resource_f8pna"), SubResource("Resource_b83hd"), SubResource("Resource_hoe0h")])
+effects = Array[ExtResource("2_b83hd")]([SubResource("Resource_fjyc0"), SubResource("Resource_b83hd"), SubResource("Resource_hoe0h")])
+projectile_scene = ExtResource("13_gxptn")
 weight = 0.35
 material = ExtResource("5_pw71m")
-equipped_on = Array[ExtResource("2_nayiv")]([ExtResource("3_pw71m"), ExtResource("4_rqees")])
-can_be_enchanted = false
+equipped_on = Array[ExtResource("2_nayiv")]([ExtResource("4_rqees"), ExtResource("3_pw71m")])
 id = &"wand_of_lighting"
 name = "Wand of Lighting"
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

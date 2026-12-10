@@ -1,0 +1,57 @@
+[gd_resource type="Resource" script_class="WandData" format=3 uid="uid://cco702i2x8ybc"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_nd1bm"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_2iebq"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_2iebq"]
+[ext_resource type="Resource" uid="uid://d2wo2ar4afa6c" path="res://resources/properties/life_regeneration.tres" id="5_bubf7"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="5_wau44"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="6_8p3e1"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="6_67xrw"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="7_1anxt"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="9_8jxmw"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="10_2iebq"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="10_bwofr"]
+[ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="11_dtc51"]
+
+[sub_resource type="Resource" id="Resource_ma8li"]
+script = ExtResource("2_2iebq")
+mystic_modifier = -1
+dice = 1
+sides = 2
+healing_effect = true
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_gxca1"]
+script = ExtResource("2_2iebq")
+dice = 2
+sides = 4
+healing_effect = true
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("3_2iebq")
+probability = 0.5
+min_turns = 2
+max_turns = 5
+properties = Array[ExtResource("9_8jxmw")]([ExtResource("5_bubf7")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_nd1bm"]
+script = ExtResource("2_2iebq")
+mystic_modifier = 1
+dice = 3
+sides = 6
+healing_effect = true
+transients = Array[ExtResource("3_2iebq")]([SubResource("Resource_f8pna")])
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[resource]
+script = ExtResource("11_dtc51")
+max_charges = 6
+effects = Array[ExtResource("2_2iebq")]([SubResource("Resource_ma8li"), SubResource("Resource_gxca1"), SubResource("Resource_nd1bm")])
+weight = 0.35
+material = ExtResource("10_2iebq")
+equipped_on = Array[ExtResource("5_wau44")]([ExtResource("7_1anxt"), ExtResource("6_8p3e1")])
+id = &"wand_of_healing"
+name = "Wand of Healing"
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

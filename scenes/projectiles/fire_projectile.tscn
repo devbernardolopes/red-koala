@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://hdjbhuhythe0"]
+
+[ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_4kan6"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="2_4kan6"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="FireProjectile" type="Area2D" unique_id=1171952532]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_4kan6")
+element = ExtResource("2_4kan6")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=287672333]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1089414054]
+color = Color(1, 0.3019608, 0.2, 1)
+polygon = PackedVector2Array(-27.722162, -0.36808777, -10.353743, -3.7243042, 2.3058014, -9.168781, 7.0467796, -12.086306, 3.0872822, -14.639139, 15.992554, -13.205615, 23.460136, -8.506912, 25.054337, -4.1438313, 24, 0, 18.508484, 4.741556, 9.599613, 6.0440216, -0.0333786, 3.9949932, -10.941082, 0.8065872)

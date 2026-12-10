@@ -1,21 +1,23 @@
 [gd_scene format=3 uid="uid://cdxt73jhcstt4"]
 
 [ext_resource type="Script" uid="uid://qypdaucg3js" path="res://scripts/decals/stairs.gd" id="1_kent7"]
+[ext_resource type="Texture2D" uid="uid://ct15u2jlqexok" path="res://assets/tiles/stairs_down_stone.png" id="2_wi38r"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stairs_down"]
 size = Vector2(64, 64)
 
 [node name="StairsDown" type="Area2D" unique_id=2098904909]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_kent7")
 metadata/_custom_type_script = "uid://qypdaucg3js"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1635313173]
 shape = SubResource("RectangleShape2D_stairs_down")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1982002446]
-color = Color(0.14044756, 0.14044741, 0.14044744, 1)
-polygon = PackedVector2Array(24, 24, 24, 16, 16, 16, 16, 8, 8, 8, 8, 0, 0, 0, 0, -8, -8, -8, -8, -16, -16, -16, -16, -24, -24, -24, -24, 24)
+texture = ExtResource("2_wi38r")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(32, 32, 32, -32, -32, -32, -32, 32)

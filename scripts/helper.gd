@@ -62,6 +62,7 @@ enum StairsDirection {
 	DOWN = 1,
 }
 
+## Only DIRECTION will overlay the available 8 adjacent tiles around the entity.
 enum SpellTarget {
 	SELF = 0,
 	AREA = 1,

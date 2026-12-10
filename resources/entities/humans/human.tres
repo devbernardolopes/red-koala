@@ -16,19 +16,19 @@
 [sub_resource type="Resource" id="Resource_tium6"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("2_kyy2w")
-score = 16
+score = 38
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_trcrw"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("3_f8ttl")
-score = 13
+score = 24
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_0yyx4"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("4_s1nhv")
-score = 19
+score = 52
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_edtjq"]
@@ -46,7 +46,7 @@ metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 [sub_resource type="Resource" id="Resource_eonhy"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("7_crmlg")
-score = 1
+score = -32
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [resource]

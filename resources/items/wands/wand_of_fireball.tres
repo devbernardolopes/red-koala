@@ -1,0 +1,61 @@
+[gd_resource type="Resource" script_class="WandData" format=3 uid="uid://vbye0n1irjie"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_qdsto"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_tym6l"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_dpg6j"]
+[ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_v0q7v"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_g5rlx"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_hq1gd"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="9_abv3v"]
+[ext_resource type="PackedScene" uid="uid://hdjbhuhythe0" path="res://scenes/projectiles/fire_projectile.tscn" id="10_75ysk"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="10_elbfk"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="11_2unlf"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="12_ms3ie"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="14_mqxqj"]
+[ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="15_06evn"]
+
+[sub_resource type="Resource" id="Resource_dpg6j"]
+script = ExtResource("2_tym6l")
+mystic_modifier = -1
+target_kind = 2
+min_range = 4
+max_range = 14
+dice = 4
+sides = 4
+damage_type = ExtResource("4_v0q7v")
+damage_element = ExtResource("3_dpg6j")
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_75ysk"]
+script = ExtResource("2_tym6l")
+target_kind = 2
+min_range = 4
+max_range = 14
+dice = 6
+sides = 4
+damage_type = ExtResource("4_v0q7v")
+damage_element = ExtResource("3_dpg6j")
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[sub_resource type="Resource" id="Resource_vqf3x"]
+script = ExtResource("2_tym6l")
+mystic_modifier = 1
+target_kind = 2
+min_range = 4
+max_range = 14
+dice = 8
+sides = 4
+damage_type = ExtResource("4_v0q7v")
+damage_element = ExtResource("3_dpg6j")
+metadata/_custom_type_script = "uid://bdnylmwqanf1a"
+
+[resource]
+script = ExtResource("15_06evn")
+effects = Array[ExtResource("2_tym6l")]([SubResource("Resource_dpg6j"), SubResource("Resource_75ysk"), SubResource("Resource_vqf3x")])
+projectile_scene = ExtResource("10_75ysk")
+weight = 0.35
+material = ExtResource("12_ms3ie")
+equipped_on = Array[ExtResource("9_abv3v")]([ExtResource("10_elbfk"), ExtResource("11_2unlf")])
+id = &"wand_of_fireball"
+name = "Wand of Fireball"
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"
