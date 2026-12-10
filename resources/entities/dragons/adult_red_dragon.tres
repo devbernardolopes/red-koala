@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://6kc6mxfe5db"]
 
+[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_0k0dv"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_dunc3"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="2_0k0dv"]
 [ext_resource type="Resource" uid="uid://d14l6pyrrwm0f" path="res://resources/races/dragon.tres" id="3_majjd"]
