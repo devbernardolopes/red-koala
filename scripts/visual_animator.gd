@@ -121,6 +121,13 @@ func slide_from(old_world_position: Vector2) -> void:
 			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT))
 
 
+## Cancels any in-progress slide, snapping the visual to the logical
+## position. Teleports use this so relocation never slides.
+func cancel_slide() -> void:
+	_kill_slide_tween()
+	slide_offset = Vector2.ZERO
+
+
 ## Lunges towards [param direction] and leans into it, then returns to rest.
 ## Returns immediately; the logic turn is not delayed.
 func play_attack(direction: Vector2) -> void:

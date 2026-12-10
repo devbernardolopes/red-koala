@@ -182,11 +182,11 @@ func _update_abilities() -> void:
 	if not data is EntityData:
 		return
 	var entity_data: EntityData = (data as EntityData)
-	#if not entity_data.race:
-		#return
-	#if not (entity_data.race is RaceData):
-		#return
-	#var entity_race_data: RaceData = (entity_data.race as RaceData)
+	if not entity_data.abilities or entity_data.abilities.is_empty():
+		return
+		#if entity_data.race and (entity_data.race is RaceData):
+			#var entity_race_data: RaceData = (entity_data.race as RaceData)
+			#abilities = entity_race_data.b.duplicate(true)
 	abilities = entity_data.abilities.duplicate(true)
 	if not abilities_modifier or abilities_modifier.is_empty():
 		return
@@ -279,6 +279,11 @@ func get_move_mode() -> Helper.MoveMode:
 	if is_flying:
 		return Helper.MoveMode.FLY
 	return Helper.MoveMode.WALK
+
+
+## Hook for future teleport immunity.
+func can_be_teleported() -> bool:
+	return not is_dead
 
 
 func get_contact_flags() -> int:

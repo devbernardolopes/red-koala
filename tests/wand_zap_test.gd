@@ -63,7 +63,7 @@ func _run() -> void:
 		_test_damage_kill_awards_xp_once()
 		_test_area_effect_rejected()
 		_test_none_and_missing_effects_rejected()
-		_test_teleport_stub_and_scene_validation(teleport_data)
+		_test_teleport_and_scene_validation(teleport_data)
 		_test_empty_wand(healing_data)
 		await _test_projectile_fly()
 
@@ -383,18 +383,20 @@ func _test_none_and_missing_effects_rejected() -> void:
 			"A missing-effect zap should journal nothing happened.")
 
 
-func _test_teleport_stub_and_scene_validation(teleport_data: WandData) -> void:
+func _test_teleport_and_scene_validation(teleport_data: WandData) -> void:
 	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 90))
 	var teleport_wand: Wand = _make_wand(teleport_data, 4)
 	_equip(caster, _main_hand, teleport_wand)
 	_begin_action(caster)
 	Journal.clear()
-	_expect(not _actions.zap_wand(caster, teleport_wand, Vector2i.RIGHT),
-			"Teleportation should still be a stub.")
-	_expect(not _actions.has_acted() and teleport_wand.get_charges() == 4,
-			"A teleport stub should spend neither turn nor charge.")
-	_expect(Journal.entries.is_empty(),
-			"A teleport stub should not journal an effect line.")
+	_expect(_actions.zap_wand(caster, teleport_wand, Vector2i.RIGHT),
+			"A teleport zap on an empty ray should succeed.")
+	_expect(_actions.has_acted() and teleport_wand.get_charges() == 3,
+			"An empty-ray teleport zap should spend turn and charge.")
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[0] == "Aria zapped the Wand of Teleportation."
+			and Journal.entries[1] == "Nothing happened.",
+			"An empty-ray teleport zap should journal zap then nothing.")
 
 	var scene_less_wand: Wand = _make_damage_wand(8, 2, 6, 4, [])
 	(wand_data_of(scene_less_wand)).projectile_scene = null

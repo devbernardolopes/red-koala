@@ -12,6 +12,8 @@
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_8040k"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_w1gmt"]
 [ext_resource type="Resource" uid="uid://k6cravgc7bwh" path="res://resources/bodyparts/misc/vegetal_blob.tres" id="9_a5b72"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="13_iwmva"]
+[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="14_8040k"]
 
 [sub_resource type="Resource" id="Resource_h4ao7"]
 script = ExtResource("1_l7kb3")

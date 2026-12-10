@@ -13,47 +13,47 @@
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_hre86"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_crmlg"]
 
-[sub_resource type="Resource" id="Resource_tium6"]
+[sub_resource type="Resource" id="Resource_kyy2w"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("2_kyy2w")
-score = 38
+score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_trcrw"]
+[sub_resource type="Resource" id="Resource_f8ttl"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("3_f8ttl")
-score = 24
+score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_0yyx4"]
+[sub_resource type="Resource" id="Resource_s1nhv"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("4_s1nhv")
-score = 52
+score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_edtjq"]
+[sub_resource type="Resource" id="Resource_10tdf"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("5_10tdf")
 score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_eibba"]
+[sub_resource type="Resource" id="Resource_hre86"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("6_hre86")
 score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_eonhy"]
+[sub_resource type="Resource" id="Resource_crmlg"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("7_crmlg")
-score = -32
+score = 10
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [resource]
 script = ExtResource("3_cnxgt")
 race = ExtResource("2_cnxgt")
 diet = ExtResource("2_qthgt")
-abilities = Array[ExtResource("1_5dy54")]([SubResource("Resource_tium6"), SubResource("Resource_trcrw"), SubResource("Resource_0yyx4"), SubResource("Resource_edtjq"), SubResource("Resource_eibba"), SubResource("Resource_eonhy")])
+abilities = Array[ExtResource("1_5dy54")]([SubResource("Resource_kyy2w"), SubResource("Resource_f8ttl"), SubResource("Resource_s1nhv"), SubResource("Resource_10tdf"), SubResource("Resource_hre86"), SubResource("Resource_crmlg")])
 id = &"human"
 name = "Human"
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

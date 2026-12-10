@@ -59,6 +59,16 @@ func get_projectiles_node() -> Node2D:
 	return projectiles_node
 
 
+## Whether a teleporter may land on [param cell]: either the Ground layer
+## or the purely visual AboveGround layer has a tile there.
+func has_floor_tile(cell: Vector2i) -> bool:
+	for layer_name: String in ["Ground", "AboveGround"]:
+		var layer: TileMapLayer = get_node_or_null(layer_name) as TileMapLayer
+		if layer and layer.get_cell_source_id(cell) != -1:
+			return true
+	return false
+
+
 func get_actors() -> Array[Entity]:
 	var result: Array[Entity] = []
 	if not entities_node:

@@ -110,15 +110,34 @@ func wand_hit(actor: Entity, wand: Wand, target: Entity, damage: int) -> void:
 					rich_item_name, damage])
 
 
-func wand_no_effect(actor: Entity, wand: Wand, target: Entity) -> void:
+func wand_no_effect(actor: Entity, wand: Wand, target: Base) -> void:
 	var item_name: String = _item_name(wand)
 	var rich_item_name: String = _item_name(wand, true, true, true)
 	_add_for(actor,
 			"%s zapped %s, but it had no effect on %s"
-			% [_actor_name(actor), item_name, _actor_name(target)],
+			% [_actor_name(actor), item_name, _object_name(target)],
 			"%s zapped %s, but it had no effect on %s"
 			% [_rich_actor_name(actor), rich_item_name,
-					_rich_actor_name(target)])
+					_escape_bbcode(_object_name(target))])
+
+
+func wand_teleported(actor: Entity, _wand: Wand, target: Base) -> void:
+	if target is Entity and target == speaker:
+		_add_for(actor, "You vanish")
+		return
+	var target_name: String = ""
+	var rich_target_name: String = ""
+	if target is Item:
+		target_name = _item_name(target as Item)
+		rich_target_name = _item_name(target as Item, true, true, true)
+	elif target is Entity:
+		target_name = _actor_name(target as Entity)
+		rich_target_name = _rich_actor_name(target as Entity)
+	else:
+		target_name = _object_name(target)
+		rich_target_name = _escape_bbcode(target_name)
+	_add_for(actor, "%s vanished" % target_name,
+			"%s vanished" % rich_target_name)
 
 
 func equipped(item: Item, actor: Entity = null, quantity: int = 1) -> void:

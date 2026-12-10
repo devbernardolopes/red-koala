@@ -248,11 +248,27 @@ func is_tile_blocked(tile: Vector2i, mover: Base = null, mode: Helper.MoveMode =
 ## handled separately by [method trace_projectile] because they are targets,
 ## not walls.
 func is_projectile_solid(tile: Vector2i) -> bool:
+	return _is_trace_solid(tile, false)
+
+
+## Whether [param tile] stops a teleport ray. Teleportable elements never
+## count as solid, so a crate or ground item on the ray does not stop it.
+func is_ray_solid(tile: Vector2i) -> bool:
+	return _is_trace_solid(tile, true)
+
+
+static func is_teleportable_element(element: Base) -> bool:
+	return element is Item or element is Crate or element is Corpse
+
+
+func _is_trace_solid(tile: Vector2i, pass_teleportable: bool) -> bool:
 	var terrain: TerrainData = get_terrain(tile)
 	if terrain and (not terrain.walkable or terrain.blocks_sight):
 		return true
 	for element: Base in _get_cell(tile):
 		if not is_instance_valid(element) or element is Entity:
+			continue
+		if pass_teleportable and is_teleportable_element(element):
 			continue
 		if not element.walkable or element.blocks_sight:
 			return true
@@ -298,6 +314,129 @@ func trace_projectile(origin: Vector2i, direction: Vector2i,
 			result.hit = living_target
 			break
 	return result
+
+
+## Traces a teleport ray without mutating the board. Same stepping and
+## diagonal no-corner-cutting rules as [method trace_projectile], but the
+## ray passes through entities and teleportable elements. The origin tile
+## is never included in the result.
+func trace_ray(origin: Vector2i, direction: Vector2i, length: int,
+		caster: Entity) -> Dictionary:
+	var path: Array[Vector2i] = []
+	var entities: Array[Entity] = []
+	var elements: Array[Base] = []
+	var result: Dictionary = {
+		"path": path,
+		"entities": entities,
+		"elements": elements,
+	}
+	var normalized: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if normalized == Vector2i.ZERO:
+		return result
+	var resolved_length: int = maxi(length, 0)
+	var previous: Vector2i = origin
+	for step: int in resolved_length:
+		var next_tile: Vector2i = previous + normalized
+		if normalized.x != 0 and normalized.y != 0:
+			var orthogonal_x: Vector2i = previous + Vector2i(normalized.x, 0)
+			var orthogonal_y: Vector2i = previous + Vector2i(0, normalized.y)
+			if is_ray_solid(orthogonal_x) or is_ray_solid(orthogonal_y):
+				break
+		if is_ray_solid(next_tile):
+			break
+		path.append(next_tile)
+		for element: Base in get_elements_at(next_tile):
+			if not is_instance_valid(element):
+				continue
+			if element is Entity:
+				var candidate: Entity = element as Entity
+				if (candidate != caster and not candidate.is_dead
+						and not entities.has(candidate)):
+					entities.append(candidate)
+			elif is_teleportable_element(element) and not elements.has(element):
+				elements.append(element)
+		previous = next_tile
+	return result
+
+
+## Every footprint origin in the board bounds where [param mover] could
+## teleport to in [param level]: floored, unoccupied, not hazardous for the
+## mover, and neither a path-avoided element nor stairs. The mover's own
+## current footprint never qualifies.
+## TODO(reachability): destinations need not be reachable from the mover.
+func collect_teleport_origins(mover: Base, level: Level) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	if not is_instance_valid(mover) or not level:
+		return result
+	var current_origin: Vector2i = get_origin(mover)
+	var bounds: Rect2i = get_bounds()
+	for x: int in range(bounds.position.x, bounds.end.x):
+		for y: int in range(bounds.position.y, bounds.end.y):
+			var origin: Vector2i = Vector2i(x, y)
+			if origin == current_origin:
+				continue
+			var qualifies: bool = true
+			for cell: Vector2i in footprint_cells(origin, mover.tile_size):
+				if not level.has_floor_tile(cell):
+					qualifies = false
+					break
+				if _is_hazardous_cell_for_mover(mover, cell):
+					qualifies = false
+					break
+				if is_cell_avoided(mover, cell):
+					qualifies = false
+					break
+				var on_stairs: bool = false
+				for element: Base in _get_cell(cell):
+					if element is Stairs:
+						on_stairs = true
+						break
+				if on_stairs:
+					qualifies = false
+					break
+			if not qualifies:
+				continue
+			if not can_occupy(mover, origin, Helper.MoveMode.WALK):
+				continue
+			result.append(origin)
+	return result
+
+
+## Whether any element on [param cell] asks movers to route around it for
+## [param mover]. Public wrapper over the pathfinding rule so teleport
+## destinations can reuse it; non-entity movers avoid such elements too.
+func is_cell_avoided(mover: Base, cell: Vector2i) -> bool:
+	if not is_instance_valid(mover):
+		return false
+	if mover is Entity:
+		return _is_path_avoided(mover as Entity, cell)
+	for element: Base in _get_cell(cell):
+		if element == mover or not is_instance_valid(element):
+			continue
+		if element.is_avoided_by_pathing(null):
+			return true
+	return false
+
+
+## Whether landing [param mover] on [param cell] puts it on harmful terrain.
+## Entities use the existing [method TerrainEffect.is_harmful_to] rule (so
+## flying or immune entities are safe on lava); anything else treats damage
+## terrain as hazardous.
+func _is_hazardous_cell_for_mover(mover: Base, cell: Vector2i) -> bool:
+	var terrain: TerrainData = get_terrain(cell)
+	if not terrain:
+		return false
+	for effect: TerrainEffect in terrain.effects:
+		if not effect:
+			continue
+		if mover is Entity:
+			if effect.is_harmful_to(mover as Entity):
+				return true
+		elif effect is DamageEffect and (effect as DamageEffect).damage_type != null:
+			return true
+	return false
 
 
 func can_occupy(mover: Base, origin: Vector2i, mode: Helper.MoveMode = Helper.MoveMode.WALK) -> bool:
@@ -739,7 +878,9 @@ func _grow_bounds(tile: Vector2i) -> void:
 		_bounds = Rect2i(tile, Vector2i.ONE)
 		_has_bounds = true
 		return
-	_bounds = _bounds.expand(tile)
+	# expand() treats its point as the exclusive end, so grow to both
+	# corners of the tile or the maximum row and column are lost.
+	_bounds = _bounds.expand(tile).expand(tile + Vector2i.ONE)
 
 
 func _on_element_state_changed(element: Base) -> void:
