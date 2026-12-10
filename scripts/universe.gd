@@ -79,6 +79,9 @@ var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
 var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
+enum AimKind { RANGED, WAND_DIRECTION, WAND_CONFIRM }
+var _aim_kind: AimKind = AimKind.RANGED
+var _aim_wand: Wand = null
 var _ranged_active: bool = false
 var _ranged_actor: Entity = null
 var _ranged_valid_tiles: Dictionary[Vector2i, bool] = {}
@@ -395,8 +398,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ranged_action: StringName = _action_for_event(event)
 		if ranged_action != &"":
 			var ranged_direction: Vector2i = _direction_from_action(ranged_action)
-			if _ranged_valid_tiles.has(ranged_direction):
+			if (_aim_kind != AimKind.WAND_CONFIRM
+					and _ranged_valid_tiles.has(ranged_direction)):
 				_fire_ranged_direction(ranged_direction)
+			get_viewport().set_input_as_handled()
+			return
+		if (_aim_kind == AimKind.WAND_CONFIRM
+				and event.is_action_pressed(&"interact")):
+			_confirm_wand()
 			get_viewport().set_input_as_handled()
 			return
 		if _ranged_command_pressed(event):
@@ -1173,14 +1182,44 @@ func _enter_ranged_mode() -> void:
 			or turn_manager.get_current_actor() != current_player_entity
 			or not board):
 		return
-	if not Ranged.can_use(current_player_entity):
-		Journal.add("There is nothing to shoot or throw.")
+	var actor: Entity = current_player_entity
+	var wand: Wand = Wands.resolve_wand(actor)
+	if wand == null and not Ranged.can_use(actor):
+		Journal.add("There is nothing to shoot, throw or zap.")
 		return
+	if wand == null:
+		_aim_kind = AimKind.RANGED
+		_aim_wand = null
+	else:
+		_aim_wand = wand
+		var effect: WandEffectData = Wands.get_effect(wand)
+		if effect == null:
+			_aim_wand = null
+			Journal.nothing_happened(actor)
+			push_warning("Wand %s has no effect for its mystic modifier"
+					% wand.get_display_name())
+			return
+		if (not wand.has_charges()
+				or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
+			# TODO(area): the real area overlay comes with area effects;
+			# SELF, AREA and empty wands confirm on the caster's tile only.
+			_aim_kind = AimKind.WAND_CONFIRM
+		else:
+			_aim_kind = AimKind.WAND_DIRECTION
 	_cancel_held_move()
 	_ranged_active = true
-	_ranged_actor = current_player_entity
+	_ranged_actor = actor
 	_ranged_valid_tiles.clear()
-	var origin: Vector2i = board.get_origin(_ranged_actor)
+	if _aim_kind != AimKind.WAND_CONFIRM:
+		_ranged_valid_tiles = _compute_ranged_direction_tiles(
+				board.get_origin(actor))
+	_update_ranged_overlays()
+
+
+func _compute_ranged_direction_tiles(origin: Vector2i) -> Dictionary[Vector2i, bool]:
+	var valid_tiles: Dictionary[Vector2i, bool] = {}
+	if not board:
+		return valid_tiles
 	for direction: Vector2i in [
 			Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT,
 			Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
@@ -1193,13 +1232,15 @@ func _enter_ranged_mode() -> void:
 			if (board.is_projectile_solid(origin + Vector2i(direction.x, 0))
 					or board.is_projectile_solid(origin + Vector2i(0, direction.y))):
 				continue
-		_ranged_valid_tiles[direction] = true
-	_update_ranged_overlays()
+		valid_tiles[direction] = true
+	return valid_tiles
 
 
 func _exit_ranged_mode() -> void:
 	_ranged_active = false
 	_ranged_actor = null
+	_aim_kind = AimKind.RANGED
+	_aim_wand = null
 	_ranged_valid_tiles.clear()
 	_suppress_left_double_click = false
 	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
@@ -1213,6 +1254,13 @@ func _handle_ranged_click(clicked_tile: Vector2i) -> void:
 		_exit_ranged_mode()
 		return
 	var origin: Vector2i = board.get_origin(_ranged_actor)
+	if _aim_kind == AimKind.WAND_CONFIRM:
+		if clicked_tile == origin:
+			_confirm_wand()
+		else:
+			_exit_ranged_mode()
+			_suppress_left_double_click = true
+		return
 	var difference: Vector2i = clicked_tile - origin
 	if (abs(difference.x) > 1 or abs(difference.y) > 1):
 		_suppress_left_double_click = true
@@ -1234,9 +1282,34 @@ func _fire_ranged_direction(direction: Vector2i) -> void:
 			or not turn_manager or not turn_manager.actions):
 		return
 	var actor: Entity = _ranged_actor
-	if turn_manager.actions.fire_ranged(actor, direction):
-		turn_manager.on_player_action()
-		_exit_ranged_mode()
+	var fired: bool = false
+	if _aim_kind == AimKind.WAND_DIRECTION:
+		fired = turn_manager.actions.zap_wand(actor, _aim_wand, direction)
+	else:
+		fired = turn_manager.actions.fire_ranged(actor, direction)
+	if fired:
+		_finish_ranged_action()
+
+
+func _confirm_wand() -> void:
+	if (not _ranged_active or not is_instance_valid(_ranged_actor)
+			or not turn_manager or not turn_manager.actions):
+		return
+	var actor: Entity = _ranged_actor
+	if turn_manager.actions.zap_wand(actor, _aim_wand, Vector2i.ZERO):
+		_finish_ranged_action()
+	_suppress_left_double_click = true
+
+
+## Spends the player turn after a successful ranged or wand action, leaves
+## aim mode and rebuilds the panels that action may have changed. Rebuilding
+## the inventory is what refreshes a used wand's "(n)" suffix.
+func _finish_ranged_action() -> void:
+	turn_manager.on_player_action()
+	_exit_ranged_mode()
+	_update_inventory()
+	_update_ground()
+	_update_character()
 
 
 func _ranged_command_pressed(event: InputEvent) -> bool:
@@ -1252,12 +1325,20 @@ func _ranged_command_pressed(event: InputEvent) -> bool:
 func _validate_ranged_mode() -> void:
 	if not _ranged_active:
 		return
+	var aim_valid: bool = false
+	if is_instance_valid(_ranged_actor):
+		match _aim_kind:
+			AimKind.RANGED:
+				aim_valid = Ranged.can_use(_ranged_actor)
+			_:
+				aim_valid = (is_instance_valid(_aim_wand)
+						and Wands.get_equipped_wands(_ranged_actor).has(_aim_wand))
 	if (not is_instance_valid(_ranged_actor)
 			or _ranged_actor.is_dead
 			or _ranged_actor != current_player_entity
 			or not turn_manager or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != _ranged_actor
-			or not Ranged.can_use(_ranged_actor)
+			or not aim_valid
 			or (active_level and Level.of(_ranged_actor) != active_level)):
 		_exit_ranged_mode()
 
@@ -1269,6 +1350,15 @@ func _update_ranged_overlays() -> void:
 	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
 		return
 	var origin: Vector2i = board.get_origin(_ranged_actor)
+	if _aim_kind == AimKind.WAND_CONFIRM:
+		if _ranged_overlays.is_empty():
+			return
+		var confirm_overlay: MouseTileOverlay = _ranged_overlays[0]
+		var confirm_center: Vector2 = active_level.to_global(
+				Board.tile_to_world(origin))
+		confirm_overlay.position = to_local(confirm_center)
+		confirm_overlay.visible = true
+		return
 	var index: int = 0
 	for direction: Vector2i in _ranged_valid_tiles:
 		if index >= _ranged_overlays.size():

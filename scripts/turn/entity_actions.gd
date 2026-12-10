@@ -676,6 +676,28 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	return true
 
 
+## Zaps an equipped wand. An empty wand still costs the turn and reveals its
+## charge count. Effects for charged wands are not implemented yet.
+func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if (not is_instance_valid(wand)
+			or not Wands.get_equipped_wands(entity).has(wand)):
+		return false
+	if not _board_for(entity):
+		return false
+	if entity.tile_size != 1:
+		return false
+	if not wand.has_charges():
+		wand.mark_used()
+		Journal.wand_empty(entity, wand)
+		_acted = true
+		last_cost = TurnManager.ACTION_COST
+		return true
+	push_warning("zap_wand: effects not implemented yet")
+	return false
+
+
 ## Awards [param victim]'s experience to the [param killer] that landed the
 ## killing blow. Ranged and spell kills must call this same method.
 func award_kill_xp(killer: Entity, victim: Entity) -> void:

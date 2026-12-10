@@ -69,6 +69,15 @@ func ranged_shot(actor: Entity, projectile: Item, launcher: Item = null) -> void
 	_add_for(actor, message, rich_message)
 
 
+func wand_empty(actor: Entity, wand: Wand) -> void:
+	var item_name: String = _item_name(wand)
+	var rich_item_name: String = _item_name(wand, true, true, true)
+	_add_for(actor, "%s zapped %s, but it has no charges left"
+			% [_actor_name(actor), item_name],
+			"%s zapped %s, but it has no charges left"
+			% [_rich_actor_name(actor), rich_item_name])
+
+
 func equipped(item: Item, actor: Entity = null, quantity: int = 1) -> void:
 	var item_text: String = _item_name(item)
 	var rich_item_text: String = _item_name(item, true, true, true)
