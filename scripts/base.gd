@@ -98,19 +98,23 @@ func set_visual_state(state: StringName) -> void:
 	for state_name: StringName in _visual_state_nodes:
 		var state_node: Node2D = _visual_state_nodes[state_name]
 		state_node.visible = state_node == selected
+	_apply_default_polygon_visual_state(not is_instance_valid(selected))
+
+
+## Applies whether the visual-state selection allows the default polygon to
+## show. [Item] overrides this to combine it with its equipped-visual mode
+## instead of writing [member polygon] directly.
+func _apply_default_polygon_visual_state(state_allows_default: bool) -> void:
 	if polygon:
-		var should_be_visible: bool = not is_instance_valid(selected)
-		if self is Item:
-			should_be_visible = (
-					should_be_visible
-					and (self as Item).equipped_visual_visible)
-		polygon.visible = should_be_visible
+		polygon.visible = state_allows_default
 
 
 func _find_default_polygon(node: Node, visual_state_root: Node2D) -> Polygon2D:
 	if node == visual_state_root:
 		return null
 	if node is Node and node.name == &"ProjectileVisual":
+		return null
+	if node is Node and node.name == &"EquippedVisual":
 		return null
 	if node is Polygon2D:
 		return node as Polygon2D

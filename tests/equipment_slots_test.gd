@@ -314,13 +314,82 @@ func _run() -> void:
 	_expect(thrown_profile.is_ranged,
 			"Thrown ranged weapon profile should remain ranged.")
 
+	# Items with a separate EquippedVisual set swap polygon sets on equip:
+	# the regular set shows everywhere except on a drawing slot, the
+	# equipped set only on a drawing slot, and neither in the quiver.
+	var visual_entity: Entity = _make_entity(entity_data)
+	add_child(visual_entity)
+	await get_tree().process_frame
+	var gauntlet_like: Item = _make_item_with_equipped_visual(sword_data, true)
+	var gauntlet_equipped_visual: Node2D = (
+			gauntlet_like.get_node("EquippedVisual") as Node2D)
+	var gauntlet_equipped_polygon: Polygon2D = (
+			gauntlet_equipped_visual.get_child(0) as Polygon2D)
+	add_child(gauntlet_like)
+	await get_tree().process_frame
+	_expect(gauntlet_like.polygon != null
+			and gauntlet_like.polygon != gauntlet_equipped_polygon
+			and gauntlet_like.polygon.visible,
+			"Base.polygon should resolve to the regular visual, never into "
+			+ "EquippedVisual, even when it is the first child.")
+	_expect(not gauntlet_equipped_visual.visible,
+			"EquippedVisual should be hidden while not equipped, regardless "
+			+ "of its authored visibility.")
+	remove_child(gauntlet_like)
+	visual_entity.inventory = [gauntlet_like]
+	_expect(visual_entity.equip(gauntlet_like) == Entity.EquipResult.EQUIPPED,
+			"Item with EquippedVisual should equip into a drawing slot.")
+	_expect(gauntlet_equipped_visual.visible
+			and not gauntlet_like.polygon.visible,
+			"Equipped in a drawing slot should show EquippedVisual and hide "
+			+ "the regular visual.")
+	var hud_visual: HudItemVisual = HudItemVisual.new()
+	add_child(hud_visual)
+	hud_visual.setup(gauntlet_like)
+	var preview: Node2D = hud_visual.get_child(0) as Node2D
+	_expect(preview != null and preview.get_child_count() == 1
+			and (preview.get_child(0) as Polygon2D).visible,
+			"HUD preview should contain only the regular polygons.")
+	_expect(preview.scale.is_equal_approx(Vector2.ONE * 2.25),
+			"HUD preview scale should be computed from the regular "
+			+ "geometry alone.")
+	_expect(preview.position.is_equal_approx(Vector2(12, 12)),
+			"HUD preview should be centered on the regular geometry alone.")
+	hud_visual.free()
+	_expect(visual_entity.equip(gauntlet_like)
+			== Entity.EquipResult.UNEQUIPPED,
+			"Item with EquippedVisual should unequip from a drawing slot.")
+	_expect(gauntlet_like.polygon.visible
+			and not gauntlet_equipped_visual.visible,
+			"Unequipping should restore the regular visual and hide "
+			+ "EquippedVisual.")
+	var quiver_ev_item: Item = _make_item_with_equipped_visual(arrow_data)
+	var quiver_equipped_visual: Node2D = (
+			quiver_ev_item.get_node("EquippedVisual") as Node2D)
+	visual_entity.inventory.append(quiver_ev_item)
+	_expect(visual_entity.equip(quiver_ev_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Item with EquippedVisual should equip into the quiver.")
+	_expect(not quiver_ev_item.polygon.visible
+			and not quiver_equipped_visual.visible
+			and quiver_ev_item.visible,
+			"Equipped in a non-drawing slot should hide both visual sets "
+			+ "without hiding the item root.")
+	_expect(visual_entity.equip(quiver_ev_item)
+			== Entity.EquipResult.UNEQUIPPED,
+			"Item with EquippedVisual should unequip from the quiver.")
+	_expect(quiver_ev_item.polygon.visible
+			and not quiver_equipped_visual.visible,
+			"Unequipping from the quiver should restore the regular visual.")
+
 	await get_tree().process_frame
 	await get_tree().process_frame
 	hud.free()
 	for item: Item in [
 			bow, arrow_a, arrow_b, explosive_a, explosive_b,
 			auto_item_a, auto_item_b, item_after_clear, single_slot_item,
-			melee_item, projectile_item, lone_projectile_item, thrown_item]:
+			melee_item, projectile_item, lone_projectile_item, thrown_item,
+			gauntlet_like, quiver_ev_item]:
 		if is_instance_valid(item):
 			item.free()
 	for item: Item in single_ground_items:
@@ -331,6 +400,7 @@ func _run() -> void:
 	projectile_first_entity.free()
 	projectile_only_entity.free()
 	thrown_entity.free()
+	visual_entity.free()
 	ground.free()
 	actions.free()
 	board.free()
@@ -362,6 +432,31 @@ func _make_item(item_data: WeaponData) -> Item:
 		Vector2(-4, -4), Vector2(4, -4), Vector2(4, 4), Vector2(-4, 4),
 	])
 	item.add_child(visual)
+	return item
+
+
+## Like [_make_item], plus an `EquippedVisual` set authored far away from the
+## regular one, so any leak of equipped geometry into bounds or previews is
+## detectable. The equipped set is left at its default (visible) state.
+func _make_item_with_equipped_visual(
+		item_data: WeaponData,
+		equipped_first: bool = false) -> Item:
+	var item: Item = Item.new()
+	item.data = item_data
+	var equipped_visual: Node2D = Node2D.new()
+	equipped_visual.name = "EquippedVisual"
+	var equipped_polygon: Polygon2D = Polygon2D.new()
+	equipped_polygon.polygon = PackedVector2Array([
+		Vector2(100, 100), Vector2(116, 100), Vector2(116, 116),
+		Vector2(100, 116),
+	])
+	equipped_visual.add_child(equipped_polygon)
+	var visual: Polygon2D = Polygon2D.new()
+	visual.polygon = PackedVector2Array([
+		Vector2(-4, -4), Vector2(4, -4), Vector2(4, 4), Vector2(-4, 4),
+	])
+	item.add_child(equipped_visual if equipped_first else visual)
+	item.add_child(visual if equipped_first else equipped_visual)
 	return item
 
 

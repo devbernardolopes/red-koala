@@ -9,17 +9,29 @@ signal mystic_changed
 ## revealed it stays revealed for this item, even after it changes hands.
 @export var mystic_known: bool = false
 @export var properties: Array[PropertyData] = []
-@export var is_equipped: bool = false
+## Whether this item is currently equipped on an entity. Assigning it
+## refreshes which visual set shows; safe to assign before entering the tree.
+@export var is_equipped: bool = false:
+	set(value):
+		is_equipped = value
+		_refresh_visual_mode()
 @export var equipped_offset_override: Vector2 = Vector2.ZERO
 @export var enchantment_level: int = 0
 @export var damage_element_override: ResistanceData = null
 
 var _flight_hidden_nodes: Dictionary = {}
-var equipped_visual_visible: bool = true
+var _equipped_visual: Node2D = null
+## Whether the slot holding this item draws equipped visuals, as reported by
+## [method Entity._sort_equipped_items] through
+## [method set_equipped_visual_visible]. Only read while equipped.
+var _slot_draws_equipped_visual: bool = true
+var _visual_state_allows_regular: bool = true
 
 
 func _ready() -> void:
 	super._ready()
+	_equipped_visual = get_node_or_null("EquippedVisual") as Node2D
+	_refresh_visual_mode()
 	if damage_element_override:
 		var resistance_particles: ResistanceParticles = ResistanceParticles.new()
 		resistance_particles.color = damage_element_override.label_color
@@ -56,10 +68,47 @@ func get_label_color() -> Color:
 	return Color.WHITE
 
 
-func set_equipped_visual_visible(should_be_visible: bool) -> void:
-	equipped_visual_visible = should_be_visible
-	if polygon:
-		polygon.visible = should_be_visible
+## Reports whether the slot holding this item draws equipped visuals (from
+## [member AnatomyData.draw_equipped_item_visual]). [Entity] calls this for
+## every equipped item; the regular/equipped set split is then derived in
+## [method _refresh_visual_mode].
+func set_equipped_visual_visible(slot_draws_visual: bool) -> void:
+	_slot_draws_equipped_visual = slot_draws_visual
+	_refresh_visual_mode()
+
+
+## Combines the visual-state selection with the equipped mode: the regular
+## polygons ([member Base.polygon] and its nested children) show unless the
+## item is equipped, while an `EquippedVisual` child (when authored) shows
+## only while equipped in a slot that draws visuals. Items without an
+## `EquippedVisual` keep the regular polygons whenever the slot draws them.
+## `EquippedVisual` visibility does not depend on visual states.
+func _refresh_visual_mode() -> void:
+	var equipped_visual: Node2D = _get_equipped_visual()
+	var show_equipped_visual: bool = (
+			equipped_visual != null
+			and is_equipped
+			and _slot_draws_equipped_visual)
+	var show_regular_visual: bool = _visual_state_allows_regular and (
+			not is_equipped
+			or (equipped_visual == null and _slot_draws_equipped_visual))
+	if polygon and polygon.visible != show_regular_visual:
+		polygon.visible = show_regular_visual
+	if equipped_visual and equipped_visual.visible != show_equipped_visual:
+		equipped_visual.visible = show_equipped_visual
+
+
+## The optional `EquippedVisual` direct child, resolved lazily so refreshes
+## also work before [_ready] has cached it (or if it is added afterwards).
+func _get_equipped_visual() -> Node2D:
+	if not is_instance_valid(_equipped_visual):
+		_equipped_visual = get_node_or_null("EquippedVisual") as Node2D
+	return _equipped_visual
+
+
+func _apply_default_polygon_visual_state(state_allows_default: bool) -> void:
+	_visual_state_allows_regular = state_allows_default
+	_refresh_visual_mode()
 
 
 ## Whether [param other] can share a stack with this item. Knowledge of the
@@ -101,11 +150,13 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 		return
 	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
 	var marker: Node = Helper.find_control(self, "Marker2D")
+	var equipped_visual: Node2D = _get_equipped_visual()
 	_flight_hidden_nodes.clear()
 	for child: Node in get_children():
 		if not child is CanvasItem:
 			continue
-		if child == projectile_visual or child == _collision or child == marker:
+		if (child == projectile_visual or child == _collision
+				or child == marker or child == equipped_visual):
 			continue
 		var canvas_child: CanvasItem = child as CanvasItem
 		var hide_node: bool = true
@@ -117,6 +168,10 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 	for child: Node in projectile_visual.get_children():
 		if child is CPUParticles2D or child is GPUParticles2D:
 			continue
+	# The equipped set is never shown in flight, and is not part of the
+	# hide/restore bookkeeping above, so finishing cannot reveal it.
+	if equipped_visual:
+		equipped_visual.visible = false
 	projectile_visual.visible = true
 	projectile_visual.rotation = Vector2(direction).angle()
 	projectile_visual.position = to_local(from_world)
@@ -134,5 +189,6 @@ func _on_flight_finished(projectile_visual: Node2D) -> void:
 		if is_instance_valid(node):
 			(node as CanvasItem).visible = _flight_hidden_nodes[node]
 	_flight_hidden_nodes.clear()
+	_refresh_visual_mode()
 	if data is WeaponData and (data as WeaponData).gets_destroyed:
 		queue_free()

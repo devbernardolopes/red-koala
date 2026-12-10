@@ -27,6 +27,8 @@ func setup(item: Item) -> void:
 		return
 	var polygons: Array[Polygon2D] = []
 	for child: Node in item.get_children():
+		if child.name == &"EquippedVisual":
+			continue
 		if not child is Polygon2D:
 			continue
 		var polygon: Polygon2D = child as Polygon2D
@@ -82,6 +84,10 @@ func _collect_preview_geometry(
 		node: Node,
 		parent_transform: Transform2D,
 		geometry: Dictionary) -> void:
+	# Panel previews always use the regular visual set, never the
+	# equipped-only one.
+	if node.name == &"EquippedVisual":
+		return
 	var _node_transform: Transform2D = parent_transform
 	if node is Node2D:
 		_node_transform = parent_transform * (node as Node2D).transform
