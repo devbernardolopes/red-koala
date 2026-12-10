@@ -53,6 +53,13 @@ func get_display_name() -> String:
 	return item_name
 
 
+## Name shown in HUD panels. Subclasses may add detail such as a wand's
+## remaining charges; [method get_display_name] stays unchanged for the
+## journal, sorting and stack identity.
+func get_panel_name() -> String:
+	return get_display_name()
+
+
 ## Item metadata can differ from [member Base.data] for containers whose data
 ## resource represents their contents.
 func get_item_data() -> ItemData:

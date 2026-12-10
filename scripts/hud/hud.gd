@@ -598,9 +598,9 @@ func _make_equipped_row(item: Item, body_part_name: String = "",
 	var subtitle: String = ""
 	var title: String = body_part_name
 	if title.is_empty():
-		title = item.get_display_name()
+		title = item.get_panel_name()
 	else:
-		subtitle = item.get_display_name()
+		subtitle = item.get_panel_name()
 	var row_items: Array[Item] = items if not items.is_empty() else [item]
 	var suffix: String = (
 			"×%d" % row_items.size() if row_items.size() > 1 else "")
@@ -633,7 +633,7 @@ func _make_group_row(group: Dictionary) -> Dictionary:
 	if not modifier.is_empty():
 		suffix = (suffix + " " + modifier).strip_edges()
 	return {
-		"text": representative.get_display_name(),
+		"text": representative.get_panel_name(),
 		"suffix": suffix,
 		"meta": representative,
 		"items": items,

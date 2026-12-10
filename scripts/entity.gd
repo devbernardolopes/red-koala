@@ -1060,6 +1060,60 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 	return true
 
 
+## Appends one active entry for [param effect] when it grants a property or a
+## resistance. When [param roll_probability] is set the effect only applies on
+## a successful probability roll. Emits no signals and does not refresh
+## properties; callers use [method apply_transient_effects] for that.
+func apply_transient_effect(effect: TransientEffectData,
+		roll_probability: bool = false) -> bool:
+	if not effect:
+		return false
+	if roll_probability and randf() > effect.probability:
+		return false
+	var min_turns: int = maxi(0, mini(effect.min_turns, effect.max_turns))
+	var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
+	if max_turns <= 0:
+		return false
+	var grants_property: bool = false
+	for property: PropertyData in effect.properties:
+		if property and not has_innate_property_id(property.id):
+			grants_property = true
+			break
+	var grants_resistance: bool = false
+	for resistance: ResistanceData in effect.resistances:
+		if resistance:
+			grants_resistance = true
+			break
+	if not grants_property and not grants_resistance:
+		return false
+	active_transient_effects.append({
+		"effect": effect,
+		"turns_remaining": randi_range(min_turns, max_turns),
+		"fresh": true,
+	})
+	return true
+
+
+## Applies every non-null effect in [param effects] without filtering by
+## mystic modifier; the caller has already selected them. Refreshes
+## properties and emits once when at least one effect was appended.
+func apply_transient_effects(effects: Array[TransientEffectData],
+		roll_probability: bool = false) -> bool:
+	if not effects:
+		return false
+	var any_applied: bool = false
+	for effect: TransientEffectData in effects:
+		if not effect:
+			continue
+		if apply_transient_effect(effect, roll_probability):
+			any_applied = true
+	if any_applied:
+		_update_properties()
+		stats_changed.emit()
+		transient_effects_changed.emit()
+	return any_applied
+
+
 func drink(item: Item) -> bool:
 	if (not item is GlassFlask or not item.data is ConsumableData
 			or (item as GlassFlask).liquid_amount != 100):
@@ -1080,28 +1134,8 @@ func drink(item: Item) -> bool:
 	for effect: TransientEffectData in liquid_data.transient_effects:
 		if not effect or effect.mystic_modifier != flask.mystic_modifier:
 			continue
-		var min_turns: int = maxi(0, mini(effect.min_turns, effect.max_turns))
-		var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
-		if max_turns <= 0:
-			continue
-		var grants_property: bool = false
-		for property: PropertyData in effect.properties:
-			if property and not has_innate_property_id(property.id):
-				grants_property = true
-				break
-		var grants_resistance: bool = false
-		for resistance: ResistanceData in effect.resistances:
-			if resistance:
-				grants_resistance = true
-				break
-		if not grants_property and not grants_resistance:
-			continue
-		active_transient_effects.append({
-			"effect": effect,
-			"turns_remaining": randi_range(min_turns, max_turns),
-			"fresh": true,
-		})
-		effect_applied = true
+		if apply_transient_effect(effect):
+			effect_applied = true
 	flask.set_liquid(null)
 	_update_properties()
 	stats_changed.emit()
