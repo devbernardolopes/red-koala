@@ -11,7 +11,7 @@
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_iwmva"]
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_8040k"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_w1gmt"]
-[ext_resource type="Resource" uid="uid://k6cravgc7bwh" path="res://resources/bodyparts/misc/vegetal_blob.tres" id="9_a5b72"]
+[ext_resource type="Resource" uid="uid://bgbhqcsf0u2lm" path="res://resources/bodies/fungus.tres" id="8_iwmva"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="13_iwmva"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="14_8040k"]
 
@@ -47,7 +47,7 @@ metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [resource]
 script = ExtResource("4_4yw0y")
-body = Array[ExtResource("2_auvea")]([ExtResource("9_a5b72")])
+body = ExtResource("8_iwmva")
 corpse_visual = ExtResource("3_4yw0y")
 base_abilities_cap = Array[ExtResource("1_l7kb3")]([SubResource("Resource_h4ao7"), SubResource("Resource_a5b72"), SubResource("Resource_rflq2"), SubResource("Resource_iwmva"), SubResource("Resource_8040k"), SubResource("Resource_w1gmt")])
 base_weight = 2.5

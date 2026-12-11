@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://djliwmc4ji0pp"]
 
 [ext_resource type="Script" uid="uid://bks104q7o6rwr" path="res://scripts/book.gd" id="1_pvfrp"]
+[ext_resource type="Texture2D" uid="uid://8fmo0t26yalr" path="res://assets/items/books/book-01.png" id="2_n3uku"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -16,19 +17,7 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=481360624]
 shape = SubResource("RectangleShape2D_m7uww")
 
-[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=826288748]
-color = Color(0.99731845, 0.8254799, 0.50397396, 1)
-polygon = PackedVector2Array(10.710964, -15.60165, 17.702602, -15.315107, 17.817215, 14.141468, 9.622097, 14.542629)
-
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D2" unique_id=2029342685]
-color = Color(0.50928617, 0.50928617, 0.50928617, 1)
-polygon = PackedVector2Array(-8, -16, -4.1957397, -16.13028, 16, -16, 16, 16, -5.227291, 16.478268, -8, 16)
-
-[node name="Polygon2D2" type="Polygon2D" parent="Polygon2D2" unique_id=313704273]
-color = Color(0.8540134, 0.6335863, 0.35049376, 1)
-polygon = PackedVector2Array(-4.2651005, -11.381032, 15.04351, -10.760841, 15.119789, 11.741064, -4.379717, 12.803164)
-
-[node name="Polygon2D3" type="Polygon2D" parent="Polygon2D2" unique_id=1640935753]
-position = Vector2(3.8438148, 6.290889)
-color = Color(0.23529412, 0.2901961, 0.08235294, 1)
-polygon = PackedVector2Array(0.742445, -6.5470624, 1.3249474, -7.3505135, 2.0078812, -6.366286, 2.9318504, -8.575777, 2.630556, -7.390686, 2.831419, -6.9688745, 3.393834, -7.611635, 3.2934027, -8.133879, 4.2575445, -8.897158, 3.9562502, -7.4107723, 3.1929712, -6.788098, 3.6750422, -4.9200735, 4.6190977, -5.6833525, 4.6592703, -6.868443, 4.9003057, -6.165423, 4.9003057, -4.879901, 4.2575445, -5.1410227, 3.5143518, -4.518348, 3.2331438, -5.0606775, 3.0121956, -6.587235, 2.550211, -6.9688745, 2.6104698, -5.80387, 0.7223587, -4.8598146, -0.8845434, -6.66758, 0.03942585, -5.9645605, -0.5430765, -7.9129295, 0.46123695, -5.442317, 1.6865005, -5.723525, 0.78261757, -6.0248194, 1.646328, -6.245768)
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=345773049]
+texture = ExtResource("2_n3uku")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

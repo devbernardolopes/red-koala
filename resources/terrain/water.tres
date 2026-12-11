@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://co1mv1xf6cbio"]
+
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_x8ctq"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="2_ao22a"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="6_gtrvq"]
+
+[resource]
+script = ExtResource("6_gtrvq")
+material = ExtResource("2_ao22a")
+id = &"water"
+name = "Water"

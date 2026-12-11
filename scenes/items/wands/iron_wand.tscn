@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dk1ypv4eywlq1"]
 
 [ext_resource type="Script" uid="uid://cfu0wgwqqvuwm" path="res://scripts/wand.gd" id="1_4yiyb"]
+[ext_resource type="Texture2D" uid="uid://by62leyui5pfe" path="res://assets/items/wands/wand-01.png" id="2_3eos4"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -13,9 +14,15 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1026598679]
-color = Color(0.23529412, 0.14509805, 0.14117648, 1)
-polygon = PackedVector2Array(-5.5178604, 3.4994564, -4.314373, 4.932167, -2.9389648, 4.9894753, 4.7403755, -3.6641102, 13.320648, -14.347616, 10.803486, -15.339226, 2.046875, -5.0968227)
+texture = ExtResource("2_3eos4")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, 32, 32, 32, -32, -32, -32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1461630579]
-color = Color(1, 0.627451, 1, 1)
-polygon = PackedVector2Array(9.4991, -15.009964, 11.142067, -18.689814, 16.620186, -19.66062, 16.550842, -14.737246, 12.966267, -12.929665)
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=939573096]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=860368861]
+texture = ExtResource("2_3eos4")
+texture_offset = Vector2(16, 16)
+texture_scale = Vector2(1.75, 1.75)
+polygon = PackedVector2Array(-16, 16, 16, 16, 16, -16, -16, -16)

@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://d1bx5fmts3hfn"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_p0cvt"]
+[ext_resource type="Resource" uid="uid://cv1fwqjrt3cd2" path="res://resources/entities/fungi/yellow_mold.tres" id="2_ngyov"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="3_rkpts"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="4_fk8vl"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="YellowMold" type="Area2D" unique_id=1207476563]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_p0cvt")
+display_name = "Yellow Mold"
+max_hit_points = 8
+hit_points = 8
+max_mana_points = 0
+mana_points = 0
+team = 3
+data = ExtResource("2_ngyov")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1879983507]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="BrainComponent" type="Node" parent="." unique_id=2069087659]
+script = ExtResource("3_rkpts")
+behavior_tree = ExtResource("4_fk8vl")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1992105967]
+color = Color(0.6082418, 0.60129434, 3.85046e-07, 1)
+polygon = PackedVector2Array(-31, 30, -30, 23, -24, 16, -19, 10, -13, 7, -6, 6, 0, 8, 9, 6, 15, 6, 19, 11, 20, 17, 25, 18, 29, 25, 31, 28, 30, 31, 23.843628, 31.999998, 0, 32, -25, 32)

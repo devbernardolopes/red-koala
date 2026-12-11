@@ -1,10 +1,9 @@
-[gd_resource type="Resource" script_class="LevelData" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://23vwxfuctrav"]
 
-[ext_resource type="Script" path="res://resources/level_data.gd" id="1_level_data"]
+[ext_resource type="Script" uid="uid://dqpice27871kj" path="res://resources/level_data.gd" id="1_level_data"]
 
 [resource]
 script = ExtResource("1_level_data")
+scene_path = "uid://cu6sap3dwxelk"
 id = &"level_01"
 name = "Level 1"
-description = ""
-scene_path = "res://scenes/levels/level_01.tscn"

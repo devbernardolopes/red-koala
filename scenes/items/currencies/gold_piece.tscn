@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_4ahxd"]
 [ext_resource type="Shader" uid="uid://lhhe0vpnmjkj" path="res://shaders/shine_sweep.gdshader" id="2_0usjv"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="2_mxqjo"]
-[ext_resource type="Texture2D" uid="uid://ct5io32p8p2b1" path="res://resources/textures/shine_gradient_texture_2d.tres" id="3_mxqjo"]
+[ext_resource type="Texture2D" uid="uid://dsoeqy20icrtj" path="res://assets/items/currencies/gold-piece-01.png" id="4_lqvut"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gold_piece"]
 size = Vector2(64, 64)
@@ -37,11 +37,6 @@ shape = SubResource("RectangleShape2D_gold_piece")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=249218210]
 material = SubResource("ShaderMaterial_o54n4")
-color = Color(1, 1, 0.06666667, 1)
-texture = ExtResource("3_mxqjo")
+texture = ExtResource("4_lqvut")
 texture_offset = Vector2(32, 32)
-polygon = PackedVector2Array(-4.3940277, 2.9522057, -6.022681, 0.1137743, -4.2398458, -1.7844219, -3.0765057, -3.7740946, 0.73016167, -3.2842464, 5.106003, -3.4967213, 6.7882776, -1.9020548, 8, 0, 6.7294607, 2.479786, 4.937215, 3.6721816, -0.0638628, 3.950202)
-
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=706121221]
-color = Color(1, 0.9490196, 0.06666667, 1)
-polygon = PackedVector2Array(-4.2416067, 3.1371565, -5.989113, 0.4656806, -5.6074734, 0.02378273, -5.065144, -0.15699387, -2.1526337, 2.1127558, 1.6035013, 1.6105986, 4.2749767, -0.056562424, 5.198946, -3.390885, 5.3596363, -3.4712303, 7.147314, -1.9446731, 8.071283, -0.2574253, 8.011024, 0.72680235, 6.8259335, 3.1572428, 4.1946316, 4.1213837, -0.023487091, 4.2419014)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_q2rq0"]
 [ext_resource type="Resource" uid="uid://ctlhejgko0oa" path="res://resources/items/rings/iron_ring.tres" id="2_84553"]
+[ext_resource type="Texture2D" uid="uid://cje5786hue8nd" path="res://assets/items/rings/ring-01.png" id="3_mn2ok"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_iron_ring"]
 size = Vector2(64, 64)
@@ -18,10 +19,16 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1804112808]
 shape = SubResource("RectangleShape2D_iron_ring")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=588085203]
-color = Color(0.21176471, 0.10980392, 0.101960786, 1)
-polygon = PackedVector2Array(-2.0807228, -1.1196322, 0.16894054, -1.6017032, 1.9566202, -1.1798911, 3.2019691, -0.51704407, 3.1818829, 0.30649376, 2.0972233, 0.90908194, -0.39347553, 1.3911529, -2.1208954, 0.7885642, -2.7636566, 0.34666634, -2.7435703, -0.33626747)
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=230956205]
+visible = false
+texture = ExtResource("3_mn2ok")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=259816116]
-color = Color(0.080783345, 0.080783345, 0.080783345, 1)
-polygon = PackedVector2Array(-2.1525126, 0.0349555, -2.0952144, -0.36577344, -1.538393, -0.75807905, 0.16894054, -1.1999774, 1.9566202, -0.6777344, 2.5279012, -0.2492733, 2.4394498, 0.17101383, -0.17252636, 0.6479602)
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1348296593]
+
+[node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=1990243163]
+texture = ExtResource("3_mn2ok")
+texture_offset = Vector2(8, 8)
+texture_scale = Vector2(4, 4)
+polygon = PackedVector2Array(-8, -8, 8, -8, 8, 8, -8, 8)

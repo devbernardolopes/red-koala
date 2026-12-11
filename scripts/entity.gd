@@ -44,11 +44,10 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 @export_range(1, 40, 1) var level: int = 1:
 	set(v):
 		level = v
-@export var xp: int = 0
-@export var max_hit_points: int = 1
-@export var hit_points: int = 1
-@export var max_mana_points: int = 1
-@export var mana_points: int = 1
+#@export var max_hit_points: int = 1
+#@export var hit_points: int = 1
+#@export var max_mana_points: int = 1
+#@export var mana_points: int = 1
 ## Field-of view which is a square with size in tiles starting at the entity's
 ## center.
 @export var fov: int = 4
@@ -96,6 +95,11 @@ var _visual_facing_right: bool = true
 @export var hit_duration: float = 0.25
 
 var abilities: Array[AbilityScoreData] = []
+var max_hit_points: int = 1
+var hit_points: int = 1
+var max_mana_points: int = 1
+var mana_points: int = 1
+var xp: int = 0
 ## Action points left in the current round. Starts empty and accumulates from
 ## [member speed] at the start of every round; the turn manager spends one
 ## action's cost per action taken.
@@ -183,6 +187,7 @@ func _update_abilities() -> void:
 		return
 	var entity_data: EntityData = (data as EntityData)
 	if not entity_data.abilities or entity_data.abilities.is_empty():
+		push_warning(entity_data.name, " has no base abilities!")
 		return
 		#if entity_data.race and (entity_data.race is RaceData):
 			#var entity_race_data: RaceData = (entity_data.race as RaceData)
@@ -203,8 +208,10 @@ func _init_values() -> void:
 		return
 	var entity_data: EntityData = (data as EntityData)
 	if not entity_data.race:
+		push_warning(entity_data.name, " has no race!")
 		return
 	if not (entity_data.race is RaceData):
+		push_warning(entity_data.name, " has no race!")
 		return
 	var entity_race_data: RaceData = (entity_data.race as RaceData)
 	skills.clear()

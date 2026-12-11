@@ -14,26 +14,17 @@ collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_vki1v")
-strength = 16
-dexterity = 14
-constitution = 18
-charisma = 17
-wisdom = 15
-intelligence = 17
-xp = 10000
 max_hit_points = 190
 hit_points = 190
 max_mana_points = 100
 mana_points = 100
 fov = 6
-speed = 10.0
 team = 3
 data = ExtResource("2_omksr")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1879983507]
-visible = false
 shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="BrainComponent" type="Node" parent="." unique_id=2069087659]
