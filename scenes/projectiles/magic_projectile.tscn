@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_mproj"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="MagicProjectile" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_mproj")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+color = Color(0.8, 0.7, 1, 1)
+polygon = PackedVector2Array(-14, 0, -4, -6, 10, 0, -4, 6)

@@ -9,6 +9,9 @@ extends Node
 ## action every further call fails until [method end_turn] is used. This is
 ## what stops a behavior tree from moving twice in a single turn.
 
+## Skill experience gained in a spell's school per successful cast.
+const SPELL_CAST_SKILL_XP: int = 2
+
 var board: Board = null
 ## Kept untyped to avoid a dependency cycle with the universe script.
 var universe = null
@@ -739,12 +742,64 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 	return true
 
 
-## Casts [param _spell] in [param _direction]. Temporary stub until the
-## casting phase: spends nothing and resolves nothing.
-func cast_spell(_entity: Entity, _spell: SpellData,
-		_direction: Vector2i) -> bool:
-	push_warning("cast_spell: not implemented yet")
-	return false
+## Casts [param spell] in [param direction]. Mana and the turn are spent only
+## when the effect actually resolves; area effects are not implemented yet.
+func cast_spell(entity: Entity, spell: SpellData,
+		direction: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if not Spells.knows(spell, entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	if entity.tile_size != 1:
+		return false
+	if not Spells.can_afford(spell, entity):
+		Journal.spell_no_mana(entity, spell)
+		return false
+	var effect: SpellSkillLevel = Spells.get_effect(spell, entity)
+	if effect == null:
+		push_warning("cast_spell: spell %s has no usable effect"
+				% spell.name)
+		Journal.nothing_happened(entity)
+		return false
+	if effect.get_target_kind() == Helper.SpellTarget.AREA:
+		push_warning("cast_spell: area spell effects are not implemented")
+		Journal.nothing_happened(entity)
+		return false
+	var source: MagicSource = MagicSource.from_spell(spell, effect)
+	var resolved: bool = false
+	match source.get_kind():
+		MagicEffectData.Kind.HEALING:
+			if entity.spend_mana(spell.mana_cost):
+				_resolve_magic_healing(entity, source)
+				resolved = true
+		MagicEffectData.Kind.DAMAGE:
+			if (_is_valid_magic_damage(
+					entity, source, direction, resolved_board)
+					and entity.spend_mana(spell.mana_cost)):
+				_resolve_magic_damage(
+						entity, source, direction, resolved_board)
+				resolved = true
+		MagicEffectData.Kind.TELEPORT:
+			if (_is_valid_magic_teleport(
+					entity, source, direction, resolved_board)
+					and entity.spend_mana(spell.mana_cost)):
+				_resolve_magic_teleport(
+						entity, source, direction, resolved_board)
+				resolved = true
+		MagicEffectData.Kind.NONE:
+			push_warning("cast_spell: spell %s has no effect kind"
+					% source.get_display_name())
+			Journal.nothing_happened(entity)
+	if not resolved:
+		return false
+	if spell.school != null:
+		entity.exercise_skill(spell.school, SPELL_CAST_SKILL_XP)
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
 
 
 func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:

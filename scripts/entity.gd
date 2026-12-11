@@ -400,6 +400,19 @@ func heal(amount: int) -> int:
 	return applied
 
 
+## Spends [param amount] mana points. Returns `false` and changes nothing when
+## [param amount] is negative or greater than the current mana; otherwise
+## subtracts the amount, emits [signal stats_changed] when any was spent and
+## returns `true`.
+func spend_mana(amount: int) -> bool:
+	if amount < 0 or mana_points < amount:
+		return false
+	mana_points -= amount
+	if amount > 0:
+		stats_changed.emit()
+	return true
+
+
 ## Restores [param amount] mana points, clamped to the maximum. Returns how many
 ## points were actually applied and emits [signal stats_changed] only when any.
 func restore_mana(amount: int) -> int:

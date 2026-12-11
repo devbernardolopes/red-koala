@@ -74,7 +74,7 @@
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="68_ul7wl"]
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="69_66qyd"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="70_7oxed"]
-[ext_resource type="Resource" uid="uid://bivp8il2c2p27" path="res://resources/classes/jester.tres" id="73_atgsg"]
+[ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
@@ -590,6 +590,6 @@ position = Vector2(-48, 1143.8698)
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(136, 1037.1028)
-entity_class = ExtResource("73_atgsg")
+entity_class = ExtResource("73_66qyd")
 abilities_modifier = Array[ExtResource("64_4kiut")]([SubResource("Resource_cwa2g"), SubResource("Resource_4kiut"), SubResource("Resource_xga7a"), SubResource("Resource_b4uvt"), SubResource("Resource_mh2fl"), SubResource("Resource_ul7wl")])
 team = 2

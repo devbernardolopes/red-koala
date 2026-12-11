@@ -34,7 +34,7 @@ func _run() -> void:
 	if healing:
 		_test_healing(healing)
 	if acid_stream:
-		_test_effect_selection(acid_stream, force_bolt)
+		_test_effect_selection(acid_stream)
 	if acid_stream and healing:
 		_test_kinds(acid_stream, healing)
 		_test_spell_helpers(acid_stream)
@@ -118,8 +118,7 @@ func _test_healing(spell: SpellData) -> void:
 				% [index, expected_skill_values[index]])
 
 
-func _test_effect_selection(acid_stream: SpellData,
-		force_bolt: SpellData) -> void:
+func _test_effect_selection(acid_stream: SpellData) -> void:
 	# A caster who lacks the spell's school counts as Unskilled.
 	var unskilled_caster: Entity = Entity.new()
 	_expect(Spells.get_effect(acid_stream, unskilled_caster)
@@ -172,8 +171,10 @@ func _test_effect_selection(acid_stream: SpellData,
 			"Selection should skip null entries and missing skill levels.")
 	messy_caster.free()
 
+	var effect_less_spell: SpellData = _make_spell(
+			acid_stream.school, [])
 	var effect_less_caster: Entity = Entity.new()
-	_expect(Spells.get_effect(force_bolt, effect_less_caster) == null,
+	_expect(Spells.get_effect(effect_less_spell, effect_less_caster) == null,
 			"A spell with no effects should return null.")
 	effect_less_caster.free()
 

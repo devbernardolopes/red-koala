@@ -66,20 +66,21 @@ func _test_aim_classification() -> void:
 				"Acid Stream should build a SPELL source of kind DAMAGE.")
 	caster.free()
 
-	# The phase-2 cast_spell stub resolves nothing and spends nothing.
+	# A caster who cannot act and does not know the spell resolves nothing
+	# and spends nothing. (Real casting is covered by spell_cast_test.)
 	var actions: EntityActions = EntityActions.new()
 	add_child(actions)
-	var stub_caster: Entity = Entity.new()
-	stub_caster.mana_points = 10
+	var refused_caster: Entity = Entity.new()
+	refused_caster.mana_points = 10
 	_expect(not actions.cast_spell(
-			stub_caster, _healing_spell, Vector2i.RIGHT),
-			"The cast_spell stub should return false.")
+			refused_caster, _healing_spell, Vector2i.RIGHT),
+			"A refused cast should return false.")
 	_expect(not actions.has_acted(),
-			"The cast_spell stub should not spend the turn.")
-	_expect(stub_caster.mana_points == 10,
-			"The cast_spell stub should not spend mana.")
+			"A refused cast should not spend the turn.")
+	_expect(refused_caster.mana_points == 10,
+			"A refused cast should not spend mana.")
 	actions.free()
-	stub_caster.free()
+	refused_caster.free()
 
 
 func _test_grimoire_selection() -> void:
