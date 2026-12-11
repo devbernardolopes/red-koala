@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DietData" format=3 uid="uid://chojjtfmaqiih"]
+
+[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_l0w6u"]
+[ext_resource type="Script" uid="uid://dbwybdv7pluvm" path="res://resources/diet_data.gd" id="3_gbdf8"]
+
+[resource]
+script = ExtResource("3_gbdf8")
+id = &"inediate"
+name = "Inediate"
+metadata/_custom_type_script = "uid://dbwybdv7pluvm"

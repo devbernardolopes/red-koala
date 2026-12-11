@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://baigxj5g2dns1"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_rrdrq"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_3qsei"]
+[ext_resource type="Resource" uid="uid://d0ahyovs484h4" path="res://resources/bodyparts/flesh/left_finger.tres" id="4_fte8s"]
+[ext_resource type="Resource" uid="uid://bpt5swh7par4j" path="res://resources/bodyparts/flesh/right_finger.tres" id="5_4vx6n"]
+[ext_resource type="Resource" uid="uid://dflm6ih6qwfsq" path="res://resources/materials/gemstone.tres" id="5_hxds4"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_7wd4u"]
+[ext_resource type="Resource" uid="uid://7mwtsvj75uq8" path="res://resources/properties/invisibility.tres" id="7_hxds4"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="8_ay47v"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="9_dlwwj"]
+[ext_resource type="Resource" uid="uid://c6teq3hmvn38v" path="res://resources/resistances/shock.tres" id="10_fte8s"]
+
+[sub_resource type="Resource" id="Resource_4og6q"]
+script = ExtResource("8_ay47v")
+type = ExtResource("10_fte8s")
+percent = 100
+metadata/_custom_type_script = "uid://bj5xnxfj5o4ru"
+
+[resource]
+script = ExtResource("9_dlwwj")
+weight = 0.15
+material = ExtResource("5_hxds4")
+equipped_on = Array[ExtResource("3_3qsei")]([ExtResource("4_fte8s"), ExtResource("5_4vx6n")])
+properties = Array[ExtResource("7_7wd4u")]([ExtResource("7_hxds4")])
+weaknesses = Array[ExtResource("8_ay47v")]([SubResource("Resource_4og6q")])
+can_be_enchanted = false
+id = &"ring_of_invisibility"
+name = "Ring of Invisibility"
+description = "Makes the wearer invisible."
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

@@ -1,0 +1,36 @@
+[gd_scene format=3 uid="uid://x0dtc4lfvs60"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_tb24j"]
+[ext_resource type="Resource" uid="uid://b8j740jimptv4" path="res://resources/entities/echoes/ghost.tres" id="2_5wll1"]
+[ext_resource type="Texture2D" uid="uid://g7gt3do4gvss" path="res://assets/entities/ghost-01.png" id="2_83df1"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_vga0s"]
+[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="5_lihnb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="Ghost" type="Area2D" unique_id=1207792453]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_tb24j")
+display_name = "Ghost"
+is_invisible = true
+is_phasing = true
+facing = 6
+data = ExtResource("2_5wll1")
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=401929737]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=604175981]
+texture = ExtResource("2_83df1")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=905757550]
+script = ExtResource("4_vga0s")
+behavior_tree = ExtResource("5_lihnb")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

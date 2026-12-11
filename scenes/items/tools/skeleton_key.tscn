@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_a7yyn"]
 [ext_resource type="Resource" uid="uid://bu14nw45j8k6m" path="res://resources/items/tools/skeleton_key.tres" id="2_d0ai6"]
+[ext_resource type="Texture2D" uid="uid://dcnyj0b2iqh1e" path="res://assets/items/tools/key-01.png" id="3_iimr5"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_skeleton_key"]
 size = Vector2(64, 64)
@@ -18,10 +19,19 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=521910035]
 shape = SubResource("RectangleShape2D_skeleton_key")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=435949476]
-color = Color(0.89492244, 0.89492244, 0.8949224, 1)
-polygon = PackedVector2Array(-7.4907904, 4.125501, -7.6554213, 3.384664, -7.5298605, 2.1730652, -7.216407, 1.2581885, -6.6336174, 0.3085518, -4.9938965, -0.49786878, -2.347601, -0.59884167, -1.3376389, -1.1984339, 0.409976, -3.7920065, 0.17674923, -4.2858977, 1.6858616, -6.3574963, 2.0373945, -6.2420206, 2.4944115, -6.92498, 3.1075912, -6.6078744, 2.9249883, -6.114847, 3.4827123, -5.660342, 6.7241855, -5.452059, 6.638128, -4.4393334, 4.591474, -5.003067, 4.279674, -4.703739, 6.528374, -4.178669, 5.7264256, -3.2819314, 3.9840827, -4.234041, 3.5650277, -3.753373, 5.6091886, -2.9027824, 5.019263, -2.107069, 3.3180823, -3.3829546, 3.1534524, -3.081132, 4.525372, -1.8052468, 3.688501, -1.2290406, 2.4082985, -2.8776464, 1.4641681, -3.3392885, 0.21240425, -1.8012285, -0.4996624, -0.49841022, -1.3031139, 0.22469568, -2.6087208, 4.0611753, -3.0594893, 4.7703032, -3.7488155, 5.130907, -4.8292665, 5.1955986, -6.103735, 5.0454035, -6.98318, 4.6468306)
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1481488490]
+visible = false
+self_modulate = Color(0.48798448, 0.66096205, 0.9999984, 1)
+texture = ExtResource("3_iimr5")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1507596447]
-color = Color(0.13682577, 0.13682574, 0.13682571, 1)
-polygon = PackedVector2Array(-6.70364, 3.36763, -6.9008646, 2.8084579, -6.6032085, 1.841073, -6.1874666, 0.95636606, -5.1971693, 0.41494703, -4.129587, 0.10577583, -2.6462116, 0.113652706, -2.3735294, 0.61338615, -2.2637758, 1.2581885, -2.5381603, 2.3145666, -2.8948593, 3.1102805, -3.3064356, 3.9745898, -4.0084267, 4.36464, -5.3505955, 4.523358, -6.4755697, 3.988309)
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=133702578]
+
+[node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=2082352826]
+self_modulate = Color(0.48798448, 0.66096205, 0.9999984, 1)
+texture = ExtResource("3_iimr5")
+texture_offset = Vector2(4, 12)
+texture_scale = Vector2(4, 4)
+texture_rotation = 0.7853982
+polygon = PackedVector2Array(-8, -16, 8, -16, 8, 0, -8, 0)

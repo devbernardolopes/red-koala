@@ -22,9 +22,9 @@
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e5bmj"]
 [ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="14_hf2e2"]
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="15_overlay"]
-[ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="16_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bi6huwjj0sd7j" path="res://scenes/items/weapons/morning_star.tscn" id="16_lswbx"]
 [ext_resource type="Resource" uid="uid://do3n4w8b85btv" path="res://resources/locks/door_skeleton_key.tres" id="17_w4kkx"]
+[ext_resource type="Resource" uid="uid://baigxj5g2dns1" path="res://resources/items/rings/ring_of_invisibility.tres" id="20_01ysu"]
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="20_e5bmj"]
 [ext_resource type="PackedScene" uid="uid://bgiasnqmdktoo" path="res://scenes/items/weapons/two_handed_sword.tscn" id="21_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bydx4yc7lbs4j" path="res://scenes/items/weapons/ax.tscn" id="22_stkom"]
@@ -78,7 +78,9 @@
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="69_66qyd"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="70_7oxed"]
 [ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
+[ext_resource type="Material" uid="uid://1q2vss1c58h3" path="res://resources/materials/hit_outline.tres" id="74_cjbm0"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
+[ext_resource type="PackedScene" uid="uid://x0dtc4lfvs60" path="res://scenes/entities/echoes/ghost.tscn" id="85_nxmup"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -229,7 +231,7 @@ properties = Array[ExtResource("13_qy4h0")]([ExtResource("14_e5bmj")])
 
 [node name="IronRing" parent="Items" unique_id=1921974060 instance=ExtResource("13_pxtfa")]
 position = Vector2(480, 799.9734)
-properties = Array[ExtResource("13_qy4h0")]([ExtResource("16_iqf6e")])
+data = ExtResource("20_01ysu")
 
 [node name="Gold" parent="Items" unique_id=481641018 instance=ExtResource("14_hf2e2")]
 position = Vector2(288, 864)
@@ -532,7 +534,7 @@ position = Vector2(352, 928.21216)
 data = ExtResource("62_7oxed")
 
 [node name="Blindfold" parent="Items" unique_id=99553698 instance=ExtResource("63_7oxed")]
-position = Vector2(224.81885, 1055.9734)
+position = Vector2(224, 1055.9734)
 
 [node name="GemstoneRing" parent="Items" unique_id=1831153148 instance=ExtResource("64_501ou")]
 position = Vector2(160, 1119.8698)
@@ -568,7 +570,8 @@ tile_set = ExtResource("fog_tiles")
 position = Vector2(1248, 1245.517)
 
 [node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
-position = Vector2(1056, 932.21216)
+position = Vector2(920, 908.67303)
+hit_material = ExtResource("74_cjbm0")
 
 [node name="AdultRedDragon" parent="Entities" unique_id=1609378603 instance=ExtResource("66_bfhwr")]
 position = Vector2(832, 1280)
@@ -576,6 +579,7 @@ position = Vector2(832, 1280)
 [node name="BabyRedDragon2" parent="Entities" unique_id=2059599123 instance=ExtResource("24_esvp2")]
 position = Vector2(544, 864)
 team = 3
+hit_material = ExtResource("74_cjbm0")
 
 [node name="YellowMold" parent="Entities" unique_id=1446963010 instance=ExtResource("82_501ou")]
 position = Vector2(480, 1248)
@@ -599,7 +603,12 @@ position = Vector2(-272, 1124.1442)
 position = Vector2(-48, 1143.8698)
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
-position = Vector2(136, 1037.1028)
+position = Vector2(95.60156, 992)
 entity_class = ExtResource("73_66qyd")
 abilities_modifier = Array[ExtResource("64_4kiut")]([SubResource("Resource_cwa2g"), SubResource("Resource_4kiut"), SubResource("Resource_xga7a"), SubResource("Resource_b4uvt"), SubResource("Resource_mh2fl"), SubResource("Resource_ul7wl")])
 team = 2
+
+[node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]
+position = Vector2(224, 992)
+is_invisible = false
+is_phasing = false

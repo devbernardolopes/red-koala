@@ -7,7 +7,7 @@
 [ext_resource type="Shader" uid="uid://saevj778gi1u" path="res://shaders/vhs_and_crt_monitor.gdshader" id="13_h8wxb"]
 [ext_resource type="PackedScene" uid="uid://b7ag8l0jgfq01" path="res://scenes/hud/hud.tscn" id="18_hud"]
 [ext_resource type="Script" uid="uid://d1ife4iw162dq" path="res://scripts/turn/turn_manager.gd" id="23_turn"]
-[ext_resource type="Resource" path="res://resources/levels/level_01.tres" id="level_01"]
+[ext_resource type="Resource" uid="uid://23vwxfuctrav" path="res://resources/levels/level_01.tres" id="level_01"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_m7uww"]
 shader = ExtResource("6_jegdv")

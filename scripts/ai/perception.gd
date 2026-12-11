@@ -5,7 +5,7 @@ extends RefCounted
 ##
 ## Sight uses the same square field of view as the fog of war. Walls and closed
 ## doors block line of sight; items, goals and entities do not. Invisible
-## targets are only visible to observers with [member Entity.can_see_invisible].
+## targets are only visible to observers with Property see_invisible.
 
 var board: Board = null
 
@@ -64,7 +64,7 @@ func can_see(observer: Entity, target: Entity) -> bool:
 		return false
 	if target == observer:
 		return false
-	if target.is_invisible and not observer.can_see_invisible:
+	if target.is_invisible and not observer.has_property_id(&"see_invisible"):
 		return false
 	# Sight starts at the observer's centre tile and succeeds when any cell of
 	# the target's footprint is visible. Single-tile entities behave as before.

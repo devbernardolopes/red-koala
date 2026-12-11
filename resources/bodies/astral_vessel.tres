@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://6rtlyruhptfe"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_4s6hg"]
+[ext_resource type="Resource" uid="uid://bwifbw0waa2bl" path="res://resources/bodyparts/astral/astral_body.tres" id="2_arx7u"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="2_ff1jp"]
+
+[resource]
+script = ExtResource("2_ff1jp")
+anatomy = Array[ExtResource("1_4s6hg")]([ExtResource("2_arx7u")])
+id = &"astral_vessel"
+name = "Astral Vessel"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

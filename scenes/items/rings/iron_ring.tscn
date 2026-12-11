@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://c6gnp6dy86ea"]
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_q2rq0"]
-[ext_resource type="Resource" uid="uid://ctlhejgko0oa" path="res://resources/items/rings/iron_ring.tres" id="2_84553"]
 [ext_resource type="Texture2D" uid="uid://cje5786hue8nd" path="res://assets/items/rings/ring-01.png" id="3_mn2ok"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_iron_ring"]
@@ -13,19 +12,18 @@ collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_q2rq0")
-data = ExtResource("2_84553")
 metadata/_custom_type_script = "uid://14tv4s742ots"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1804112808]
 shape = SubResource("RectangleShape2D_iron_ring")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=230956205]
-visible = false
 texture = ExtResource("3_mn2ok")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="EquippedVisual" type="Node2D" parent="." unique_id=1348296593]
+visible = false
 
 [node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=1990243163]
 texture = ExtResource("3_mn2ok")

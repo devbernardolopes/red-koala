@@ -1,0 +1,63 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://b8j740jimptv4"]
+
+[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_w2l76"]
+[ext_resource type="Resource" uid="uid://chojjtfmaqiih" path="res://resources/diets/inediate.tres" id="2_1dk0k"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_7ctxg"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_7up1h"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_1dk0k"]
+[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="3_c7iw8"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_bx6c5"]
+[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_d8fjy"]
+[ext_resource type="Resource" uid="uid://dg1hrbexollpt" path="res://resources/races/echo.tres" id="4_wlvxq"]
+[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_vbg3c"]
+[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_rvabu"]
+[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_ysqj0"]
+
+[sub_resource type="Resource" id="Resource_dhssh"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("2_7ctxg")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_hb188"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("3_c7iw8")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_cwafb"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("4_d8fjy")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_l74t1"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("5_vbg3c")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_x47e5"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("6_rvabu")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_7iea2"]
+script = ExtResource("1_w2l76")
+ability = ExtResource("7_ysqj0")
+score = 8
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[resource]
+script = ExtResource("4_bx6c5")
+race = ExtResource("4_wlvxq")
+diet = ExtResource("2_1dk0k")
+abilities = Array[ExtResource("1_w2l76")]([SubResource("Resource_dhssh"), SubResource("Resource_hb188"), SubResource("Resource_cwafb"), SubResource("Resource_l74t1"), SubResource("Resource_x47e5"), SubResource("Resource_7iea2")])
+weight = 50.0
+hit_points = 22
+mana_points = 0
+defense = 8
+id = &"ghost"
+name = "Ghost"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

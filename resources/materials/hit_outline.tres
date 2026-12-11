@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://1q2vss1c58h3"]
+
+[ext_resource type="Shader" uid="uid://bqlgf88h7ulaa" path="res://shaders/basic_outline.gdshader" id="1_7wmyn"]
+
+[resource]
+shader = ExtResource("1_7wmyn")
+shader_parameter/color = Color(1, 0.043137256, 0.29411766, 1)
+shader_parameter/thickness = 1.0
+shader_parameter/tolerance = 0.0
+shader_parameter/diagonals = true
+shader_parameter/rounded = true
