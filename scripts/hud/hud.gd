@@ -16,6 +16,7 @@ extends CanvasLayer
 
 signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
+signal spell_activated(spell: SpellData)
 signal ground_items_activated(items: Array[Item])
 signal ground_item_drink_requested(item: Item)
 signal choice_activated(choice: Variant)
@@ -54,7 +55,7 @@ var _action_open: bool = false
 
 func _ready() -> void:
 	journal_panel.selectable = false
-	grimoire_panel.selectable = false
+	grimoire_panel.selectable = true
 	grimoire_panel.set_rows([])
 	action_panel.visible = false
 	recenter_camera_button.pressed.connect(_on_recenter_camera_pressed)
@@ -182,6 +183,11 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 					elif hud_panel == ground_panel:
 						ground_items_activated.emit(
 								_get_row_items(hud_panel, row_index))
+					elif hud_panel == grimoire_panel and double_click:
+						var activated_spell: SpellData = (
+								hud_panel.get_selected_meta() as SpellData)
+						if activated_spell:
+							spell_activated.emit(activated_spell)
 				elif (button_index == MOUSE_BUTTON_RIGHT
 						and hud_panel == inventory_panel):
 					inventory_item_activated.emit(
@@ -279,8 +285,10 @@ func set_character(entity: Entity) -> void:
 	character_panel.set_entity(entity)
 
 
-## Replaces the Grimoire rows with the active entity's learned spells.
+## Replaces the Grimoire rows with the active entity's learned spells,
+## keeping the currently selected spell selected across rebuilds.
 func set_grimoire(entity: Entity) -> void:
+	var selected_spell: SpellData = get_selected_spell()
 	var rows: Array[Dictionary] = []
 	if is_instance_valid(entity):
 		for spell: SpellData in entity.known_spells:
@@ -296,7 +304,7 @@ func set_grimoire(entity: Entity) -> void:
 				"icon_color": accent_color,
 				"dim": entity.mana_points < spell.mana_cost,
 			})
-	grimoire_panel.set_rows(rows)
+	grimoire_panel.set_rows(rows, selected_spell)
 
 
 func _spell_display_name(spell: SpellData) -> String:
@@ -378,6 +386,14 @@ func get_selected_ground_items() -> Array[Item]:
 
 func get_selected_inventory_item() -> Item:
 	return inventory_panel.get_selected_meta() as Item
+
+
+func get_selected_spell() -> SpellData:
+	return grimoire_panel.get_selected_meta() as SpellData
+
+
+func is_grimoire_focused() -> bool:
+	return _focused_panel == grimoire_panel
 
 
 ## Item selected in whichever item panel currently has focus.

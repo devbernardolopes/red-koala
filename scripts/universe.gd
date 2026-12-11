@@ -79,9 +79,9 @@ var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
 var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
-enum AimKind { RANGED, WAND_DIRECTION, WAND_CONFIRM }
+enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM }
 var _aim_kind: AimKind = AimKind.RANGED
-var _aim_wand: Wand = null
+var _aim_source: MagicSource = null
 var _ranged_active: bool = false
 var _ranged_actor: Entity = null
 var _ranged_valid_tiles: Dictionary[Vector2i, bool] = {}
@@ -226,6 +226,7 @@ func _ready() -> void:
 		push_warning("No FollowCamera!")
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	hud.inventory_item_activated.connect(_on_inventory_item_activated)
+	hud.spell_activated.connect(_activate_spell)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.ground_item_drink_requested.connect(_on_ground_item_drink_requested)
 	hud.choice_activated.connect(_on_choice_activated)
@@ -398,14 +399,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ranged_action: StringName = _action_for_event(event)
 		if ranged_action != &"":
 			var ranged_direction: Vector2i = _direction_from_action(ranged_action)
-			if (_aim_kind != AimKind.WAND_CONFIRM
+			if (_aim_kind != AimKind.MAGIC_CONFIRM
 					and _ranged_valid_tiles.has(ranged_direction)):
 				_fire_ranged_direction(ranged_direction)
 			get_viewport().set_input_as_handled()
 			return
-		if (_aim_kind == AimKind.WAND_CONFIRM
+		if (_aim_kind == AimKind.MAGIC_CONFIRM
 				and event.is_action_pressed(&"interact")):
-			_confirm_wand()
+			_confirm_magic()
 			get_viewport().set_input_as_handled()
 			return
 		if _ranged_command_pressed(event):
@@ -534,7 +535,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	# The contextual interact action drinks from flasks or equips items.
+	# While the Grimoire panel has focus it casts the selected spell instead.
 	if event.is_action_pressed("interact"):
+		if hud and hud.is_grimoire_focused():
+			var selected_spell: SpellData = hud.get_selected_spell()
+			if selected_spell:
+				_activate_spell(selected_spell)
+			get_viewport().set_input_as_handled()
+			return
 		var item: Item = current_player_entity.current_inventory_item
 		if not item:
 			return
@@ -1172,15 +1180,19 @@ func _update_mouse_tile_overlay() -> void:
 	_mouse_tile_overlay.visible = true
 
 
+func _can_start_aim() -> bool:
+	if hud and hud.has_confirmation():
+		return false
+	return (is_instance_valid(current_player_entity)
+			and turn_manager != null and turn_manager.is_player_turn()
+			and turn_manager.get_current_actor() == current_player_entity
+			and board != null)
+
+
 func _enter_ranged_mode() -> void:
 	if _ranged_active:
 		return
-	if hud and hud.has_confirmation():
-		return
-	if (not is_instance_valid(current_player_entity)
-			or not turn_manager or not turn_manager.is_player_turn()
-			or turn_manager.get_current_actor() != current_player_entity
-			or not board):
+	if not _can_start_aim():
 		return
 	var actor: Entity = current_player_entity
 	var wand: Wand = Wands.resolve_wand(actor)
@@ -1189,28 +1201,61 @@ func _enter_ranged_mode() -> void:
 		return
 	if wand == null:
 		_aim_kind = AimKind.RANGED
-		_aim_wand = null
+		_aim_source = null
 	else:
-		_aim_wand = wand
 		var effect: WandEffectData = Wands.get_effect(wand)
 		if effect == null:
-			_aim_wand = null
 			Journal.nothing_happened(actor)
 			push_warning("Wand %s has no effect for its mystic modifier"
 					% wand.get_display_name())
 			return
+		_aim_source = MagicSource.from_wand(wand, effect)
 		if (not wand.has_charges()
 				or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
 			# TODO(area): the real area overlay comes with area effects;
 			# SELF, AREA and empty wands confirm on the caster's tile only.
-			_aim_kind = AimKind.WAND_CONFIRM
+			_aim_kind = AimKind.MAGIC_CONFIRM
 		else:
-			_aim_kind = AimKind.WAND_DIRECTION
+			_aim_kind = AimKind.MAGIC_DIRECTION
 	_cancel_held_move()
 	_ranged_active = true
 	_ranged_actor = actor
 	_ranged_valid_tiles.clear()
-	if _aim_kind != AimKind.WAND_CONFIRM:
+	if _aim_kind != AimKind.MAGIC_CONFIRM:
+		_ranged_valid_tiles = _compute_ranged_direction_tiles(
+				board.get_origin(actor))
+	_update_ranged_overlays()
+
+
+## Starts aiming the selected spell from the Grimoire. Direction spells get
+## the 8-neighbour overlay; everything else confirms on the caster's tile.
+func _activate_spell(spell: SpellData) -> void:
+	if not spell:
+		return
+	if _ranged_active:
+		_exit_ranged_mode()
+	if not _can_start_aim():
+		return
+	var actor: Entity = current_player_entity
+	if not Spells.knows(spell, actor):
+		return
+	if not Spells.can_afford(spell, actor):
+		Journal.spell_no_mana(actor, spell)
+		return
+	var effect: SpellSkillLevel = Spells.get_effect(spell, actor)
+	if effect == null:
+		Journal.nothing_happened(actor)
+		return
+	_aim_source = MagicSource.from_spell(spell, effect)
+	if effect.get_target_kind() != Helper.SpellTarget.DIRECTION:
+		_aim_kind = AimKind.MAGIC_CONFIRM
+	else:
+		_aim_kind = AimKind.MAGIC_DIRECTION
+	_cancel_held_move()
+	_ranged_active = true
+	_ranged_actor = actor
+	_ranged_valid_tiles.clear()
+	if _aim_kind != AimKind.MAGIC_CONFIRM:
 		_ranged_valid_tiles = _compute_ranged_direction_tiles(
 				board.get_origin(actor))
 	_update_ranged_overlays()
@@ -1240,7 +1285,7 @@ func _exit_ranged_mode() -> void:
 	_ranged_active = false
 	_ranged_actor = null
 	_aim_kind = AimKind.RANGED
-	_aim_wand = null
+	_aim_source = null
 	_ranged_valid_tiles.clear()
 	_suppress_left_double_click = false
 	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
@@ -1254,9 +1299,9 @@ func _handle_ranged_click(clicked_tile: Vector2i) -> void:
 		_exit_ranged_mode()
 		return
 	var origin: Vector2i = board.get_origin(_ranged_actor)
-	if _aim_kind == AimKind.WAND_CONFIRM:
+	if _aim_kind == AimKind.MAGIC_CONFIRM:
 		if clicked_tile == origin:
-			_confirm_wand()
+			_confirm_magic()
 		else:
 			_exit_ranged_mode()
 			_suppress_left_double_click = true
@@ -1283,27 +1328,40 @@ func _fire_ranged_direction(direction: Vector2i) -> void:
 		return
 	var actor: Entity = _ranged_actor
 	var fired: bool = false
-	if _aim_kind == AimKind.WAND_DIRECTION:
-		fired = turn_manager.actions.zap_wand(actor, _aim_wand, direction)
+	if _aim_kind == AimKind.MAGIC_DIRECTION:
+		if _aim_source and _aim_source.kind == MagicSource.Kind.WAND:
+			fired = turn_manager.actions.zap_wand(
+					actor, _aim_source.wand, direction)
+		elif _aim_source and _aim_source.kind == MagicSource.Kind.SPELL:
+			fired = turn_manager.actions.cast_spell(
+					actor, _aim_source.spell, direction)
 	else:
 		fired = turn_manager.actions.fire_ranged(actor, direction)
 	if fired:
 		_finish_ranged_action()
 
 
-func _confirm_wand() -> void:
+func _confirm_magic() -> void:
 	if (not _ranged_active or not is_instance_valid(_ranged_actor)
 			or not turn_manager or not turn_manager.actions):
 		return
 	var actor: Entity = _ranged_actor
-	if turn_manager.actions.zap_wand(actor, _aim_wand, Vector2i.ZERO):
+	var confirmed: bool = false
+	if _aim_source and _aim_source.kind == MagicSource.Kind.WAND:
+		confirmed = turn_manager.actions.zap_wand(
+				actor, _aim_source.wand, Vector2i.ZERO)
+	elif _aim_source and _aim_source.kind == MagicSource.Kind.SPELL:
+		confirmed = turn_manager.actions.cast_spell(
+				actor, _aim_source.spell, Vector2i.ZERO)
+	if confirmed:
 		_finish_ranged_action()
 	_suppress_left_double_click = true
 
 
-## Spends the player turn after a successful ranged or wand action, leaves
+## Spends the player turn after a successful ranged or magic action, leaves
 ## aim mode and rebuilds the panels that action may have changed. Rebuilding
-## the inventory is what refreshes a used wand's "(n)" suffix.
+## the inventory is what refreshes a used wand's "(n)" suffix, and rebuilding
+## the character sheet refreshes the Grimoire's mana dimming.
 func _finish_ranged_action() -> void:
 	turn_manager.on_player_action()
 	_exit_ranged_mode()
@@ -1331,8 +1389,16 @@ func _validate_ranged_mode() -> void:
 			AimKind.RANGED:
 				aim_valid = Ranged.can_use(_ranged_actor)
 			_:
-				aim_valid = (is_instance_valid(_aim_wand)
-						and Wands.get_equipped_wands(_ranged_actor).has(_aim_wand))
+				if _aim_source == null:
+					aim_valid = false
+				elif _aim_source.kind == MagicSource.Kind.WAND:
+					aim_valid = (is_instance_valid(_aim_source.wand)
+							and Wands.get_equipped_wands(
+									_ranged_actor).has(_aim_source.wand))
+				elif _aim_source.kind == MagicSource.Kind.SPELL:
+					aim_valid = (Spells.knows(_aim_source.spell, _ranged_actor)
+							and Spells.can_afford(
+									_aim_source.spell, _ranged_actor))
 	if (not is_instance_valid(_ranged_actor)
 			or _ranged_actor.is_dead
 			or _ranged_actor != current_player_entity
@@ -1350,7 +1416,7 @@ func _update_ranged_overlays() -> void:
 	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
 		return
 	var origin: Vector2i = board.get_origin(_ranged_actor)
-	if _aim_kind == AimKind.WAND_CONFIRM:
+	if _aim_kind == AimKind.MAGIC_CONFIRM:
 		if _ranged_overlays.is_empty():
 			return
 		var confirm_overlay: MouseTileOverlay = _ranged_overlays[0]

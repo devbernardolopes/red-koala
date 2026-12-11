@@ -739,6 +739,14 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 	return true
 
 
+## Casts [param _spell] in [param _direction]. Temporary stub until the
+## casting phase: spends nothing and resolves nothing.
+func cast_spell(_entity: Entity, _spell: SpellData,
+		_direction: Vector2i) -> bool:
+	push_warning("cast_spell: not implemented yet")
+	return false
+
+
 func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:
 	AudioManager.play(Helper.LASER_LARGE_004)
 	var effect: MagicEffectData = source.effect
