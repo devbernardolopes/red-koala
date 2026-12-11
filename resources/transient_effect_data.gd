@@ -1,5 +1,5 @@
 class_name TransientEffectData
-extends BaseData
+extends Resource
 
 @export var mystic_modifier: Helper.MysticModifier = Helper.MysticModifier.NONE
 ## Probability that this effect will trigger from 0.01 (1%) to 1.00 (100%).

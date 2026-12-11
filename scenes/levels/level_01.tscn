@@ -66,7 +66,10 @@
 [ext_resource type="Resource" uid="uid://dq4cha04pswc1" path="res://resources/items/wands/wand_of_teleportation.tres" id="60_66qyd"]
 [ext_resource type="PackedScene" uid="uid://dhnf6fqphhkeq" path="res://scenes/items/wands/iron_wand_02.tscn" id="61_66qyd"]
 [ext_resource type="Resource" uid="uid://vbye0n1irjie" path="res://resources/items/wands/wand_of_fireball.tres" id="62_7oxed"]
+[ext_resource type="PackedScene" uid="uid://b8k1gjypqt2d1" path="res://scenes/items/tools/blindfold.tscn" id="63_7oxed"]
 [ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="64_4kiut"]
+[ext_resource type="PackedScene" uid="uid://b6sro07ee3gxh" path="res://scenes/items/rings/gemstone_ring.tscn" id="64_501ou"]
+[ext_resource type="Resource" uid="uid://bgy1vvdyypmr0" path="res://resources/items/rings/ring_of_see_invisible.tres" id="65_01ysu"]
 [ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="65_xga7a"]
 [ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="66_b4uvt"]
 [ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
@@ -527,6 +530,13 @@ data = ExtResource("60_66qyd")
 [node name="IronWand02" parent="Items" unique_id=1984200251 instance=ExtResource("61_66qyd")]
 position = Vector2(352, 928.21216)
 data = ExtResource("62_7oxed")
+
+[node name="Blindfold" parent="Items" unique_id=99553698 instance=ExtResource("63_7oxed")]
+position = Vector2(224.81885, 1055.9734)
+
+[node name="GemstoneRing" parent="Items" unique_id=1831153148 instance=ExtResource("64_501ou")]
+position = Vector2(160, 1119.8698)
+data = ExtResource("65_01ysu")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

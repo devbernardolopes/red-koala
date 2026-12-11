@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bxs6lfd4drsnn"]
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_lf56p"]
+[ext_resource type="Texture2D" uid="uid://dw7snsyff06ev" path="res://assets/items/scrolls/scroll-01.png" id="2_juhsk"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -18,4 +19,6 @@ shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1971872334]
 color = Color(1, 1, 0.83137256, 1)
-polygon = PackedVector2Array(-8, 16, -8, -8, 8, -8, 8, 16)
+texture = ExtResource("2_juhsk")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)

@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://b8k1gjypqt2d1"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_13tdl"]
+[ext_resource type="Resource" uid="uid://x78fyuqa5c6j" path="res://resources/items/tools/blindfold.tres" id="2_dwfeq"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="Blindfold" type="Area2D" unique_id=99553698]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_13tdl")
+data = ExtResource("2_dwfeq")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1835001559]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=434649752]
+position = Vector2(0, -1)
+color = Color(0.1584723, 0.15847233, 0.1584723, 1)
+polygon = PackedVector2Array(31, 25, 31, 5, 24, -7, 16, -7, 16, -15, 8, -23, -8, -23, -8, -15, -8, -7, -16, -7, -24, 1, -15, -4, -10, -5, -6, -5, -6, -9, -6, -13, -6, -22, 5, -21, 10, -19, 15, -11, 14, -4, 21, -6, 29, 4)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Polygon2D" unique_id=1278646331]
+color = Color(0.07683582, 0.07683582, 0.07683582, 1)
+polygon = PackedVector2Array(-32, 1, -32, 17, -24, 25, -16, 25, -7, 15, 0, 17, 0, 25, 8, 33, 24, 33, 32, 25, 24, 17, 12, 14, 0, 15, -7, 13, -14, 7, -24, 1)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1679779840]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1536803395]
+color = Color(0.06879827, 0.06879828, 0.06879828, 1)
+polygon = PackedVector2Array(-5, -24, -3, -25, -1, -24, 0, -23, 1, -24, 3, -25, 4, -24, 5, -23, 4, -21, 2, -21, 0, -22, -2, -21, -3, -21, -5, -22)

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SkillLevelTable" format=3]
+[gd_resource type="Resource" script_class="SkillLevelTable" format=3 uid="uid://cqtykttfc6ptq"]
 
 [ext_resource type="Script" uid="uid://wqob2rw10gfy" path="res://resources/skill_level_data.gd" id="1"]
 [ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="2"]
@@ -7,7 +7,7 @@
 [ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="5"]
 [ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="6"]
 [ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="7"]
-[ext_resource type="Script" path="res://resources/skill_level_table.gd" id="8"]
+[ext_resource type="Script" uid="uid://biter2alqrs27" path="res://resources/skill_level_table.gd" id="8"]
 
 [resource]
 script = ExtResource("8")

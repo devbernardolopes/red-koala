@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://d1e8fmu8hiiuv"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_ow7ju"]
+[ext_resource type="Texture2D" uid="uid://duob84giuyu8e" path="res://assets/properties/brain-leak.svg" id="2_ow7ju"]
+
+[resource]
+script = ExtResource("1_ow7ju")
+visual = ExtResource("2_ow7ju")
+id = &"amnesia"
+name = "Amnesia"
+metadata/_custom_type_script = "uid://bja1b0sh8xer7"

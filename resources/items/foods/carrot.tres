@@ -3,16 +3,42 @@
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_sm0iv"]
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_y77vu"]
 [ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="2_k37ih"]
-[ext_resource type="Resource" uid="uid://k44nlgao53mq" path="res://resources/materials/plant.tres" id="2_nlfi3"]
+[ext_resource type="Resource" uid="uid://c20c50fw4kgqe" path="res://resources/materials/vegetal.tres" id="3_2u50j"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_sqxu7"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_2u50j"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_f60gk"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="8_2u50j"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="9_f60gk"]
+[ext_resource type="Resource" uid="uid://bweqnk286bshg" path="res://resources/properties/dark_vision.tres" id="10_f60gk"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("7_f60gk")
+mystic_modifier = -1
+min_turns = 4
+max_turns = 10
+properties = Array[ExtResource("4_sqxu7")]([ExtResource("8_2u50j")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_f60gk"]
+script = ExtResource("7_f60gk")
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("7_f60gk")
+mystic_modifier = 1
+min_turns = 80
+max_turns = 320
+properties = Array[ExtResource("4_sqxu7")]([ExtResource("10_f60gk")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
 [resource]
 script = ExtResource("2_k37ih")
-weight = 0.2
-material = ExtResource("2_nlfi3")
+nutrition = 100
+transient_effects = Array[ExtResource("7_f60gk")]([SubResource("Resource_m2qgp"), SubResource("Resource_f60gk"), SubResource("Resource_f8pna")])
+weight = 0.1
+material = ExtResource("3_2u50j")
 can_be_enchanted = false
 id = &"carrot"
 name = "Carrot"
+description = "An orange root-vegetable, commonly believed to improve eyesight."
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

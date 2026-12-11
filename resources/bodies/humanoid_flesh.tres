@@ -7,6 +7,7 @@
 [ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="5_0v3go"]
 [ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="6_7ntm7"]
 [ext_resource type="Resource" uid="uid://hq5538mtrkmo" path="res://resources/bodyparts/flesh/neck.tres" id="7_elufi"]
+[ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="7_hrsn2"]
 [ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="8_f0oy1"]
 [ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="9_mj6pf"]
 [ext_resource type="Resource" uid="uid://h6s3b72dukmt" path="res://resources/bodyparts/flesh/left_hand.tres" id="10_o5xo5"]
@@ -21,7 +22,7 @@
 
 [resource]
 script = ExtResource("18_8sia5")
-anatomy = Array[ExtResource("1_wo5xn")]([ExtResource("2_hrsn2"), ExtResource("3_2bh2l"), ExtResource("4_4mruw"), ExtResource("5_0v3go"), ExtResource("6_7ntm7"), ExtResource("7_elufi"), ExtResource("8_f0oy1"), ExtResource("9_mj6pf"), ExtResource("10_o5xo5"), ExtResource("11_xljbg"), ExtResource("12_ctk28"), ExtResource("13_2agsy"), ExtResource("14_884da"), ExtResource("15_lxy20"), ExtResource("16_m8gx8"), ExtResource("17_vbil0")])
+anatomy = Array[ExtResource("1_wo5xn")]([ExtResource("2_hrsn2"), ExtResource("3_2bh2l"), ExtResource("4_4mruw"), ExtResource("5_0v3go"), ExtResource("6_7ntm7"), ExtResource("7_hrsn2"), ExtResource("7_elufi"), ExtResource("8_f0oy1"), ExtResource("9_mj6pf"), ExtResource("10_o5xo5"), ExtResource("11_xljbg"), ExtResource("12_ctk28"), ExtResource("13_2agsy"), ExtResource("14_884da"), ExtResource("15_lxy20"), ExtResource("16_m8gx8"), ExtResource("17_vbil0")])
 id = &"humanoid_flesh"
 name = "Humanoid Flesh"
 metadata/_custom_type_script = "uid://crvh32uvemw8f"

@@ -8,4 +8,5 @@ script = ExtResource("1_p5smt")
 visual = ExtResource("2_77ukf")
 id = &"blindness"
 name = "Blindness"
+description = "Impairment of vision means you can only see things in a very dose proximity."
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"

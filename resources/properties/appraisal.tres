@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://cphf4yc7i8ylg"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_ghpl6"]
+[ext_resource type="Texture2D" uid="uid://cw6jsel0hhtos" path="res://assets/properties/kitchen-scale.svg" id="2_gisf7"]
 
 [resource]
 script = ExtResource("1_ghpl6")
+visual = ExtResource("2_gisf7")
 id = &"appraisal"
 name = "Appraisal"
 description = "Assess the number of charges in an item when you pick it up."

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://rqecftaus8b7"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_ffjpl"]
+[ext_resource type="Texture2D" uid="uid://br6030hlwirxg" path="res://assets/properties/vortex.svg" id="2_ypjjn"]
+
+[resource]
+script = ExtResource("1_ffjpl")
+visual = ExtResource("2_ypjjn")
+id = &"confusion"
+name = "Confusion"
+description = "Serious impairment of judgment and concentration. You may move or attack in unintended directions and cannot cast spells. Reading scrolls risks mispronouncing their words and producing unexpected effects, while studying books becomes impossible."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

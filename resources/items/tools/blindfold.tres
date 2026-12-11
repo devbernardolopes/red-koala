@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://x78fyuqa5c6j"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_8kqny"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_gg3k6"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_fsj1d"]
+[ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="3_wb1a4"]
+[ext_resource type="Resource" uid="uid://3ovugvi5vwj7" path="res://resources/materials/cloth.tres" id="4_j2fb3"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_wb1a4"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="5_j2fb3"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="6_wb1a4"]
+
+[resource]
+script = ExtResource("5_j2fb3")
+weight = 0.1
+material = ExtResource("4_j2fb3")
+equipped_on = Array[ExtResource("2_gg3k6")]([ExtResource("3_wb1a4")])
+properties = Array[ExtResource("3_fsj1d")]([ExtResource("6_wb1a4")])
+can_be_enchanted = false
+id = &"blindfold"
+name = "Blindfold"
+description = "A cloth mask that completely obstructs the wearer's vision."
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"
