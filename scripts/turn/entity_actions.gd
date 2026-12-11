@@ -706,25 +706,26 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		push_warning("zap_wand: area wand effects are not implemented")
 		Journal.nothing_happened(entity)
 		return false
+	var source: MagicSource = MagicSource.from_wand(wand, effect)
 	var resolved: bool = false
-	match effect.get_kind():
+	match source.get_kind():
 		MagicEffectData.Kind.HEALING:
 			if wand.consume_charge():
-				_resolve_wand_healing(entity, wand, effect)
+				_resolve_magic_healing(entity, source)
 				resolved = true
 		MagicEffectData.Kind.DAMAGE:
-			if (_is_valid_wand_damage_zap(
-					entity, wand, effect, direction, resolved_board)
+			if (_is_valid_magic_damage(
+					entity, source, direction, resolved_board)
 					and wand.consume_charge()):
-				_resolve_wand_damage(
-						entity, wand, effect, direction, resolved_board)
+				_resolve_magic_damage(
+						entity, source, direction, resolved_board)
 				resolved = true
 		MagicEffectData.Kind.TELEPORT:
-			if (_is_valid_wand_teleport_zap(
-					entity, effect, direction, resolved_board)
+			if (_is_valid_magic_teleport(
+					entity, source, direction, resolved_board)
 					and wand.consume_charge()):
-				_resolve_wand_teleport(
-						entity, wand, effect, direction, resolved_board)
+				_resolve_magic_teleport(
+						entity, source, direction, resolved_board)
 				resolved = true
 		MagicEffectData.Kind.NONE:
 			push_warning("zap_wand: wand %s has no effect kind"
@@ -738,47 +739,46 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 	return true
 
 
-func _resolve_wand_healing(entity: Entity, wand: Wand,
-		effect: WandEffectData) -> void:
+func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:
 	AudioManager.play(Helper.LASER_LARGE_004)
+	var effect: MagicEffectData = source.effect
 	var healed: int = entity.heal(effect.roll())
 	entity.apply_transient_effects(effect.transients, true)
-	Journal.wand_zapped(entity, wand)
-	Journal.wand_healed(entity, wand, healed)
+	Journal.magic_used(entity, source)
+	Journal.magic_healed(entity, source, healed)
 
 
-func _is_valid_wand_damage_zap(entity: Entity, wand: Wand,
-		effect: WandEffectData, direction: Vector2i,
-		resolved_board: Board) -> bool:
+func _is_valid_magic_damage(entity: Entity, source: MagicSource,
+		direction: Vector2i, resolved_board: Board) -> bool:
+	var effect: MagicEffectData = source.effect
 	var failure_reason: String = ""
 	var dir: Vector2i = Vector2i(
 			int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
 	if effect.get_target_kind() != Helper.SpellTarget.DIRECTION:
-		failure_reason = "damage wands must target a direction"
+		failure_reason = "damage effects must target a direction"
 	elif dir == Vector2i.ZERO:
-		failure_reason = "damage wands need a direction"
+		failure_reason = "damage effects need a direction"
 	else:
 		if dir.x != 0 and dir.y != 0:
 			var origin: Vector2i = resolved_board.get_origin(entity)
 			if (resolved_board.is_projectile_solid(origin + Vector2i(dir.x, 0))
 					or resolved_board.is_projectile_solid(
 							origin + Vector2i(0, dir.y))):
-				failure_reason = "a corner blocks the zap"
+				failure_reason = "a corner blocks the effect"
 		if failure_reason.is_empty():
-			var wand_data: WandData = wand.data as WandData
-			if not wand_data or wand_data.projectile_scene == null:
-				failure_reason = "the wand has no projectile scene"
+			if source.projectile_scene == null:
+				failure_reason = "the effect has no projectile scene"
 	if not failure_reason.is_empty():
-		push_warning("zap_wand: %s" % failure_reason)
+		push_warning("%s: %s" % [source.get_display_name(), failure_reason])
 		Journal.nothing_happened(entity)
 		return false
 	return true
 
 
-func _resolve_wand_damage(entity: Entity, wand: Wand,
-		effect: WandEffectData, direction: Vector2i,
-		resolved_board: Board) -> void:
+func _resolve_magic_damage(entity: Entity, source: MagicSource,
+		direction: Vector2i, resolved_board: Board) -> void:
+	var effect: MagicEffectData = source.effect
 	AudioManager.play(Helper.LASER_LARGE_004)
 	var dir: Vector2i = Vector2i(
 			int(direction.x > 0) - int(direction.x < 0),
@@ -794,10 +794,8 @@ func _resolve_wand_damage(entity: Entity, wand: Wand,
 			origin, dir, length, entity)
 	var hit_target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
-	var wand_data: WandData = wand.data as WandData
-	_spawn_wand_projectile(entity, wand_data.projectile_scene, effect,
-			origin, landing, dir)
-	Journal.wand_zapped(entity, wand)
+	_spawn_magic_projectile(entity, source, origin, landing, dir)
+	Journal.magic_used(entity, source)
 	last_attack_killed = false
 	if is_instance_valid(hit_target) and not hit_target.is_dead:
 		var amount: int = effect.roll()
@@ -806,9 +804,9 @@ func _resolve_wand_damage(entity: Entity, wand: Wand,
 				if effect.damage_element
 				else hit_target.take_damage(amount, entity))
 		if dealt <= 0:
-			Journal.wand_no_effect(entity, wand, hit_target)
+			Journal.magic_no_effect(entity, source, hit_target)
 		else:
-			Journal.wand_hit(entity, wand, hit_target, dealt)
+			Journal.magic_hit(entity, source, hit_target, dealt)
 		if dealt > 0 and not hit_target.is_dead:
 			hit_target.apply_transient_effects(effect.transients, true)
 		if hit_target.is_dead:
@@ -817,8 +815,9 @@ func _resolve_wand_damage(entity: Entity, wand: Wand,
 			last_attack_killed = true
 
 
-func _is_valid_wand_teleport_zap(entity: Entity, effect: WandEffectData,
+func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
 		direction: Vector2i, resolved_board: Board) -> bool:
+	var effect: MagicEffectData = source.effect
 	var failure_reason: String = ""
 	var effect_target: Helper.SpellTarget = effect.get_target_kind()
 	if effect_target == Helper.SpellTarget.DIRECTION:
@@ -826,27 +825,27 @@ func _is_valid_wand_teleport_zap(entity: Entity, effect: WandEffectData,
 				int(direction.x > 0) - int(direction.x < 0),
 				int(direction.y > 0) - int(direction.y < 0))
 		if dir == Vector2i.ZERO:
-			failure_reason = "teleport wands need a direction"
+			failure_reason = "teleport effects need a direction"
 		elif dir.x != 0 and dir.y != 0:
 			var origin: Vector2i = resolved_board.get_origin(entity)
 			if (resolved_board.is_ray_solid(origin + Vector2i(dir.x, 0))
 					or resolved_board.is_ray_solid(
 							origin + Vector2i(0, dir.y))):
-				failure_reason = "a corner blocks the zap"
+				failure_reason = "a corner blocks the effect"
 	elif effect_target != Helper.SpellTarget.SELF:
-		failure_reason = "teleport wands must target a direction or self"
+		failure_reason = "teleport effects must target a direction or self"
 	if not failure_reason.is_empty():
-		push_warning("zap_wand: %s" % failure_reason)
+		push_warning("%s: %s" % [source.get_display_name(), failure_reason])
 		Journal.nothing_happened(entity)
 		return false
 	return true
 
 
-func _resolve_wand_teleport(entity: Entity, wand: Wand,
-		effect: WandEffectData, direction: Vector2i,
-		resolved_board: Board) -> void:
+func _resolve_magic_teleport(entity: Entity, source: MagicSource,
+		direction: Vector2i, resolved_board: Board) -> void:
+	var effect: MagicEffectData = source.effect
 	AudioManager.play(Helper.LASER_LARGE_004)
-	Journal.wand_zapped(entity, wand)
+	Journal.magic_used(entity, source)
 	var is_direction: bool = (
 			effect.get_target_kind() == Helper.SpellTarget.DIRECTION)
 	var dir: Vector2i = Vector2i(
@@ -882,7 +881,7 @@ func _resolve_wand_teleport(entity: Entity, wand: Wand,
 		var origins: Array[Vector2i] = resolved_board.collect_teleport_origins(
 				target, entity_level)
 		if origins.is_empty():
-			Journal.wand_no_effect(entity, wand, target)
+			Journal.magic_no_effect(entity, source, target)
 			continue
 		var destination: Vector2i = origins[randi() % origins.size()]
 		resolved_board.move_element(target, destination)
@@ -890,7 +889,7 @@ func _resolve_wand_teleport(entity: Entity, wand: Wand,
 		if target_animator:
 			target_animator.cancel_slide()
 		moved_targets.append(target)
-		Journal.wand_teleported(entity, wand, target)
+		Journal.magic_teleported(entity, source, target)
 	if moved_targets.is_empty():
 		Journal.nothing_happened(entity)
 		return
@@ -902,17 +901,22 @@ func _resolve_wand_teleport(entity: Entity, wand: Wand,
 			fog.refresh()
 
 
-func _spawn_wand_projectile(entity: Entity, projectile_scene: PackedScene,
-		effect: WandEffectData, origin_tile: Vector2i,
-		landing_tile: Vector2i, dir: Vector2i) -> void:
-	var instance: Node = projectile_scene.instantiate()
+func _spawn_magic_projectile(entity: Entity, source: MagicSource,
+		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i) -> void:
+	if source.projectile_scene == null:
+		push_warning("%s: the effect has no projectile scene"
+				% source.get_display_name())
+		return
+	var instance: Node = source.projectile_scene.instantiate()
 	var projectile: Projectile = instance as Projectile
 	if not projectile:
 		instance.free()
-		push_warning("zap_wand: projectile scene root is not a Projectile")
+		push_warning("%s: projectile scene root is not a Projectile"
+				% source.get_display_name())
 		return
 	projectile.in_board = false
-	if effect.damage_element:
+	var effect: MagicEffectData = source.effect
+	if effect and effect.damage_element:
 		projectile.element = effect.damage_element
 	var entity_level: Level = Level.of(entity)
 	var parent_node: Node = self

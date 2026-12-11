@@ -7,70 +7,78 @@
 [ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="3_ynf1y"]
 [ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="4_cq4ur"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="4_scqla"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_c02ni"]
 [ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="5_hj1iy"]
 [ext_resource type="Texture2D" uid="uid://dd82o0yb4n1cp" path="res://assets/spells/chemical-bolt.svg" id="5_il6u7"]
 [ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="6_c02ni"]
 [ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="7_0pqaw"]
 [ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="8_giirc"]
+[ext_resource type="PackedScene" uid="uid://boivn37jljmj7" path="res://scenes/projectiles/acid_projectile.tscn" id="9_acdpr"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("3_ynf1y")
 target_kind = 2
-spell_range_min = 3
-spell_range_max = 6
+min_range = 3
+max_range = 6
 dice = 2
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_34tiv"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("4_cq4ur")
 target_kind = 2
-spell_range_min = 4
-spell_range_max = 7
+min_range = 4
+max_range = 7
 dice = 3
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_7u4aa"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("5_hj1iy")
 target_kind = 2
-spell_range_min = 6
-spell_range_max = 9
+min_range = 6
+max_range = 9
 dice = 4
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_om8n5"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("6_c02ni")
 target_kind = 2
-spell_range_min = 8
-spell_range_max = 11
+min_range = 8
+max_range = 11
 dice = 5
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_viw76"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("7_0pqaw")
 target_kind = 2
-spell_range_min = 10
-spell_range_max = 13
+min_range = 10
+max_range = 13
 dice = 6
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_yjpxa"]
 script = ExtResource("2_il6u7")
 skill_level = ExtResource("8_giirc")
 target_kind = 2
-spell_range_min = 12
-spell_range_max = 15
+min_range = 12
+max_range = 15
 dice = 7
-harm_element = ExtResource("3_cq4ur")
+sides = 2
+damage_element = ExtResource("3_cq4ur")
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]
@@ -79,6 +87,7 @@ school = ExtResource("3_q746u")
 damage_type = ExtResource("1_v5jgi")
 effects = Array[ExtResource("2_il6u7")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
 visual = ExtResource("5_il6u7")
+projectile_scene = ExtResource("9_acdpr")
 mana_cost = 20
 id = &"acid_stream"
 name = "Acid Stream"

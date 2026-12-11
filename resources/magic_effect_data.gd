@@ -4,10 +4,20 @@ extends BaseData
 enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 
 @export var target_kind: Helper.SpellTarget = Helper.SpellTarget.SELF
-## Minimum range in tiles.
+## Range in tiles for this effect.
+## If [member target_kind] is SELF, then it doesn't matter.
+## If [member target_kind] is AREA, then it will be a square of length between
+## [member min_range] and [member max_range] in tiles with the
+## caster as its center.
+## If [member target_kind] is DIRECTION, then it will be a line of length
+## between [member min_range] and [member max_range] in tiles with
+## the caster as its origin.
 @export var min_range: int = 0
-## Maximum range in tiles.
+## Maximum range in tiles. See [member min_range] for what range means
+## per [member target_kind].
 @export var max_range: int = 0
+## Both [member dice] and [member sides] can be used to represent damage
+## taken or hit points recovered.
 @export var dice: int = 0
 @export var sides: int = 0
 ## Duration of this effect in turns.
@@ -23,10 +33,12 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 @export var transients: Array[TransientEffectData] = []
 
 
-func get_kind() -> Kind:
+func get_kind(fallback_damage_type: DamageData = null) -> Kind:
 	var is_healing: bool = healing_effect
 	var is_teleport: bool = teleport_item or teleport_entity
-	var is_damage: bool = damage_type != null and dice > 0 and sides > 0
+	var is_damage: bool = (
+			(damage_type != null or fallback_damage_type != null)
+			and dice > 0 and sides > 0)
 	var condition_count: int = 0
 	if is_healing:
 		condition_count += 1

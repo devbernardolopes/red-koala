@@ -78,50 +78,49 @@ func wand_empty(actor: Entity, wand: Wand) -> void:
 			% [_rich_actor_name(actor), rich_item_name])
 
 
-func wand_zapped(actor: Entity, wand: Wand) -> void:
-	var item_name: String = _item_name(wand)
-	var rich_item_name: String = _item_name(wand, true, true, true)
-	_add_for(actor, "%s zapped %s" % [_actor_name(actor), item_name],
-			"%s zapped %s" % [_rich_actor_name(actor), rich_item_name])
+func magic_used(actor: Entity, source: MagicSource) -> void:
+	_add_for(actor,
+			"%s %s %s" % [_actor_name(actor), _source_verb(source),
+					_source_name(source)],
+			"%s %s %s" % [_rich_actor_name(actor), _source_verb(source),
+					_source_name(source, true)])
 
 
-func wand_healed(actor: Entity, wand: Wand, amount: int) -> void:
-	var item_name: String = _item_name(wand)
-	var rich_item_name: String = _item_name(wand, true, true, true)
+func magic_healed(actor: Entity, source: MagicSource, amount: int) -> void:
 	if amount == 0:
 		_add_for(actor, "%s already felt fine" % _actor_name(actor),
 				"%s already felt fine" % _rich_actor_name(actor))
 	else:
 		_add_for(actor,
 				"%s healed %d hit points with %s"
-				% [_actor_name(actor), amount, item_name],
+				% [_actor_name(actor), amount, _source_name(source)],
 				"%s healed %d hit points with %s"
-				% [_rich_actor_name(actor), amount, rich_item_name])
+				% [_rich_actor_name(actor), amount, _source_name(source, true)])
 
 
-func wand_hit(actor: Entity, wand: Wand, target: Entity, damage: int) -> void:
-	var item_name: String = _item_name(wand)
-	var rich_item_name: String = _item_name(wand, true, true, true)
+func magic_hit(actor: Entity, source: MagicSource, target: Entity,
+		damage: int) -> void:
 	_add_for(actor,
 			"%s hit %s with %s for %d damage"
-			% [_actor_name(actor), _actor_name(target), item_name, damage],
+			% [_actor_name(actor), _actor_name(target), _source_name(source),
+					damage],
 			"%s hit %s with %s for %d damage"
 			% [_rich_actor_name(actor), _rich_actor_name(target),
-					rich_item_name, damage])
+					_source_name(source, true), damage])
 
 
-func wand_no_effect(actor: Entity, wand: Wand, target: Base) -> void:
-	var item_name: String = _item_name(wand)
-	var rich_item_name: String = _item_name(wand, true, true, true)
+func magic_no_effect(actor: Entity, source: MagicSource, target: Base) -> void:
 	_add_for(actor,
-			"%s zapped %s, but it had no effect on %s"
-			% [_actor_name(actor), item_name, _object_name(target)],
-			"%s zapped %s, but it had no effect on %s"
-			% [_rich_actor_name(actor), rich_item_name,
+			"%s %s %s, but it had no effect on %s"
+			% [_actor_name(actor), _source_verb(source), _source_name(source),
+					_object_name(target)],
+			"%s %s %s, but it had no effect on %s"
+			% [_rich_actor_name(actor), _source_verb(source),
+					_source_name(source, true),
 					_escape_bbcode(_object_name(target))])
 
 
-func wand_teleported(actor: Entity, _wand: Wand, target: Base) -> void:
+func magic_teleported(actor: Entity, _source: MagicSource, target: Base) -> void:
 	if target is Entity and target == speaker:
 		_add_for(actor, "You vanish")
 		return
@@ -138,6 +137,36 @@ func wand_teleported(actor: Entity, _wand: Wand, target: Base) -> void:
 		rich_target_name = _escape_bbcode(target_name)
 	_add_for(actor, "%s vanished" % target_name,
 			"%s vanished" % rich_target_name)
+
+
+func spell_no_mana(actor: Entity, spell: SpellData) -> void:
+	if not spell:
+		return
+	_add_for(actor,
+			"%s does not have enough mana to cast %s"
+			% [_actor_name(actor), _spell_name(spell)],
+			"%s does not have enough mana to cast %s"
+			% [_rich_actor_name(actor), _rich_spell_name(spell)])
+
+
+func wand_zapped(actor: Entity, wand: Wand) -> void:
+	magic_used(actor, MagicSource.from_wand(wand, null))
+
+
+func wand_healed(actor: Entity, wand: Wand, amount: int) -> void:
+	magic_healed(actor, MagicSource.from_wand(wand, null), amount)
+
+
+func wand_hit(actor: Entity, wand: Wand, target: Entity, damage: int) -> void:
+	magic_hit(actor, MagicSource.from_wand(wand, null), target, damage)
+
+
+func wand_no_effect(actor: Entity, wand: Wand, target: Base) -> void:
+	magic_no_effect(actor, MagicSource.from_wand(wand, null), target)
+
+
+func wand_teleported(actor: Entity, _wand: Wand, target: Base) -> void:
+	magic_teleported(actor, MagicSource.from_wand(_wand, null), target)
 
 
 func equipped(item: Item, actor: Entity = null, quantity: int = 1) -> void:
@@ -460,6 +489,40 @@ func _spell_name(spell: SpellData) -> String:
 	if not spell.name.is_empty():
 		return spell.name
 	return String(spell.id).replace("_", " ").capitalize()
+
+
+func _rich_spell_name(spell: SpellData) -> String:
+	if not spell:
+		return "something"
+	var spell_name: String = _escape_bbcode(_spell_name(spell))
+	if not spell.school:
+		return spell_name
+	var accent_color: Color = spell.school.accent_color
+	if accent_color == Color.WHITE:
+		return spell_name
+	return "[color=#%s]%s[/color]" % [accent_color.to_html(), spell_name]
+
+
+## The wand or spell behind [param source] as it reads after a verb or
+## "with": wands keep their article and label colour, spells their name,
+## coloured by their school's accent colour in the rich version.
+func _source_name(source: MagicSource, rich_text: bool = false) -> String:
+	if source == null:
+		return "something"
+	if source.kind == MagicSource.Kind.SPELL:
+		if not source.spell:
+			return "something"
+		return _rich_spell_name(source.spell) if rich_text else _spell_name(
+				source.spell)
+	if is_instance_valid(source.wand):
+		return _item_name(source.wand, true, true, rich_text)
+	return "something"
+
+
+func _source_verb(source: MagicSource) -> String:
+	if source != null and source.kind == MagicSource.Kind.SPELL:
+		return "cast"
+	return "zapped"
 
 
 ## The roll is shown as the natural die, the total modifier, the final total and
