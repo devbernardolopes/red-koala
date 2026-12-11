@@ -51,6 +51,7 @@ enum ConfirmationKind {
 	BREAK,
 	TERRAIN_BREAK,
 	INTERACTION,
+	EQUIP_SLOT,
 }
 
 enum PathMoveKind {
@@ -550,8 +551,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if turn_manager.actions.drink(current_player_entity, item):
 				turn_manager.on_player_action()
 		else:
-			turn_manager.actions.equip(current_player_entity, item)
-			turn_manager.on_player_action()
+			_request_equip(current_player_entity, item)
 		get_viewport().set_input_as_handled()
 		return
 	
@@ -1570,6 +1570,13 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != interaction_actor):
 			return
+	if kind == ConfirmationKind.EQUIP_SLOT:
+		var equip_actor: Entity = payload.get("entity") as Entity
+		if (not is_instance_valid(equip_actor) or not turn_manager
+				or not turn_manager.actions
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != equip_actor):
+			return
 	_dismiss_confirmation()
 	if kind == ConfirmationKind.INTERACTION:
 		if not choice is StringName:
@@ -1584,6 +1591,20 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 			return
 		if turn_manager.actions.interact_with_object(entity, target, action_id):
 			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.EQUIP_SLOT:
+		if not choice is AnatomyData:
+			return
+		var equip_entity: Entity = payload.get("entity") as Entity
+		var equip_item: Item = payload.get("item") as Item
+		if (not is_instance_valid(equip_entity)
+				or not is_instance_valid(equip_item)
+				or not equip_entity.inventory.has(equip_item)
+				or not turn_manager or not turn_manager.actions):
+			return
+		turn_manager.actions.equip(
+				equip_entity, equip_item, choice as AnatomyData)
+		turn_manager.on_player_action()
 		return
 	if kind == ConfirmationKind.ATTACK:
 		if not accepted:
@@ -1809,9 +1830,45 @@ func _on_inventory_item_activated(item: Item, button_index: int) -> void:
 		if turn_manager.actions.read(current_player_entity, item):
 			turn_manager.on_player_action()
 		return
-	turn_manager.actions.equip(current_player_entity, item)
-	if turn_manager.actions.has_acted():
+	_request_equip(current_player_entity, item)
+
+
+## Equips [param item] straight away when only one body slot can take it, or
+## asks which compatible slot to use when several can. The chosen slot is
+## applied by [method _resolve_confirmation].
+func _request_equip(entity: Entity, item: Item) -> void:
+	if (not is_instance_valid(entity) or not is_instance_valid(item)
+			or not turn_manager or not turn_manager.actions):
+		return
+	var slot_choices: Array[AnatomyData] = entity.get_equip_slot_choices(item)
+	if slot_choices.size() <= 1 or not hud:
+		turn_manager.actions.equip(entity, item)
 		turn_manager.on_player_action()
+		return
+	_confirmation_kind = ConfirmationKind.EQUIP_SLOT
+	_confirmation_payload = {"entity": entity, "item": item}
+	_confirmation_action_pending = false
+	_cancel_held_move()
+	var rows: Array[Dictionary] = []
+	for slot: AnatomyData in slot_choices:
+		rows.append(_make_equipment_slot_row(entity, slot))
+	rows.append({"text": "Cancel", "meta": &"cancel", "dim": false})
+	hud.show_choices(item.get_panel_name(), rows, false)
+
+
+## A choice row naming [param slot] and whatever already occupies it.
+func _make_equipment_slot_row(entity: Entity,
+		slot: AnatomyData) -> Dictionary:
+	var slot_name: String = slot.name
+	if slot_name.is_empty():
+		slot_name = String(slot.id)
+	var subtitle: String = "Empty"
+	var slot_items: Array[Item] = entity.get_equipped_items_in_slot(slot)
+	if not slot_items.is_empty():
+		subtitle = slot_items[0].get_panel_name()
+		if slot_items.size() > 1:
+			subtitle += " ×%d" % slot_items.size()
+	return {"text": slot_name, "subtitle": subtitle, "meta": slot}
 
 
 func _on_ground_items_activated(items: Array[Item]) -> void:

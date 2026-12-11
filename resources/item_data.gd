@@ -6,9 +6,9 @@ extends BaseData
 @export var material: MaterialData = null
 ## Exactly where (bodypart) this item can be equipped.
 @export var equipped_on: Array[AnatomyData] = []
-## If true then this item can only be equipped if all [param equipped_on] of an
-## entity exists for the entity and are currently free. Then it will use all
-## the required slots.
+## If true then this item occupies every bodypart in [param equipped_on] at
+## once, and it can only be equipped when the entity has all of them. Anything
+## already equipped there is displaced.
 @export var requires_all_slots: bool = false
 ## Properties this item can grant to the entity when equipped.
 @export var properties: Array[PropertyData] = []

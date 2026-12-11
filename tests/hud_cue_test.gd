@@ -4,6 +4,7 @@ class InventoryActionRecorder:
 	extends EntityActions
 
 	var calls: Array[StringName] = []
+	var equip_slots: Array[AnatomyData] = []
 	var succeeds: bool = true
 
 	func drop(_actor: Entity, _item: Item) -> bool:
@@ -19,9 +20,10 @@ class InventoryActionRecorder:
 		return succeeds
 
 	func equip(_actor: Entity, _item: Item,
-			_preferred_slot: AnatomyData = null,
+			preferred_slot: AnatomyData = null,
 			_merge_matching_equipped_stack: bool = false) -> Entity.EquipResult:
 		calls.append(&"equip")
+		equip_slots.append(preferred_slot)
 		return Entity.EquipResult.EQUIPPED
 
 	func has_acted() -> bool:
@@ -116,6 +118,7 @@ func _run() -> void:
 			],
 			"A single right-click should keep its existing activation behavior.")
 	_test_inventory_action_routing()
+	await _test_equip_slot_choice_routing()
 	_test_mouse_path_stops_after_teleport()
 
 	hud.journal_panel.set_collapsed(true)
@@ -489,6 +492,102 @@ func _test_inventory_action_routing() -> void:
 	scroll.free()
 	generic_item.free()
 	equipped_flask.free()
+
+
+## Drives the equip action with a real HUD to check the slot chooser: it only
+## opens when several body slots fit, and choosing one passes that slot on.
+func _test_equip_slot_choice_routing() -> void:
+	var test_universe: Universe = Universe.new()
+	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn")
+	var dialog_hud: Hud = hud_scene.instantiate() as Hud
+	add_child(dialog_hud)
+	await get_tree().process_frame
+	var actor: Entity = Entity.new()
+	actor.is_playable = true
+	var left_finger: AnatomyData = load(
+			"res://resources/bodyparts/flesh/left_finger.tres")
+	var right_finger: AnatomyData = load(
+			"res://resources/bodyparts/flesh/right_finger.tres")
+	var main_hand: AnatomyData = load(
+			"res://resources/bodyparts/main_hand.tres")
+	var race: RaceData = RaceData.new()
+	race.body = BodyData.new()
+	race.body.anatomy = [left_finger, right_finger, main_hand]
+	var actor_data: EntityData = EntityData.new()
+	actor_data.race = race
+	actor.data = actor_data
+	var ring_data: ItemData = load(
+			"res://resources/items/rings/iron_ring.tres")
+	var ring: Item = Item.new()
+	ring.data = ring_data
+	var sword_data: WeaponData = load(
+			"res://resources/items/weapons/long_sword.tres")
+	var sword: Item = Item.new()
+	sword.data = sword_data
+	actor.inventory = [ring, sword]
+	var turn_manager: TurnManager = TurnManager.new()
+	var actions: InventoryActionRecorder = InventoryActionRecorder.new()
+	turn_manager.actions = actions
+	test_universe.current_player_entity = actor
+	test_universe.turn_manager = turn_manager
+	test_universe.hud = dialog_hud
+	dialog_hud.choice_activated.connect(test_universe._on_choice_activated)
+
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(ring, MOUSE_BUTTON_LEFT)
+	await _wait_for_layout()
+	_expect(
+			actions.calls.is_empty() and dialog_hud.has_confirmation(),
+			"Equipping an item with several compatible slots should ask for one.")
+	var rows: Array[Dictionary] = dialog_hud.action_panel.get_rows()
+	_expect(
+			rows.size() == 3
+			and rows[0].get("meta") == left_finger
+			and rows[0].get("text") == "Left Finger"
+			and rows[0].get("subtitle") == "Empty"
+			and rows[1].get("meta") == right_finger
+			and rows[1].get("text") == "Right Finger"
+			and rows[2].get("meta") == &"cancel",
+			"The equip slot chooser should list each compatible body part.")
+	test_universe._on_choice_activated(right_finger)
+	_expect(
+			actions.calls == [&"equip"]
+			and actions.equip_slots == [right_finger],
+			"Choosing a body part should equip into that slot.")
+	_expect(
+			not dialog_hud.has_confirmation(),
+			"Resolving the equip slot chooser should close it.")
+
+	actions.calls.clear()
+	actions.equip_slots.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(sword, MOUSE_BUTTON_LEFT)
+	_expect(
+			actions.calls == [&"equip"] and actions.equip_slots == [null]
+			and not dialog_hud.has_confirmation(),
+			"A single-slot item should equip without asking.")
+
+	actions.calls.clear()
+	actions.equip_slots.clear()
+	_begin_recorded_turn(turn_manager, actor)
+	test_universe._on_inventory_item_activated(ring, MOUSE_BUTTON_LEFT)
+	_expect(
+			dialog_hud.has_confirmation(),
+			"Equipping a ring again should reopen the slot chooser.")
+	test_universe._on_choice_activated(&"cancel")
+	_expect(
+			actions.calls.is_empty() and not dialog_hud.has_confirmation(),
+			"Cancelling the slot chooser should not equip anything.")
+
+	dialog_hud.free()
+	test_universe.free()
+	turn_manager.free()
+	actions.free()
+	if Journal.speaker == actor:
+		Journal.speaker = null
+	actor.free()
+	ring.free()
+	sword.free()
 
 
 func _begin_recorded_turn(turn_manager: TurnManager, actor: Entity) -> void:

@@ -314,6 +314,117 @@ func _run() -> void:
 	_expect(thrown_profile.is_ranged,
 			"Thrown ranged weapon profile should remain ranged.")
 
+	# Items with several compatible slots fill a free one before displacing
+	# anything already equipped.
+	var left_finger: AnatomyData = load(
+			"res://resources/bodyparts/flesh/left_finger.tres")
+	var right_finger: AnatomyData = load(
+			"res://resources/bodyparts/flesh/right_finger.tres")
+	var fingers_race: RaceData = RaceData.new()
+	fingers_race.body = BodyData.new()
+	fingers_race.body.anatomy = [left_finger, right_finger, main_hand, offhand]
+	var fingers_entity_data: EntityData = EntityData.new()
+	fingers_entity_data.race = fingers_race
+	var ring_data: ItemData = load(
+			"res://resources/items/rings/iron_ring.tres")
+	var wand_data: ItemData = load(
+			"res://resources/items/wands/wand_of_healing.tres")
+	var fingers_entity: Entity = _make_entity(fingers_entity_data)
+	add_child(fingers_entity)
+	var ring_a: Item = _make_item(ring_data)
+	var ring_b: Item = _make_item(ring_data)
+	fingers_entity.inventory = [ring_a, ring_b]
+	_expect(fingers_entity.get_equip_slot_choices(ring_a) == [
+			left_finger, right_finger],
+			"A ring should offer each compatible finger as an equip slot choice.")
+	_expect(fingers_entity.equip(ring_a) == Entity.EquipResult.EQUIPPED,
+			"The first ring should equip into a finger.")
+	_expect(fingers_entity.get_equipped_items_in_slot(left_finger) == [ring_a],
+			"The first ring should use the first free finger.")
+	_expect(fingers_entity.equip(ring_b) == Entity.EquipResult.EQUIPPED,
+			"The second ring should equip into the other free finger.")
+	_expect(fingers_entity.get_equipped_items_in_slot(left_finger) == [ring_a]
+			and fingers_entity.get_equipped_items_in_slot(right_finger) == [
+					ring_b],
+			"A second ring must use the free finger instead of displacing the "
+			+ "first.")
+
+	var preferred_entity: Entity = _make_entity(fingers_entity_data)
+	add_child(preferred_entity)
+	var ring_c: Item = _make_item(ring_data)
+	var ring_d: Item = _make_item(ring_data)
+	preferred_entity.inventory = [ring_c, ring_d]
+	_expect(preferred_entity.equip(ring_c) == Entity.EquipResult.EQUIPPED,
+			"The preferred-slot test ring should equip into a finger.")
+	_expect(preferred_entity.equip(ring_d, false, right_finger)
+			== Entity.EquipResult.EQUIPPED,
+			"An explicit preferred slot should be used even when another "
+			+ "finger is free.")
+	_expect(preferred_entity.get_equipped_items_in_slot(right_finger) == [
+			ring_d],
+			"An explicit preferred slot should receive the item.")
+	var ring_f: Item = _make_item(ring_data)
+	preferred_entity.inventory.append(ring_f)
+	_expect(preferred_entity.equip(ring_f, false, left_finger)
+			== Entity.EquipResult.EQUIPPED
+			and preferred_entity.get_equipped_items_in_slot(left_finger) == [
+					ring_f]
+			and not ring_c.is_equipped,
+			"Choosing an occupied slot should displace its item.")
+
+	var ring_e: Item = _make_item(ring_data)
+	fingers_entity.inventory.append(ring_e)
+	_expect(fingers_entity.equip(ring_e) == Entity.EquipResult.EQUIPPED,
+			"A ring should still equip when every finger is taken.")
+	_expect(fingers_entity.get_equipped_items_in_slot(left_finger) == [ring_e]
+			and fingers_entity.get_equipped_items_in_slot(right_finger) == [
+					ring_b]
+			and not ring_a.is_equipped,
+			"With every finger taken the new ring should displace the first "
+			+ "candidate slot only.")
+
+	var cursed_entity: Entity = _make_entity(fingers_entity_data)
+	add_child(cursed_entity)
+	var cursed_ring: Item = _make_item(ring_data)
+	cursed_ring.mystic_modifier = Helper.MysticModifier.CURSED
+	cursed_entity.inventory = [cursed_ring]
+	_expect(cursed_entity.equip(cursed_ring) == Entity.EquipResult.EQUIPPED,
+			"The cursed test ring should equip into the first finger.")
+	var free_ring: Item = _make_item(ring_data)
+	cursed_entity.inventory.append(free_ring)
+	_expect(cursed_entity.equip(free_ring) == Entity.EquipResult.EQUIPPED,
+			"A free finger should be chosen ahead of a cursed occupied one.")
+	_expect(cursed_entity.get_equipped_items_in_slot(right_finger) == [
+			free_ring],
+			"The new ring should land on the free finger beside a cursed one.")
+
+	var wand_entity: Entity = _make_entity(entity_data)
+	add_child(wand_entity)
+	var wand_a: Item = _make_item(wand_data)
+	var wand_b: Item = _make_item(wand_data)
+	wand_entity.inventory = [wand_a, wand_b]
+	_expect(wand_entity.get_equip_slot_choices(wand_a).size() == 2,
+			"A wand should offer both hands as equip slot choices.")
+	_expect(wand_entity.equip(wand_a) == Entity.EquipResult.EQUIPPED
+			and wand_entity.get_equipped_items_in_slot(main_hand) == [wand_a],
+			"The first wand should equip into the first compatible hand.")
+	_expect(wand_entity.equip(wand_b) == Entity.EquipResult.EQUIPPED
+			and wand_entity.get_equipped_items_in_slot(offhand) == [wand_b],
+			"A second wand should use the free hand instead of displacing the "
+			+ "first.")
+
+	var choice_entity: Entity = _make_entity(entity_data)
+	add_child(choice_entity)
+	var choice_bow: Item = _make_item(bow_data)
+	var choice_sword: Item = _make_item(sword_data)
+	choice_entity.inventory = [choice_bow, choice_sword]
+	_expect(choice_entity.get_equip_slot_choices(choice_bow).is_empty(),
+			"Items that require all of their slots should not offer a choice.")
+	_expect(choice_entity.get_equip_slot_choices(choice_sword).is_empty(),
+			"A single-slot item should not offer a slot choice.")
+	_expect(fingers_entity.get_equip_slot_choices(ring_b).is_empty(),
+			"An already equipped item should not offer a slot choice.")
+
 	# Items with a separate EquippedVisual set swap polygon sets on equip:
 	# the regular set shows everywhere except on a drawing slot, the
 	# equipped set only on a drawing slot, and neither in the quiver.
@@ -389,7 +500,9 @@ func _run() -> void:
 			bow, arrow_a, arrow_b, explosive_a, explosive_b,
 			auto_item_a, auto_item_b, item_after_clear, single_slot_item,
 			melee_item, projectile_item, lone_projectile_item, thrown_item,
-			gauntlet_like, quiver_ev_item]:
+			gauntlet_like, quiver_ev_item, ring_a, ring_b, ring_c, ring_d,
+			ring_e, ring_f, cursed_ring, free_ring, wand_a, wand_b, choice_bow,
+			choice_sword]:
 		if is_instance_valid(item):
 			item.free()
 	for item: Item in single_ground_items:
@@ -401,6 +514,11 @@ func _run() -> void:
 	projectile_only_entity.free()
 	thrown_entity.free()
 	visual_entity.free()
+	fingers_entity.free()
+	preferred_entity.free()
+	cursed_entity.free()
+	wand_entity.free()
+	choice_entity.free()
 	ground.free()
 	actions.free()
 	board.free()
@@ -424,7 +542,7 @@ func _make_entity(entity_data: EntityData) -> Entity:
 	return entity
 
 
-func _make_item(item_data: WeaponData) -> Item:
+func _make_item(item_data: ItemData) -> Item:
 	var item: Item = Item.new()
 	item.data = item_data
 	var visual: Polygon2D = Polygon2D.new()

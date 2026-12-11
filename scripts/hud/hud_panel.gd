@@ -258,7 +258,9 @@ func _find_index(meta: Variant) -> int:
 	if meta == null:
 		return -1
 	for i: int in _rows.size():
-		if _rows[i].get("meta") == meta:
+		var row_meta: Variant = _rows[i].get("meta")
+		# Comparing across variant types (e.g. an object to a bool) is an error.
+		if typeof(row_meta) == typeof(meta) and row_meta == meta:
 			return i
 	# A grouped row exposes one representative item as its meta, but the
 	# selection may be any member of the group.

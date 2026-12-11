@@ -872,16 +872,33 @@ func _sort_equipped_items() -> void:
 			polygon.move_child(item, polygon.get_child_count() - 1)
 
 
-func _find_body_part(bodypart: AnatomyData) -> AnatomyData:
-	if not data or not (data is EntityData):
-		return null
-	var race: RaceData = (data as EntityData).race
-	if not race:
-		return null
-	for candidate: AnatomyData in race.body.anatomy:
-		if candidate == bodypart:
-			return candidate
-	return null
+## The slot to equip into when the caller did not name one: the first empty
+## compatible slot, else the first slot that holds multiple items, else the
+## first slot it may displace. Returns [code]null[/code] when a cursed item
+## blocks every compatible slot.
+func _choose_equipment_slot(
+		candidate_slots: Array[AnatomyData]) -> AnatomyData:
+	var multi_slot: AnatomyData = null
+	var fallback_slot: AnatomyData = null
+	for slot: AnatomyData in candidate_slots:
+		var slot_items: Array[Item] = get_equipped_items_in_slot(slot)
+		if slot_items.is_empty():
+			return slot
+		if slot.allow_multiple_of_the_same:
+			if not multi_slot:
+				multi_slot = slot
+			continue
+		if fallback_slot or _slot_holds_cursed_item(slot_items):
+			continue
+		fallback_slot = slot
+	return multi_slot if multi_slot else fallback_slot
+
+
+func _slot_holds_cursed_item(slot_items: Array[Item]) -> bool:
+	for equipped_item: Item in slot_items:
+		if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
+			return true
+	return false
 
 
 ## Every anatomy slot this item can use, in the entity's authored body order.
@@ -1225,9 +1242,30 @@ func tick_transient_effects() -> void:
 	transient_effects_changed.emit()
 
 
+## Every body slot the player may choose from when equipping [param item].
+## Returns an empty array when there is nothing to choose: the item is already
+## equipped, it only fits one slot, or it must occupy all of its slots at once.
+func get_equip_slot_choices(item: Item) -> Array[AnatomyData]:
+	var slots: Array[AnatomyData] = []
+	if (not is_instance_valid(item) or item.is_equipped or not item.data
+			or not item.data is ItemData or not inventory.has(item)):
+		return slots
+	var item_data: ItemData = item.data as ItemData
+	if item_data.requires_all_slots:
+		return slots
+	slots = _candidate_equipment_slots(item_data)
+	if slots.size() <= 1:
+		slots.clear()
+	return slots
+
+
 ## Also acts as the unequip action.
 ## If an item is [Helper.MysticModifier.CURSED] then it can't be unequiped.
 ## Equipping an item reveals its true mystic modifier to a playable entity.
+## Without [param preferred_slot] the first free compatible slot is used, so an
+## item that fits several slots (rings, wands) does not displace one that is
+## already worn. When every compatible slot is occupied the first one is
+## displaced.
 func equip(
 		item: Item,
 		preserve_last_equipped: bool = false,
@@ -1271,36 +1309,22 @@ func equip(
 			return EquipResult.INVALID
 		var candidate_slots: Array[AnatomyData] = (
 				_candidate_equipment_slots(item_data))
-		if preferred_slot and candidate_slots.has(preferred_slot):
-			candidate_slots.erase(preferred_slot)
-			candidate_slots.insert(0, preferred_slot)
 		if candidate_slots.is_empty():
 			result = EquipResult.NO_BODY_PART
 		else:
 			var target_slots: Array[AnatomyData] = []
-			var refused_by_curse: bool = false
 			if item_data.requires_all_slots:
 				target_slots.append_array(candidate_slots)
+			elif preferred_slot and candidate_slots.has(preferred_slot):
+				# An explicit choice wins even when the slot is occupied.
+				target_slots.append(preferred_slot)
 			else:
-				for slot: AnatomyData in candidate_slots:
-					var slot_items: Array[Item] = get_equipped_items_in_slot(slot)
-					if slot_items.is_empty() or slot.allow_multiple_of_the_same:
-						target_slots.append(slot)
-						break
-					var slot_cursed: bool = false
-					for equipped_item: Item in slot_items:
-						if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
-							slot_cursed = true
-							break
-					if slot_cursed:
-						refused_by_curse = true
-						continue
-					target_slots.append(slot)
-					break
+				var chosen_slot: AnatomyData = _choose_equipment_slot(
+						candidate_slots)
+				if chosen_slot:
+					target_slots.append(chosen_slot)
 			if target_slots.is_empty():
-				result = (
-						EquipResult.REFUSED_CURSED if refused_by_curse
-						else EquipResult.NO_BODY_PART)
+				result = EquipResult.REFUSED_CURSED
 			else:
 				var can_merge_equipped_stack: bool = merge_matching_equipped_stack
 				if can_merge_equipped_stack:
