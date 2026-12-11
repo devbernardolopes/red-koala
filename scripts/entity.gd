@@ -118,6 +118,8 @@ var mana_regen_progress: int = 0
 ## cannot act or be attacked.
 var is_dead: bool = false
 var visible_notifier: VisibleOnScreenNotifier2D = null
+## World-space hit point and mana bars, created at runtime for non-editor runs.
+var bars: EntityBars = null
 var is_playable: bool = false:
 	set(v):
 		is_playable = v
@@ -130,6 +132,7 @@ var is_playable: bool = false:
 		else:
 			if visible_notifier:
 				visible_notifier.queue_free()
+		_refresh_bars()
 var current_inventory_item: Item = null
 ## Cached [BrainComponent], set by the brain itself when it becomes ready. Kept
 ## untyped to avoid a dependency cycle between Entity and BrainComponent.
@@ -178,6 +181,7 @@ func _ready() -> void:
 	_update_properties()
 	_update_abilities()
 	_init_values()
+	_create_bars()
 
 
 func _update_abilities() -> void:
@@ -220,12 +224,27 @@ func _init_values() -> void:
 			if class_skill and class_skill.skill:
 				skills[class_skill.skill] = clampi(class_skill.starting_level,
 						SkillProgression.min_value(), SkillProgression.max_value())
-	#max_hit_points = (entity_class as ClassData).base_hit_points
-	#hit_points = max_hit_points
-	#max_mana_points = (entity_class as ClassData).base_mana_points
-	#mana_points = max_mana_points
+		max_hit_points = (entity_class as ClassData).base_hit_points
+		hit_points = max_hit_points
+		max_mana_points = (entity_class as ClassData).base_mana_points
+		mana_points = max_mana_points
 	total_speed = entity_race_data.base_speed + speed_modifier
 	xp = Helper.LEVEL_CHART.get(level)
+
+
+## Creates the runtime health and mana bars. Skipped in the editor, where the
+## tool script must not add runtime-only nodes.
+func _create_bars() -> void:
+	if Engine.is_editor_hint() or bars:
+		return
+	bars = EntityBars.new()
+	add_child(bars)
+	bars.setup(self)
+
+
+func _refresh_bars() -> void:
+	if is_instance_valid(bars):
+		bars.refresh()
 
 
 func _get_total_speed() -> float:
@@ -332,6 +351,7 @@ func take_damage(amount: int, source: Entity = null) -> int:
 	stats_changed.emit()
 	if hit_points == 0:
 		is_dead = true
+		_refresh_bars()
 		_refresh_hover()
 		died.emit(source)
 	return dealt
