@@ -431,16 +431,20 @@ func blink_blocked(actor: Entity, source: Node) -> void:
 			_object_name(source)])
 
 
-func fell_in_hole(actor: Entity, source: Node) -> void:
+func fell_in_hole(actor: Entity, _source: Node) -> void:
 	_add_for(actor, "%s fell into a hole" % _actor_name(actor))
 
 
-func trapped_loses_action(actor: Entity, source: Node) -> void:
+func trapped_loses_action(actor: Entity, _source: Node) -> void:
 	_add_for(actor, "%s is trapped in a hole and loses the action" % _actor_name(actor))
 
 
-func hole_escape_failed(actor: Entity, source: Node) -> void:
+func hole_escape_failed(actor: Entity, _source: Node) -> void:
 	_add_for(actor, "%s is trapped and cannot climb out of the hole" % _actor_name(actor))
+
+
+func hole_filled(source: Node) -> void:
+	_add_for(source, "%s fills the hole" % _object_name(source))
 
 
 func entered_dungeon(actor: Entity = null) -> void:

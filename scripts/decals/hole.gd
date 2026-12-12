@@ -22,10 +22,45 @@ signal filled_changed
 			return
 		filled = v
 		filled_changed.emit()
+		_apply_filled_visual()
+		if filled:
+			_release_trapped_entities()
 
 func _ready() -> void:
 	super._ready()
 	walkable = true
+	_apply_filled_visual()
+
+
+## Pathfinding routes around a known hole that would trap the mover.
+## Concealed holes are avoided only for non-playable movers by the board's
+## own rule; flyers, levitators and oversized movers cross freely.
+func is_avoided_by_pathing(mover: Entity) -> bool:
+	return not concealed and would_trap(mover)
+
+
+## Shows the filled look: the "Filled" visual state when the scene carries
+## one, otherwise a flat darker tint over the hole polygon.
+func _apply_filled_visual() -> void:
+	if _visual_state_nodes.has(&"Filled"):
+		if filled:
+			set_visual_state(&"Filled")
+		return
+	if is_instance_valid(polygon):
+		polygon.modulate = Color(0.5, 0.45, 0.4) if filled else Color.WHITE
+
+
+## Frees any entity still trapped here once the hole is filled solid under
+## it. Entities are found through the board index under this footprint.
+func _release_trapped_entities() -> void:
+	var level: Level = Level.of(self)
+	if not level or not level.board:
+		return
+	for cell: Vector2i in Board.footprint_cells(
+			level.board.get_origin(self), tile_size):
+		for element: Base in level.board.get_elements_at(cell):
+			if element is Entity and (element as Entity).trapped_in == self:
+				release(element as Entity)
 
 
 ## Whether [param entity] would fall into this hole: it is unfilled, the

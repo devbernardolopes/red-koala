@@ -191,6 +191,20 @@ func _is_standing_on_harmful_terrain(entity: Entity, _board: Board) -> bool:
 	return false
 
 
+## The first known (not concealed) hole in the destination footprint at
+## [param dest_origin] that would trap [param entity], or null. Drives the
+## fall confirmation prompt shared with harmful terrain.
+func _known_trap_hole_at(resolved_board: Board, entity: Entity,
+		dest_origin: Vector2i) -> Hole:
+	for cell: Vector2i in Board.footprint_cells(dest_origin, entity.tile_size):
+		for element: Base in resolved_board.get_elements_at(cell):
+			if element is Hole:
+				var hole: Hole = element as Hole
+				if not hole.concealed and hole.would_trap(entity):
+					return hole
+	return null
+
+
 ## Steps one tile. Moving into a pushable element pushes it when possible.
 func move(entity: Entity, direction: Vector2i) -> bool:
 	if not _can_act(entity):
@@ -1250,6 +1264,12 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 					if universe:
 						universe._cancel_held_move()
 					return false
+	if (entity.is_playable and not allow_hazard and not entity.trapped_in
+			and _known_trap_hole_at(resolved_board, entity, target_tile)):
+		hazard_confirmation_requested.emit(entity, dir, "Fall into the hole?")
+		if universe:
+			universe._cancel_held_move()
+		return false
 	var moved: bool = move(entity, dir)
 	if moved and prompt_stairs and entity.is_playable:
 		for element: Base in resolved_board.get_elements_at(
@@ -1391,8 +1411,34 @@ func _move_element_to(element: Base, to_origin: Vector2i) -> void:
 			# up afterwards.
 			(other as TeleportPad).teleport(element)
 	resolved_board.sync_from_position(element)
+	if element.pushable and _fill_hole_under(element, resolved_board):
+		return
 	if universe:
 		universe.after_element_moved(element)
+
+
+## A pushable element landing on an unfilled hole it fits through fills the
+## hole and is consumed; a larger one stays on top and reveals the hole.
+## Returns true when [param element] was consumed. Unregistering first
+## keeps board watchers (for example goals) consistent.
+func _fill_hole_under(element: Base, resolved_board: Board) -> bool:
+	var origin: Vector2i = resolved_board.get_origin(element)
+	for cell: Vector2i in Board.footprint_cells(origin, element.tile_size):
+		for other: Base in resolved_board.get_elements_at(cell):
+			if not other is Hole:
+				continue
+			var hole: Hole = other as Hole
+			if hole.filled:
+				continue
+			if element.tile_size <= hole.tile_size:
+				resolved_board.unregister(element)
+				element.queue_free()
+				hole.filled = true
+				hole.reveal()
+				Journal.hole_filled(element)
+				return true
+			hole.reveal()
+	return false
 
 
 func _after_item_change() -> void:

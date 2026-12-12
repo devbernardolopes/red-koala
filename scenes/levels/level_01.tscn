@@ -166,16 +166,28 @@ position = Vector2(160, 992.06805)
 
 [node name="CircularHole" parent="Decals" unique_id=426290350 instance=ExtResource("12_7oxed")]
 position = Vector2(160, 1184)
+escape_dc = null
+fall_damage = null
+filled = null
 
 [node name="CircularHole2" parent="Decals" unique_id=1946788182 instance=ExtResource("12_7oxed")]
 position = Vector2(160, 1248)
+escape_dc = null
+fall_damage = null
+filled = null
 concealed = true
 
 [node name="DeepHole" parent="Decals" unique_id=333239607 instance=ExtResource("13_501ou")]
 position = Vector2(96.357895, 1184)
+escape_dc = null
+fall_damage = null
+filled = null
 
 [node name="DeepHole2" parent="Decals" unique_id=1182781283 instance=ExtResource("13_501ou")]
 position = Vector2(96.357895, 1248)
+escape_dc = null
+fall_damage = null
+filled = null
 concealed = true
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]

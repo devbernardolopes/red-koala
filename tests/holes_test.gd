@@ -13,6 +13,8 @@ class HoleTestUniverse:
 
 
 var failures: PackedStringArray = []
+var hazard_requests: Array[Dictionary] = []
+var crated_events: Array[bool] = []
 
 
 func _ready() -> void:
@@ -21,6 +23,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_test_holes()
+	await _test_crates_prompts_and_pathing()
 	if failures.is_empty():
 		print("Holes tests passed.")
 	else:
@@ -256,6 +259,248 @@ func _test_holes() -> void:
 	environment.free()
 	universe.free()
 	level.free()
+
+
+func _record_hazard(entity: Entity, direction: Vector2i, label: String) -> void:
+	hazard_requests.append({"entity": entity, "direction": direction, "label": label})
+
+
+func _record_crated(has_crate: bool) -> void:
+	crated_events.append(has_crate)
+
+
+func _test_crates_prompts_and_pathing() -> void:
+	var universe: HoleTestUniverse = HoleTestUniverse.new()
+	var level: Level = Level.new()
+	add_child(level)
+	var board: Board = Board.new()
+	board.name = "Board"
+	level.add_child(board)
+	level.board = board
+	var ground: TileMapLayer = TileMapLayer.new()
+	ground.name = "Ground"
+	ground.tile_set = load("res://resources/tilesets/terrain.tres") as TileSet
+	for x: int in range(-2, 9):
+		for y: int in range(-1, 17):
+			ground.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
+	level.add_child(ground)
+
+	var environment: EnvironmentSystem = EnvironmentSystem.new()
+	environment.setup(universe)
+	environment.connect_board(board)
+
+	var actor: Entity = _make_entity(level, true)
+	board.place(actor, Vector2i.ZERO)
+	universe.party = [actor]
+	universe.active_level = level
+	universe.current_player_entity = actor
+	Journal.clear()
+	Journal.speaker = actor
+
+	var actions: EntityActions = EntityActions.new()
+	actions.perception = Perception.new(board)
+	actions.hazard_confirmation_requested.connect(_record_hazard)
+	var turn_manager: TurnManager = TurnManager.new()
+	turn_manager.setup(universe)
+	turn_manager.actions = actions
+	actions.universe = null
+
+	# Pushing a crate into a known hole fills it and consumes the crate.
+	var fill_hole: Hole = Hole.new()
+	level.add_child(fill_hole)
+	board.place(fill_hole, Vector2i(2, 0))
+	var crate: Crate = _make_crate(level)
+	board.place(crate, Vector2i.RIGHT)
+	actions.begin_turn(actor)
+	_expect(
+			actions.bump(actor, Vector2i.RIGHT) and actions.has_acted(),
+			"Pushing a crate into a hole should perform and spend the pusher.")
+	_expect(
+			fill_hole.filled and not board.get_all_elements().has(crate),
+			"The crate should be consumed filling the hole.")
+	_expect(
+			_journal_has("fills the hole"),
+			"Filling a hole should journal the filled hole.")
+	actions.begin_turn(actor)
+	_expect(
+			actions.move(actor, Vector2i.RIGHT)
+			and actor.trapped_in == null
+			and board.get_origin(actor) == Vector2i(2, 0),
+			"The pusher should walk across the filled hole safely.")
+	_expect(
+			fill_hole.polygon != null
+			and fill_hole.polygon.modulate != Color.WHITE,
+			"A filled hole should swap to its filled tint.")
+
+	# A known hole prompts before a regular bump; confirming falls in.
+	var prompt_hole: Hole = Hole.new()
+	level.add_child(prompt_hole)
+	board.place(prompt_hole, Vector2i(1, 2))
+	board.place(actor, Vector2i(0, 2))
+	actions.begin_turn(actor)
+	_expect(
+			not actions.bump(actor, Vector2i.RIGHT)
+			and not actions.has_acted()
+			and actor.trapped_in == null,
+			"A known hole should prompt instead of dropping the actor.")
+	_expect(
+			hazard_requests.size() == 1
+			and hazard_requests[0]["label"] == "Fall into the hole?"
+			and hazard_requests[0]["direction"] == Vector2i.RIGHT,
+			"The hole prompt should reuse the hazard flow with its label.")
+	_expect(
+			actions.bump(actor, Vector2i.RIGHT, false, true)
+			and actor.trapped_in == prompt_hole,
+			"Confirming the prompt should step in and fall.")
+
+	# A concealed hole never prompts: the actor just falls.
+	var flight: PropertyData = _grant_property(actor, &"flight")
+	actions.begin_turn(actor)
+	actions.move(actor, Vector2i.LEFT)
+	board.place(actor, Vector2i(0, 4))
+	actor.remove_property(flight)
+	var hidden_hole: Hole = Hole.new()
+	hidden_hole.concealed = true
+	level.add_child(hidden_hole)
+	board.place(hidden_hole, Vector2i(1, 4))
+	actions.begin_turn(actor)
+	actions.bump(actor, Vector2i.RIGHT)
+	_expect(
+			hazard_requests.size() == 1
+			and actor.trapped_in == hidden_hole
+			and not hidden_hole.concealed,
+			"A concealed hole should not prompt, then reveal on the fall.")
+
+	# Flying and levitating playable entities are never prompted.
+	var flyer: Entity = _make_entity(level, true)
+	_grant_property(flyer, &"flight")
+	board.place(flyer, Vector2i(0, 6))
+	var fly_hole: Hole = Hole.new()
+	level.add_child(fly_hole)
+	board.place(fly_hole, Vector2i(1, 6))
+	actions.begin_turn(flyer)
+	actions.bump(flyer, Vector2i.RIGHT)
+	_expect(
+			hazard_requests.size() == 1 and flyer.trapped_in == null
+			and board.get_origin(flyer) == Vector2i(1, 6),
+			"A flying actor should cross a known hole without a prompt.")
+
+	var levitator: Entity = _make_entity(level, true)
+	_grant_property(levitator, &"levitation")
+	board.place(levitator, Vector2i(0, 7))
+	var levitate_hole: Hole = Hole.new()
+	level.add_child(levitate_hole)
+	board.place(levitate_hole, Vector2i(1, 7))
+	actions.begin_turn(levitator)
+	actions.bump(levitator, Vector2i.RIGHT)
+	_expect(
+			hazard_requests.size() == 1 and levitator.trapped_in == null,
+			"A levitating actor should cross a known hole without a prompt.")
+
+	# Pathing routes around known holes, except onto the clicked hole tile.
+	board.place(actor, Vector2i(0, 8))
+	actor.trapped_in = null
+	var known_hole: Hole = Hole.new()
+	level.add_child(known_hole)
+	board.place(known_hole, Vector2i(2, 8))
+	var options: PathOptions = PathOptions.new()
+	options.avoid_path_elements = true
+	var around: Array[Vector2i] = board.find_path(
+			actor, Vector2i(4, 8), Helper.MoveMode.WALK, options)
+	_expect(
+			not around.has(Vector2i(2, 8))
+			and not around.is_empty() and around.back() == Vector2i(4, 8),
+			"Click-to-move should route around a known hole.")
+	var onto: Array[Vector2i] = board.find_path(
+			actor, Vector2i(2, 8), Helper.MoveMode.WALK, options)
+	_expect(
+			not onto.is_empty() and onto.back() == Vector2i(2, 8),
+			"Clicking the hole tile itself should still path onto it.")
+	_expect(
+			known_hole.is_avoided_by_pathing(actor),
+			"A known trap hole should ask to be avoided.")
+	known_hole.concealed = true
+	_expect(
+			not known_hole.is_avoided_by_pathing(actor),
+			"A concealed hole should not be avoided by a playable mover.")
+	known_hole.concealed = false
+
+	var monster: Entity = _make_entity(level, false)
+	board.place(monster, Vector2i(0, 10))
+	var monster_hole: Hole = Hole.new()
+	level.add_child(monster_hole)
+	board.place(monster_hole, Vector2i(2, 10))
+	var monster_path: Array[Vector2i] = board.find_path(
+			monster, Vector2i(4, 10), Helper.MoveMode.WALK, options)
+	_expect(
+			not monster_path.has(Vector2i(2, 10)),
+			"A CPU mover should also route around a known hole.")
+
+	# A crate larger than the hole stays on top and reveals it.
+	var big_hole: Hole = Hole.new()
+	big_hole.concealed = true
+	level.add_child(big_hole)
+	board.place(big_hole, Vector2i(2, 14))
+	var big_crate: Crate = _make_crate(level)
+	big_crate.tile_size = 2
+	board.place(big_crate, Vector2i(0, 14))
+	# Multi-tile crates cannot be pusher-checked (their own footprint blocks
+	# the push check), so drive the shared landing path directly.
+	actions._move_element(big_crate, Vector2i.RIGHT)
+	_expect(
+			board.get_all_elements().has(big_crate)
+			and not big_hole.filled and not big_hole.concealed,
+			"A bigger crate should stay on the hole and reveal it.")
+
+	# Filling swaps a trapped entity free where it stands.
+	var victim: Entity = _make_entity(level, false)
+	board.place(victim, Vector2i(1, 13))
+	var victim_hole: Hole = Hole.new()
+	level.add_child(victim_hole)
+	board.place(victim_hole, Vector2i(1, 13))
+	victim_hole.trap(victim)
+	victim_hole.filled = true
+	_expect(
+			victim_hole.filled and victim.trapped_in == null,
+			"Filling the hole should release the trapped entity.")
+
+	# Goal consistency: a crate consumed on a goal+hole tile un-crates it.
+	var goal: Goal = Goal.new()
+	level.add_child(goal)
+	board.place(goal, Vector2i(2, 12))
+	var goal_hole: Hole = Hole.new()
+	level.add_child(goal_hole)
+	board.place(goal_hole, Vector2i(2, 12))
+	var goal_crate: Crate = _make_crate(level)
+	board.place(goal_crate, Vector2i(1, 12))
+	var goal_pusher: Entity = _make_entity(level, false)
+	board.place(goal_pusher, Vector2i.ZERO + Vector2i(0, 12))
+	goal.crated.connect(_record_crated)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	actions.begin_turn(goal_pusher)
+	actions.bump(goal_pusher, Vector2i.RIGHT)
+	_expect(
+			goal_hole.filled and not goal.is_crated(),
+			"The goal should no longer be crated after the crate fills in.")
+	_expect(
+			crated_events == [true, false],
+			"The goal should report crated on landing, then un-crated.")
+
+	Journal.speaker = null
+	actions.free()
+	turn_manager.free()
+	environment.free()
+	universe.free()
+	level.free()
+
+
+func _make_crate(the_level: Level) -> Crate:
+	var crate: Crate = Crate.new()
+	crate.pushable = true
+	crate.walkable = false
+	the_level.add_child(crate)
+	return crate
 
 
 func _journal_has(text: String) -> bool:
