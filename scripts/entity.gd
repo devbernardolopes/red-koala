@@ -128,6 +128,12 @@ var mana_regen_progress: int = 0
 ## Set once hit points reach zero. Dead entities are ignored by perception and
 ## cannot act or be attacked.
 var is_dead: bool = false
+## The hole this entity is currently trapped in, or null. Cleared when the
+## entity climbs out, dies, changes level, or [Hole.release] frees it.
+var trapped_in: Hole = null
+## Start-of-turn actions still to pass automatically because of the fall
+## that trapped this entity.
+var trapped_skip_actions: int = 0
 var visible_notifier: VisibleOnScreenNotifier2D = null
 ## World-space hit point and mana bars, created at runtime for non-editor runs.
 var bars: EntityBars = null
@@ -431,6 +437,8 @@ func take_damage(amount: int, source: Entity = null) -> int:
 	stats_changed.emit()
 	if hit_points == 0:
 		is_dead = true
+		if trapped_in:
+			trapped_in.release(self)
 		_refresh_bars()
 		_refresh_hover()
 		died.emit(source)

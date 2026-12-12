@@ -296,11 +296,28 @@ func _advance() -> void:
 			return
 
 
+## Spends one automatically passed action for an actor trapped by a hole
+## fall: the counter runs down, a plain wait is performed, and the loss is
+## journaled. Mirrors how pending auto-slot actions resolve at turn start.
+func _consume_trap_skip(actor: Entity) -> bool:
+	if actor.trapped_skip_actions <= 0:
+		return false
+	actor.trapped_skip_actions -= 1
+	actions.wait(actor)
+	Journal.trapped_loses_action(actor, actor.trapped_in)
+	return true
+
+
 ## CPU actors only; playable actors go through [method _begin_party_member].
 func _begin_actor(actor: Entity) -> void:
 	current_actor = actor
 	actions.begin_turn(actor)
 	state = State.CPU
+	if _consume_trap_skip(actor):
+		_resolve_action()
+		state = State.CPU
+		_advance.call_deferred()
+		return
 	var performed_auto_action: bool = (
 			actions.perform_pending_auto_slot_action(actor))
 	if performed_auto_action or actions.has_acted():
@@ -325,6 +342,11 @@ func _begin_party_member(member: Entity) -> void:
 	state = State.PLAYER
 	set_process(false)
 	universe.set_active_player(member)
+	if _consume_trap_skip(member):
+		player_action_performed.emit(member)
+		_resolve_action()
+		_advance.call_deferred()
+		return
 	var performed_auto_action: bool = (
 			actions.perform_pending_auto_slot_action(member))
 	if performed_auto_action or actions.has_acted():

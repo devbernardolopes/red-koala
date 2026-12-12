@@ -393,11 +393,16 @@ func collect_teleport_origins(mover: Base, level: Level) -> Array[Vector2i]:
 					qualifies = false
 					break
 				var on_stairs: bool = false
+				var on_trap_hole: bool = false
 				for element: Base in _get_cell(cell):
 					if element is Stairs:
 						on_stairs = true
 						break
-				if on_stairs:
+					if (mover is Entity and element is Hole
+							and (element as Hole).would_trap(mover as Entity)):
+						on_trap_hole = true
+						break
+				if on_stairs or on_trap_hole:
 					qualifies = false
 					break
 			if not qualifies:

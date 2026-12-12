@@ -31,6 +31,11 @@ func apply_round(actor: Entity) -> void:
 
 func _on_element_registered(element: Base) -> void:
 	_connect_entity(element)
+	if element is Entity:
+		var entity: Entity = element as Entity
+		var level: Level = Level.of(entity)
+		if level and level.board:
+			_check_holes(entity, level.board)
 
 
 func _on_element_unregistered(element: Base) -> void:
@@ -78,6 +83,12 @@ func _on_entity_properties_changed(
 			if terrain and terrain.effects.has(effect):
 				effect.apply(entity, board, cell)
 				break
+	# Gaining flight or levitation frees a trapped entity where it stands;
+	# losing it over a hole makes it fall in.
+	if entity.trapped_in and (entity.is_flying or entity.is_levitating):
+		entity.trapped_in.release(entity)
+	else:
+		_check_holes(entity, board)
 
 
 func _on_element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i) -> void:
@@ -112,6 +123,30 @@ func _on_element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i
 					cell = candidate
 					break
 			effect.apply(entity, level.board, cell)
+	_check_holes(entity, level.board)
+
+
+## Hole arrival rules for [param entity] standing on [param board]: the
+## first hole in its footprint that would trap it drops it in; a concealed
+## hole under a larger ground-bound entity is revealed without a fall.
+## Already-trapped entities are left alone, so arrival checks never
+## double-trigger.
+func _check_holes(entity: Entity, board: Board) -> void:
+	if (not is_instance_valid(entity) or entity.is_dead
+			or entity.trapped_in or not board):
+		return
+	var origin: Vector2i = board.get_origin(entity)
+	for cell: Vector2i in Board.footprint_cells(origin, entity.tile_size):
+		for element: Base in board.get_elements_at(cell):
+			if not element is Hole:
+				continue
+			var hole: Hole = element as Hole
+			if hole.would_trap(entity):
+				hole.trap(entity)
+				return
+			if (hole.concealed and entity.tile_size > hole.tile_size
+					and not entity.is_flying and not entity.is_levitating):
+				hole.reveal()
 
 
 func _apply_footprint(entity: Entity, board: Board, each_round: bool) -> void:

@@ -223,12 +223,20 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 			if element.walkable:
 				continue
 			if element.pushable:
+				# A direction blocked for the push itself is no attempt at
+				# all; only a push that can happen needs the escape roll.
+				if _is_push_blocked(resolved_board, element, dir, move_to):
+					return false
+				if _hole_escape_failed(entity):
+					return true
 				return _push(entity, element, dir, move_to)
 			if mode != Helper.MoveMode.PHASE:
 				return false
 			break
 	if not resolved_board.can_occupy(entity, move_to, mode):
 		return false
+	if _hole_escape_failed(entity):
+		return true
 	_move_element(entity, dir)
 	_schedule_auto_slot_actions(entity)
 	_auto_take(entity)
@@ -1304,6 +1312,43 @@ func _can_act(entity: Entity) -> bool:
 	return not entity.is_queued_for_deletion()
 
 
+## Rolls the climb-out check for a trapped [param entity] about to move.
+## Returns true only when the roll failed: the action is spent (STUCK label,
+## journal, held move cancelled) and the caller must not move. Success
+## releases the entity so the pending move proceeds in the same action.
+## Not trapped returns false without rolling.
+func _hole_escape_failed(entity: Entity) -> bool:
+	var hole: Hole = entity.trapped_in
+	if not hole:
+		return false
+	var roll: Dictionary = Dice.roll_d20(entity.get_ability_modifier(&"DEX"))
+	if int(roll["total"]) >= hole.escape_dc:
+		hole.release(entity)
+		return false
+	entity.show_floating_label("STUCK")
+	Journal.hole_escape_failed(entity, hole)
+	_acted = true
+	if universe:
+		universe._cancel_held_move()
+	return true
+
+
+## Whether pushing [param pushable] from [param move_to] along [param dir]
+## is blocked by the tile the mover would take or the tile beyond.
+func _is_push_blocked(resolved_board: Board, pushable: Base, dir: Vector2i,
+		move_to: Vector2i) -> bool:
+	# The mover takes the pushable's former tile, so it must be free for
+	# everything else on it (e.g. a closed door under the crate).
+	for element: Base in resolved_board.get_elements_at(move_to):
+		if element != pushable and not element.walkable:
+			return true
+	for element: Base in resolved_board.get_elements_at(move_to + dir):
+		if not element.walkable:
+			return true
+	return resolved_board.is_tile_blocked(
+			move_to + dir, pushable, Helper.MoveMode.WALK)
+
+
 func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> bool:
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
@@ -1312,16 +1357,7 @@ func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> 
 	var crate: Crate = pushable if pushable is Crate else null
 	if not crate:
 		return false
-	# The mover takes the pushable's former tile, so it must be free for
-	# everything else on it (e.g. a closed door under the crate).
-	for element: Base in resolved_board.get_elements_at(move_to):
-		if element != crate and not element.walkable:
-			return false
-	for element: Base in resolved_board.get_elements_at(move_to + dir):
-		if not element.walkable:
-			return false
-	if resolved_board.is_tile_blocked(
-			move_to + dir, crate, Helper.MoveMode.WALK):
+	if _is_push_blocked(resolved_board, crate, dir, move_to):
 		return false
 	# Move the crate first: a TeleportPad it lands on must not move the pusher
 	# while the push is still in progress.

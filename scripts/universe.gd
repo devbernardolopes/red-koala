@@ -2143,6 +2143,8 @@ func transfer_entity(entity: Entity, target_level: Level, arrival: Stairs) -> bo
 		return _transfer_failure(
 				"no free walkable arrival tile in level %s." % target_level.name)
 	var destination_origin: Vector2i = arrival_result["origin"]
+	if entity.trapped_in:
+		entity.trapped_in.release(entity)
 	source_level.board.unregister(entity)
 	source_level.entities_node.remove_child(entity)
 	target_level.entities_node.add_child(entity)
