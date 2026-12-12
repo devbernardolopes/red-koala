@@ -4,6 +4,7 @@ extends Area2D
 
 signal walkability_changed
 signal blocks_sight_changed
+signal concealed_changed(is_concealed: bool)
 
 @export var data: BaseData:
 	set(v):
@@ -27,9 +28,18 @@ signal blocks_sight_changed
 @export var flammable: bool = false
 @export var pushable: bool = false
 @export var drops: Array[Item] = []
-## Whether this node is concealed (not visible for an entity even if no fog of
-## war tile obscures it).
-@export var concealed: bool = false
+## Whether this node is concealed: hidden from the player even when no fog of
+## war tile obscures it. Concealment is presentation and player-knowledge
+## only; the element stays on the board with its full logic.
+## TODO: CPU (Limbo) awareness of concealed elements is pending; brains and
+## [Perception] still treat concealed elements as ordinary board occupants.
+@export var concealed: bool = false:
+	set(v):
+		if v == concealed:
+			return
+		concealed = v
+		_apply_concealment()
+		concealed_changed.emit(v)
 ## Whether this node takes part in the board logic (the "Elements" group).
 ## Purely visual children of other elements should opt out.
 @export var in_board: bool = true
@@ -42,6 +52,9 @@ signal blocks_sight_changed
 var collision: CollisionShape2D = null
 var polygon: Polygon2D = null
 var light: PointLight2D = null
+## The last state passed to [method toggle_light], reapplied whenever
+## concealment changes so a concealed element's light never shines.
+var _light_requested: bool = false
 var occluder: LightOccluder2D = null
 var create_polygon: bool = true
 var create_occluder: bool = false
@@ -86,6 +99,9 @@ func _ready() -> void:
 				occluder.occluder.polygon = polygon.polygon
 				add_child(occluder)
 	light = Helper.find_control(self, "PointLight2D")
+	# Reapply concealment now that the light exists; the disable below still
+	# wins for this first frame, as ready has always started lights dark.
+	_apply_concealment()
 	if light:
 		light_base_position = light.position
 		light.enabled = false
@@ -261,6 +277,7 @@ func destroy_object() -> void:
 
 
 func toggle_light(toggle: bool) -> void:
+	_light_requested = toggle
 	if toggle and not light:
 		light = PointLight2D.new()
 		light.texture = Helper.RADIAL_LIGHT
@@ -268,11 +285,47 @@ func toggle_light(toggle: bool) -> void:
 		light_base_position = light.position
 	if not light:
 		return
-	light.enabled = toggle
+	light.enabled = toggle and not concealed
 
 
 func toggle_concealment(toggle: bool) -> void:
 	concealed = toggle
+
+
+## Reveals this element to the player by clearing [member concealed]. Emits
+## [signal concealed_changed] through the setter and calls [_on_revealed] on
+## an actual transition; journals nothing.
+func reveal() -> void:
+	if concealed:
+		concealed = false
+		_on_revealed()
+
+
+## Hook run when [method reveal] clears concealment. Empty by default;
+## later phases override it for reveal side effects.
+func _on_revealed() -> void:
+	pass
+
+
+## Applies [member concealed] to this node's presentation. The default hides
+## the node outside the editor; in the editor the node always stays visible
+## so authors can see concealed things. Fog-managed subclasses ([Item],
+## [Corpse], [Entity]) override this because [FogOfWar] owns their
+## visibility; they only suppress their light while concealed.
+func _apply_concealment() -> void:
+	if Engine.is_editor_hint():
+		if concealed:
+			visible = true
+		return
+	visible = not concealed
+	_apply_concealment_light()
+
+
+## A concealed element's light must not shine, whatever [method toggle_light]
+## last requested. Tolerates being called before the light exists.
+func _apply_concealment_light() -> void:
+	if is_instance_valid(light):
+		light.enabled = _light_requested and not concealed
 
 
 ## Name shown in the journal and other UI. Subclasses may override it.

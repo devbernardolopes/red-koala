@@ -43,6 +43,15 @@ static func create_from(entity: Entity) -> Corpse:
 	return corpse
 
 
+## [FogOfWar] owns corpse visibility (this node and [member corpse_visual]),
+## concealment included, so concealment never writes [member visible]
+## here; it only keeps a concealed corpse's light dark.
+func _apply_concealment() -> void:
+	if Engine.is_editor_hint():
+		return
+	_apply_concealment_light()
+
+
 func get_display_name() -> String:
 	if display_name.is_empty():
 		return "Corpse"

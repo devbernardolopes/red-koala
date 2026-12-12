@@ -715,6 +715,15 @@ func _purge_touch_sense_observers() -> void:
 			_touch_sensed_by.erase(sensed_observer)
 
 
+## [FogOfWar] owns entity visibility, concealment included (with the party
+## exemption), so concealment never writes [member visible] here; it only
+## keeps a concealed entity's light dark.
+func _apply_concealment() -> void:
+	if Engine.is_editor_hint():
+		return
+	_apply_concealment_light()
+
+
 func _toggle_invisible(toggle: bool) -> void:
 	if not polygon:
 		return

@@ -860,7 +860,7 @@ func _visible_items_at(tile: Vector2i) -> Array[Item]:
 	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
 		return items
 	for element: Base in board.get_elements_at(tile):
-		if not element is Item or not element.visible:
+		if not element is Item or not element.visible or element.concealed:
 			continue
 		var item: Item = element as Item
 		if item.get_item_data() is ItemData:

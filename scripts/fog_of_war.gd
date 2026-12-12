@@ -234,6 +234,8 @@ func _connect_dirty_signals() -> void:
 		_universe.player_entity_changed.connect(mark_dirty)
 	for entity: Entity in _board.get_entities():
 		_connect_entity_property_signals(entity)
+	for element: Base in _board.get_all_elements():
+		_connect_concealment_signals(element)
 
 
 func _connect_entity_property_signals(entity: Entity) -> void:
@@ -243,13 +245,43 @@ func _connect_entity_property_signals(entity: Entity) -> void:
 		return
 	entity.effective_properties_changed.connect(
 			_on_entity_effective_properties_changed)
+	if not entity.concealed_changed.is_connected(_on_element_concealed_changed):
+		entity.concealed_changed.connect(_on_element_concealed_changed)
 
 
 func _disconnect_entity_property_signals(entity: Entity) -> void:
-	if (is_instance_valid(entity) and entity.effective_properties_changed.is_connected(
-			_on_entity_effective_properties_changed)):
+	if not is_instance_valid(entity):
+		return
+	if entity.effective_properties_changed.is_connected(
+			_on_entity_effective_properties_changed):
 		entity.effective_properties_changed.disconnect(
 				_on_entity_effective_properties_changed)
+	if entity.concealed_changed.is_connected(_on_element_concealed_changed):
+		entity.concealed_changed.disconnect(_on_element_concealed_changed)
+
+
+## Concealment changes re-evaluate fog visibility on the next refresh.
+func _on_element_concealed_changed(_is_concealed: bool) -> void:
+	mark_dirty()
+
+
+## Items and corpses are fog-managed like entities, so their concealment
+## changes also re-evaluate visibility. Other elements apply concealment
+## to themselves and need no fog wiring.
+func _connect_concealment_signals(element: Base) -> void:
+	if (not is_instance_valid(element)
+			or not (element is Item or element is Corpse)
+			or element.concealed_changed.is_connected(
+					_on_element_concealed_changed)):
+		return
+	element.concealed_changed.connect(_on_element_concealed_changed)
+
+
+func _disconnect_concealment_signals(element: Base) -> void:
+	if (is_instance_valid(element)
+			and element.concealed_changed.is_connected(
+					_on_element_concealed_changed)):
+		element.concealed_changed.disconnect(_on_element_concealed_changed)
 
 
 func _on_entity_effective_properties_changed(
@@ -275,10 +307,13 @@ func _on_board_element_registered(element: Base) -> void:
 				_universe
 				and _universe.party.has(entity)
 				and Level.of(entity) == _level)
-		if (hide_unseen_entities and not _reveal_all and not entity.is_playable
-				and not is_level_party_member and entity.visible):
+		if (not entity.is_playable and not is_level_party_member
+				and (entity.concealed
+						or (hide_unseen_entities and not _reveal_all
+								and entity.visible))):
 			entity.visible = false
 	elif element is Item or element is Corpse:
+		_connect_concealment_signals(element)
 		_update_board_element_visibility(element)
 	mark_dirty()
 
@@ -288,6 +323,8 @@ func _on_board_element_unregistered(element: Base) -> void:
 	# must be visible again when equipped.
 	if is_instance_valid(element) and element is Item:
 		element.visible = true
+	if element is Item or element is Corpse:
+		_disconnect_concealment_signals(element)
 	if element is Entity:
 		_disconnect_entity_property_signals(element as Entity)
 	mark_dirty()
@@ -303,17 +340,22 @@ func _update_entity_visibility(observers: Array[Entity]) -> void:
 		if (not is_instance_valid(entity) or entity.is_queued_for_deletion()
 				or entity.is_dead):
 			continue
+		var is_party_entity: bool = entity.is_playable or (
+				_universe and _universe.party.has(entity)
+				and Level.of(entity) == _level)
 		var should_show: bool = (
 				_reveal_all
 				or not hide_unseen_entities
-				or entity.is_playable
-				or (_universe and _universe.party.has(entity)
-						and Level.of(entity) == _level))
+				or is_party_entity)
 		if not should_show and _is_within_party_fov(entity, observers, largest_fov):
 			for observer: Entity in observers:
 				if _perception.can_see(observer, entity):
 					should_show = true
 					break
+		# Concealment hides non-party entities even on lit tiles; the party
+		# always sees its own members.
+		if entity.concealed and not is_party_entity:
+			should_show = false
 		if entity.visible != should_show:
 			entity.visible = should_show
 
@@ -349,6 +391,8 @@ func _update_board_element_visibility(element: Base) -> void:
 	var should_show: bool = _reveal_all or not hide_unseen_items
 	if not should_show:
 		should_show = _is_element_in_sight(element)
+	if element.concealed:
+		should_show = false
 	if element.visible != should_show:
 		element.visible = should_show
 	if element is Corpse:

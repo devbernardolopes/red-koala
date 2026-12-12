@@ -113,6 +113,16 @@ func _get_equipped_visual() -> Node2D:
 	return _equipped_visual
 
 
+## [FogOfWar] owns board-item visibility, concealment included, so
+## concealment never writes [member visible] here; it only keeps a
+## concealed item's light dark. Equipped items are not fog-managed and
+## stay as their holder's visuals draw them.
+func _apply_concealment() -> void:
+	if Engine.is_editor_hint():
+		return
+	_apply_concealment_light()
+
+
 func _apply_default_polygon_visual_state(state_allows_default: bool) -> void:
 	_visual_state_allows_regular = state_allows_default
 	_refresh_visual_mode()
