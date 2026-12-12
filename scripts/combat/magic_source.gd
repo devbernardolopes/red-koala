@@ -1,15 +1,16 @@
 class_name MagicSource
 extends RefCounted
 
-## The origin of a magic effect: an equipped wand or a cast spell. The
-## shared resolver in [code]EntityActions[/code] works from this alone, so
-## wands and spells resolve through the same code.
+## The origin of a magic effect: an equipped wand, a cast spell or a read
+## scroll. The shared resolver in [code]EntityActions[/code] works from this
+## alone, so wands, spells and scrolls resolve through the same code.
 
-enum Kind { WAND, SPELL }
+enum Kind { WAND, SPELL, SCROLL }
 
 var kind: Kind = Kind.WAND
 var wand: Wand = null
 var spell: SpellData = null
+var scroll: ScrollData = null
 var effect: MagicEffectData = null
 var projectile_scene: PackedScene = null
 
@@ -37,14 +38,29 @@ static func from_spell(_spell: SpellData,
 	return source
 
 
+static func from_scroll(_scroll: ScrollData,
+		_effect: MysticEffectData) -> MagicSource:
+	var source: MagicSource = MagicSource.new()
+	source.kind = Kind.SCROLL
+	source.scroll = _scroll
+	source.effect = _effect
+	return source
+
+
 func get_kind() -> MagicEffectData.Kind:
 	if not effect:
 		return MagicEffectData.Kind.NONE
 	return effect.get_kind()
 
 
-## The plain name of the wand or spell, without article or colouring.
+## The plain name of the wand, spell or scroll, without article or colouring.
 func get_display_name() -> String:
+	if kind == Kind.SCROLL:
+		if scroll:
+			if not scroll.name.is_empty():
+				return scroll.name
+			return String(scroll.id).replace("_", " ").capitalize()
+		return "scroll"
 	if kind == Kind.SPELL:
 		if spell:
 			if not spell.name.is_empty():

@@ -121,14 +121,19 @@ func _run() -> void:
 	var scroll: Item = _make_item(ScrollData.new())
 	board.register(scroll)
 	_begin_action(actions, actor, board)
-	_expect(actions.read(actor, scroll), "A literate entity should read a scroll.")
+	Journal.clear()
+	_expect(not actions.read(actor, scroll),
+			"A scroll without effects should not read successfully.")
 	_expect(
-			not board.get_elements_at(board.get_origin(actor)).has(scroll),
-			"Reading a scroll should consume it even before scroll effects exist.")
+			not actions.has_acted(),
+			"Reading an effectless scroll should not spend the turn.")
+	_expect(
+			board.get_elements_at(board.get_origin(actor)).has(scroll),
+			"An effectless scroll should not be consumed.")
 	_expect(
 			actor.get_skill_level(literacy_skill)
-			== SkillProgression.min_value() + 3,
-			"Reading a scroll should also exercise Literacy.")
+			== SkillProgression.min_value() + 2,
+			"An effectless scroll should not exercise Literacy.")
 
 	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn")
 	var hud: Hud = hud_scene.instantiate() as Hud

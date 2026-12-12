@@ -514,6 +514,11 @@ func _source_name(source: MagicSource, rich_text: bool = false) -> String:
 			return "something"
 		return _rich_spell_name(source.spell) if rich_text else _spell_name(
 				source.spell)
+	if source.kind == MagicSource.Kind.SCROLL:
+		if not source.scroll:
+			return "something"
+		var scroll_name: String = source.get_display_name()
+		return _escape_bbcode(scroll_name) if rich_text else scroll_name
 	if is_instance_valid(source.wand):
 		return _item_name(source.wand, true, true, rich_text)
 	return "something"
@@ -522,6 +527,8 @@ func _source_name(source: MagicSource, rich_text: bool = false) -> String:
 func _source_verb(source: MagicSource) -> String:
 	if source != null and source.kind == MagicSource.Kind.SPELL:
 		return "cast"
+	if source != null and source.kind == MagicSource.Kind.SCROLL:
+		return "read"
 	return "zapped"
 
 

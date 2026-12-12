@@ -213,6 +213,9 @@ func drink(entity: Entity, item: Item) -> bool:
 
 
 ## Reads a book or scroll from the entity's inventory or current tile.
+## Books are consumed on a successful read, like scrolls whose effect
+## resolves; a scroll that cannot be read is left untouched and costs no
+## turn, exactly like a refused book.
 func read(entity: Entity, item: Item) -> bool:
 	if (not _can_act(entity) or not is_instance_valid(item)
 			or not item.data
@@ -224,10 +227,58 @@ func read(entity: Entity, item: Item) -> bool:
 			resolved_board.get_origin(entity)).has(item)
 	if not in_inventory and not on_ground:
 		return false
+	if item.data is ScrollData:
+		return _read_scroll(entity, item, resolved_board, in_inventory)
 	if not entity.read(item):
 		return false
 	if item.data is BookData:
 		AudioManager.play(Helper.BOOK_FLIP_1)
+	if in_inventory:
+		if not entity.drop(item, true):
+			return false
+	else:
+		resolved_board.unregister(item)
+	item.queue_free()
+	_acted = true
+	_after_item_change()
+	return true
+
+
+## Reads [param item] as a scroll: [method Entity.read] gates eligibility
+## (blindness, literacy, a pickable SELF effect), then the effect resolves
+## through the shared magic resolver and the scroll is consumed, spending
+## the turn like a book read. Unresolvable effects (e.g. SELF damage) leave
+## the scroll untouched.
+func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
+		in_inventory: bool) -> bool:
+	if not entity.read(item):
+		return false
+	var scroll: ScrollData = item.data as ScrollData
+	var effect: MysticEffectData = MysticEffectData.pick(
+			scroll.effects, item.mystic_modifier)
+	if not effect:
+		return false
+	var source: MagicSource = MagicSource.from_scroll(scroll, effect)
+	var resolved: bool = false
+	match effect.get_kind():
+		MagicEffectData.Kind.HEALING:
+			_resolve_magic_healing(entity, source)
+			resolved = true
+		MagicEffectData.Kind.TELEPORT:
+			if _is_valid_magic_teleport(
+					entity, source, Vector2i.ZERO, resolved_board):
+				_resolve_magic_teleport(
+						entity, source, Vector2i.ZERO, resolved_board)
+				resolved = true
+		MagicEffectData.Kind.DAMAGE:
+			if _is_valid_magic_damage(
+					entity, source, Vector2i.ZERO, resolved_board):
+				_resolve_magic_damage(
+						entity, source, Vector2i.ZERO, resolved_board)
+				resolved = true
+	if not resolved:
+		return false
+	AudioManager.play(Helper.BOOK_FLIP_1)
 	if in_inventory:
 		if not entity.drop(item, true):
 			return false

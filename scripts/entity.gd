@@ -1530,6 +1530,11 @@ func force_unequip(item: Item) -> bool:
 	return true
 
 
+## Reads a book (learning its spell and gaining mana) or readies a scroll
+## for [EntityActions] to resolve and consume. Scrolls only read
+## successfully with a pickable SELF-targeted effect for the item's mystic
+## modifier; effectless scrolls and targeted effects change nothing (and
+## do not exercise Literacy).
 func read(item: Item) -> bool:
 	if (not is_instance_valid(item) or not item.data
 			or not (item.data is BookData or item.data is ScrollData)):
@@ -1540,6 +1545,15 @@ func read(item: Item) -> bool:
 	if not skills.has(LITERACY_SKILL):
 		Journal.cannot_read(self)
 		return false
+	if item.data is ScrollData:
+		var scroll: ScrollData = item.data as ScrollData
+		var effect: MysticEffectData = MysticEffectData.pick(
+				scroll.effects, item.mystic_modifier)
+		if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
+			return false
+		if effect.get_target_kind() != Helper.SpellTarget.SELF:
+			Journal.add("The scroll's magic needs a target and nothing happens yet")
+			return false
 
 	exercise_skill(LITERACY_SKILL)
 	if item.data is BookData:
