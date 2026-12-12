@@ -411,6 +411,10 @@ func teleported(actor: Entity = null) -> void:
 	_add_for(actor, "%s stepped through a portal" % _actor_name(actor))
 
 
+func teleport_blocked(actor: Entity = null) -> void:
+	_add_for(actor, "%s is blocked by the portal" % _actor_name(actor))
+
+
 func entered_dungeon(actor: Entity = null) -> void:
 	_add_for(actor, "%s entered the dungeon" % _actor_name(actor))
 
