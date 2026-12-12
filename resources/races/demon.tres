@@ -21,6 +21,9 @@
 [ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="22_ep37t"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="25_6hsf0"]
 
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/demon_claw.tres" id="30_dclaw"]
+
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("1_fysgh")
 strength = 16
@@ -37,6 +40,7 @@ body = Array[ExtResource("1_chcfc")]([ExtResource("9_3fens"), ExtResource("10_6h
 diet = ExtResource("3_ckevh")
 corpse_visual = ExtResource("2_lmnkk")
 ability_caps = SubResource("Resource_m2qgp")
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_dclaw")])
 id = &"demon"
 name = "Demon"
 description = "Perverse creatures of many aberrations but always with crimson skin and horns. Their mere presence compels others to act out their darkest, most violent desires."

@@ -24,6 +24,9 @@ extends BaseData
 @export var speed: float = 0.0
 ## Flat bonus added to the race's natural armor.
 @export var natural_armor_bonus: int = 0
+## Innate attacks of this kind. When non-empty, replaces the race's
+## natural attacks; the first entry is the one used.
+@export var natural_attacks: Array[NaturalAttackData] = []
 ## Resistances of this entity. It should not collide with the resistances set
 ## for the race of this entity.
 @export var resistances: Array[ResistanceEntry] = []

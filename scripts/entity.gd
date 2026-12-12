@@ -573,6 +573,21 @@ func get_armor_class() -> int:
 	return Combat.armor_class(self)
 
 
+## Innate attacks of this entity's kind: its own list when non-empty,
+## otherwise its race's. Always returns a new array.
+func get_natural_attacks() -> Array[NaturalAttackData]:
+	var result: Array[NaturalAttackData] = []
+	if not data is EntityData:
+		return result
+	var entity_data: EntityData = (data as EntityData)
+	if not entity_data.natural_attacks.is_empty():
+		result.append_array(entity_data.natural_attacks)
+		return result
+	if entity_data.race:
+		result.append_array(entity_data.race.natural_attacks)
+	return result
+
+
 ## Flat natural armor: the race's natural armor plus this kind's bonus.
 ## Zero without entity data or a race.
 func get_natural_armor() -> int:

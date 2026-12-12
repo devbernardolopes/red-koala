@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="NaturalAttackData" format=3]
+
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_natd1"]
+[ext_resource type="Resource" uid="uid://ctibsna4aaqw3" path="res://resources/damages/magical.tres" id="2_natd2"]
+[ext_resource type="Resource" uid="uid://bwsp0xgv7seaq" path="res://resources/resistances/magical.tres" id="3_natd3"]
+
+[resource]
+script = ExtResource("1_natd1")
+damage_type = ExtResource("2_natd2")
+damage_element = ExtResource("3_natd3")
+id = &"ghost_touch"
+name = "Touch"

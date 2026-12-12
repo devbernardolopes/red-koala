@@ -565,7 +565,11 @@ func attack(entity: Entity, target: Entity,
 	if result.hit:
 		if _profile.skill and _profile.grants_skill:
 			entity.exercise_skill(_profile.skill)
-		target.take_damage(result.damage, entity)
+		if _profile.damage_element:
+			target.take_typed_damage(
+					result.damage, _profile.damage_element.id, entity)
+		else:
+			target.take_damage(result.damage, entity)
 		result.killed = target.is_dead
 	else:
 		target.on_attack_evaded()

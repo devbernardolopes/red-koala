@@ -10,6 +10,9 @@
 [ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="8_tn65e"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="9_fi6a4"]
 
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/ghost_touch.tres" id="30_gtouch"]
+
 [sub_resource type="Resource" id="Resource_pby7e"]
 script = ExtResource("1_dwegm")
 strength = 20
@@ -25,6 +28,7 @@ script = ExtResource("5_retn4")
 body = ExtResource("2_4smo3")
 talents = Array[ExtResource("6_nm8xx")]([ExtResource("7_qo72x"), ExtResource("8_tn65e")])
 ability_caps = SubResource("Resource_pby7e")
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_gtouch")])
 base_weight = 50.0
 natural_armor = 8
 id = &"echo"

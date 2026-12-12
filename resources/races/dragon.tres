@@ -11,6 +11,10 @@
 [ext_resource type="Resource" uid="uid://bweqnk286bshg" path="res://resources/properties/dark_vision.tres" id="13_e00c4"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e00c4"]
 
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/dragon_claw.tres" id="30_dclaw"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/dragon_bite.tres" id="31_dbite"]
+
 [sub_resource type="Resource" id="Resource_e00c4"]
 script = ExtResource("1_1l6s3")
 strength = 30
@@ -27,6 +31,7 @@ body = ExtResource("8_6hb7q")
 corpse_visual = ExtResource("2_wb154")
 talents = Array[ExtResource("12_n5yi6")]([ExtResource("13_e00c4"), ExtResource("14_e00c4")])
 ability_caps = SubResource("Resource_e00c4")
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_dclaw"), ExtResource("31_dbite")])
 id = &"dragon"
 name = "Dragon"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"

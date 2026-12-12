@@ -18,3 +18,6 @@ extends BaseData
 ## Flat natural armor of this race, added to armor class on top of any worn
 ## armor. Entity kinds can add [member EntityData.natural_armor_bonus].
 @export var natural_armor: int = 0
+## Innate attacks shared by this race, in order. An entity kind with its own
+## non-empty list replaces this list. The first entry is the one used.
+@export var natural_attacks: Array[NaturalAttackData] = []

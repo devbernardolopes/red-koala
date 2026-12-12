@@ -78,34 +78,52 @@ static func armor_class(entity: Entity) -> int:
 
 
 ## The first equipped weapon in [member RaceData.body] order, skipping
-## launcher-required projectiles, or an unarmed strike (1d1, Strength) when
-## nothing else is equipped.
+## launcher-required projectiles; else the entity's first natural attack;
+## else an unarmed strike (1d1, Strength).
 static func attack_profile(entity: Entity) -> AttackProfile:
 	var profile: AttackProfile = AttackProfile.new()
 	profile.damage_sides = 1
 	if not is_instance_valid(entity):
 		return profile
 	var weapon: Item = _first_equipped_weapon(entity)
-	if not weapon:
-		return profile
-	var weapon_data: WeaponData = weapon.data as WeaponData
-	profile.weapon = weapon
-	profile.attack_bonus = weapon_data.attack_bonus
-	profile.damage_dice = weapon_data.damage_dice
-	profile.damage_sides = weapon_data.damage_sides
-	profile.damage_bonus = weapon_data.damage_bonus
-	profile.skill = weapon_data.category
-	profile.is_ranged = weapon_data.ranged
-	profile.grants_skill = not weapon_data.ranged and weapon_data.projectiles.is_empty()
-	if weapon_data.ranged:
-		profile.ability = &"DEX"
-	elif weapon_data.finesse:
-		if ability_modifier(entity.get_ability_score(&"DEX")) > ability_modifier(entity.get_ability_score(&"STR")):
+	if weapon:
+		var weapon_data: WeaponData = weapon.data as WeaponData
+		profile.weapon = weapon
+		profile.attack_bonus = weapon_data.attack_bonus
+		profile.damage_dice = weapon_data.damage_dice
+		profile.damage_sides = weapon_data.damage_sides
+		profile.damage_bonus = weapon_data.damage_bonus
+		profile.skill = weapon_data.category
+		profile.is_ranged = weapon_data.ranged
+		profile.grants_skill = (
+				not weapon_data.ranged and weapon_data.projectiles.is_empty())
+		if weapon_data.damage_type:
+			profile.damage_type = weapon_data.damage_type.id
+		profile.damage_element = weapon_data.damage_element
+		if weapon_data.ranged:
 			profile.ability = &"DEX"
+		elif weapon_data.finesse:
+			if ability_modifier(entity.get_ability_score(&"DEX")) > ability_modifier(entity.get_ability_score(&"STR")):
+				profile.ability = &"DEX"
+			else:
+				profile.ability = &"STR"
 		else:
 			profile.ability = &"STR"
-	else:
-		profile.ability = &"STR"
+		return profile
+	for natural_attack: NaturalAttackData in entity.get_natural_attacks():
+		if not natural_attack:
+			continue
+		profile.natural_attack = natural_attack
+		profile.attack_bonus = natural_attack.attack_bonus
+		profile.damage_dice = natural_attack.damage_dice
+		profile.damage_sides = natural_attack.damage_sides
+		profile.damage_bonus = natural_attack.damage_bonus
+		profile.ability = StringName(natural_attack.ability)
+		profile.grants_skill = false
+		if natural_attack.damage_type:
+			profile.damage_type = natural_attack.damage_type.id
+		profile.damage_element = natural_attack.damage_element
+		break
 	return profile
 
 

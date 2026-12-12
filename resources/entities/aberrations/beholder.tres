@@ -11,6 +11,9 @@
 [ext_resource type="Resource" uid="uid://d2wo2ar4afa6c" path="res://resources/properties/life_regeneration.tres" id="12_dvbfl"]
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/beholder_bite.tres" id="30_bbite"]
+
 [sub_resource type="Resource" id="Resource_u5em4"]
 script = ExtResource("1_jmtpm")
 strength = 14
@@ -40,6 +43,7 @@ script = ExtResource("3_krojw")
 race = ExtResource("2_krojw")
 diet = ExtResource("2_nqxfp")
 base_abilities = SubResource("Resource_u5em4")
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_bbite")])
 hp_progression = SubResource("DiceProgression_hp")
 mana_progression = SubResource("DiceProgression_mana")
 challenge = 1508

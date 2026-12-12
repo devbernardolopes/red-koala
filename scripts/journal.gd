@@ -537,7 +537,16 @@ func _roll_text(result: AttackResult) -> String:
 
 
 func _weapon_phrase(profile: AttackProfile, rich_text: bool = false) -> String:
-	if not profile or not is_instance_valid(profile.weapon):
+	if not profile:
+		return ""
+	if profile.natural_attack:
+		var attack_name: String = profile.natural_attack.name
+		if attack_name.is_empty():
+			attack_name = String(profile.natural_attack.id).replace("_", " ")
+		if rich_text:
+			attack_name = _escape_bbcode(attack_name)
+		return " with its " + attack_name
+	if not is_instance_valid(profile.weapon):
 		return ""
 	return " with the " + _item_name(profile.weapon, false, true, rich_text)
 

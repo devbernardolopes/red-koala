@@ -10,6 +10,10 @@
 [ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="8_oxkgc"]
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_claw.tres" id="30_bclaw"]
+[ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_bite.tres" id="31_bbite"]
+
 [sub_resource type="Resource" id="Resource_p7p5q"]
 script = ExtResource("1_11xnx")
 strength = 17
@@ -37,6 +41,7 @@ script = ExtResource("3_pemil")
 race = ExtResource("3_11xnx")
 diet = ExtResource("8_oxkgc")
 base_abilities = SubResource("Resource_p7p5q")
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_bclaw"), ExtResource("31_bbite")])
 hp_progression = SubResource("DiceProgression_hp")
 challenge = 10
 weight = 500.0
