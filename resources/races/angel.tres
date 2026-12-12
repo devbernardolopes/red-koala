@@ -1,27 +1,10 @@
 [gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://cavyofonbtdji"]
 
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_5diul"]
-[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_1sl6v"]
 [ext_resource type="Resource" uid="uid://cdvkisammt4a8" path="res://resources/bodies/humanoid_flesh.tres" id="2_qm0wk"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_q8p4d"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_3re1u"]
-[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="4_gf44q"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="5_1sl6v"]
-[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="5_yytyo"]
-[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/purse.tres" id="6_t8h6r"]
-[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/quiver.tres" id="7_6a318"]
-[ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="8_uvlts"]
-[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="9_csrln"]
-[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="10_hi4j3"]
-[ext_resource type="Resource" uid="uid://d0ahyovs484h4" path="res://resources/bodyparts/flesh/left_finger.tres" id="11_gfjen"]
-[ext_resource type="Resource" uid="uid://bfmx0eoljwlo4" path="res://resources/bodyparts/flesh/left_foot.tres" id="12_gaw73"]
-[ext_resource type="Resource" uid="uid://h6s3b72dukmt" path="res://resources/bodyparts/flesh/left_hand.tres" id="13_wjfgk"]
-[ext_resource type="Resource" uid="uid://2a6ijiu5l7pn" path="res://resources/bodyparts/flesh/left_leg.tres" id="14_xh3pm"]
-[ext_resource type="Resource" uid="uid://hq5538mtrkmo" path="res://resources/bodyparts/flesh/neck.tres" id="15_8pils"]
-[ext_resource type="Resource" uid="uid://bpt5swh7par4j" path="res://resources/bodyparts/flesh/right_finger.tres" id="16_5lh1t"]
-[ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="17_ge1jh"]
-[ext_resource type="Resource" uid="uid://do7mb8vthvo56" path="res://resources/bodyparts/flesh/right_hand.tres" id="18_uhia4"]
-[ext_resource type="Resource" uid="uid://dusnsot4djsg6" path="res://resources/bodyparts/flesh/right_leg.tres" id="19_efr62"]
 [ext_resource type="PackedScene" uid="uid://bslwnv8q4raki" path="res://scenes/corpses/humanoid_corpse.tscn" id="20_nkykf"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="23_t8h6r"]
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="24_6a318"]
@@ -40,7 +23,6 @@ metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [resource]
 script = ExtResource("4_3re1u")
-body_old = Array[ExtResource("2_1sl6v")]([ExtResource("4_gf44q"), ExtResource("5_yytyo"), ExtResource("6_t8h6r"), ExtResource("7_6a318"), ExtResource("8_uvlts"), ExtResource("9_csrln"), ExtResource("10_hi4j3"), ExtResource("11_gfjen"), ExtResource("12_gaw73"), ExtResource("13_wjfgk"), ExtResource("14_xh3pm"), ExtResource("15_8pils"), ExtResource("16_5lh1t"), ExtResource("17_ge1jh"), ExtResource("18_uhia4"), ExtResource("19_efr62")])
 body = ExtResource("2_qm0wk")
 corpse_visual = ExtResource("20_nkykf")
 talents = Array[ExtResource("23_t8h6r")]([ExtResource("24_6a318"), ExtResource("25_uvlts")])

@@ -1,10 +1,9 @@
 class_name EntityData
 extends BaseData
 
-@export var playable: bool = false
 @export var race: RaceData = null
+## Not implemented yet.
 @export var diet: DietData = null
-@export var level: int = 1
 ## Base ability scores shared by every entity of this kind.
 @export var base_abilities: AbilityScores = null
 ## Hit point progression used only when the entity has no class. Null means
@@ -13,18 +12,18 @@ extends BaseData
 ## Mana progression used only when the entity has no class. Null means
 ## base 0 and no mana gain on level-up.
 @export var mana_progression: DiceProgression = null
+## Not implemented yet.
 @export var challenge: int = 1
+## Not implemented yet.
 @export var difficulty: int = 1
-## If greater than 0.0 it will override [param base_weight] of the race of this
-## entity.
+## If greater than 0.0 it will override [member RaceData.base_weight] of
+## this entity.
 @export var weight: float = 0.0
-@export var hit_points: int = 1
-@export var mana_points: int = 1
-## Overrides [param base_speed] from the race of this entity.
-@export var speed: float = 5.0
-@export var attack: int = 10
-## Overrides [param base_defense] from the race of this entity.
-@export var defense: int = 10
+## Overrides [member RaceData.base_speed] when greater than 0.0; 0.0
+## inherits the race's speed.
+@export var speed: float = 0.0
+## Flat bonus added to the race's natural armor.
+@export var natural_armor_bonus: int = 0
 ## Resistances of this entity. It should not collide with the resistances set
 ## for the race of this entity.
 @export var resistances: Array[ResistanceEntry] = []

@@ -37,12 +37,15 @@ static func proficiency_bonus(level: int) -> int:
 	return 2 + (maxi(level, 1) - 1) / 4
 
 
-## 10 plus the defense of every equipped armor piece plus the Dexterity
-## modifier. Light or no armor uses the full modifier, medium armor caps it at
-## +2 and heavy armor ignores it. The strictest category wins.
+## 10 plus natural armor, the defense of every equipped armor piece and the
+## Dexterity modifier, plus the armor skill bonus, minus the encumbrance
+## penalty. Natural armor always applies in full. Light or no armor uses the
+## full Dexterity modifier, medium armor caps it at +2 and heavy armor
+## ignores it. The strictest category wins.
 static func armor_class(entity: Entity) -> int:
 	if not is_instance_valid(entity):
 		return 10
+	var natural_armor: int = entity.get_natural_armor()
 	var defense: int = 0
 	var has_medium_armor: bool = false
 	var has_heavy_armor: bool = false
@@ -70,7 +73,7 @@ static func armor_class(entity: Entity) -> int:
 		var average_skill_level: int = floori(
 				float(armor_skill_total) / armor_skill_count)
 		skill_bonus = SkillProgression.competency_bonus(average_skill_level)
-	return (10 + defense + dexterity + skill_bonus
+	return (10 + natural_armor + defense + dexterity + skill_bonus
 			- Encumbrance.defense_penalty(entity.encumbrance_level))
 
 

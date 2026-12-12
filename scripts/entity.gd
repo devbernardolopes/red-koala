@@ -229,7 +229,6 @@ func _init_values() -> void:
 	if not (entity_data.race is RaceData):
 		push_warning(entity_data.name, " has no race!")
 		return
-	var entity_race_data: RaceData = (entity_data.race as RaceData)
 	skills.clear()
 	if entity_class:
 		for class_skill: ClassSkillData in entity_class.skills:
@@ -237,7 +236,7 @@ func _init_values() -> void:
 				skills[class_skill.skill] = clampi(class_skill.starting_level,
 						SkillProgression.min_value(), SkillProgression.max_value())
 	_init_pools()
-	total_speed = entity_race_data.base_speed + speed_modifier
+	total_speed = _get_total_speed()
 	xp = Helper.LEVEL_CHART.get(level)
 
 
@@ -256,8 +255,12 @@ func _refresh_bars() -> void:
 		bars.refresh()
 
 
+## Total speed before encumbrance: the kind's speed override when set
+## (> 0), otherwise the race base speed, plus the quickness property bonus
+## and any runtime [member speed_modifier]. The single speed computation,
+## used by both initialisation and property recomputation.
 func _get_total_speed() -> float:
-	var result: float = 0.0
+	var result: float = speed_modifier
 	if not data:
 		return result
 	if not data is EntityData:
@@ -268,7 +271,8 @@ func _get_total_speed() -> float:
 	if not (entity_data.race is RaceData):
 		return result
 	var entity_race_data: RaceData = (entity_data.race as RaceData)
-	result = entity_race_data.base_speed
+	result += (entity_data.speed if entity_data.speed > 0.0
+			else entity_race_data.base_speed)
 	if has_property_id(&"quickness"):
 		result += 2.5
 	return result
@@ -386,8 +390,9 @@ func get_contact_flags() -> int:
 
 
 ## Speed after encumbrance and, later, any other multiplier such as haste or
-## slow. The exported [member speed] stays the base value; this is the single
-## place every speed modifier is applied.
+## slow. [member total_speed] already includes the kind override, the race
+## base speed, quickness and [member speed_modifier] (see
+## [_get_total_speed]).
 func get_effective_speed() -> float:
 	return total_speed * Encumbrance.speed_multiplier(encumbrance_level)
 
@@ -566,6 +571,18 @@ func get_ability_modifier(code: StringName) -> int:
 
 func get_armor_class() -> int:
 	return Combat.armor_class(self)
+
+
+## Flat natural armor: the race's natural armor plus this kind's bonus.
+## Zero without entity data or a race.
+func get_natural_armor() -> int:
+	if not data is EntityData:
+		return 0
+	var entity_data: EntityData = (data as EntityData)
+	var natural: int = entity_data.natural_armor_bonus
+	if entity_data.race:
+		natural += entity_data.race.natural_armor
+	return natural
 
 
 func get_proficiency_bonus() -> int:
@@ -844,10 +861,8 @@ func _update_properties() -> void:
 	is_flying = false
 	is_phasing = false
 	is_invisible = false
-	#speed_bonus = 0.0
 	_update_resistances()
 	total_speed = _get_total_speed()
-	#total_speed = base_speed
 	for property: PropertyData in current_properties:
 		if property.id == &"flight":
 			is_flying = true
@@ -855,9 +870,6 @@ func _update_properties() -> void:
 			is_phasing = true
 		elif property.id == &"invisibility":
 			is_invisible = true
-		#elif property.id == &"quickness":
-			#speed_bonus = 2.5
-			#speed = base_speed + speed_bonus
 	if is_invisible != was_invisible:
 		clear_touch_sense()
 	_effective_property_ids = current_property_ids

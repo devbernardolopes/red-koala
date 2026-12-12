@@ -8,8 +8,8 @@ extends BaseData
 ## Mana over levels, like hp_progression but with the Wisdom modifier.
 ## Null (or no dice and no fixed bonus) means no mana gain on level-up.
 @export var mana_progression: DiceProgression = null
-## Resistances and properties that an entity of this class acquires at certain
-## levels.
+## Not implemented yet. Resistances and properties that an entity of this
+## class acquires at certain levels.
 @export var feats: Array[FeatData] = []
 ## Skills an entity of this class starts with.
 @export var skills: Array[ClassSkillData] = []

@@ -14,19 +14,20 @@ extends BaseData
 @export var properties: Array[PropertyData] = []
 ## Resistances this item can grant to the entity when equipped.
 @export var resistances: Array[ResistanceEntry] = []
-## Weaknesses that can destroy this item.
+## Not implemented yet. Weaknesses that can destroy this item.
 @export var weaknesses: Array[ResistanceEntry] = []
 ## Abilities this item augments when enchanted.
 ## Only matters if [param can_be_enchanted] is true, [param max_enchantment] is 
 ## greater than 0, and [param enchantment_level] (from item.gd) is greater than 
 ## 0.
 @export var abilities: Array[AbilityData] = []
-## TODO: Yet to implement this rarity mechanic.
-## The value must be between 0.01 (rarest) and 1.00 (commonest).
+## Not implemented yet. The value must be between 0.01 (rarest) and 1.00
+## (commonest).
 @export_range(0.01, 1.0, 0.01) var rarity: float = 1.0
-## TODO: Yet to implement this durability mechanic.
-## The value must be between 0.00 (destroyed) and 1.00 (pristine, mint 
-## condition).
+## Not implemented yet. The value must be between 0.00 (destroyed) and 1.00
+## (pristine, mint condition).
 @export_range(0.0, 1.0, 0.01) var durability: float = 1.0
+## Not implemented yet.
 @export var can_be_enchanted: bool = true
+## Not implemented yet.
 @export var max_enchantment: int = 5

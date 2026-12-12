@@ -1,3 +1,5 @@
+## Not implemented yet. Feats are authored on classes but never granted or
+## applied to entities.
 class_name FeatData
 extends BaseData
 
