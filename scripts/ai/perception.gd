@@ -147,6 +147,24 @@ func visible_tiles(observer: Entity) -> Array[Vector2i]:
 	return result
 
 
+## Whether [param target]'s origin tile is among the tiles [param observer]
+## can currently see. Both entities must share a board (and a level when
+## both are placed in one); this is the check the turn manager uses to pace
+## CPU turns and the first half of party visibility for floating labels.
+func is_origin_in_visible_tiles(observer: Entity, target: Entity) -> bool:
+	var resolved_board: Board = _board_for(observer)
+	if (not resolved_board or not is_instance_valid(observer)
+			or not is_instance_valid(target)):
+		return false
+	if _board_for(target) != resolved_board:
+		return false
+	var observer_level: Level = Level.of(observer)
+	var target_level: Level = Level.of(target)
+	if observer_level and target_level and observer_level != target_level:
+		return false
+	return visible_tiles(observer).has(resolved_board.get_origin(target))
+
+
 ## Tiles lit by [param observer], including the first sight-blocking tile.
 func lit_tiles(observer: Entity) -> Array[Vector2i]:
 	var result: Array[Vector2i] = []

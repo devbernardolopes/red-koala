@@ -515,10 +515,17 @@ func restore_mana(amount: int) -> int:
 
 
 func show_floating_label(text: String, label_color: Color = Color.WHITE) -> void:
-	if not is_playable or Engine.is_editor_hint():
+	if Engine.is_editor_hint():
 		return
 	var entity_level: Level = Level.of(self)
 	if not entity_level:
+		return
+	var resolved_universe: Universe = Universe.of(self)
+	if resolved_universe:
+		if not resolved_universe.is_entity_visible_to_party(self):
+			return
+	elif not is_playable:
+		# Without a universe, party visibility cannot be proven.
 		return
 	var floating_label: FloatingLabel = FLOATING_LABEL_SCENE.instantiate()
 	entity_level.add_child(floating_label)

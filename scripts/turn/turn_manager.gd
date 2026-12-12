@@ -445,7 +445,7 @@ func _is_visible_to_player(actor: Entity) -> bool:
 	var actor_level: Level = Level.of(actor)
 	if not actor_level or actor_level != Level.of(player):
 		return false
-	return perception.visible_tiles(player).has(actor_level.board.get_origin(actor))
+	return perception.is_origin_in_visible_tiles(player, actor)
 
 
 func _compare_actors(a: Entity, b: Entity) -> bool:

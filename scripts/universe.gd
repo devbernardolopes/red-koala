@@ -32,6 +32,10 @@ var follow_camera: FollowCamera = null
 var active_level: Level = null
 var levels: Dictionary[StringName, Level] = {}
 var _next_level_slot: int = 0
+## Most recently created universe, so entities that are not descendants of
+## it (for example in tests) can still resolve their universe. Ancestry
+## always wins over this fallback; see [method of].
+static var _instance: Universe = null
 
 var current_filter: Control = null
 var filter_list: Array[Control] = []
@@ -136,6 +140,81 @@ var entities_node: Node2D:
 var walls_node: TileMapLayer:
 	get:
 		return active_level.walls_node if active_level else null
+
+
+func _init() -> void:
+	_instance = self
+
+
+func _exit_tree() -> void:
+	if _instance == self:
+		_instance = null
+
+
+## The universe owning [param node]: the nearest [Universe] ancestor when
+## there is one (levels are children of the universe in the real game),
+## otherwise the most recently created universe, otherwise null.
+static func of(node: Node) -> Universe:
+	var ancestor_node: Node = node
+	while is_instance_valid(ancestor_node):
+		if ancestor_node is Universe:
+			return ancestor_node as Universe
+		ancestor_node = ancestor_node.get_parent()
+	if is_instance_valid(_instance):
+		return _instance
+	return null
+
+
+## Whether [param entity] may show feedback to the player: it is playable,
+## or it sits in the active level on a tile the current player can see and
+## at least one living party member (the current player included) can see
+## it. Playable entities in a non-active level never show. Entities outside
+## the active level, in fog, or unseen (invisible without see-invisible
+## or touch-sense) return false.
+func is_entity_visible_to_party(entity: Entity) -> bool:
+	if not is_instance_valid(entity):
+		return false
+	var entity_level: Level = Level.of(entity)
+	if not entity_level:
+		return false
+	if is_instance_valid(active_level) and entity_level != active_level:
+		return false
+	if entity.is_playable:
+		return true
+	var observers: Array[Entity] = []
+	if is_instance_valid(current_player_entity):
+		observers.append(current_player_entity)
+	for member: Entity in party:
+		if is_instance_valid(member) and not observers.has(member):
+			observers.append(member)
+	var sight_source: Entity = null
+	for observer: Entity in observers:
+		if (is_instance_valid(observer) and not observer.is_dead
+				and Level.of(observer) == entity_level):
+			sight_source = observer
+			break
+	if not sight_source:
+		return false
+	var resolved_perception: Perception = _party_perception(entity_level)
+	if not resolved_perception.is_origin_in_visible_tiles(sight_source, entity):
+		return false
+	for observer: Entity in observers:
+		if (not is_instance_valid(observer) or observer == entity
+				or observer.is_dead or Level.of(observer) != entity_level):
+			continue
+		if resolved_perception.can_see(observer, entity):
+			return true
+	return false
+
+
+## The perception used for party visibility: the turn manager's when it
+## exists, otherwise a throwaway one bound to [param entity_level]'s board.
+## [Perception] resolves each entity's own board first, so a stale bound
+## board is harmless.
+func _party_perception(entity_level: Level) -> Perception:
+	if is_instance_valid(turn_manager) and turn_manager.perception:
+		return turn_manager.perception
+	return Perception.new(entity_level.board if entity_level else null)
 
 
 func get_or_create_level(level_data: LevelData) -> Level:
