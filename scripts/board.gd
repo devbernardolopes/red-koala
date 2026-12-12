@@ -223,12 +223,16 @@ func get_bounds() -> Rect2i:
 	return _bounds
 
 
-func is_tile_blocked(tile: Vector2i, mover: Base = null, mode: Helper.MoveMode = Helper.MoveMode.WALK) -> bool:
+func is_tile_blocked(tile: Vector2i, mover: Base = null,
+		mode: Helper.MoveMode = Helper.MoveMode.WALK,
+		ignored_entity_ids: Dictionary[int, bool] = {}) -> bool:
 	var terrain: TerrainData = get_terrain(tile)
 	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
 		return true
 	for element: Base in _get_cell(tile):
 		if element == mover:
+			continue
+		if element is Entity and ignored_entity_ids.has(element.get_instance_id()):
 			continue
 		if element.walkable:
 			continue
@@ -799,7 +803,7 @@ func _is_tile_blocked_for_path(tile: Vector2i, mover: Base,
 			and not options.visible_tiles.has(tile)):
 		var blocked_modes: int = options.known_blocked_modes.get(tile, 0)
 		return (blocked_modes & (1 << int(mode))) != 0
-	return is_tile_blocked(tile, mover, mode)
+	return is_tile_blocked(tile, mover, mode, options.unseen_invisible_blockers)
 
 
 ## Whether any element on [param cell] asks pathfinding to route around it for

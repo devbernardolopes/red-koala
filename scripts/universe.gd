@@ -1008,7 +1008,9 @@ func _next_path_move_direction(actor: Entity) -> Vector2i:
 		if _path_move_target is Entity:
 			var entity_target: Entity = _path_move_target as Entity
 			if (not turn_manager.perception
-					or not turn_manager.perception.can_see(actor, entity_target)):
+					or (not turn_manager.perception.can_see(actor, entity_target)
+							and not turn_manager.perception.can_touch_sense(
+									actor, entity_target))):
 				var last_known_path: Array[Vector2i] = _find_known_path(
 						actor, _path_move_target_origin)
 				if last_known_path.is_empty():
@@ -1121,6 +1123,16 @@ func _path_options_for(actor: Entity) -> PathOptions:
 	options.avoid_harmful = true
 	options.avoid_path_elements = actor.is_playable
 	options.allow_partial = true
+	if (actor.is_playable and board and turn_manager
+			and turn_manager.perception):
+		for entity: Entity in board.get_entities():
+			if (entity == actor or not is_instance_valid(entity)
+					or entity.is_dead or not entity.is_invisible):
+				continue
+			if (turn_manager.perception.can_see(actor, entity)
+					or turn_manager.perception.can_touch_sense(actor, entity)):
+				continue
+			options.unseen_invisible_blockers[entity.get_instance_id()] = true
 	return options
 
 

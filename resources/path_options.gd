@@ -10,6 +10,9 @@ var known_tiles: Dictionary[Vector2i, bool] = {}
 var known_blocked_modes: Dictionary[Vector2i, int] = {}
 ## Tiles whose current board occupancy is known (they bypass known_blocked_modes).
 var visible_tiles: Dictionary[Vector2i, bool] = {}
+## Instance IDs of invisible entities the mover cannot perceive. They do not
+## block pathfinding, so planning a route cannot reveal their positions.
+var unseen_invisible_blockers: Dictionary[int, bool] = {}
 ## Treat terrain that is harmful to the mover as impassable.
 var avoid_harmful: bool = false
 ## Treat elements that ask to be avoided (see [method Base.is_avoided_by_pathing])

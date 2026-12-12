@@ -583,6 +583,7 @@ hit_material = ExtResource("74_cjbm0")
 
 [node name="YellowMold" parent="Entities" unique_id=1446963010 instance=ExtResource("82_501ou")]
 position = Vector2(480, 1248)
+is_invisible = true
 
 [node name="YellowMold2" parent="Entities" unique_id=687740053 instance=ExtResource("82_501ou")]
 position = Vector2(-32, 1056.1058)
@@ -610,5 +611,3 @@ team = 2
 
 [node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]
 position = Vector2(224, 992)
-is_invisible = false
-is_phasing = false

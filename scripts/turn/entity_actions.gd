@@ -1020,8 +1020,10 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 
 
 ## Player-facing movement: bump into a visible living hostile to attack it,
-## otherwise walk (or push) like [method move]. Neutral, friendly and unseen
-## entities never trigger an attack.
+## otherwise walk (or push) like [method move]. Neutral and friendly entities
+## never trigger an attack without confirmation. Bumping an entity that
+## cannot be seen or touch-sensed yet only touch-senses it for the next bump:
+## nothing is attacked, no dialog opens, and no turn is spent.
 func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		allow_hazard: bool = false,
 		allow_interaction_prompts: bool = true,
@@ -1037,13 +1039,20 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		return false
 	entity.face(dir)
 	var target_tile: Vector2i = resolved_board.get_origin(entity) + dir
+	var bumped_unseen_entity: bool = false
 	for element: Base in resolved_board.get_elements_at(target_tile):
 		if not element is Entity:
 			continue
 		var target: Entity = element as Entity
 		if not is_instance_valid(target) or target == entity or target.is_dead:
 			continue
-		if not perception or not perception.can_see(entity, target):
+		var perceived: bool = false
+		if perception:
+			perceived = (perception.can_see(entity, target)
+					or perception.can_touch_sense(entity, target))
+		if not perceived:
+			target.mark_touch_sensed_by(entity)
+			bumped_unseen_entity = true
 			continue
 		if resolved_board.can_reach_adjacent_attack(entity, target):
 			if Helper.are_hostile(entity, target):
@@ -1054,6 +1063,10 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		break
+	if bumped_unseen_entity:
+		if universe:
+			universe._dispel_fog_of_war()
+		return false
 	for element: Base in resolved_board.get_elements_at(target_tile):
 		if element is Door:
 			var door: Door = element as Door

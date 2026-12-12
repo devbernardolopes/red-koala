@@ -138,6 +138,9 @@ var current_inventory_item: Item = null
 ## untyped to avoid a dependency cycle between Entity and BrainComponent.
 var brain: Node = null
 var _resistances: Dictionary[StringName, int] = {}
+## Observers that have physically bumped into this entity and therefore know
+## it is here even when they cannot see it (e.g. it is invisible).
+var _touch_sensed_by: Dictionary[Entity, bool] = {}
 var _effective_property_ids: Array[StringName] = []
 var _effective_properties: Array[PropertyData] = []
 var _properties_initialized: bool = false
@@ -598,6 +601,35 @@ func get_carried_weight() -> float:
 	return total
 
 
+## Records that [param observer] has bumped into this entity by touch, so it
+## knows the entity is present even when sight cannot confirm it.
+func mark_touch_sensed_by(observer: Entity) -> void:
+	if not is_instance_valid(observer) or observer == self:
+		return
+	_purge_touch_sense_observers()
+	_touch_sensed_by[observer] = true
+
+
+## Whether [param observer] has previously bumped into this entity by touch.
+func is_touch_sensed_by(observer: Entity) -> bool:
+	if not is_instance_valid(observer):
+		return false
+	_purge_touch_sense_observers()
+	return _touch_sensed_by.has(observer)
+
+
+## Forgets every observer that touch-sensed this entity. Called when its
+## invisibility state changes so becoming invisible again must be sensed anew.
+func clear_touch_sense() -> void:
+	_touch_sensed_by.clear()
+
+
+func _purge_touch_sense_observers() -> void:
+	for sensed_observer: Entity in _touch_sensed_by.keys():
+		if not is_instance_valid(sensed_observer):
+			_touch_sensed_by.erase(sensed_observer)
+
+
 func _toggle_invisible(toggle: bool) -> void:
 	if not polygon:
 		return
@@ -756,6 +788,7 @@ func _update_properties() -> void:
 	for property: PropertyData in current_properties:
 		current_property_ids.append(property.id)
 
+	var was_invisible: bool = is_invisible
 	is_flying = false
 	is_phasing = false
 	is_invisible = false
@@ -773,6 +806,8 @@ func _update_properties() -> void:
 		#elif property.id == &"quickness":
 			#speed_bonus = 2.5
 			#speed = base_speed + speed_bonus
+	if is_invisible != was_invisible:
+		clear_touch_sense()
 	_effective_property_ids = current_property_ids
 	_effective_properties = current_properties.duplicate()
 	_update_mystic_knowledge()

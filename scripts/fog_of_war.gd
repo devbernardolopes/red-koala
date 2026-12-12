@@ -190,7 +190,9 @@ func _fill_fog_bounds() -> void:
 
 
 func _get_viewport_size() -> Vector2:
-	var viewport_size: Vector2 = get_viewport_rect().size
+	var viewport_size: Vector2 = Vector2.ZERO
+	if is_inside_tree():
+		viewport_size = get_viewport_rect().size
 	if viewport_size.x > 0.0 and viewport_size.y > 0.0:
 		return viewport_size
 	return Vector2(
@@ -230,6 +232,30 @@ func _connect_dirty_signals() -> void:
 		_board.element_unregistered.connect(_on_board_element_unregistered)
 	if _universe and not _universe.player_entity_changed.is_connected(mark_dirty):
 		_universe.player_entity_changed.connect(mark_dirty)
+	for entity: Entity in _board.get_entities():
+		_connect_entity_property_signals(entity)
+
+
+func _connect_entity_property_signals(entity: Entity) -> void:
+	if (not is_instance_valid(entity)
+			or entity.effective_properties_changed.is_connected(
+					_on_entity_effective_properties_changed)):
+		return
+	entity.effective_properties_changed.connect(
+			_on_entity_effective_properties_changed)
+
+
+func _disconnect_entity_property_signals(entity: Entity) -> void:
+	if (is_instance_valid(entity) and entity.effective_properties_changed.is_connected(
+			_on_entity_effective_properties_changed)):
+		entity.effective_properties_changed.disconnect(
+				_on_entity_effective_properties_changed)
+
+
+func _on_entity_effective_properties_changed(
+		_previous_property_ids: Array[StringName],
+		_current_property_ids: Array[StringName]) -> void:
+	mark_dirty()
 
 
 func _on_board_element_moved(_element: Base, _from_origin: Vector2i,
@@ -244,6 +270,7 @@ func _on_board_tile_changed(_tile: Vector2i) -> void:
 func _on_board_element_registered(element: Base) -> void:
 	if element is Entity:
 		var entity: Entity = element as Entity
+		_connect_entity_property_signals(entity)
 		var is_level_party_member: bool = (
 				_universe
 				and _universe.party.has(entity)
@@ -261,6 +288,8 @@ func _on_board_element_unregistered(element: Base) -> void:
 	# must be visible again when equipped.
 	if is_instance_valid(element) and element is Item:
 		element.visible = true
+	if element is Entity:
+		_disconnect_entity_property_signals(element as Entity)
 	mark_dirty()
 
 
@@ -269,7 +298,7 @@ func _update_entity_visibility(observers: Array[Entity]) -> void:
 		return
 	var largest_fov: int = 0
 	for observer: Entity in observers:
-		largest_fov = maxi(largest_fov, observer.fov)
+		largest_fov = maxi(largest_fov, _perception.effective_fov_radius(observer))
 	for entity: Entity in _board.get_entities():
 		if (not is_instance_valid(entity) or entity.is_queued_for_deletion()
 				or entity.is_dead):
@@ -370,7 +399,8 @@ func _is_tile_blocked_for_observers(tile: Vector2i, mode: Helper.MoveMode,
 			for observer: Entity in observers:
 				if seen:
 					break
-				if _perception.can_see(observer, entity):
+				if (_perception.can_see(observer, entity)
+						or _perception.can_touch_sense(observer, entity)):
 					seen = true
 					break
 			if not seen:

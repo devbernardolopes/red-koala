@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## Sight uses the same square field of view as the fog of war. Walls and closed
 ## doors block line of sight; items, goals and entities do not. Invisible
-## targets are only visible to observers with Property see_invisible.
+## targets are only visible to observers with Property see_invisible, or to
+## observers that have touch-sensed them. Blindness reduces sight to the
+## observer's own footprint and overrides see_invisible.
 
 var board: Board = null
 
@@ -57,6 +59,40 @@ func nearest_hostile(observer: Entity) -> Entity:
 	return nearest
 
 
+## The square FOV radius [param observer] actually sights with. Blindness
+## collapses it to zero, meaning only the observer's own footprint is seen.
+func effective_fov_radius(observer: Entity) -> int:
+	if not is_instance_valid(observer):
+		return 0
+	if _is_blind(observer):
+		return 0
+	return maxi(observer.fov, 1)
+
+
+func _is_blind(observer: Entity) -> bool:
+	return is_instance_valid(observer) and observer.has_property_id(&"blindness")
+
+
+func _footprint_tiles(observer: Entity, resolved_board: Board) -> Array[Vector2i]:
+	return Board.footprint_cells(
+			resolved_board.get_origin(observer), observer.tile_size)
+
+
+## Whether [param observer] knows [param target] is present by touch: it has
+## bumped into the target before and the target is still within touch reach.
+## Touch knowledge is independent of sight, so it also works while blind.
+func can_touch_sense(observer: Entity, target: Entity) -> bool:
+	var resolved_board: Board = _board_for(observer)
+	if (not resolved_board or not is_instance_valid(observer)
+			or not is_instance_valid(target)):
+		return false
+	if target == observer or target.is_dead:
+		return false
+	if not target.is_touch_sensed_by(observer):
+		return false
+	return resolved_board.can_reach_adjacent_attack(observer, target)
+
+
 func can_see(observer: Entity, target: Entity) -> bool:
 	var resolved_board: Board = _board_for(observer)
 	if (not resolved_board or not is_instance_valid(observer)
@@ -64,14 +100,27 @@ func can_see(observer: Entity, target: Entity) -> bool:
 		return false
 	if target == observer:
 		return false
-	if target.is_invisible and not observer.has_property_id(&"see_invisible"):
+	var target_origin: Vector2i = resolved_board.get_origin(target)
+	var target_cells: Array[Vector2i] = Board.footprint_cells(
+			target_origin, target.tile_size)
+	if _is_blind(observer):
+		# Blindness overrides see_invisible: only entities sharing the
+		# observer's own footprint can be seen.
+		var observer_cells: Array[Vector2i] = _footprint_tiles(
+				observer, resolved_board)
+		for cell: Vector2i in target_cells:
+			if observer_cells.has(cell):
+				return true
+		return false
+	if (target.is_invisible
+			and not observer.has_property_id(&"see_invisible")
+			and not target.is_touch_sensed_by(observer)):
 		return false
 	# Sight starts at the observer's centre tile and succeeds when any cell of
 	# the target's footprint is visible. Single-tile entities behave as before.
 	var observer_center: Vector2i = Board.footprint_center(
 			resolved_board.get_origin(observer), observer.tile_size)
-	var target_origin: Vector2i = resolved_board.get_origin(target)
-	for cell: Vector2i in Board.footprint_cells(target_origin, target.tile_size):
+	for cell: Vector2i in target_cells:
 		if (is_tile_in_fov(observer, cell)
 				and resolved_board.has_line_of_sight(observer_center, cell)):
 			return true
@@ -84,8 +133,10 @@ func visible_tiles(observer: Entity) -> Array[Vector2i]:
 	var resolved_board: Board = _board_for(observer)
 	if not resolved_board or not is_instance_valid(observer):
 		return result
+	if _is_blind(observer):
+		return _footprint_tiles(observer, resolved_board)
 	var center: Vector2i = resolved_board.get_origin(observer)
-	var size: int = maxi(observer.fov, 1)
+	var size: int = effective_fov_radius(observer)
 	for x: int in range(center.x - size, center.x + size + 1):
 		for y: int in range(center.y - size, center.y + size + 1):
 			var tile: Vector2i = Vector2i(x, y)
@@ -102,9 +153,11 @@ func lit_tiles(observer: Entity) -> Array[Vector2i]:
 	var resolved_board: Board = _board_for(observer)
 	if not resolved_board or not is_instance_valid(observer):
 		return result
+	if _is_blind(observer):
+		return _footprint_tiles(observer, resolved_board)
 	var origin: Vector2i = resolved_board.get_origin(observer)
 	var center: Vector2i = Board.footprint_center(origin, observer.tile_size)
-	var size: int = maxi(observer.fov, 1)
+	var size: int = effective_fov_radius(observer)
 	for x: int in range(center.x - size, center.x + size + 1):
 		for y: int in range(center.y - size, center.y + size + 1):
 			var tile: Vector2i = Vector2i(x, y)
@@ -120,10 +173,12 @@ func is_tile_in_fov(observer: Entity, tile: Vector2i) -> bool:
 	var resolved_board: Board = _board_for(observer)
 	if not resolved_board or not is_instance_valid(observer):
 		return false
+	if _is_blind(observer):
+		return _footprint_tiles(observer, resolved_board).has(tile)
 	var center: Vector2i = Board.footprint_center(
 			resolved_board.get_origin(observer), observer.tile_size)
 	var delta: Vector2i = tile - center
-	var size: int = maxi(observer.fov, 1)
+	var size: int = effective_fov_radius(observer)
 	return absi(delta.x) <= size and absi(delta.y) <= size
 
 
