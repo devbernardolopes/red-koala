@@ -26,8 +26,8 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
 [sub_resource type="Resource" id="Resource_fjyc0"]
 script = ExtResource("2_b83hd")
-kind = 3
 mystic_modifier = -1
+kind = 3
 target_kind = 2
 min_range = 5
 max_range = 8
@@ -52,8 +52,8 @@ metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_hoe0h"]
 script = ExtResource("2_b83hd")
-kind = 3
 mystic_modifier = 1
+kind = 3
 target_kind = 2
 min_range = 5
 max_range = 8

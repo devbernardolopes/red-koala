@@ -8,4 +8,5 @@ script = ExtResource("1_n1wxf")
 visual = ExtResource("2_b02bq")
 id = &"levitation"
 name = "Levitation"
+description = "Floating above the ground allows you avoid many types of traps. If only you could reach the floor at the same time."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

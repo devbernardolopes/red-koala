@@ -2,14 +2,13 @@
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_1hnd1"]
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_11xnx"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_m5hgl"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="2_ntma0"]
 [ext_resource type="Resource" uid="uid://d14l6pyrrwm0f" path="res://resources/races/dragon.tres" id="3_11xnx"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_pemil"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_dclqs"]
 [ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="8_oxkgc"]
-[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
-
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
 [ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_claw.tres" id="30_bclaw"]
 [ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_bite.tres" id="31_bbite"]
@@ -24,11 +23,6 @@ wisdom = 11
 charisma = 15
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
-[sub_resource type="Resource" id="ResistanceEntry_fire"]
-script = ExtResource("2_m5hgl")
-type = ExtResource("5_dclqs")
-percent = 100
-
 [sub_resource type="Resource" id="DiceProgression_hp"]
 script = ExtResource("1_dice1")
 base = 178
@@ -36,15 +30,20 @@ dice_count = 2
 dice_sides = 8
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
+[sub_resource type="Resource" id="ResistanceEntry_fire"]
+script = ExtResource("2_m5hgl")
+type = ExtResource("5_dclqs")
+percent = 100
+
 [resource]
 script = ExtResource("3_pemil")
 race = ExtResource("3_11xnx")
 diet = ExtResource("8_oxkgc")
 base_abilities = SubResource("Resource_p7p5q")
-natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_bclaw"), ExtResource("31_bbite")])
 hp_progression = SubResource("DiceProgression_hp")
 challenge = 10
 weight = 500.0
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_bclaw"), ExtResource("31_bbite")])
 resistances = Array[ExtResource("2_m5hgl")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_1hnd1")]([ExtResource("2_ntma0")])
 xp_reward = 5900

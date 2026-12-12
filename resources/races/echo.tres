@@ -2,14 +2,12 @@
 
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_dwegm"]
 [ext_resource type="Resource" uid="uid://6rtlyruhptfe" path="res://resources/bodies/astral_vessel.tres" id="2_4smo3"]
-[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_db6rv"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_7aaij"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="5_retn4"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_nm8xx"]
 [ext_resource type="Resource" uid="uid://7mwtsvj75uq8" path="res://resources/properties/invisibility.tres" id="7_qo72x"]
 [ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="8_tn65e"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="9_fi6a4"]
-
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
 [ext_resource type="Resource" path="res://resources/natural_attacks/ghost_touch.tres" id="30_gtouch"]
 
@@ -28,9 +26,9 @@ script = ExtResource("5_retn4")
 body = ExtResource("2_4smo3")
 talents = Array[ExtResource("6_nm8xx")]([ExtResource("7_qo72x"), ExtResource("8_tn65e")])
 ability_caps = SubResource("Resource_pby7e")
-natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_gtouch")])
 base_weight = 50.0
 natural_armor = 8
+natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_gtouch")])
 id = &"echo"
 name = "Echo"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"

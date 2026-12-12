@@ -1,12 +1,13 @@
 [gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://b8j740jimptv4"]
 
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_w2l76"]
 [ext_resource type="Resource" uid="uid://chojjtfmaqiih" path="res://resources/diets/inediate.tres" id="2_1dk0k"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_7up1h"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_1dk0k"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_bx6c5"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="4_odgvf"]
 [ext_resource type="Resource" uid="uid://dg1hrbexollpt" path="res://resources/races/echo.tres" id="4_wlvxq"]
-[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_dhssh"]
 script = ExtResource("1_w2l76")

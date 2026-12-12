@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://3ai6c3uw0aeu"]
+
+[ext_resource type="Script" uid="uid://cwsjnafnr5cf2" path="res://scripts/decals/hole.gd" id="1_jhsm1"]
+[ext_resource type="Texture2D" uid="uid://df0xe3t3jc82v" path="res://assets/decals/hole-01.png" id="2_jhsm1"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hole"]
+size = Vector2(64, 64)
+
+[node name="CircularHole" type="Area2D" unique_id=426290350]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_jhsm1")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1852446706]
+shape = SubResource("RectangleShape2D_hole")
+
+[node name="Polygon" type="Polygon2D" parent="." unique_id=1344629754]
+texture = ExtResource("2_jhsm1")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

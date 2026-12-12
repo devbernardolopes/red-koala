@@ -8,4 +8,5 @@ script = ExtResource("1_5wifl")
 visual = ExtResource("2_71ej7")
 id = &"dark_vision"
 name = "Dark Vision"
+description = "Special vision that allows you to see warm-bodied entities in the darkness."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

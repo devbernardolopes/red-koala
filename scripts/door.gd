@@ -17,6 +17,7 @@ const ACTION_BREAK: StringName = &"break"
 @export var dispels: TileMapLayer = null
 ## When the requirements are met, how much time until showing the door.
 @export var delay: float = 0.75
+@export var allows_blinking: bool = true
 
 var has_been_revealed: bool = false
 var delay_timer: Timer = null

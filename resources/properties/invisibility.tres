@@ -8,4 +8,5 @@ script = ExtResource("1_8ilvd")
 visual = ExtResource("2_abc7f")
 id = &"invisibility"
 name = "Invisibility"
+description = "Unseen by most, with only a faint distortion of light betraying your presence at close range."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

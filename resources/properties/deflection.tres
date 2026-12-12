@@ -8,4 +8,5 @@ script = ExtResource("1_4a10i")
 visual = ExtResource("2_wmq83")
 id = &"deflection"
 name = "Deflection"
+description = "Shimmering magical shield surrounds your body, bolstering your defense and sometimes deflecting incoming missiles."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

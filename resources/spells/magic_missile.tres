@@ -17,8 +17,8 @@
 
 [sub_resource type="Resource" id="Resource_mm0"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("6_sklv0")
+kind = 3
 target_kind = 2
 min_range = 4
 max_range = 8
@@ -29,8 +29,8 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_mm1"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("7_sklv1")
+kind = 3
 target_kind = 2
 min_range = 5
 max_range = 9
@@ -41,8 +41,8 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_mm2"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("8_sklv2")
+kind = 3
 target_kind = 2
 min_range = 6
 max_range = 10
@@ -53,8 +53,8 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_mm3"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("9_sklv3")
+kind = 3
 target_kind = 2
 min_range = 7
 max_range = 11
@@ -65,8 +65,8 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_mm4"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("10_sklv4")
+kind = 3
 target_kind = 2
 min_range = 8
 max_range = 12
@@ -77,8 +77,8 @@ metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_mm5"]
 script = ExtResource("2_t72qn")
-kind = 3
 skill_level = ExtResource("11_sklv5")
+kind = 3
 target_kind = 2
 min_range = 9
 max_range = 13

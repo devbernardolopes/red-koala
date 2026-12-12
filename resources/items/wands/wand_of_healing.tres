@@ -15,8 +15,8 @@
 
 [sub_resource type="Resource" id="Resource_ma8li"]
 script = ExtResource("2_2iebq")
-kind = 1
 mystic_modifier = -1
+kind = 1
 dice = 1
 sides = 2
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
@@ -38,8 +38,8 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
 [sub_resource type="Resource" id="Resource_nd1bm"]
 script = ExtResource("2_2iebq")
-kind = 1
 mystic_modifier = 1
+kind = 1
 dice = 3
 sides = 6
 transients = Array[ExtResource("3_2iebq")]([SubResource("Resource_f8pna")])

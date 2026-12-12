@@ -1,7 +1,6 @@
 [gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://d14l6pyrrwm0f"]
 
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_1l6s3"]
-[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_dr2ak"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="1_q3od7"]
 [ext_resource type="PackedScene" uid="uid://bslwnv8q4raki" path="res://scenes/corpses/humanoid_corpse.tscn" id="2_wb154"]
 [ext_resource type="Resource" uid="uid://bpftfoy8vweab" path="res://resources/bodies/dragon_body.tres" id="8_6hb7q"]
@@ -10,7 +9,6 @@
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="13_36qm0"]
 [ext_resource type="Resource" uid="uid://bweqnk286bshg" path="res://resources/properties/dark_vision.tres" id="13_e00c4"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e00c4"]
-
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
 [ext_resource type="Resource" path="res://resources/natural_attacks/dragon_claw.tres" id="30_dclaw"]
 [ext_resource type="Resource" path="res://resources/natural_attacks/dragon_bite.tres" id="31_dbite"]

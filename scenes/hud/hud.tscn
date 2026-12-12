@@ -4,15 +4,15 @@
 [ext_resource type="Script" uid="uid://1w3g8qc2074i" path="res://scripts/hud/hud.gd" id="2_hud"]
 [ext_resource type="Theme" uid="uid://bx5vnqrok4xjc" path="res://resources/themes/hud_theme.tres" id="3_theme"]
 [ext_resource type="PackedScene" uid="uid://4v704a00bu6d" path="res://scenes/hud/character_panel.tscn" id="4_character"]
-[ext_resource type="Script" path="res://scripts/hud/hud_icon_button.gd" id="5_icon_button"]
-[ext_resource type="Texture2D" path="res://assets/hud/convergence-target.svg" id="6_recenter_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/feather.svg" id="7_journal_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/character.svg" id="8_character_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/spell-book.svg" id="9_grimoire_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/campfire.svg" id="10_camp_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/backpack.svg" id="11_inventory_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/stone-tablet.svg" id="12_ground_icon"]
-[ext_resource type="Texture2D" path="res://assets/hud/hamburger-menu.svg" id="13_menu_icon"]
+[ext_resource type="Script" uid="uid://c12yfxtqcbaii" path="res://scripts/hud/hud_icon_button.gd" id="5_icon_button"]
+[ext_resource type="Texture2D" uid="uid://c6aiihusjn04n" path="res://assets/hud/convergence-target.svg" id="6_recenter_icon"]
+[ext_resource type="Texture2D" uid="uid://dnvnyf7qw4pfv" path="res://assets/hud/feather.svg" id="7_journal_icon"]
+[ext_resource type="Texture2D" uid="uid://s4g5gf6a16fn" path="res://assets/hud/character.svg" id="8_character_icon"]
+[ext_resource type="Texture2D" uid="uid://bvaggfveynw54" path="res://assets/hud/spell-book.svg" id="9_grimoire_icon"]
+[ext_resource type="Texture2D" uid="uid://c608y665ae8ma" path="res://assets/hud/campfire.svg" id="10_camp_icon"]
+[ext_resource type="Texture2D" uid="uid://dha1op47fn7og" path="res://assets/hud/backpack.svg" id="11_inventory_icon"]
+[ext_resource type="Texture2D" uid="uid://c3kmcau2ckylb" path="res://assets/hud/stone-tablet.svg" id="12_ground_icon"]
+[ext_resource type="Texture2D" uid="uid://mn1v7r7a4a5r" path="res://assets/hud/hamburger-menu.svg" id="13_menu_icon"]
 
 [node name="Hud" type="CanvasLayer" unique_id=1932912474]
 script = ExtResource("2_hud")
@@ -27,11 +27,9 @@ grow_vertical = 2
 mouse_filter = 2
 theme = ExtResource("3_theme")
 
-[node name="RecenterCameraButton" type="Button" parent="Root"]
+[node name="RecenterCameraButton" type="Button" parent="Root" unique_id=1306093314]
 unique_name_in_owner = true
 visible = false
-script = ExtResource("5_icon_button")
-icon = ExtResource("6_recenter_icon")
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 1
 anchors_preset = 1
@@ -42,18 +40,19 @@ offset_top = 16.0
 offset_right = -16.0
 offset_bottom = 80.0
 grow_horizontal = 0
-
-[node name="GameMenuButton" type="Button" parent="Root"]
+icon = ExtResource("6_recenter_icon")
 script = ExtResource("5_icon_button")
-icon = ExtResource("13_menu_icon")
-disabled = true
+
+[node name="GameMenuButton" type="Button" parent="Root" unique_id=1261175046]
 custom_minimum_size = Vector2(64, 64)
 layout_mode = 1
-anchors_preset = 0
 offset_left = 16.0
 offset_top = 16.0
 offset_right = 80.0
 offset_bottom = 80.0
+disabled = true
+icon = ExtResource("13_menu_icon")
+script = ExtResource("5_icon_button")
 
 [node name="JournalSlot" type="VBoxContainer" parent="Root" unique_id=1568662774]
 layout_mode = 1
@@ -74,8 +73,8 @@ custom_minimum_size = Vector2(232, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 title = "Journal"
-selectable = false
 show_header = false
+selectable = false
 
 [node name="RightColumn" type="VBoxContainer" parent="Root" unique_id=174940479]
 layout_mode = 1
@@ -98,9 +97,9 @@ alignment = 2
 unique_name_in_owner = true
 layout_mode = 2
 title = "Inventory"
+body_height = 200.0
 start_collapsed = true
 show_footer = true
-body_height = 200.0
 
 [node name="GroundPanel" parent="Root/RightColumn" unique_id=1254471009 instance=ExtResource("1_panel")]
 unique_name_in_owner = true
@@ -154,9 +153,8 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 title = "Action"
-body_height = 132.0
 
-[node name="BottomLeftButtons" type="HBoxContainer" parent="Root"]
+[node name="BottomLeftButtons" type="HBoxContainer" parent="Root" unique_id=1000014621]
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
@@ -168,42 +166,42 @@ offset_bottom = -16.0
 grow_vertical = 0
 theme_override_constants/separation = 8
 
-[node name="JournalButton" type="Button" parent="Root/BottomLeftButtons"]
+[node name="JournalButton" type="Button" parent="Root/BottomLeftButtons" unique_id=643591621]
 unique_name_in_owner = true
+layout_mode = 2
 toggle_mode = true
-script = ExtResource("5_icon_button")
 icon = ExtResource("7_journal_icon")
-layout_mode = 2
-
-[node name="CharacterButton" type="Button" parent="Root/BottomLeftButtons"]
-unique_name_in_owner = true
-toggle_mode = true
 script = ExtResource("5_icon_button")
+
+[node name="CharacterButton" type="Button" parent="Root/BottomLeftButtons" unique_id=15762997]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
 icon = ExtResource("8_character_icon")
-layout_mode = 2
+script = ExtResource("5_icon_button")
 
-[node name="GrimoireButton" type="Button" parent="Root/BottomLeftButtons"]
+[node name="GrimoireButton" type="Button" parent="Root/BottomLeftButtons" unique_id=622701931]
 unique_name_in_owner = true
+layout_mode = 2
 toggle_mode = true
-script = ExtResource("5_icon_button")
 icon = ExtResource("9_grimoire_icon")
-layout_mode = 2
-
-[node name="CampButton" type="Button" parent="Root/BottomLeftButtons"]
-unique_name_in_owner = true
 script = ExtResource("5_icon_button")
-icon = ExtResource("10_camp_icon")
-disabled = true
-layout_mode = 2
 
-[node name="TransientEffects" type="HBoxContainer" parent="Root/BottomLeftButtons"]
+[node name="CampButton" type="Button" parent="Root/BottomLeftButtons" unique_id=1008133994]
+unique_name_in_owner = true
+layout_mode = 2
+disabled = true
+icon = ExtResource("10_camp_icon")
+script = ExtResource("5_icon_button")
+
+[node name="TransientEffects" type="HBoxContainer" parent="Root/BottomLeftButtons" unique_id=248096343]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="BottomRightButtons" type="HBoxContainer" parent="Root"]
+[node name="BottomRightButtons" type="HBoxContainer" parent="Root" unique_id=1233634379]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -218,16 +216,16 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 8
 
-[node name="GroundButton" type="Button" parent="Root/BottomRightButtons"]
+[node name="GroundButton" type="Button" parent="Root/BottomRightButtons" unique_id=487283635]
 unique_name_in_owner = true
+layout_mode = 2
 toggle_mode = true
-script = ExtResource("5_icon_button")
 icon = ExtResource("12_ground_icon")
-layout_mode = 2
-
-[node name="InventoryButton" type="Button" parent="Root/BottomRightButtons"]
-unique_name_in_owner = true
-toggle_mode = true
 script = ExtResource("5_icon_button")
-icon = ExtResource("11_inventory_icon")
+
+[node name="InventoryButton" type="Button" parent="Root/BottomRightButtons" unique_id=717128753]
+unique_name_in_owner = true
 layout_mode = 2
+toggle_mode = true
+icon = ExtResource("11_inventory_icon")
+script = ExtResource("5_icon_button")
