@@ -335,6 +335,8 @@ func _update_item_visibility() -> void:
 	if not _board:
 		return
 	for element: Base in _board.get_all_elements():
+		if not is_instance_valid(element) or element.is_queued_for_deletion():
+			continue
 		if element is Item or element is Corpse:
 			_update_board_element_visibility(element)
 

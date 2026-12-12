@@ -196,15 +196,24 @@ func _update_abilities() -> void:
 	if not entity_data.abilities or entity_data.abilities.is_empty():
 		push_warning(entity_data.name, " has no base abilities!")
 		return
-		#if entity_data.race and (entity_data.race is RaceData):
-			#var entity_race_data: RaceData = (entity_data.race as RaceData)
-			#abilities = entity_race_data.b.duplicate(true)
-	abilities = entity_data.abilities.duplicate(true)
+	# Build fresh copies: duplicating the array alone would keep the shared
+	# AbilityScoreData resources from the EntityData, and applying modifiers
+	# to those would write into the .tres every entity of this type shares.
+	abilities = []
+	for base_ability: AbilityScoreData in entity_data.abilities:
+		if not base_ability:
+			continue
+		var ability_copy: AbilityScoreData = AbilityScoreData.new()
+		ability_copy.ability = base_ability.ability
+		ability_copy.score = base_ability.score
+		abilities.append(ability_copy)
 	if not abilities_modifier or abilities_modifier.is_empty():
 		return
-	for modifier in abilities_modifier:
-		for ability in abilities:
-			if ability.ability.code == modifier.ability.code:
+	for modifier: AbilityScoreData in abilities_modifier:
+		if not modifier or not modifier.ability:
+			continue
+		for ability: AbilityScoreData in abilities:
+			if ability.ability and ability.ability.code == modifier.ability.code:
 				ability.score += modifier.score
 
 
