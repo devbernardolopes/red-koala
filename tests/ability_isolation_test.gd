@@ -14,72 +14,51 @@ func _run() -> void:
 	if not entity_data:
 		_report_and_finish()
 		return
-	_expect(not entity_data.abilities.is_empty(),
+	_expect(entity_data.base_abilities != null,
 			"Human EntityData should have base abilities.")
-	var base_scores: Dictionary = _scores_of(entity_data.abilities)
+	var base_scores: Dictionary = _snapshot(entity_data.base_abilities)
+	var caps_scores: Dictionary = _snapshot(entity_data.race.ability_caps)
 
-	var strong_modifiers: Array[AbilityScoreData] = [
-		_make_modifier(entity_data, &"STR", 4),
-		_make_modifier(entity_data, &"DEX", -2),
-	]
-	var wise_modifiers: Array[AbilityScoreData] = [
-		_make_modifier(entity_data, &"STR", -1),
-		_make_modifier(entity_data, &"WIS", 3),
-	]
-	var strong_modifier_scores: Dictionary = _scores_of(strong_modifiers)
-	var wise_modifier_scores: Dictionary = _scores_of(wise_modifiers)
-	var strong_entity: Entity = _make_entity(entity_data, strong_modifiers)
-	var wise_entity: Entity = _make_entity(entity_data, wise_modifiers)
+	var strong_adjust: AbilityScores = AbilityScores.new()
+	strong_adjust.set_score(&"STR", 4)
+	strong_adjust.set_score(&"DEX", -2)
+	var wise_adjust: AbilityScores = AbilityScores.new()
+	wise_adjust.set_score(&"STR", -1)
+	wise_adjust.set_score(&"WIS", 3)
+	var strong_adjust_scores: Dictionary = _snapshot(strong_adjust)
+	var wise_adjust_scores: Dictionary = _snapshot(wise_adjust)
+	var strong_entity: Entity = _make_entity(entity_data, strong_adjust)
+	var wise_entity: Entity = _make_entity(entity_data, wise_adjust)
 
-	var expected_strong: Dictionary = base_scores.duplicate()
-	expected_strong[&"STR"] = int(base_scores.get(&"STR", 0)) + 4
-	expected_strong[&"DEX"] = int(base_scores.get(&"DEX", 0)) - 2
-	var expected_wise: Dictionary = base_scores.duplicate()
-	expected_wise[&"STR"] = int(base_scores.get(&"STR", 0)) - 1
-	expected_wise[&"WIS"] = int(base_scores.get(&"WIS", 0)) + 3
+	var expected_strong: Dictionary = _expected_scores(
+			base_scores, strong_adjust_scores, caps_scores)
+	var expected_wise: Dictionary = _expected_scores(
+			base_scores, wise_adjust_scores, caps_scores)
 
 	strong_entity._update_abilities()
-	_expect(_scores_of(strong_entity.abilities) == expected_strong,
-			"First entity should get base scores plus its own modifiers.")
+	_expect(strong_entity.abilities == expected_strong,
+			"First entity should get base scores plus its own adjustment.")
 	wise_entity._update_abilities()
-	_expect(_scores_of(wise_entity.abilities) == expected_wise,
-			"Second entity should not see the first entity's modifiers.")
+	_expect(wise_entity.abilities == expected_wise,
+			"Second entity should not see the first entity's adjustment.")
 	_expect(strong_entity.get_ability_score(&"STR")
 			!= wise_entity.get_ability_score(&"STR"),
 			"Entities sharing one EntityData should keep independent scores.")
 
-	var copies_are_fresh: bool = (
-			strong_entity.abilities.size() == entity_data.abilities.size()
-			and wise_entity.abilities.size() == entity_data.abilities.size())
-	var abilities_still_shared: bool = copies_are_fresh
-	for index: int in range(mini(
-			strong_entity.abilities.size(), entity_data.abilities.size())):
-		copies_are_fresh = copies_are_fresh and (
-				strong_entity.abilities[index] != entity_data.abilities[index]
-				and wise_entity.abilities[index]
-				!= entity_data.abilities[index]
-				and wise_entity.abilities[index]
-				!= strong_entity.abilities[index])
-		abilities_still_shared = abilities_still_shared and (
-				strong_entity.abilities[index].ability
-				== entity_data.abilities[index].ability)
-	_expect(copies_are_fresh,
-			"Entity abilities should be fresh copies, not shared resources.")
-	_expect(abilities_still_shared,
-			"Copies should keep the same AbilityData as the base scores.")
-
 	for _repeat: int in range(3):
 		strong_entity._update_abilities()
 		wise_entity._update_abilities()
-	_expect(_scores_of(strong_entity.abilities) == expected_strong,
+	_expect(strong_entity.abilities == expected_strong,
 			"Repeated updates should give the first entity identical scores.")
-	_expect(_scores_of(wise_entity.abilities) == expected_wise,
+	_expect(wise_entity.abilities == expected_wise,
 			"Repeated updates should give the second entity identical scores.")
-	_expect(_scores_of(entity_data.abilities) == base_scores,
+	_expect(_snapshot(entity_data.base_abilities) == base_scores,
 			"EntityData base scores should be unchanged after repeated updates.")
-	_expect(_scores_of(strong_modifiers) == strong_modifier_scores
-			and _scores_of(wise_modifiers) == wise_modifier_scores,
-			"Modifier scores should be unchanged by updating abilities.")
+	_expect(_snapshot(entity_data.race.ability_caps) == caps_scores,
+			"Race caps should be unchanged after repeated updates.")
+	_expect(_snapshot(strong_adjust) == strong_adjust_scores
+			and _snapshot(wise_adjust) == wise_adjust_scores,
+			"Adjustments should be unchanged by updating abilities.")
 
 	strong_entity.free()
 	wise_entity.free()
@@ -101,36 +80,31 @@ func _finish(exit_code: int) -> void:
 
 
 func _make_entity(entity_data: EntityData,
-		modifiers: Array[AbilityScoreData]) -> Entity:
+		adjust: AbilityScores) -> Entity:
 	var entity: Entity = Entity.new()
 	entity.data = entity_data
-	entity.abilities_modifier = modifiers
+	entity.ability_adjust = adjust
 	return entity
 
 
-func _make_modifier(entity_data: EntityData, code: StringName,
-		amount: int) -> AbilityScoreData:
-	var modifier: AbilityScoreData = AbilityScoreData.new()
-	modifier.ability = _ability_for(entity_data, code)
-	modifier.score = amount
-	return modifier
+func _snapshot(scores: AbilityScores) -> Dictionary:
+	var result: Dictionary = {}
+	for code: StringName in AbilityScores.CODES:
+		result[code] = scores.get_score(code) if scores else 0
+	return result
 
 
-func _ability_for(entity_data: EntityData, code: StringName) -> AbilityData:
-	for entry: AbilityScoreData in entity_data.abilities:
-		if entry and entry.ability and entry.ability.code == code:
-			return entry.ability
-	var ability: AbilityData = AbilityData.new()
-	ability.code = code
-	return ability
-
-
-func _scores_of(abilities: Array[AbilityScoreData]) -> Dictionary:
-	var scores: Dictionary = {}
-	for entry: AbilityScoreData in abilities:
-		if entry and entry.ability:
-			scores[entry.ability.code] = entry.score
-	return scores
+func _expected_scores(base_scores: Dictionary, adjust_scores: Dictionary,
+		caps_scores: Dictionary) -> Dictionary:
+	var expected: Dictionary = {}
+	for code: StringName in AbilityScores.CODES:
+		var cap: int = int(caps_scores.get(code, 0))
+		if cap <= 0:
+			cap = AbilityScores.HARD_MAX
+		expected[code] = clampi(
+				int(base_scores.get(code, 0)) + int(adjust_scores.get(code, 0)),
+				1, cap)
+	return expected
 
 
 func _expect(condition: bool, failure: String) -> void:

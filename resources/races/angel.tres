@@ -1,18 +1,13 @@
 [gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://cavyofonbtdji"]
 
-[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_5diul"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_5diul"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_1sl6v"]
-[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_gaw73"]
 [ext_resource type="Resource" uid="uid://cdvkisammt4a8" path="res://resources/bodies/humanoid_flesh.tres" id="2_qm0wk"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_q8p4d"]
-[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="3_wjfgk"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_3re1u"]
 [ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="4_gf44q"]
-[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_xh3pm"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="5_1sl6v"]
-[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="5_8pils"]
 [ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="5_yytyo"]
-[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="6_5lh1t"]
 [ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/purse.tres" id="6_t8h6r"]
 [ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/quiver.tres" id="7_6a318"]
 [ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="8_uvlts"]
@@ -35,39 +30,13 @@
 
 [sub_resource type="Resource" id="Resource_ge1jh"]
 script = ExtResource("1_5diul")
-ability = ExtResource("2_gaw73")
-score = 16
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_uhia4"]
-script = ExtResource("1_5diul")
-ability = ExtResource("3_wjfgk")
-score = 16
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_efr62"]
-script = ExtResource("1_5diul")
-ability = ExtResource("4_xh3pm")
-score = 16
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_nkykf"]
-script = ExtResource("1_5diul")
-ability = ExtResource("3_wjfgk")
-score = 24
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_pka65"]
-script = ExtResource("1_5diul")
-ability = ExtResource("5_8pils")
-score = 24
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_10ycp"]
-script = ExtResource("1_5diul")
-ability = ExtResource("6_5lh1t")
-score = 24
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+strength = 16
+dexterity = 30
+constitution = 16
+intelligence = 24
+wisdom = 24
+charisma = 24
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [resource]
 script = ExtResource("4_3re1u")
@@ -76,7 +45,7 @@ body = ExtResource("2_qm0wk")
 corpse_visual = ExtResource("20_nkykf")
 talents = Array[ExtResource("23_t8h6r")]([ExtResource("24_6a318"), ExtResource("25_uvlts")])
 vulnerabilities = Array[ExtResource("5_1sl6v")]([ExtResource("27_6a318")])
-base_abilities_cap = Array[ExtResource("1_5diul")]([SubResource("Resource_ge1jh"), SubResource("Resource_uhia4"), SubResource("Resource_efr62"), SubResource("Resource_nkykf"), SubResource("Resource_pka65"), SubResource("Resource_10ycp")])
+ability_caps = SubResource("Resource_ge1jh")
 base_weight = 75.0
 base_speed = 4.5
 id = &"angel"

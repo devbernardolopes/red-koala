@@ -39,7 +39,9 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 #@export_range(1, 30) var charisma: int = 10
 #@export_range(1, 30) var wisdom: int = 10
 #@export_range(1, 30) var intelligence: int = 10
-@export var abilities_modifier: Array[AbilityScoreData] = []
+## This instance's difference from its kind's base scores; may be negative.
+## Null means no adjustment.
+@export var ability_adjust: AbilityScores = null
 @export_category("Points")
 @export_range(1, 40, 1) var level: int = 1:
 	set(v):
@@ -94,7 +96,10 @@ var _visual_facing_right: bool = true
 @export var hit_material: ShaderMaterial = null
 @export var hit_duration: float = 0.25
 
-var abilities: Array[AbilityScoreData] = []
+## Final ability scores by code ([code]STR[/code], [code]DEX[/code], ...),
+## computed by [_update_abilities] from the kind's base scores, this
+## instance's adjustment and the race caps.
+var abilities: Dictionary[StringName, int] = {}
 var max_hit_points: int = 1
 var hit_points: int = 1
 var max_mana_points: int = 1
@@ -193,28 +198,23 @@ func _update_abilities() -> void:
 	if not data is EntityData:
 		return
 	var entity_data: EntityData = (data as EntityData)
-	if not entity_data.abilities or entity_data.abilities.is_empty():
+	if not entity_data.base_abilities:
 		push_warning(entity_data.name, " has no base abilities!")
 		return
-	# Build fresh copies: duplicating the array alone would keep the shared
-	# AbilityScoreData resources from the EntityData, and applying modifiers
-	# to those would write into the .tres every entity of this type shares.
-	abilities = []
-	for base_ability: AbilityScoreData in entity_data.abilities:
-		if not base_ability:
-			continue
-		var ability_copy: AbilityScoreData = AbilityScoreData.new()
-		ability_copy.ability = base_ability.ability
-		ability_copy.score = base_ability.score
-		abilities.append(ability_copy)
-	if not abilities_modifier or abilities_modifier.is_empty():
-		return
-	for modifier: AbilityScoreData in abilities_modifier:
-		if not modifier or not modifier.ability:
-			continue
-		for ability: AbilityScoreData in abilities:
-			if ability.ability and ability.ability.code == modifier.ability.code:
-				ability.score += modifier.score
+	# Final score = clamp(base + adjust, 1, race cap), with HARD_MAX when the
+	# race sets no cap. Plain ints in a fresh dictionary: nothing here can
+	# write into the shared base/cap resources.
+	abilities = {}
+	for code: StringName in AbilityScores.CODES:
+		var cap: int = AbilityScores.HARD_MAX
+		if entity_data.race and entity_data.race.ability_caps:
+			var race_cap: int = entity_data.race.ability_caps.get_score(code)
+			if race_cap > 0:
+				cap = race_cap
+		var adjust: int = ability_adjust.get_score(code) if ability_adjust else 0
+		# Equipment and spell bonuses to abilities would add to adjust here.
+		abilities[code] = clampi(
+				entity_data.base_abilities.get_score(code) + adjust, 1, cap)
 
 
 func _init_values() -> void:
@@ -502,29 +502,16 @@ func tick_regeneration() -> void:
 
 
 func get_ability_score(code: StringName) -> int:
-	for ability in abilities:
-		if ability.ability.code == code:
-			return ability.score
-	return 0
+	return abilities.get(code, 0)
 
 
 ## Ability modifier for [param code] ([code]STR[/code], [code]DEX[/code],
 ## [code]CON[/code], [code]INT[/code], [code]WIS[/code] or [code]CHA[/code]).
+## Unknown codes give 0.
 func get_ability_modifier(code: StringName) -> int:
-	match code:
-		&"STR":
-			return Combat.ability_modifier(get_ability_score(&"STR"))
-		&"DEX":
-			return Combat.ability_modifier(get_ability_score(&"DEX"))
-		&"CON":
-			return Combat.ability_modifier(get_ability_score(&"CON"))
-		&"INT":
-			return Combat.ability_modifier(get_ability_score(&"INT"))
-		&"WIS":
-			return Combat.ability_modifier(get_ability_score(&"WIS"))
-		&"CHA":
-			return Combat.ability_modifier(get_ability_score(&"CHA"))
-	return 0
+	if not AbilityScores.CODES.has(code):
+		return 0
+	return Combat.ability_modifier(get_ability_score(code))
 
 
 func get_armor_class() -> int:

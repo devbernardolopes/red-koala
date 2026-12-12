@@ -5,7 +5,8 @@ extends BaseData
 @export var race: RaceData = null
 @export var diet: DietData = null
 @export var level: int = 1
-@export var abilities: Array[AbilityScoreData] = []
+## Base ability scores shared by every entity of this kind.
+@export var base_abilities: AbilityScores = null
 @export var challenge: int = 1
 @export var difficulty: int = 1
 ## If greater than 0.0 it will override [param base_weight] of the race of this

@@ -1,58 +1,27 @@
 [gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://d37mgwksvm4dd"]
 
-[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_5dy54"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_5dy54"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_w5fpl"]
 [ext_resource type="Resource" uid="uid://dot46qba5gf2j" path="res://resources/races/human.tres" id="2_cnxgt"]
-[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_kyy2w"]
 [ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="2_qthgt"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_c880q"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_cnxgt"]
-[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="3_f8ttl"]
-[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_s1nhv"]
-[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_10tdf"]
-[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_hre86"]
-[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_crmlg"]
 
 [sub_resource type="Resource" id="Resource_kyy2w"]
 script = ExtResource("1_5dy54")
-ability = ExtResource("2_kyy2w")
-score = 10
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_f8ttl"]
-script = ExtResource("1_5dy54")
-ability = ExtResource("3_f8ttl")
-score = 5
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_s1nhv"]
-script = ExtResource("1_5dy54")
-ability = ExtResource("4_s1nhv")
-score = 25
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_10tdf"]
-script = ExtResource("1_5dy54")
-ability = ExtResource("5_10tdf")
-score = 10
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_hre86"]
-script = ExtResource("1_5dy54")
-ability = ExtResource("6_hre86")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_crmlg"]
-script = ExtResource("1_5dy54")
-ability = ExtResource("7_crmlg")
-score = -10
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+strength = 10
+dexterity = 8
+constitution = 16
+intelligence = 10
+wisdom = 14
+charisma = 2
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [resource]
 script = ExtResource("3_cnxgt")
 race = ExtResource("2_cnxgt")
 diet = ExtResource("2_qthgt")
-abilities = Array[ExtResource("1_5dy54")]([SubResource("Resource_kyy2w"), SubResource("Resource_f8ttl"), SubResource("Resource_s1nhv"), SubResource("Resource_10tdf"), SubResource("Resource_hre86"), SubResource("Resource_crmlg")])
+base_abilities = SubResource("Resource_kyy2w")
 id = &"human"
 name = "Human"
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

@@ -68,17 +68,11 @@
 [ext_resource type="PackedScene" uid="uid://dhnf6fqphhkeq" path="res://scenes/items/wands/iron_wand_02.tscn" id="61_66qyd"]
 [ext_resource type="Resource" uid="uid://vbye0n1irjie" path="res://resources/items/wands/wand_of_fireball.tres" id="62_7oxed"]
 [ext_resource type="PackedScene" uid="uid://b8k1gjypqt2d1" path="res://scenes/items/tools/blindfold.tscn" id="63_7oxed"]
-[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="64_4kiut"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="64_4kiut"]
 [ext_resource type="PackedScene" uid="uid://b6sro07ee3gxh" path="res://scenes/items/rings/gemstone_ring.tscn" id="64_501ou"]
 [ext_resource type="Resource" uid="uid://bgy1vvdyypmr0" path="res://resources/items/rings/ring_of_see_invisible.tres" id="65_01ysu"]
-[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="65_xga7a"]
-[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="66_b4uvt"]
 [ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
-[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="67_mh2fl"]
 [ext_resource type="PackedScene" uid="uid://kyst01p7gkp7" path="res://scenes/items/weapons/vorpal_sword.tscn" id="67_x1e68"]
-[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="68_ul7wl"]
-[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="69_66qyd"]
-[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="70_7oxed"]
 [ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
 [ext_resource type="Material" uid="uid://1q2vss1c58h3" path="res://resources/materials/hit_outline.tres" id="74_cjbm0"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
@@ -90,39 +84,11 @@
 
 [sub_resource type="Resource" id="Resource_cwa2g"]
 script = ExtResource("64_4kiut")
-ability = ExtResource("65_xga7a")
-score = 0
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_4kiut"]
-script = ExtResource("64_4kiut")
-ability = ExtResource("66_b4uvt")
-score = -1
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_xga7a"]
-script = ExtResource("64_4kiut")
-ability = ExtResource("67_mh2fl")
-score = 3
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_b4uvt"]
-script = ExtResource("64_4kiut")
-ability = ExtResource("68_ul7wl")
-score = 0
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_mh2fl"]
-script = ExtResource("64_4kiut")
-ability = ExtResource("69_66qyd")
-score = 2
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_ul7wl"]
-script = ExtResource("64_4kiut")
-ability = ExtResource("70_7oxed")
-score = -4
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+dexterity = -1
+constitution = 3
+wisdom = 2
+charisma = -4
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("level_script")
@@ -613,7 +579,7 @@ position = Vector2(-48, 1143.8698)
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(95.60156, 992)
 entity_class = ExtResource("73_66qyd")
-abilities_modifier = Array[ExtResource("64_4kiut")]([SubResource("Resource_cwa2g"), SubResource("Resource_4kiut"), SubResource("Resource_xga7a"), SubResource("Resource_b4uvt"), SubResource("Resource_mh2fl"), SubResource("Resource_ul7wl")])
+ability_adjust = SubResource("Resource_cwa2g")
 team = 2
 
 [node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]

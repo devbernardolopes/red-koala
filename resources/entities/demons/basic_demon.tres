@@ -7,14 +7,26 @@
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_mgnk2"]
 [ext_resource type="Resource" uid="uid://bqxtprr7rmjxk" path="res://resources/properties/conflict.tres" id="3_yhqvl"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="6_tup78"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_scor1"]
 
 [sub_resource type="Resource" id="ResistanceEntry_fire"]
 script = ExtResource("2_ugsue")
 type = ExtResource("6_tup78")
 percent = 100
 
+[sub_resource type="Resource" id="AbilityScores_base_abilities"]
+script = ExtResource("1_scor1")
+strength = 10
+dexterity = 10
+constitution = 10
+intelligence = 10
+wisdom = 9
+charisma = 6
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
 [resource]
 script = ExtResource("3_mgnk2")
+base_abilities = SubResource("AbilityScores_base_abilities")
 race = ExtResource("3_l0wnd")
 resistances = Array[ExtResource("2_ugsue")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_u1hwb")]([ExtResource("2_mgnk2"), ExtResource("3_yhqvl")])

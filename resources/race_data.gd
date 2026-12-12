@@ -12,8 +12,9 @@ extends BaseData
 ## TODO: Not implemented yet! Don't forget!!!
 ## Materials this race is vulnerable.
 @export var vulnerabilities: Array[MaterialData] = []
-## The maximum values of the abilities for this race.
-@export var base_abilities_cap: Array[AbilityScoreData] = []
+## The maximum values of the abilities for this race. A value of 0 (or a
+## missing resource) means no cap beyond [member AbilityScores.HARD_MAX].
+@export var ability_caps: AbilityScores = null
 @export var base_weight: float = 60.0
 @export var base_speed: float = 5.0
 @export var base_defense: int = 10

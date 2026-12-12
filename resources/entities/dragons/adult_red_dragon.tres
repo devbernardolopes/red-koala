@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://6kc6mxfe5db"]
 
-[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_0k0dv"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_0k0dv"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_dunc3"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="2_0k0dv"]
 [ext_resource type="Resource" uid="uid://d14l6pyrrwm0f" path="res://resources/races/dragon.tres" id="3_majjd"]
@@ -13,8 +13,19 @@ script = ExtResource("4_11qgg")
 type = ExtResource("5_18ve1")
 percent = 100
 
+[sub_resource type="Resource" id="AbilityScores_base_abilities"]
+script = ExtResource("1_0k0dv")
+strength = 10
+dexterity = 10
+constitution = 10
+intelligence = 10
+wisdom = 10
+charisma = 10
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
 [resource]
 script = ExtResource("6_nuklg")
+base_abilities = SubResource("AbilityScores_base_abilities")
 race = ExtResource("3_majjd")
 weight = 1000.0
 resistances = Array[ExtResource("4_11qgg")]([SubResource("ResistanceEntry_fire")])

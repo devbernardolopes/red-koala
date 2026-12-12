@@ -1,55 +1,29 @@
 [gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://cgyjr2x35ulv8"]
 
-[ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_l7kb3"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_l7kb3"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_auvea"]
-[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_h4ao7"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_2rocu"]
 [ext_resource type="PackedScene" uid="uid://bslwnv8q4raki" path="res://scenes/corpses/humanoid_corpse.tscn" id="3_4yw0y"]
-[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="3_a5b72"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_4yw0y"]
-[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_rflq2"]
-[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_iwmva"]
-[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_8040k"]
-[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_w1gmt"]
 [ext_resource type="Resource" uid="uid://bgbhqcsf0u2lm" path="res://resources/bodies/fungus.tres" id="8_iwmva"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="13_iwmva"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="14_8040k"]
 
 [sub_resource type="Resource" id="Resource_h4ao7"]
 script = ExtResource("1_l7kb3")
-ability = ExtResource("2_h4ao7")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_a5b72"]
-script = ExtResource("1_l7kb3")
-ability = ExtResource("3_a5b72")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_rflq2"]
-script = ExtResource("1_l7kb3")
-ability = ExtResource("4_rflq2")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_iwmva"]
-script = ExtResource("1_l7kb3")
-ability = ExtResource("5_iwmva")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_8040k"]
-script = ExtResource("1_l7kb3")
-ability = ExtResource("6_8040k")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_w1gmt"]
-script = ExtResource("1_l7kb3")
-ability = ExtResource("7_w1gmt")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+strength = 20
+dexterity = 20
+constitution = 20
+intelligence = 20
+wisdom = 20
+charisma = 20
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [resource]
 script = ExtResource("4_4yw0y")
 body = ExtResource("8_iwmva")
 corpse_visual = ExtResource("3_4yw0y")
-base_abilities_cap = Array[ExtResource("1_l7kb3")]([SubResource("Resource_h4ao7"), SubResource("Resource_a5b72"), SubResource("Resource_rflq2"), SubResource("Resource_iwmva"), SubResource("Resource_8040k"), SubResource("Resource_w1gmt")])
+ability_caps = SubResource("Resource_h4ao7")
 base_weight = 2.5
 base_speed = 1.5
 id = &"fungus"
