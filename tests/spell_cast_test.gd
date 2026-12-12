@@ -487,6 +487,7 @@ func _make_damage_spell(spell_name: String, mana_cost_value: int,
 	var skill_level_data: SkillLevelData = SkillLevelData.new()
 	skill_level_data.value = SkillProgression.min_value()
 	var effect: SpellSkillLevel = SpellSkillLevel.new()
+	effect.kind = MagicEffectData.Kind.DAMAGE
 	effect.skill_level = skill_level_data
 	effect.target_kind = target_kind_value
 	effect.min_range = min_range_value

@@ -36,7 +36,7 @@ static func resolve_wand(entity: Entity) -> Wand:
 	return equipped_wands[0]
 
 
-static func get_effect(wand: Wand) -> WandEffectData:
+static func get_effect(wand: Wand) -> MysticEffectData:
 	if not is_instance_valid(wand) or not (wand.data is WandData):
 		return null
 	return (wand.data as WandData).get_effect_for(wand.mystic_modifier)

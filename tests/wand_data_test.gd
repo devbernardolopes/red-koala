@@ -33,7 +33,7 @@ func _run() -> void:
 				Helper.MysticModifier.BLESSED, 3, 6, "Healing blessed")
 		_expect_kind(healing_data, MagicEffectData.Kind.HEALING,
 				"Wand of Healing")
-		for effect: WandEffectData in healing_data.effects:
+		for effect: MysticEffectData in healing_data.effects:
 			if effect:
 				_expect(effect.get_target_kind() == Helper.SpellTarget.SELF,
 						"Healing effects should target SELF.")
@@ -46,9 +46,9 @@ func _run() -> void:
 				Helper.MysticModifier.NONE, 0, 0, "Teleportation none")
 		_expect_effect_for(teleport_data, Helper.MysticModifier.BLESSED,
 				Helper.MysticModifier.NONE, 0, 0, "Teleportation blessed")
-		var cursed_teleport: WandEffectData = teleport_data.get_effect_for(
+		var cursed_teleport: MysticEffectData = teleport_data.get_effect_for(
 				Helper.MysticModifier.CURSED)
-		var blessed_teleport: WandEffectData = teleport_data.get_effect_for(
+		var blessed_teleport: MysticEffectData = teleport_data.get_effect_for(
 				Helper.MysticModifier.BLESSED)
 		_expect(cursed_teleport != null and cursed_teleport == blessed_teleport,
 				"Teleportation should fall back to its single effect.")
@@ -80,19 +80,19 @@ func _run() -> void:
 	for wand_data: WandData in [
 			healing_data, teleport_data, fireball_data, lighting_data]:
 		if wand_data:
-			for effect: WandEffectData in wand_data.effects:
+			for effect: MysticEffectData in wand_data.effects:
 				if effect:
 					_check_roll_bounds(effect)
 					_check_roll_range_bounds(effect)
 
-	var synthetic_healing: WandEffectData = WandEffectData.new()
-	synthetic_healing.healing_effect = true
+	var synthetic_healing: MysticEffectData = MysticEffectData.new()
+	synthetic_healing.kind = MagicEffectData.Kind.HEALING
 	synthetic_healing.target_kind = Helper.SpellTarget.DIRECTION
 	_expect(synthetic_healing.get_kind() == MagicEffectData.Kind.HEALING,
 			"A healing effect should be HEALING.")
 	_expect(synthetic_healing.get_target_kind() == Helper.SpellTarget.SELF,
 			"Healing should target SELF even when authored as DIRECTION.")
-	var synthetic_empty: WandEffectData = WandEffectData.new()
+	var synthetic_empty: MysticEffectData = MysticEffectData.new()
 	_expect(synthetic_empty.get_kind() == MagicEffectData.Kind.NONE,
 			"An effect with no kind condition should be NONE.")
 	_expect(synthetic_empty.roll() == 0,
@@ -100,15 +100,15 @@ func _run() -> void:
 	synthetic_empty.dice = 3
 	_expect(synthetic_empty.roll() == 0,
 			"Rolling with no sides should return 0.")
-	var reversed_range: WandEffectData = WandEffectData.new()
+	var reversed_range: MysticEffectData = MysticEffectData.new()
 	reversed_range.min_range = 8
 	reversed_range.max_range = 3
 	_check_roll_range_bounds(reversed_range)
 
 	var fallback_data: WandData = WandData.new()
-	var fallback_effect: WandEffectData = WandEffectData.new()
+	var fallback_effect: MysticEffectData = MysticEffectData.new()
 	fallback_effect.mystic_modifier = Helper.MysticModifier.BLESSED
-	var fallback_effects: Array[WandEffectData] = []
+	var fallback_effects: Array[MysticEffectData] = []
 	fallback_effects.append(null)
 	fallback_effects.append(fallback_effect)
 	fallback_data.effects = fallback_effects
@@ -323,7 +323,7 @@ func _expect_effect_for(wand_data: WandData,
 		modifier: Helper.MysticModifier,
 		expected_return_modifier: Helper.MysticModifier,
 		expected_dice: int, expected_sides: int, label: String) -> void:
-	var effect: WandEffectData = wand_data.get_effect_for(modifier)
+	var effect: MysticEffectData = wand_data.get_effect_for(modifier)
 	_expect(effect != null, "%s should return an effect." % label)
 	if effect:
 		_expect(effect.mystic_modifier == expected_return_modifier,
@@ -335,13 +335,13 @@ func _expect_effect_for(wand_data: WandData,
 
 func _expect_kind(wand_data: WandData, expected_kind: MagicEffectData.Kind,
 		label: String) -> void:
-	for effect: WandEffectData in wand_data.effects:
+	for effect: MysticEffectData in wand_data.effects:
 		if effect:
 			_expect(effect.get_kind() == expected_kind,
 					"%s effects should have the expected kind." % label)
 
 
-func _check_roll_bounds(effect: WandEffectData) -> void:
+func _check_roll_bounds(effect: MysticEffectData) -> void:
 	for _iteration: int in 500:
 		var rolled: int = effect.roll()
 		if effect.dice <= 0 or effect.sides <= 0:
@@ -354,7 +354,7 @@ func _check_roll_bounds(effect: WandEffectData) -> void:
 			return
 
 
-func _check_roll_range_bounds(effect: WandEffectData) -> void:
+func _check_roll_range_bounds(effect: MysticEffectData) -> void:
 	var range_low: int = maxi(0, mini(effect.min_range, effect.max_range))
 	var range_high: int = maxi(range_low, maxi(effect.min_range, effect.max_range))
 	for _iteration: int in 500:

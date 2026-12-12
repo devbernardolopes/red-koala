@@ -12,10 +12,9 @@ var wand: Wand = null
 var spell: SpellData = null
 var effect: MagicEffectData = null
 var projectile_scene: PackedScene = null
-var damage_type_fallback: DamageData = null
 
 
-static func from_wand(_wand: Wand, _effect: WandEffectData) -> MagicSource:
+static func from_wand(_wand: Wand, _effect: MysticEffectData) -> MagicSource:
 	var source: MagicSource = MagicSource.new()
 	source.kind = Kind.WAND
 	source.wand = _wand
@@ -35,14 +34,13 @@ static func from_spell(_spell: SpellData,
 	source.effect = _effect
 	if _spell:
 		source.projectile_scene = _spell.projectile_scene
-		source.damage_type_fallback = _spell.damage_type
 	return source
 
 
 func get_kind() -> MagicEffectData.Kind:
 	if not effect:
 		return MagicEffectData.Kind.NONE
-	return effect.get_kind(damage_type_fallback)
+	return effect.get_kind()
 
 
 ## The plain name of the wand or spell, without article or colouring.

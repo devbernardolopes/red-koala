@@ -108,7 +108,7 @@ func _test_healing(spell: SpellData) -> void:
 				% [index, expected_dice[index]])
 		_expect(effect.sides == 2,
 				"Healing effect %d should roll 2-sided dice." % index)
-		_expect(effect.healing_effect,
+		_expect(effect.kind == MagicEffectData.Kind.HEALING,
 				"Healing effect %d should be a healing effect." % index)
 		_expect(effect.get_target_kind() == Helper.SpellTarget.SELF,
 				"Healing effect %d should target SELF." % index)
@@ -187,9 +187,9 @@ func _test_kinds(acid_stream: SpellData, healing: SpellData) -> void:
 			"Acid Stream effects should rely on the spell-level damage type.")
 	_expect(Spells.get_kind(acid_stream, acid_stream.effects[0])
 			== MagicEffectData.Kind.DAMAGE,
-			"Acid Stream should classify as DAMAGE through the fallback.")
-	_expect(acid_stream.effects[0].get_kind() == MagicEffectData.Kind.NONE,
-			"Acid Stream without the fallback should not classify as DAMAGE.")
+			"Acid Stream should classify as DAMAGE.")
+	_expect(acid_stream.effects[0].get_kind() == MagicEffectData.Kind.DAMAGE,
+			"Acid Stream effects should carry the DAMAGE kind directly.")
 	_expect(Spells.get_kind(acid_stream, null) == MagicEffectData.Kind.NONE,
 			"A missing effect should classify as NONE.")
 
@@ -200,13 +200,13 @@ func _test_kinds(acid_stream: SpellData, healing: SpellData) -> void:
 	_expect(fireball_data != null and healing_wand_data != null,
 			"Wand data should load for kind checks.")
 	if fireball_data:
-		var fireball_effect: WandEffectData = fireball_data.get_effect_for(
+		var fireball_effect: MysticEffectData = fireball_data.get_effect_for(
 				Helper.MysticModifier.NONE)
 		_expect(fireball_effect != null
 				and fireball_effect.get_kind() == MagicEffectData.Kind.DAMAGE,
 				"A wand damage effect should still classify as DAMAGE.")
 	if healing_wand_data:
-		var healing_effect: WandEffectData = healing_wand_data.get_effect_for(
+		var healing_effect: MysticEffectData = healing_wand_data.get_effect_for(
 				Helper.MysticModifier.NONE)
 		_expect(healing_effect != null
 				and healing_effect.get_kind() == MagicEffectData.Kind.HEALING,
@@ -240,8 +240,6 @@ func _test_magic_sources(acid_stream: SpellData, healing: SpellData) -> void:
 	_expect(acid_source.projectile_scene == acid_stream.projectile_scene
 			and acid_source.projectile_scene != null,
 			"A spell source should carry the spell's projectile scene.")
-	_expect(acid_source.damage_type_fallback == acid_stream.damage_type,
-			"A spell source should fall back to the spell's damage type.")
 	_expect(acid_source.get_kind() == MagicEffectData.Kind.DAMAGE,
 			"An Acid Stream source should classify as DAMAGE.")
 	_expect(acid_source.get_display_name() == "Acid Stream",
@@ -259,7 +257,7 @@ func _test_magic_sources(acid_stream: SpellData, healing: SpellData) -> void:
 	if fireball_data:
 		var wand: Wand = Wand.new()
 		wand.data = fireball_data
-		var fireball_effect: WandEffectData = fireball_data.get_effect_for(
+		var fireball_effect: MysticEffectData = fireball_data.get_effect_for(
 				Helper.MysticModifier.NONE)
 		var wand_source: MagicSource = MagicSource.from_wand(
 				wand, fireball_effect)

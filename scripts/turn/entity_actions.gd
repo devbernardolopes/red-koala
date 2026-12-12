@@ -701,7 +701,7 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		_acted = true
 		last_cost = TurnManager.ACTION_COST
 		return true
-	var effect: WandEffectData = Wands.get_effect(wand)
+	var effect: MysticEffectData = Wands.get_effect(wand)
 	if effect == null:
 		Journal.nothing_happened(entity)
 		return false

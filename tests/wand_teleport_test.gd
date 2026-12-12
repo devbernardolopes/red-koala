@@ -546,7 +546,8 @@ func _make_pad(origin: Vector2i, destination_pad: TeleportPad) -> TeleportPad:
 func _make_teleport_wand(teleport_entities: bool, teleport_items: bool,
 		range_value: int, effect_target: Helper.SpellTarget,
 		initial_charges: int) -> Wand:
-	var effect: WandEffectData = WandEffectData.new()
+	var effect: MysticEffectData = MysticEffectData.new()
+	effect.kind = MagicEffectData.Kind.TELEPORT
 	effect.target_kind = effect_target
 	effect.min_range = range_value
 	effect.max_range = range_value
@@ -555,7 +556,7 @@ func _make_teleport_wand(teleport_entities: bool, teleport_items: bool,
 	var wand_data: WandData = WandData.new()
 	wand_data.name = "Wand of Teleportation"
 	wand_data.max_charges = 10
-	var effects: Array[WandEffectData] = [effect]
+	var effects: Array[MysticEffectData] = [effect]
 	wand_data.effects = effects
 	var wand: Wand = Wand.new()
 	wand.data = wand_data

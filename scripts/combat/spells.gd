@@ -43,12 +43,11 @@ static func get_effect(spell: SpellData, caster: Entity) -> SpellSkillLevel:
 	return null
 
 
-static func get_kind(spell: SpellData,
+static func get_kind(_spell: SpellData,
 		effect: SpellSkillLevel) -> MagicEffectData.Kind:
 	if not effect:
 		return MagicEffectData.Kind.NONE
-	var fallback_damage_type: DamageData = spell.damage_type if spell else null
-	return effect.get_kind(fallback_damage_type)
+	return effect.get_kind()
 
 
 static func can_afford(spell: SpellData, caster: Entity) -> bool:

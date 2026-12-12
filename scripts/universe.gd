@@ -1215,7 +1215,7 @@ func _enter_ranged_mode() -> void:
 		_aim_kind = AimKind.RANGED
 		_aim_source = null
 	else:
-		var effect: WandEffectData = Wands.get_effect(wand)
+		var effect: MysticEffectData = Wands.get_effect(wand)
 		if effect == null:
 			Journal.nothing_happened(actor)
 			push_warning("Wand %s has no effect for its mystic modifier"

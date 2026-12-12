@@ -3,7 +3,17 @@ extends BaseData
 
 enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 
-@export var target_kind: Helper.SpellTarget = Helper.SpellTarget.SELF
+## What this effect does, authored explicitly. Only the fields for the
+## chosen kind are shown in the inspector (see [_validate_property]), and
+## [method validate] reports combinations that cannot work.
+@export var kind: Kind = Kind.NONE:
+	set(value):
+		kind = value
+		notify_property_list_changed()
+@export var target_kind: Helper.SpellTarget = Helper.SpellTarget.SELF:
+	set(value):
+		target_kind = value
+		notify_property_list_changed()
 ## Range in tiles for this effect.
 ## If [member target_kind] is SELF, then it doesn't matter.
 ## If [member target_kind] is AREA, then it will be a square of length between
@@ -26,43 +36,70 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 @export var damage_type: DamageData = null
 @export var damage_element: ResistanceData = null
 @export_category("Utility")
-@export var healing_effect: bool = false
+## Only applies when [member kind] is TELEPORT.
 @export var teleport_item: bool = false
+## Only applies when [member kind] is TELEPORT.
 @export var teleport_entity: bool = false
 @export_category("Transient")
 @export var transients: Array[TransientEffectData] = []
 
 
-func get_kind(fallback_damage_type: DamageData = null) -> Kind:
-	var is_healing: bool = healing_effect
-	var is_teleport: bool = teleport_item or teleport_entity
-	var is_damage: bool = (
-			(damage_type != null or fallback_damage_type != null)
-			and dice > 0 and sides > 0)
-	var condition_count: int = 0
-	if is_healing:
-		condition_count += 1
-	if is_teleport:
-		condition_count += 1
-	if is_damage:
-		condition_count += 1
-	if condition_count > 1:
-		push_warning(
-				"Magic effect %s (%s) matches multiple kinds; using precedence."
-				% [String(id), resource_path])
-	if is_healing:
-		return Kind.HEALING
-	if is_teleport:
-		return Kind.TELEPORT
-	if is_damage:
-		return Kind.DAMAGE
-	return Kind.NONE
+func get_kind() -> Kind:
+	return kind
 
 
 func get_target_kind() -> Helper.SpellTarget:
-	if healing_effect:
+	if kind == Kind.HEALING:
 		return Helper.SpellTarget.SELF
 	return target_kind
+
+
+## Authoring errors for this effect, as readable strings; empty means the
+## effect can work. For DAMAGE, the damage type may come from
+## [member damage_type] or from [param fallback_damage_type] (the owning
+## spell's type). A damage type on a HEALING or TELEPORT effect is reported
+## but does not stop the effect from being used.
+func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
+	var errors: PackedStringArray = []
+	match kind:
+		Kind.DAMAGE:
+			if dice <= 0 or sides <= 0:
+				errors.append("DAMAGE effect needs dice and sides greater than 0.")
+			if not damage_type and not fallback_damage_type:
+				errors.append(
+						"DAMAGE effect needs a damage type or a fallback damage type.")
+		Kind.HEALING:
+			if dice <= 0 or sides <= 0:
+				errors.append("HEALING effect needs dice and sides greater than 0.")
+			if damage_type:
+				errors.append("HEALING effect should not have a damage type set.")
+		Kind.TELEPORT:
+			if not teleport_item and not teleport_entity:
+				errors.append(
+						"TELEPORT effect needs teleport_item and/or teleport_entity.")
+			if damage_type:
+				errors.append("TELEPORT effect should not have a damage type set.")
+	return errors
+
+
+## Hides inspector fields that cannot apply to the current kind or target:
+## damage fields only for DAMAGE, teleport flags only for TELEPORT,
+## dice/sides for DAMAGE and HEALING, and ranges unless the effective
+## target is not SELF. Runtime rules are [method validate]'s job.
+func _validate_property(property: Dictionary) -> void:
+	var property_name: StringName = StringName(property["name"])
+	var usage: int = int(property["usage"])
+	var hide_in_editor: bool = false
+	if property_name == &"damage_type" or property_name == &"damage_element":
+		hide_in_editor = kind != Kind.DAMAGE
+	elif property_name == &"teleport_item" or property_name == &"teleport_entity":
+		hide_in_editor = kind != Kind.TELEPORT
+	elif property_name == &"dice" or property_name == &"sides":
+		hide_in_editor = kind != Kind.DAMAGE and kind != Kind.HEALING
+	elif property_name == &"min_range" or property_name == &"max_range":
+		hide_in_editor = get_target_kind() == Helper.SpellTarget.SELF
+	if hide_in_editor:
+		property["usage"] = usage & ~PROPERTY_USAGE_EDITOR
 
 
 func roll() -> int:

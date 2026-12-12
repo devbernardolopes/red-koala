@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WandData" format=3 uid="uid://vbye0n1irjie"]
 
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_qdsto"]
-[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_tym6l"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_tym6l"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_dpg6j"]
 [ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_v0q7v"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_g5rlx"]
@@ -16,6 +16,7 @@
 
 [sub_resource type="Resource" id="Resource_dpg6j"]
 script = ExtResource("2_tym6l")
+kind = 3
 mystic_modifier = -1
 target_kind = 2
 min_range = 4
@@ -28,6 +29,7 @@ metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_75ysk"]
 script = ExtResource("2_tym6l")
+kind = 3
 target_kind = 2
 min_range = 4
 max_range = 14
@@ -39,6 +41,7 @@ metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_vqf3x"]
 script = ExtResource("2_tym6l")
+kind = 3
 mystic_modifier = 1
 target_kind = 2
 min_range = 4

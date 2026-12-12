@@ -145,7 +145,7 @@ func _test_resolve_wand(bow_data: WeaponData, arrow_data: WeaponData,
 
 func _test_get_effect(healing_data: WandData) -> void:
 	var wand: Wand = _make_wand(healing_data, 3)
-	var effect: WandEffectData = Wands.get_effect(wand)
+	var effect: MysticEffectData = Wands.get_effect(wand)
 	_expect(effect != null and effect.dice == 2 and effect.sides == 4,
 			"A neutral healing wand should use the neutral effect.")
 	wand.mystic_modifier = Helper.MysticModifier.BLESSED

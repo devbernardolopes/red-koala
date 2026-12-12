@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="WandData" format=3 uid="uid://cco702i2x8ybc"]
 
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_nd1bm"]
-[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/wand_effect_data.gd" id="2_2iebq"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_2iebq"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_2iebq"]
 [ext_resource type="Resource" uid="uid://d2wo2ar4afa6c" path="res://resources/properties/life_regeneration.tres" id="5_bubf7"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="5_wau44"]
@@ -15,17 +15,17 @@
 
 [sub_resource type="Resource" id="Resource_ma8li"]
 script = ExtResource("2_2iebq")
+kind = 1
 mystic_modifier = -1
 dice = 1
 sides = 2
-healing_effect = true
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_gxca1"]
 script = ExtResource("2_2iebq")
+kind = 1
 dice = 2
 sides = 4
-healing_effect = true
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_f8pna"]
@@ -38,10 +38,10 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
 [sub_resource type="Resource" id="Resource_nd1bm"]
 script = ExtResource("2_2iebq")
+kind = 1
 mystic_modifier = 1
 dice = 3
 sides = 6
-healing_effect = true
 transients = Array[ExtResource("3_2iebq")]([SubResource("Resource_f8pna")])
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 

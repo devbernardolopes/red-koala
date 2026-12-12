@@ -151,8 +151,8 @@ func _check_healing_modifier(healing_data: WandData,
 func _test_healing_transient() -> void:
 	var quickness: PropertyData = _make_property(&"quickness", "Quickness")
 	var transient: TransientEffectData = _make_transient([quickness], 3, 1.0)
-	var effect: WandEffectData = WandEffectData.new()
-	effect.healing_effect = true
+	var effect: MysticEffectData = MysticEffectData.new()
+	effect.kind = MagicEffectData.Kind.HEALING
 	effect.dice = 1
 	effect.sides = 1
 	var transients: Array[TransientEffectData] = [transient]
@@ -332,7 +332,7 @@ func _test_area_effect_rejected() -> void:
 	target.hit_points = 50
 	var wand: Wand = _make_damage_wand(8, 2, 6, 4, [])
 	var wand_data: WandData = wand.data as WandData
-	(wand_data.effects[0] as WandEffectData).target_kind = Helper.SpellTarget.AREA
+	(wand_data.effects[0] as MysticEffectData).target_kind = Helper.SpellTarget.AREA
 	_equip(caster, _main_hand, wand)
 	_begin_action(caster)
 	Journal.clear()
@@ -351,7 +351,7 @@ func _test_area_effect_rejected() -> void:
 
 func _test_none_and_missing_effects_rejected() -> void:
 	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 80))
-	var none_effect: WandEffectData = WandEffectData.new()
+	var none_effect: MysticEffectData = MysticEffectData.new()
 	none_effect.target_kind = Helper.SpellTarget.DIRECTION
 	var none_wand: Wand = _make_wand_with_effect(none_effect, 3, "Test Wand")
 	_equip(caster, _main_hand, none_wand)
@@ -456,7 +456,8 @@ func wand_data_of(wand: Wand) -> WandData:
 
 func _make_damage_wand(range_value: int, dice_count: int, sides_count: int,
 		initial_charges: int, transients_list: Array[TransientEffectData]) -> Wand:
-	var effect: WandEffectData = WandEffectData.new()
+	var effect: MysticEffectData = MysticEffectData.new()
+	effect.kind = MagicEffectData.Kind.DAMAGE
 	effect.target_kind = Helper.SpellTarget.DIRECTION
 	effect.min_range = range_value
 	effect.max_range = range_value
@@ -469,13 +470,13 @@ func _make_damage_wand(range_value: int, dice_count: int, sides_count: int,
 			_fire_projectile_scene)
 
 
-func _make_wand_with_effect(effect: WandEffectData, initial_charges: int,
+func _make_wand_with_effect(effect: MysticEffectData, initial_charges: int,
 		wand_display_name: String,
 		projectile_scene: PackedScene = null) -> Wand:
 	var wand_data: WandData = WandData.new()
 	wand_data.name = wand_display_name
 	wand_data.max_charges = 10
-	var effects: Array[WandEffectData] = [effect]
+	var effects: Array[MysticEffectData] = [effect]
 	wand_data.effects = effects
 	wand_data.projectile_scene = projectile_scene
 	var wand: Wand = Wand.new()
