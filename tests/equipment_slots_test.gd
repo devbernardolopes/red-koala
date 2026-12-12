@@ -493,6 +493,45 @@ func _run() -> void:
 			and not quiver_equipped_visual.visible,
 			"Unequipping from the quiver should restore the regular visual.")
 
+	# An entity kind with its own body replaces the race body entirely:
+	# race-only slots stop accepting items, kind slots work everywhere.
+	var overriding_body: BodyData = BodyData.new()
+	overriding_body.anatomy = [offhand]
+	var overriding_data: EntityData = EntityData.new()
+	overriding_data.race = race
+	overriding_data.body = overriding_body
+	var overriding_entity: Entity = _make_entity(overriding_data)
+	add_child(overriding_entity)
+	_expect(overriding_entity.get_body() == overriding_body,
+			"Entity body should replace the race body.")
+	_expect(entity.get_body() == race.body,
+			"Entity without its own body should inherit the race body.")
+	var bodiless_race: RaceData = RaceData.new()
+	var bodiless_data: EntityData = EntityData.new()
+	bodiless_data.race = bodiless_race
+	var bodiless_entity: Entity = _make_entity(bodiless_data)
+	add_child(bodiless_entity)
+	_expect(bodiless_entity.get_body() == null,
+			"Entity with no body on kind or race should have no body.")
+	var race_slot_data: WeaponData = arrow_data.duplicate() as WeaponData
+	race_slot_data.equipped_on = [main_hand]
+	var race_slot_item: Item = _make_item(race_slot_data)
+	var kind_slot_data: WeaponData = sword_data.duplicate() as WeaponData
+	kind_slot_data.equipped_on = [offhand]
+	var kind_slot_item: Item = _make_item(kind_slot_data)
+	overriding_entity.inventory = [race_slot_item, kind_slot_item]
+	_expect(overriding_entity.equip(race_slot_item)
+			== Entity.EquipResult.NO_BODY_PART,
+			"Race-only slot should not accept items under an entity body.")
+	_expect(overriding_entity.equip(kind_slot_item)
+			== Entity.EquipResult.EQUIPPED,
+			"Entity body slot should accept a matching item.")
+	_expect(overriding_entity.get_equipped_items_in_slot(offhand) == [
+			kind_slot_item],
+			"Item should equip into the entity body's slot.")
+	_expect(Combat.attack_profile(overriding_entity).weapon == kind_slot_item,
+			"Combat should find the weapon through the entity body.")
+
 	await get_tree().process_frame
 	await get_tree().process_frame
 	hud.free()
@@ -502,7 +541,7 @@ func _run() -> void:
 			melee_item, projectile_item, lone_projectile_item, thrown_item,
 			gauntlet_like, quiver_ev_item, ring_a, ring_b, ring_c, ring_d,
 			ring_e, ring_f, cursed_ring, free_ring, wand_a, wand_b, choice_bow,
-			choice_sword]:
+			choice_sword, race_slot_item, kind_slot_item]:
 		if is_instance_valid(item):
 			item.free()
 	for item: Item in single_ground_items:
@@ -519,6 +558,8 @@ func _run() -> void:
 	cursed_entity.free()
 	wand_entity.free()
 	choice_entity.free()
+	overriding_entity.free()
+	bodiless_entity.free()
 	ground.free()
 	actions.free()
 	board.free()

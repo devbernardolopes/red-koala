@@ -2,7 +2,7 @@ class_name EntityData
 extends BaseData
 
 @export var race: RaceData = null
-## Not implemented yet.
+## TODO: Diets are not implemented yet.
 @export var diet: DietData = null
 ## Base ability scores shared by every entity of this kind.
 @export var base_abilities: AbilityScores = null
@@ -24,6 +24,9 @@ extends BaseData
 @export var speed: float = 0.0
 ## Flat bonus added to the race's natural armor.
 @export var natural_armor_bonus: int = 0
+## Body of this kind. When set, replaces the race's body; when null, the
+## race's body is inherited.
+@export var body: BodyData = null
 ## Innate attacks of this kind. When non-empty, replaces the race's
 ## natural attacks; the first entry is the one used.
 @export var natural_attacks: Array[NaturalAttackData] = []

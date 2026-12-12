@@ -17,10 +17,10 @@ walkable = false
 pushable = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2128424329]
-visible = false
 shape = SubResource("RectangleShape2D_crate")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=726786689]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
 texture = ExtResource("2_kn6iu")
 texture_offset = Vector2(24, 24)
 texture_scale = Vector2(5.3, 5.3)
@@ -28,4 +28,5 @@ polygon = PackedVector2Array(-24, -24, 24, -24, 24, 24, -24, 24)
 
 [node name="Light" type="PointLight2D" parent="." unique_id=1077701961]
 visible = false
+enabled = false
 texture = ExtResource("2_dwt0d")

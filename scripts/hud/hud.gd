@@ -21,6 +21,7 @@ signal ground_items_activated(items: Array[Item])
 signal ground_item_drink_requested(item: Item)
 signal choice_activated(choice: Variant)
 signal camera_recenter_requested
+signal wait_requested
 
 ## Every action that moves the active entity. While the inventory modifier is
 ## held they are swallowed by the HUD so numpad diagonals cannot leak into
@@ -37,6 +38,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var grimoire_panel: HudPanel = %GrimoirePanel
 @onready var action_panel: HudPanel = %ActionPanel
 @onready var recenter_camera_button: Button = %RecenterCameraButton
+@onready var wait_button: Button = %WaitButton
 @onready var journal_button: HudIconButton = %JournalButton
 @onready var character_button: HudIconButton = %CharacterButton
 @onready var grimoire_button: HudIconButton = %GrimoireButton
@@ -59,6 +61,7 @@ func _ready() -> void:
 	grimoire_panel.set_rows([])
 	action_panel.visible = false
 	recenter_camera_button.pressed.connect(_on_recenter_camera_pressed)
+	wait_button.pressed.connect(_on_wait_pressed)
 	inventory_panel.selection_changed.connect(_on_inventory_selection_changed)
 	_connect_panel_toggle(journal_panel, journal_button)
 	_connect_panel_toggle(character_panel, character_button)
@@ -80,6 +83,10 @@ func set_camera_detached(is_detached: bool) -> void:
 
 func _on_recenter_camera_pressed() -> void:
 	camera_recenter_requested.emit()
+
+
+func _on_wait_pressed() -> void:
+	wait_requested.emit()
 
 
 func _connect_panel_toggle(panel: Control, button: HudIconButton) -> void:
@@ -601,9 +608,11 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 	var body_parts: Array[AnatomyData] = []
 	if not is_instance_valid(entity) or not (entity.data is EntityData):
 		return body_parts
-	var race: RaceData = (entity.data as EntityData).race
-	if race:
-		body_parts = race.body.anatomy
+	if not (entity.data as EntityData).race:
+		return body_parts
+	var body: BodyData = entity.get_body()
+	if body:
+		body_parts = body.anatomy
 	return body_parts
 
 

@@ -616,6 +616,20 @@ func get_natural_attacks() -> Array[NaturalAttackData]:
 	return result
 
 
+## Body of this entity's kind: its own body when set, otherwise its race's.
+## [code]null[/code] without entity data, or when neither the kind nor its
+## race defines a body.
+func get_body() -> BodyData:
+	if not data is EntityData:
+		return null
+	var entity_data: EntityData = (data as EntityData)
+	if entity_data.body:
+		return entity_data.body
+	if entity_data.race:
+		return entity_data.race.body
+	return null
+
+
 ## Flat natural armor: the race's natural armor plus this kind's bonus.
 ## Zero without entity data or a race.
 func get_natural_armor() -> int:
@@ -1023,7 +1037,9 @@ func _sort_equipped_items() -> void:
 		item.set_equipped_visual_visible(draw_visual)
 		var slot_rank: int = 0
 		if data is EntityData and (data as EntityData).race and not slots.is_empty():
-			slot_rank = ((data as EntityData).race.body.anatomy as Array[AnatomyData]).find(slots[0])
+			var body: BodyData = get_body()
+			if body:
+				slot_rank = (body.anatomy as Array[AnatomyData]).find(slots[0])
 		entries.append({"item": item, "order": order, "slot_rank": slot_rank})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["order"]) != int(b["order"]):
@@ -1070,8 +1086,10 @@ func _candidate_equipment_slots(item_data: ItemData) -> Array[AnatomyData]:
 	var slots: Array[AnatomyData] = []
 	if not (data is EntityData) or not (data as EntityData).race:
 		return slots
-	var race: RaceData = (data as EntityData).race
-	for bodypart: AnatomyData in race.body.anatomy:
+	var body: BodyData = get_body()
+	if not body:
+		return slots
+	for bodypart: AnatomyData in body.anatomy:
 		if item_data.equipped_on.has(bodypart):
 			slots.append(bodypart)
 	if item_data.requires_all_slots and slots.size() != item_data.equipped_on.size():
@@ -1105,10 +1123,10 @@ func get_equipped_items() -> Array[Item]:
 		return result
 	if not (data as EntityData).race:
 		return result
-	if not (data as EntityData).race.body:
+	var body: BodyData = get_body()
+	if not body:
 		return result
-	if data is EntityData and (data as EntityData).race:
-		body_parts = (data as EntityData).race.body.anatomy
+	body_parts = body.anatomy
 	for part: AnatomyData in body_parts:
 		for item: Item in get_equipped_items_in_slot(part):
 			if not result.has(item):
@@ -1121,15 +1139,17 @@ func get_equipped_items() -> Array[Item]:
 	return result
 
 
-## Every body part occupied by [param item], in this race's authored body order.
+## Every body part occupied by [param item], in the entity's authored body order.
 func get_item_slots(item: Item) -> Array[AnatomyData]:
 	var result: Array[AnatomyData] = []
 	if not item or not (data is EntityData):
 		return result
-	var race: RaceData = (data as EntityData).race
-	if not race:
+	if not (data as EntityData).race:
 		return result
-	for part: AnatomyData in race.body.anatomy:
+	var body: BodyData = get_body()
+	if not body:
+		return result
+	for part: AnatomyData in body.anatomy:
 		if get_equipped_items_in_slot(part).has(item):
 			result.append(part)
 	return result
@@ -1443,7 +1463,7 @@ func equip(
 		return EquipResult.INVALID
 	if not (data as EntityData).race:
 		return EquipResult.INVALID
-	if not (data as EntityData).race.body:
+	if not get_body():
 		return EquipResult.INVALID
 	if not item:
 		return EquipResult.INVALID

@@ -292,6 +292,7 @@ func _ready() -> void:
 		_ranged_overlays.append(ranged_overlay)
 	follow_camera = Helper.find_control(self, "FollowCamera")
 	hud.camera_recenter_requested.connect(_on_camera_recenter_requested)
+	hud.wait_requested.connect(_on_wait_requested)
 	if follow_camera:
 		follow_camera.detached_changed.connect(hud.set_camera_detached)
 	active_level = get_or_create_level(initial_level)
@@ -720,6 +721,27 @@ func _cancel_path_move() -> void:
 func _on_camera_recenter_requested() -> void:
 	if follow_camera and is_instance_valid(current_player_entity):
 		follow_camera.target = current_player_entity
+
+
+## Waits for the active entity, as pressing [code]wait[/code] (Space) does.
+## While a click-to-move path is running the press only cancels it, again as
+## Space does, instead of spending the turn.
+func _on_wait_requested() -> void:
+	if _input_disabled:
+		return
+	if _ranged_active:
+		_exit_ranged_mode()
+	if _path_move_active:
+		_cancel_held_move()
+		return
+	_cancel_held_move()
+	if hud and hud.has_confirmation():
+		return
+	if not current_player_entity:
+		return
+	if not turn_manager or not turn_manager.is_player_turn():
+		return
+	turn_manager.request_wait()
 
 
 func _on_player_action_performed(actor: Entity) -> void:

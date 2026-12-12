@@ -9,9 +9,12 @@ static func get_equipped_wands(entity: Entity) -> Array[Wand]:
 	if not (entity.data is EntityData):
 		return result
 	var race: RaceData = (entity.data as EntityData).race
-	if not race or not race.body:
+	if not race:
 		return result
-	for part: AnatomyData in race.body.anatomy:
+	var body: BodyData = entity.get_body()
+	if not body:
+		return result
+	for part: AnatomyData in body.anatomy:
 		for equipped: Item in entity.get_equipped_items_in_slot(part):
 			if equipped is Wand and not result.has(equipped as Wand):
 				result.append(equipped as Wand)

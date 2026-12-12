@@ -15,19 +15,22 @@ static func get_loadout(entity: Entity) -> Dictionary:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return result
-	for part: AnatomyData in race.body.anatomy:
+	var body: BodyData = entity.get_body()
+	if not body:
+		return result
+	for part: AnatomyData in body.anatomy:
 		for equipped: Item in entity.get_equipped_items_in_slot(part):
 			if not equipped.data is WeaponData:
 				continue
 			var equipped_weapon: WeaponData = equipped.data as WeaponData
 			if not equipped_weapon.projectiles.is_empty():
-				var ammo: Item = _equipped_ammo(entity, race, equipped_weapon)
+				var ammo: Item = _equipped_ammo(entity, body, equipped_weapon)
 				if ammo:
 					result.launcher = equipped
 					result.projectile = ammo
 					result.thrown = false
 					return result
-	for part: AnatomyData in race.body.anatomy:
+	for part: AnatomyData in body.anatomy:
 		for equipped: Item in entity.get_equipped_items_in_slot(part):
 			if not equipped.data is WeaponData:
 				continue
@@ -82,14 +85,14 @@ static func _is_compatible_ammo(item: Item, launcher: WeaponData) -> bool:
 
 
 static func _equipped_ammo(
-		entity: Entity, race: RaceData, launcher: WeaponData) -> Item:
+		entity: Entity, body: BodyData, launcher: WeaponData) -> Item:
 	var selected: Item = entity.current_inventory_item
 	if is_instance_valid(selected) and _is_compatible_ammo(selected, launcher):
-		for part: AnatomyData in race.body.anatomy:
+		for part: AnatomyData in body.anatomy:
 			if (part.holds_projectiles
 					and entity.get_equipped_items_in_slot(part).has(selected)):
 				return selected
-	for part: AnatomyData in race.body.anatomy:
+	for part: AnatomyData in body.anatomy:
 		if not part.holds_projectiles:
 			continue
 		for item: Item in entity.get_equipped_items_in_slot(part):

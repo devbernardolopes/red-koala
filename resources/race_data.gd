@@ -1,6 +1,8 @@
 class_name RaceData
 extends BaseData
 
+## Body shared by every entity of this race. An entity kind with its own
+## body replaces this one.
 @export var body: BodyData = null
 @export var corpse_visual: PackedScene = null
 ## Natural talents (properties) for all entities of this race.
@@ -8,7 +10,7 @@ extends BaseData
 ## Common shared resistances of this race. Entities can have their own set of
 ## resistances as well.
 @export var resistances: Array[ResistanceEntry] = []
-## Not implemented yet. Materials this race is vulnerable.
+## TODO: Not implemented yet. Materials this race is vulnerable.
 @export var vulnerabilities: Array[MaterialData] = []
 ## The maximum values of the abilities for this race. A value of 0 (or a
 ## missing resource) means no cap beyond [member AbilityScores.HARD_MAX].

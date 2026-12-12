@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" uid="uid://dha1op47fn7og" path="res://assets/hud/backpack.svg" id="11_inventory_icon"]
 [ext_resource type="Texture2D" uid="uid://c3kmcau2ckylb" path="res://assets/hud/stone-tablet.svg" id="12_ground_icon"]
 [ext_resource type="Texture2D" uid="uid://mn1v7r7a4a5r" path="res://assets/hud/hamburger-menu.svg" id="13_menu_icon"]
+[ext_resource type="Texture2D" uid="uid://dy0lldxotr7m0" path="res://assets/hud/player-time.svg" id="14_wait_icon"]
+[ext_resource type="Texture2D" uid="uid://dif8tce63ypc7" path="res://assets/hud/treasure-map.svg" id="15_map_icon"]
 
 [node name="Hud" type="CanvasLayer" unique_id=1932912474]
 script = ExtResource("2_hud")
@@ -35,12 +37,43 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
+offset_left = -224.0
+offset_top = 16.0
+offset_right = -160.0
+offset_bottom = 80.0
+grow_horizontal = 0
+icon = ExtResource("6_recenter_icon")
+script = ExtResource("5_icon_button")
+
+[node name="WaitButton" type="Button" parent="Root" unique_id=1306093315]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -152.0
+offset_top = 16.0
+offset_right = -88.0
+offset_bottom = 80.0
+grow_horizontal = 0
+icon = ExtResource("14_wait_icon")
+script = ExtResource("5_icon_button")
+
+[node name="MapButton" type="Button" parent="Root" unique_id=1306093316]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
 offset_left = -80.0
 offset_top = 16.0
 offset_right = -16.0
 offset_bottom = 80.0
 grow_horizontal = 0
-icon = ExtResource("6_recenter_icon")
+disabled = true
+icon = ExtResource("15_map_icon")
 script = ExtResource("5_icon_button")
 
 [node name="GameMenuButton" type="Button" parent="Root" unique_id=1261175046]

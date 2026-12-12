@@ -487,9 +487,10 @@ func _schedule_auto_slot_actions(entity: Entity) -> void:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return
-	if not race.body:
+	var body: BodyData = entity.get_body()
+	if not body:
 		return
-	for slot: AnatomyData in race.body.anatomy:
+	for slot: AnatomyData in body.anatomy:
 		for identity: Dictionary in entity.get_auto_take_identities(slot):
 			var matching_items: Array[Item] = []
 			for item: Item in ground_items:
@@ -558,9 +559,10 @@ func _matches_last_equipped_auto_slot(entity: Entity, item: Item) -> bool:
 	var race: RaceData = (entity.data as EntityData).race
 	if not race:
 		return false
-	if not race.body:
+	var body: BodyData = entity.get_body()
+	if not body:
 		return false
-	for slot: AnatomyData in race.body.anatomy:
+	for slot: AnatomyData in body.anatomy:
 		for identity: Dictionary in entity.get_auto_take_identities(slot):
 			if entity.item_matches_stack_identity(item, identity):
 				return true
