@@ -10,47 +10,55 @@
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_e00c4"]
 [ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="6_6hb7q"]
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="7_4uk0y"]
+[ext_resource type="Resource" uid="uid://bpftfoy8vweab" path="res://resources/bodies/dragon_body.tres" id="8_6hb7q"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="11_u5kl7"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="12_n5yi6"]
+[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="13_36qm0"]
+[ext_resource type="Resource" uid="uid://bweqnk286bshg" path="res://resources/properties/dark_vision.tres" id="13_e00c4"]
+[ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e00c4"]
 
-[sub_resource type="Resource" id="Resource_g5pax"]
-script = ExtResource("1_1l6s3")
-ability = ExtResource("2_u5kl7")
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_62dvd"]
-script = ExtResource("1_1l6s3")
-ability = ExtResource("3_n5yi6")
-score = 11
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_evimd"]
-script = ExtResource("1_1l6s3")
-ability = ExtResource("4_36qm0")
-score = 13
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_hoe0h"]
-script = ExtResource("1_1l6s3")
-ability = ExtResource("5_e00c4")
-score = 12
-metadata/_custom_type_script = "uid://dtlu1bpk88pat"
-
-[sub_resource type="Resource" id="Resource_f8pna"]
+[sub_resource type="Resource" id="Resource_e00c4"]
 script = ExtResource("1_1l6s3")
 ability = ExtResource("6_6hb7q")
-score = 14
+score = 30
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
-[sub_resource type="Resource" id="Resource_m2qgp"]
+[sub_resource type="Resource" id="Resource_6hb7q"]
+script = ExtResource("1_1l6s3")
+ability = ExtResource("4_36qm0")
+score = 30
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_4uk0y"]
+script = ExtResource("1_1l6s3")
+ability = ExtResource("3_n5yi6")
+score = 30
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_4vem1"]
+script = ExtResource("1_1l6s3")
+ability = ExtResource("5_e00c4")
+score = 30
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_8rb72"]
 script = ExtResource("1_1l6s3")
 ability = ExtResource("7_4uk0y")
-score = 13
+score = 30
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_xgom1"]
+script = ExtResource("1_1l6s3")
+ability = ExtResource("2_u5kl7")
+score = 30
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [resource]
 script = ExtResource("1_q3od7")
+body = ExtResource("8_6hb7q")
 corpse_visual = ExtResource("2_wb154")
-base_abilities = Array[ExtResource("1_1l6s3")]([SubResource("Resource_g5pax"), SubResource("Resource_62dvd"), SubResource("Resource_evimd"), SubResource("Resource_hoe0h"), SubResource("Resource_f8pna"), SubResource("Resource_m2qgp")])
+talents = Array[ExtResource("12_n5yi6")]([ExtResource("13_e00c4"), ExtResource("14_e00c4")])
+base_abilities_cap = Array[ExtResource("1_1l6s3")]([SubResource("Resource_e00c4"), SubResource("Resource_6hb7q"), SubResource("Resource_4uk0y"), SubResource("Resource_4vem1"), SubResource("Resource_8rb72"), SubResource("Resource_xgom1")])
 id = &"dragon"
 name = "Dragon"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"

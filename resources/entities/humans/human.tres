@@ -22,13 +22,13 @@ metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 [sub_resource type="Resource" id="Resource_f8ttl"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("3_f8ttl")
-score = 7
+score = 6
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_s1nhv"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("4_s1nhv")
-score = 19
+score = 22
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_10tdf"]
@@ -40,13 +40,13 @@ metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 [sub_resource type="Resource" id="Resource_hre86"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("6_hre86")
-score = 16
+score = 18
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="Resource_crmlg"]
 script = ExtResource("1_5dy54")
 ability = ExtResource("7_crmlg")
-score = -2
+score = -6
 metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [resource]

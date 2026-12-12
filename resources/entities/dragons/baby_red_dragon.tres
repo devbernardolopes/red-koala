@@ -2,11 +2,54 @@
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_1hnd1"]
 [ext_resource type="Script" uid="uid://dtlu1bpk88pat" path="res://resources/ability_score_data.gd" id="1_11xnx"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_cw342"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_m5hgl"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="2_ntma0"]
 [ext_resource type="Resource" uid="uid://d14l6pyrrwm0f" path="res://resources/races/dragon.tres" id="3_11xnx"]
+[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="3_kcqou"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_pemil"]
+[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="4_okioq"]
+[ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="5_bofn2"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_dclqs"]
+[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="6_mxq24"]
+[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="7_0ousk"]
+[ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="8_oxkgc"]
+
+[sub_resource type="Resource" id="Resource_p7p5q"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("2_cw342")
+score = 17
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_i1bnd"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("3_kcqou")
+score = 10
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_a7q3i"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("4_okioq")
+score = 16
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_iui6i"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("5_bofn2")
+score = 12
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_v7mx6"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("6_mxq24")
+score = 11
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
+
+[sub_resource type="Resource" id="Resource_c5ehs"]
+script = ExtResource("1_11xnx")
+ability = ExtResource("7_0ousk")
+score = 15
+metadata/_custom_type_script = "uid://dtlu1bpk88pat"
 
 [sub_resource type="Resource" id="ResistanceEntry_fire"]
 script = ExtResource("2_m5hgl")
@@ -16,9 +59,18 @@ percent = 100
 [resource]
 script = ExtResource("3_pemil")
 race = ExtResource("3_11xnx")
+diet = ExtResource("8_oxkgc")
+abilities = Array[ExtResource("1_11xnx")]([SubResource("Resource_p7p5q"), SubResource("Resource_i1bnd"), SubResource("Resource_a7q3i"), SubResource("Resource_iui6i"), SubResource("Resource_v7mx6"), SubResource("Resource_c5ehs")])
+challenge = 10
 weight = 500.0
+hit_points = 178
+mana_points = 0
+attack = 14
+defense = 18
 resistances = Array[ExtResource("2_m5hgl")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_1hnd1")]([ExtResource("2_ntma0")])
+xp_reward = 5900
 id = &"baby_red_dragon"
 name = "Baby Red Dragon"
+description = "Young red dragons number among the most unpredictable of their kind. They seek territories rich with treasures and potential followers, raiding, burning, and slaughtering to enforce their will. Unless these dragons meet significant resistance, they cement their power and begin reigns of terror that can last for centuries."
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

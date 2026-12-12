@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://3p5um7c4hwac"]
+
+[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_0ghag"]
+[ext_resource type="Texture2D" uid="uid://dkfq0b3767wcg" path="res://assets/decals/empty-stone-altar.png" id="2_8tmdd"]
+[ext_resource type="Texture2D" uid="uid://bisd0fl6fknfd" path="res://assets/items/weapons/sword-01.png" id="3_metp5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="StoneAltar" type="Area2D" unique_id=1261332399]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_0ghag")
+walkable = false
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=792514378]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="BasePolygon" type="Polygon2D" parent="." unique_id=1065269664]
+texture = ExtResource("2_8tmdd")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="Polygon2D" type="Polygon2D" parent="BasePolygon" unique_id=1637523561]
+texture = ExtResource("3_metp5")
+texture_offset = Vector2(22, 10)
+texture_scale = Vector2(2, 2)
+texture_rotation = -2.3561945
+polygon = PackedVector2Array(-15.999996, -32, 16.000004, -32, 16.000004, 0, -15.999996, 0)

@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://s141b0fe5fug" path="res://scenes/decals/teleport_pad.tscn" id="11_uuyc6"]
 [ext_resource type="PackedScene" uid="uid://bf08ht43aa8bw" path="res://scenes/items/weapons/chakram.tscn" id="11_y3mqg"]
 [ext_resource type="PackedScene" uid="uid://bwabw8psj03hc" path="res://scenes/entities/humans/female_human.tscn" id="12_4yhaq"]
+[ext_resource type="PackedScene" uid="uid://3p5um7c4hwac" path="res://scenes/decals/stone_altar.tscn" id="12_fs8dh"]
 [ext_resource type="PackedScene" uid="uid://cub2bnerb05qq" path="res://scenes/items/amulets/jade_amulet.tscn" id="12_neukn"]
 [ext_resource type="PackedScene" uid="uid://c6gnp6dy86ea" path="res://scenes/items/rings/iron_ring.tscn" id="13_pxtfa"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="13_qy4h0"]
@@ -74,6 +75,7 @@
 [ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="66_b4uvt"]
 [ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
 [ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="67_mh2fl"]
+[ext_resource type="PackedScene" uid="uid://kyst01p7gkp7" path="res://scenes/items/weapons/vorpal_sword.tscn" id="67_x1e68"]
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="68_ul7wl"]
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="69_66qyd"]
 [ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="70_7oxed"]
@@ -198,6 +200,9 @@ destination = NodePath("../TeleportPad4")
 [node name="TeleportPad4" parent="Decals" unique_id=1719110240 node_paths=PackedStringArray("destination") instance=ExtResource("11_uuyc6")]
 position = Vector2(672, 1440)
 destination = NodePath("../TeleportPad3")
+
+[node name="StoneAltar" parent="Decals" unique_id=1261332399 instance=ExtResource("12_fs8dh")]
+position = Vector2(160, 992.06805)
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
@@ -540,6 +545,9 @@ position = Vector2(224, 1055.9734)
 position = Vector2(160, 1119.8698)
 data = ExtResource("65_01ysu")
 
+[node name="VorpalSword" parent="Items" unique_id=111442797 instance=ExtResource("67_x1e68")]
+position = Vector2(160, 1055.9734)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -610,5 +618,3 @@ team = 2
 
 [node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]
 position = Vector2(224, 992)
-is_invisible = false
-is_phasing = false

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://d1ep82rahx01o"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_dx4p8"]
+[ext_resource type="Resource" uid="uid://b0uyofyllt80t" path="res://resources/skills/heavy_blade.tres" id="2_cjcuf"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="3_27ajy"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_7y2ck"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/main_hand.tres" id="5_srwbg"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="6_b2jv5"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="7_oqbgp"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="8_36ikh"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="9_ju4df"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="10_molu8"]
+
+[resource]
+script = ExtResource("8_36ikh")
+category = ExtResource("2_cjcuf")
+damage_type = ExtResource("3_27ajy")
+damage_sides = 6
+attack_bonus = 2
+damage_bonus = 4
+finesse = true
+weight = 1.5
+material = ExtResource("7_oqbgp")
+equipped_on = Array[ExtResource("4_7y2ck")]([ExtResource("5_srwbg"), ExtResource("6_b2jv5")])
+max_enchantment = 10
+id = &"vorpal_sword"
+name = "Vorpal Sword"
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

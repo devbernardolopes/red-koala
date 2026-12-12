@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://bpftfoy8vweab"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_6ua6p"]
+[ext_resource type="Resource" uid="uid://michyosor3qv" path="res://resources/bodyparts/dragon_anatomy.tres" id="2_4t60d"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="3_cjpo2"]
+
+[resource]
+script = ExtResource("3_cjpo2")
+anatomy = Array[ExtResource("1_6ua6p")]([ExtResource("2_4t60d")])
+id = &"dragon_body"
+name = "Dragon Body"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"
