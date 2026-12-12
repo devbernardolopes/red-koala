@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_11qgg"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_18ve1"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="6_nuklg"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="ResistanceEntry_fire"]
 script = ExtResource("4_11qgg")
@@ -23,9 +24,25 @@ wisdom = 10
 charisma = 10
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 200
+dice_count = 4
+dice_sides = 10
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+base = 40
+dice_count = 2
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("6_nuklg")
 base_abilities = SubResource("AbilityScores_base_abilities")
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 race = ExtResource("3_majjd")
 weight = 1000.0
 resistances = Array[ExtResource("4_11qgg")]([SubResource("ResistanceEntry_fire")])

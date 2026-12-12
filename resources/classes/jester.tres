@@ -24,6 +24,7 @@
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="23_jpxnv"]
 [ext_resource type="Resource" uid="uid://tjeknujwwm4" path="res://resources/skills/whip.tres" id="24_y1xrc"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="25_class_skill"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_qb6bc"]
 script = ExtResource("5_80ex3")
@@ -103,13 +104,23 @@ skill = ExtResource("23_jpxnv")
 script = ExtResource("25_class_skill")
 skill = ExtResource("24_y1xrc")
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 11
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+base = 3
+dice_sides = 2
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("4_1qixq")
 distribution = Array[ExtResource("1_4jgyq")]([ExtResource("2_1qixq"), ExtResource("3_80ex3"), ExtResource("4_0748j")])
-base_hit_points = 11
-base_mana_points = 3
-mana_die_count = 1
-mana_die_sides = 2
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("5_80ex3")]([SubResource("Resource_qb6bc"), SubResource("Resource_h4vd0"), SubResource("Resource_7bkr8"), SubResource("Resource_uf01r"), SubResource("Resource_ewi85")])
 skills = Array[ExtResource("25_class_skill")]([SubResource("ClassSkill_abjuration"), SubResource("ClassSkill_bartering"), SubResource("ClassSkill_disc"), SubResource("ClassSkill_divination"), SubResource("ClassSkill_enchantment"), SubResource("ClassSkill_light_armor"), SubResource("ClassSkill_light_blade"), SubResource("ClassSkill_literacy"), SubResource("ClassSkill_mace"), SubResource("ClassSkill_music"), SubResource("ClassSkill_swimming"), SubResource("ClassSkill_whip")])
 id = &"jester"

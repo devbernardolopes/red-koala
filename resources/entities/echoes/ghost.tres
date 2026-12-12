@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_1dk0k"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_bx6c5"]
 [ext_resource type="Resource" uid="uid://dg1hrbexollpt" path="res://resources/races/echo.tres" id="4_wlvxq"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_dhssh"]
 script = ExtResource("1_w2l76")
@@ -17,11 +18,18 @@ wisdom = 8
 charisma = 8
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 22
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("4_bx6c5")
 race = ExtResource("4_wlvxq")
 diet = ExtResource("2_1dk0k")
 base_abilities = SubResource("Resource_dhssh")
+hp_progression = SubResource("DiceProgression_hp")
 weight = 50.0
 hit_points = 22
 mana_points = 0

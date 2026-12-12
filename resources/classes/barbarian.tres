@@ -27,6 +27,7 @@
 [ext_resource type="Resource" uid="uid://dfhr157nt13uq" path="res://resources/skills/riding.tres" id="25_xnhk1"]
 [ext_resource type="Resource" uid="uid://c2j7nr33pq80n" path="res://resources/skills/spear.tres" id="26_e7ghd"]
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="27_ic5ba"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_bxay1")
@@ -131,13 +132,22 @@ script = ExtResource("4_g6x1b")
 skill = ExtResource("27_ic5ba")
 metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 14
+dice_sides = 10
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+dice_sides = 1
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_3epri")
 distribution = Array[ExtResource("1_vfg63")]([ExtResource("2_g6x1b"), ExtResource("3_vtxke"), ExtResource("4_q08k5")])
-base_hit_points = 14
-hit_die_sides = 10
-mana_die_count = 1
-mana_die_sides = 1
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("2_bxay1")]([SubResource("Resource_m2qgp"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h")])
 skills = Array[ExtResource("4_g6x1b")]([SubResource("Resource_evimd"), SubResource("Resource_62dvd"), SubResource("Resource_g5pax"), SubResource("Resource_owino"), SubResource("Resource_tv8vw"), SubResource("Resource_o730d"), SubResource("Resource_qhp5q"), SubResource("Resource_278yk"), SubResource("Resource_rfflc"), SubResource("Resource_8inq1"), SubResource("Resource_msgew"), SubResource("Resource_t2xbi"), SubResource("Resource_4sl13"), SubResource("Resource_g1d04"), SubResource("Resource_w7xus"), SubResource("Resource_oqaoi"), SubResource("Resource_w2x1q")])
 id = &"barbarian"

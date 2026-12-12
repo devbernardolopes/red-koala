@@ -7,6 +7,12 @@ extends BaseData
 @export var level: int = 1
 ## Base ability scores shared by every entity of this kind.
 @export var base_abilities: AbilityScores = null
+## Hit point progression used only when the entity has no class. Null means
+## base 1 and only the minimum gain per level.
+@export var hp_progression: DiceProgression = null
+## Mana progression used only when the entity has no class. Null means
+## base 0 and no mana gain on level-up.
+@export var mana_progression: DiceProgression = null
 @export var challenge: int = 1
 @export var difficulty: int = 1
 ## If greater than 0.0 it will override [param base_weight] of the race of this

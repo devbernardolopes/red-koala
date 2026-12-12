@@ -12,6 +12,7 @@
 [ext_resource type="Resource" uid="uid://cvtxns1trg6pu" path="res://resources/properties/see_invisible.tres" id="9_stfpj"]
 [ext_resource type="Resource" uid="uid://crq4chdp0fepr" path="res://resources/properties/deflection.tres" id="10_dllyv"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="11_class_skill"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_4gsvf"]
 script = ExtResource("2_7qvnp")
@@ -43,13 +44,22 @@ level = 18
 property = ExtResource("10_dllyv")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 10
+dice_sides = 7
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+dice_sides = 1
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_t4rs2")
 distribution = Array[ExtResource("1_w2oik")]([ExtResource("2_v41cd"), ExtResource("3_4gsvf"), ExtResource("4_c2bty")])
-base_hit_points = 10
-hit_die_sides = 7
-mana_die_count = 1
-mana_die_sides = 1
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("2_7qvnp")]([SubResource("Resource_4gsvf"), SubResource("Resource_c2bty"), SubResource("Resource_46qem"), SubResource("Resource_1t6h8"), SubResource("Resource_c75gy")])
 id = &"rogue"
 name = "Rogue"

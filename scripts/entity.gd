@@ -236,10 +236,7 @@ func _init_values() -> void:
 			if class_skill and class_skill.skill:
 				skills[class_skill.skill] = clampi(class_skill.starting_level,
 						SkillProgression.min_value(), SkillProgression.max_value())
-		max_hit_points = (entity_class as ClassData).base_hit_points
-		hit_points = max_hit_points
-		max_mana_points = (entity_class as ClassData).base_mana_points
-		mana_points = max_mana_points
+	_init_pools()
 	total_speed = entity_race_data.base_speed + speed_modifier
 	xp = Helper.LEVEL_CHART.get(level)
 
@@ -292,22 +289,75 @@ func gain_xp(amount: int) -> int:
 	return gained
 
 
-## Rises one level, rolling the class's hit and mana dice. The Constitution
+## The active hit point progression: the class's when this entity has a
+## class, otherwise its kind's own. Null means no progression was authored.
+func _hp_progression() -> DiceProgression:
+	if entity_class:
+		return entity_class.hp_progression
+	if data is EntityData:
+		return (data as EntityData).hp_progression
+	return null
+
+
+## The active mana progression, with the same class-wins rule as
+## [_hp_progression].
+func _mana_progression() -> DiceProgression:
+	if entity_class:
+		return entity_class.mana_progression
+	if data is EntityData:
+		return (data as EntityData).mana_progression
+	return null
+
+
+## Hit points gained from one level-up under [param progression]: its roll
+## (0 without a progression) plus the Constitution modifier, at least 1.
+func _hp_gain(progression: DiceProgression) -> int:
+	var rolled: int = progression.roll_gain() if progression else 0
+	return maxi(1, rolled + get_ability_modifier(&"CON"))
+
+
+## Mana gained from one level-up under [param progression]. A missing
+## progression, or one with neither dice nor a fixed bonus, gains nothing;
+## otherwise the roll plus the Wisdom modifier, at least 0.
+func _mana_gain(progression: DiceProgression) -> int:
+	if not progression:
+		return 0
+	if progression.dice_sides <= 0 and progression.fixed_bonus == 0:
+		return 0
+	return maxi(0, progression.roll_gain() + get_ability_modifier(&"WIS"))
+
+
+## (Re)sets the hit and mana pools from the active progressions' bases, then
+## silently applies the gains for every level already granted at placement,
+## so an entity starting at level N has N-1 level-ups of pools. Computed
+## from scratch on every call, so repeating it never stacks gains. Emits no
+## signals and shows no labels.
+func _init_pools() -> void:
+	var hp_progression: DiceProgression = _hp_progression()
+	var mana_progression: DiceProgression = _mana_progression()
+	max_hit_points = hp_progression.base if hp_progression else 1
+	max_mana_points = mana_progression.base if mana_progression else 0
+	hit_points = max_hit_points
+	mana_points = max_mana_points
+	for _level_index: int in range(maxi(level - 1, 0)):
+		var gained_hit_points: int = _hp_gain(hp_progression)
+		max_hit_points += gained_hit_points
+		hit_points += gained_hit_points
+		var gained_mana: int = _mana_gain(mana_progression)
+		max_mana_points += gained_mana
+		mana_points += gained_mana
+
+
+## Rises one level, rolling the active progression's dice. The Constitution
 ## modifier is added to the hit points; the Wisdom modifier to the mana.
 func _level_up() -> void:
 	level += 1
-	if entity_class:
-		var gained_hit_points: int = maxi(1, Dice.roll(
-				entity_class.hit_die_count,
-				entity_class.hit_die_sides) + get_ability_modifier(&"CON"))
-		max_hit_points += gained_hit_points
-		hit_points += gained_hit_points
-		if entity_class.mana_die_sides > 0:
-			var gained_mana: int = maxi(0, Dice.roll(
-					entity_class.mana_die_count,
-					entity_class.mana_die_sides) + get_ability_modifier(&"WIS"))
-			max_mana_points += gained_mana
-			mana_points += gained_mana
+	var gained_hit_points: int = _hp_gain(_hp_progression())
+	max_hit_points += gained_hit_points
+	hit_points += gained_hit_points
+	var gained_mana: int = _mana_gain(_mana_progression())
+	max_mana_points += gained_mana
+	mana_points += gained_mana
 	leveled_up.emit(level)
 
 

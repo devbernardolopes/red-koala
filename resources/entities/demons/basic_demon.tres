@@ -8,6 +8,7 @@
 [ext_resource type="Resource" uid="uid://bqxtprr7rmjxk" path="res://resources/properties/conflict.tres" id="3_yhqvl"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="6_tup78"]
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_scor1"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="ResistanceEntry_fire"]
 script = ExtResource("2_ugsue")
@@ -24,9 +25,17 @@ wisdom = 9
 charisma = 6
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 30
+dice_count = 2
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_mgnk2")
 base_abilities = SubResource("AbilityScores_base_abilities")
+hp_progression = SubResource("DiceProgression_hp")
 race = ExtResource("3_l0wnd")
 resistances = Array[ExtResource("2_ugsue")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_u1hwb")]([ExtResource("2_mgnk2"), ExtResource("3_yhqvl")])

@@ -21,6 +21,7 @@
 [ext_resource type="Resource" uid="uid://cxv7fsaywf3mm" path="res://resources/skills/dart.tres" id="20_3thry"]
 [ext_resource type="Resource" uid="uid://cc7jh0vbmdys1" path="res://resources/skills/sling.tres" id="21_4nmuv"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="22_class_skill"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("5_i4enn")
@@ -94,12 +95,22 @@ skill = ExtResource("20_3thry")
 script = ExtResource("22_class_skill")
 skill = ExtResource("21_4nmuv")
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 10
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+base = 6
+dice_sides = 2
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("2_7ji3j")
-base_hit_points = 10
-base_mana_points = 6
-mana_die_count = 1
-mana_die_sides = 2
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("5_i4enn")]([SubResource("Resource_m2qgp"), SubResource("Resource_f8pna")])
 skills = Array[ExtResource("22_class_skill")]([SubResource("ClassSkill_abjuration"), SubResource("ClassSkill_divination"), SubResource("ClassSkill_enchantment"), SubResource("ClassSkill_evocation"), SubResource("ClassSkill_literacy"), SubResource("ClassSkill_transmutation"), SubResource("ClassSkill_staff"), SubResource("ClassSkill_clerical"), SubResource("ClassSkill_light_armor"), SubResource("ClassSkill_light_blade"), SubResource("ClassSkill_bartering"), SubResource("ClassSkill_crafting"), SubResource("ClassSkill_club"), SubResource("ClassSkill_dart"), SubResource("ClassSkill_sling")])
 id = &"wizard"

@@ -6,6 +6,7 @@
 [ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="2_qthgt"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_c880q"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_cnxgt"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_kyy2w"]
 script = ExtResource("1_5dy54")
@@ -17,11 +18,25 @@ wisdom = 14
 charisma = 2
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 8
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+base = 2
+dice_sides = 4
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_cnxgt")
 race = ExtResource("2_cnxgt")
 diet = ExtResource("2_qthgt")
 base_abilities = SubResource("Resource_kyy2w")
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 id = &"human"
 name = "Human"
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

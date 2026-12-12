@@ -9,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://dpac7j6oilm4r" path="res://resources/properties/clarity.tres" id="10_woi83"]
 [ext_resource type="Resource" uid="uid://bkuu0smdclcp6" path="res://resources/properties/levitation.tres" id="11_p1byt"]
 [ext_resource type="Resource" uid="uid://d2wo2ar4afa6c" path="res://resources/properties/life_regeneration.tres" id="12_dvbfl"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_u5em4"]
 script = ExtResource("1_jmtpm")
@@ -20,12 +21,28 @@ wisdom = 11
 charisma = 14
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 120
+dice_count = 3
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+base = 50
+dice_count = 2
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_krojw")
 race = ExtResource("2_krojw")
 diet = ExtResource("2_nqxfp")
 level = 32
 base_abilities = SubResource("Resource_u5em4")
+hp_progression = SubResource("DiceProgression_hp")
+mana_progression = SubResource("DiceProgression_mana")
 challenge = 1508
 difficulty = 34
 weight = 125.0

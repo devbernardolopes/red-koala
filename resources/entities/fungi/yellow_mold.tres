@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_hedca"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_1w02h"]
 [ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="5_u4rrp"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_eys7j"]
 script = ExtResource("1_efuky")
@@ -24,11 +25,18 @@ type = ExtResource("5_u4rrp")
 percent = 100
 metadata/_custom_type_script = "uid://bj5xnxfj5o4ru"
 
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 5
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
 [resource]
 script = ExtResource("3_1w02h")
 race = ExtResource("2_1w02h")
 diet = ExtResource("1_1w02h")
 base_abilities = SubResource("Resource_eys7j")
+hp_progression = SubResource("DiceProgression_hp")
 challenge = 3
 difficulty = 2
 weight = 2.5
