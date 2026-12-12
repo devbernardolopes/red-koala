@@ -204,6 +204,9 @@ func drink(entity: Entity, item: Item) -> bool:
 			resolved_board.get_origin(entity)).has(item)
 	if not entity.inventory.has(item) and not on_ground:
 		return false
+	if (on_ground and not entity.inventory.has(item)
+			and not entity.can_reach_ground()):
+		return _refuse_ground_reach(entity)
 	if not entity.drink(item):
 		return false
 	AudioManager.play(Helper.SLIME_000)
@@ -227,6 +230,8 @@ func read(entity: Entity, item: Item) -> bool:
 			resolved_board.get_origin(entity)).has(item)
 	if not in_inventory and not on_ground:
 		return false
+	if on_ground and not in_inventory and not entity.can_reach_ground():
+		return _refuse_ground_reach(entity)
 	if item.data is ScrollData:
 		return _read_scroll(entity, item, resolved_board, in_inventory)
 	if not entity.read(item):
@@ -290,6 +295,15 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 	return true
 
 
+## Refuses a ground interaction [param entity] cannot reach (levitating
+## without flying): a CAN'T REACH label and a journal line, and the turn is
+## never spent. Always returns false for the returning call sites.
+func _refuse_ground_reach(entity: Entity) -> bool:
+	entity.show_floating_label("CAN'T REACH")
+	Journal.cant_reach(entity)
+	return false
+
+
 func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if items.is_empty() or not _can_act(entity):
 		return false
@@ -307,6 +321,8 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 				or not representative.is_same_stack_as(item)):
 			continue
 		eligible_items.append(item)
+	if not eligible_items.is_empty() and not entity.can_reach_ground():
+		return _refuse_ground_reach(entity)
 	var transferred: Array[Item] = entity.take_items(eligible_items)
 	if transferred.is_empty():
 		return false
@@ -339,6 +355,11 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 			continue
 		var phase: StringName = request.get("phase", &"")
 		if phase == &"take":
+			# Levitating entities silently skip ground takes; an equip of
+			# something already carried below still runs.
+			if not entity.can_reach_ground():
+				entity.pending_auto_slot_actions.pop_front()
+				continue
 			if resolved_board.get_origin(entity) != request.get("origin"):
 				entity.pending_auto_slot_actions.pop_front()
 				continue
@@ -382,7 +403,7 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 
 
 func _schedule_auto_slot_actions(entity: Entity) -> void:
-	if not is_instance_valid(entity):
+	if not is_instance_valid(entity) or not entity.can_reach_ground():
 		return
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
@@ -420,7 +441,8 @@ func _schedule_auto_slot_actions(entity: Entity) -> void:
 ## encumbrance then applies through the normal inventory signals.
 func _auto_take(entity: Entity) -> void:
 	var resolved_board: Board = _board_for(entity)
-	if not is_instance_valid(entity) or not resolved_board:
+	if (not is_instance_valid(entity) or not resolved_board
+			or not entity.can_reach_ground()):
 		return
 	var candidates: Array[Item] = []
 	var taken: bool = false

@@ -6,11 +6,12 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_fyjvb"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_fire"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="4_flight"]
+[ext_resource type="Resource" uid="uid://bkuu0smdclcp6" path="res://resources/properties/levitation.tres" id="5_levitation"]
 
 [sub_resource type="Resource" id="DamageEffect_lava"]
 script = ExtResource("2_effect")
 damage_type = ExtResource("3_fire")
-contact_immunity_properties = Array[ExtResource("2_fyjvb")]([ExtResource("4_flight")])
+contact_immunity_properties = Array[ExtResource("2_fyjvb")]([ExtResource("4_flight"), ExtResource("5_levitation")])
 
 [resource]
 script = ExtResource("1_terrain")

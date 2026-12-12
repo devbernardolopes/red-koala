@@ -85,6 +85,12 @@ var active_transient_effects: Array[Dictionary] = []
 	set(v):
 		is_flying = v
 		_toggle_flying(v)
+## Levitation without flight: hovers and moves like flying, but the ground
+## stays out of reach. Only set while not flying; see [_update_properties].
+@export var is_levitating: bool = false:
+	set(v):
+		is_levitating = v
+		_toggle_levitating(v)
 @export_category("Mechanics")
 ## Logical eight-way facing. Vertical facing preserves the latest visual side.
 @export var facing: Helper.Facing = Helper.Facing.SOUTH
@@ -368,9 +374,16 @@ func _level_up() -> void:
 func get_move_mode() -> Helper.MoveMode:
 	if is_phasing:
 		return Helper.MoveMode.PHASE
-	if is_flying:
+	if is_flying or is_levitating:
 		return Helper.MoveMode.FLY
 	return Helper.MoveMode.WALK
+
+
+## Whether this entity can reach items lying on the ground. Levitating
+## without flying hovers above them; flight wins over levitation, so a
+## flying entity always reaches the ground.
+func can_reach_ground() -> bool:
+	return not is_levitating
 
 
 ## Hook for future teleport immunity.
@@ -382,7 +395,7 @@ func get_contact_flags() -> int:
 	var flags: int = 0
 	if is_phasing:
 		flags |= 4
-	if is_flying:
+	if is_flying or is_levitating:
 		flags |= 2
 	if flags == 0:
 		flags = 1
@@ -741,15 +754,21 @@ func _toggle_flying(_toggle: bool) -> void:
 	_refresh_hover()
 
 
+func _toggle_levitating(_toggle: bool) -> void:
+	_refresh_hover()
+
+
 ## Idle, flying and phasing are independent hover channels, so all enabled
-## motions run together. The dead stop all three.
+## motions run together. The dead stop all three. Levitation shares the
+## flying channel, so both together still hover exactly once.
 func _refresh_hover() -> void:
 	var animator: VisualAnimator = get_visual()
 	if not animator:
 		return
 	var _alive: bool = not is_dead
 	animator.set_hover_channel(VisualAnimator.Hover.IDLE, _alive)
-	animator.set_hover_channel(VisualAnimator.Hover.FLYING, _alive and is_flying)
+	animator.set_hover_channel(
+			VisualAnimator.Hover.FLYING, _alive and (is_flying or is_levitating))
 	animator.set_hover_channel(VisualAnimator.Hover.PHASING, _alive and is_phasing)
 
 
@@ -890,17 +909,24 @@ func _update_properties() -> void:
 
 	var was_invisible: bool = is_invisible
 	is_flying = false
+	is_levitating = false
 	is_phasing = false
 	is_invisible = false
+	var has_levitation: bool = false
 	_update_resistances()
 	total_speed = _get_total_speed()
 	for property: PropertyData in current_properties:
 		if property.id == &"flight":
 			is_flying = true
+		elif property.id == &"levitation":
+			has_levitation = true
 		elif property.id == &"phasing":
 			is_phasing = true
 		elif property.id == &"invisibility":
 			is_invisible = true
+	# Flight wins over levitation: a flying entity is flying only and keeps
+	# its reach to the ground.
+	is_levitating = has_levitation and not is_flying
 	if is_invisible != was_invisible:
 		clear_touch_sense()
 	_effective_property_ids = current_property_ids
