@@ -11,6 +11,7 @@ const ACTION_OPEN: StringName = &"open"
 const ACTION_CLOSE: StringName = &"close"
 const ACTION_LOCK: StringName = &"lock"
 const ACTION_UNLOCK: StringName = &"unlock"
+const ACTION_BLINK: StringName = &"blink"
 const ACTION_BREAK: StringName = &"break"
 
 @export var requires: Array[Goal] = []
@@ -90,6 +91,75 @@ func attempt_unlock(actor: Entity) -> bool:
 	return true
 
 
+## Whether [param actor] may blink through this door at all: it has the
+## blinking property, this door allows blinking and is closed or locked
+## (never open, broken or wall-concealed), and the door is no larger than
+## the actor (bigger creatures blink farther). Landing space and direction
+## are resolved when the blink is used.
+func can_blink_through(actor: Entity) -> bool:
+	if (not is_instance_valid(actor) or _is_open or _is_broken
+			or is_concealed_by_wall() or not allows_blinking):
+		return false
+	if not actor.has_property_id(&"blinking"):
+		return false
+	return tile_size <= actor.tile_size
+
+
+## The orthogonal direction from [param actor]'s footprint toward this door
+## when the footprints touch along one axis, or [constant Vector2i.ZERO]
+## when they do not (including diagonal corner touches).
+func get_blink_direction(actor: Entity) -> Vector2i:
+	if not is_instance_valid(actor):
+		return Vector2i.ZERO
+	var origins: Array = _blink_origins(actor)
+	if origins.is_empty():
+		return Vector2i.ZERO
+	var actor_origin: Vector2i = origins[0]
+	var door_origin: Vector2i = origins[1]
+	if (actor_origin.x + actor.tile_size == door_origin.x
+			and _footprint_ranges_overlap(
+					actor_origin.y, actor.tile_size, door_origin.y, tile_size)):
+		return Vector2i.RIGHT
+	if (door_origin.x + tile_size == actor_origin.x
+			and _footprint_ranges_overlap(
+					actor_origin.y, actor.tile_size, door_origin.y, tile_size)):
+		return Vector2i.LEFT
+	if (actor_origin.y + actor.tile_size == door_origin.y
+			and _footprint_ranges_overlap(
+					actor_origin.x, actor.tile_size, door_origin.x, tile_size)):
+		return Vector2i.DOWN
+	if (door_origin.y + tile_size == actor_origin.y
+			and _footprint_ranges_overlap(
+					actor_origin.x, actor.tile_size, door_origin.x, tile_size)):
+		return Vector2i.UP
+	return Vector2i.ZERO
+
+
+## Board-index origins for [method get_blink_direction] when both elements
+## are registered on a resolvable board, else origins derived from their
+## positions (which placement keeps in agreement with the index).
+func _blink_origins(actor: Entity) -> Array:
+	var resolved_board: Board = null
+	var door_level: Level = Level.of(self)
+	if door_level:
+		resolved_board = door_level.board
+	if not resolved_board:
+		var actor_level: Level = Level.of(actor)
+		resolved_board = actor_level.board if actor_level else null
+	if (resolved_board and resolved_board.get_all_elements().has(actor)
+			and resolved_board.get_all_elements().has(self)):
+		return [resolved_board.get_origin(actor), resolved_board.get_origin(self)]
+	return [
+		Board.world_to_origin(actor.position, actor.tile_size),
+		Board.world_to_origin(position, tile_size),
+	]
+
+
+func _footprint_ranges_overlap(a_start: int, a_size: int,
+		b_start: int, b_size: int) -> bool:
+	return a_start < b_start + b_size and b_start < a_start + a_size
+
+
 func get_interaction_choices(actor: Entity) -> Array[Dictionary]:
 	var choices: Array[Dictionary] = []
 	if _is_broken or is_concealed_by_wall():
@@ -104,6 +174,8 @@ func get_interaction_choices(actor: Entity) -> Array[Dictionary]:
 			choices.append({"text": "Open", "meta": ACTION_OPEN})
 			if lock_data and has_equipped_key_for_lock(actor):
 				choices.append({"text": "Lock", "meta": ACTION_LOCK})
+	if can_blink_through(actor) and get_blink_direction(actor) != Vector2i.ZERO:
+		choices.append({"text": "Blink through", "meta": ACTION_BLINK})
 	if is_breakable():
 		choices.append({"text": "Break", "meta": ACTION_BREAK})
 	return choices
@@ -143,12 +215,32 @@ func perform_interaction(actor: Entity, action_id: StringName) -> bool:
 				return true
 			else:
 				return false
+		ACTION_BLINK:
+			if not can_blink_through(actor):
+				return false
+			var actions = _entity_actions()
+			if not actions:
+				return false
+			# Blink sets the acted flag itself (a blocked blink still
+			# spends the action); interact_with_object also marks it.
+			return actions.blink(actor, self)
 		ACTION_BREAK:
 			if not is_breakable():
 				return false
 			attempt_break(actor)
 			return true
 	return false
+
+
+## The [EntityActions] instance owned by the universe above this door, so
+## [method perform_interaction] can route blinking through the action layer
+## without a hard reference cycle. Null when no universe is wired up.
+func _entity_actions():
+	var resolved_universe: Universe = Universe.of(self)
+	if (resolved_universe
+			and is_instance_valid(resolved_universe.turn_manager)):
+		return resolved_universe.turn_manager.actions
+	return null
 
 
 ## Updates the concealed wall after requirements change; the Door itself remains

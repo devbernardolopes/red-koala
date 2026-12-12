@@ -419,6 +419,18 @@ func cant_reach(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't reach the ground" % _actor_name(actor))
 
 
+func blinked(actor: Entity, source: Node) -> void:
+	_add_for(actor, "%s blinked through %s" % [
+			_actor_name(actor),
+			_object_name(source)])
+
+
+func blink_blocked(actor: Entity, source: Node) -> void:
+	_add_for(actor, "%s was blocked blinking through %s" % [
+			_actor_name(actor),
+			_object_name(source)])
+
+
 func entered_dungeon(actor: Entity = null) -> void:
 	_add_for(actor, "%s entered the dungeon" % _actor_name(actor))
 

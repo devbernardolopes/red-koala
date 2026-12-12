@@ -90,6 +90,10 @@ func interact_with_object(
 			or not resolved_board.get_all_elements().has(target)
 			or not resolved_board.is_footprints_adjacent(entity, target)):
 		return false
+	# Blinking is an action-layer move, not door state: route it here so the
+	# acted flag and the blocked outcome are owned in one place.
+	if target is Door and action_id == Door.ACTION_BLINK:
+		return blink(entity, target as Door)
 	for choice: Dictionary in target.get_interaction_choices(entity):
 		if choice.get("meta") != action_id:
 			continue
@@ -98,6 +102,49 @@ func interact_with_object(
 		_acted = true
 		return true
 	return false
+
+
+## Blinks [param entity] through [param door] to the tile immediately past
+## the door's footprint. A landing that fails occupancy still spends the
+## action and shows BLOCKED; anything invalid before that (no blinking
+## property, an open/broken/wall-concealed door, a door larger than the
+## entity, or no orthogonal adjacency) refuses for free. Returns true when
+## the attempt resolved either way, so interaction routing treats a blocked
+## blink as performed. No mana and no dice are involved.
+func blink(entity: Entity, door: Door) -> bool:
+	if not _can_act(entity) or not is_instance_valid(door):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if (not resolved_board or not resolved_board.get_all_elements().has(door)
+			or not door.can_blink_through(entity)):
+		return false
+	var direction: Vector2i = door.get_blink_direction(entity)
+	if direction == Vector2i.ZERO:
+		return false
+	var entity_origin: Vector2i = resolved_board.get_origin(entity)
+	var door_origin: Vector2i = resolved_board.get_origin(door)
+	var dest_origin: Vector2i = entity_origin
+	match direction:
+		Vector2i.RIGHT:
+			dest_origin.x = door_origin.x + door.tile_size
+		Vector2i.LEFT:
+			dest_origin.x = door_origin.x - entity.tile_size
+		Vector2i.DOWN:
+			dest_origin.y = door_origin.y + door.tile_size
+		Vector2i.UP:
+			dest_origin.y = door_origin.y - entity.tile_size
+	entity.face(direction)
+	if not resolved_board.can_occupy(
+			entity, dest_origin, entity.get_move_mode()):
+		entity.show_floating_label("BLOCKED")
+		Journal.blink_blocked(entity, door)
+		_acted = true
+		return true
+	_move_element_to(entity, dest_origin)
+	_auto_take(entity)
+	Journal.blinked(entity, door)
+	_acted = true
+	return true
 
 
 func break_object(entity: Entity, target: Base) -> bool:
@@ -1290,7 +1337,18 @@ func _move_element(element: Base, dir: Vector2i) -> void:
 	var resolved_board: Board = _board_for(element)
 	if not resolved_board:
 		return
-	resolved_board.move_element(element, resolved_board.get_origin(element) + dir)
+	_move_element_to(element, resolved_board.get_origin(element) + dir)
+
+
+## Moves [param element] to [param to_origin] with every follow-up a normal
+## step fires: teleport pads under the landing tile, index sync from the
+## final position, and the universe's after-move handling (fog dispel for
+## the player, environment updates). Shared by steps and blinks.
+func _move_element_to(element: Base, to_origin: Vector2i) -> void:
+	var resolved_board: Board = _board_for(element)
+	if not resolved_board:
+		return
+	resolved_board.move_element(element, to_origin)
 	for other: Base in resolved_board.get_elements_at(resolved_board.get_origin(element)):
 		if other is TeleportPad:
 			# Teleporting sets the position directly, so the index has to catch

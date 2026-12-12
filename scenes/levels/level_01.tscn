@@ -550,39 +550,50 @@ tile_set = ExtResource("fog_tiles")
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
 position = Vector2(1104, 1250)
+is_levitating = null
 
 [node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
 position = Vector2(920, 908.67303)
+is_levitating = null
 hit_material = ExtResource("74_cjbm0")
 
 [node name="AdultRedDragon" parent="Entities" unique_id=1609378603 instance=ExtResource("66_bfhwr")]
 position = Vector2(832, 1280)
+is_levitating = null
 
 [node name="BabyRedDragon2" parent="Entities" unique_id=2059599123 instance=ExtResource("24_esvp2")]
 position = Vector2(932.0639, 1057.2598)
+is_levitating = null
 team = 3
 hit_material = ExtResource("74_cjbm0")
 
 [node name="YellowMold" parent="Entities" unique_id=1446963010 instance=ExtResource("82_501ou")]
 position = Vector2(480, 1248)
+is_levitating = null
 
 [node name="YellowMold2" parent="Entities" unique_id=687740053 instance=ExtResource("82_501ou")]
 position = Vector2(-32, 1056.1058)
+is_levitating = null
 
 [node name="YellowMold3" parent="Entities" unique_id=767290541 instance=ExtResource("82_501ou")]
 position = Vector2(-200, 1055.9734)
+is_levitating = null
 
 [node name="YellowMold4" parent="Entities" unique_id=873918558 instance=ExtResource("82_501ou")]
 position = Vector2(-128, 1107.0211)
+is_levitating = null
 
 [node name="YellowMold5" parent="Entities" unique_id=752412654 instance=ExtResource("82_501ou")]
 position = Vector2(-120, 981.8785)
+is_levitating = null
 
 [node name="YellowMold6" parent="Entities" unique_id=533977778 instance=ExtResource("82_501ou")]
 position = Vector2(-272, 1124.1442)
+is_levitating = null
 
 [node name="YellowMold7" parent="Entities" unique_id=1635903252 instance=ExtResource("82_501ou")]
 position = Vector2(-48, 1143.8698)
+is_levitating = null
 
 [node name="FemaleHuman" parent="Entities" unique_id=47279794 instance=ExtResource("12_4yhaq")]
 position = Vector2(95.60156, 992)
@@ -592,3 +603,4 @@ team = 2
 
 [node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]
 position = Vector2(224, 992)
+is_levitating = null
