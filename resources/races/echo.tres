@@ -9,7 +9,7 @@
 [ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="8_tn65e"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="9_fi6a4"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
-[ext_resource type="Resource" path="res://resources/natural_attacks/ghost_touch.tres" id="30_gtouch"]
+[ext_resource type="Resource" uid="uid://hqr10iwia4js" path="res://resources/natural_attacks/ghost_touch.tres" id="30_gtouch"]
 
 [sub_resource type="Resource" id="Resource_pby7e"]
 script = ExtResource("1_dwegm")

@@ -1,4 +1,4 @@
-[gd_resource type="ShaderMaterial" format=3]
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ddjpr2wcwbdkt"]
 
 [ext_resource type="Shader" uid="uid://bq0xhdkabpl5x" path="res://shaders/hit_flash.gdshader" id="1_hit_flash"]
 

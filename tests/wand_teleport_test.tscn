@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bxsxrlprrsc6m"]
 
-[ext_resource type="Script" path="res://tests/wand_teleport_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://cw0yfk7glyo0s" path="res://tests/wand_teleport_test.gd" id="1_test"]
 
-[node name="WandTeleportTest" type="Node"]
+[node name="WandTeleportTest" type="Node" unique_id=2103133335]
 script = ExtResource("1_test")

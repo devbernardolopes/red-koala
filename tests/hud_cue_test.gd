@@ -517,7 +517,7 @@ func _test_equip_slot_choice_routing() -> void:
 	actor_data.race = race
 	actor.data = actor_data
 	var ring_data: ItemData = load(
-			"res://resources/items/rings/iron_ring.tres")
+			"res://resources/items/rings/ring_of_might.tres")
 	var ring: Item = Item.new()
 	ring.data = ring_data
 	var sword_data: WeaponData = load(

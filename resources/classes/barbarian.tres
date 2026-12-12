@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3 uid="uid://lb8i2y6i7bk4"]
 
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_vfg63"]
 [ext_resource type="Script" uid="uid://lh1ytw61wdfy" path="res://resources/feat_data.gd" id="2_bxay1"]
 [ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_g6x1b"]
@@ -27,7 +28,6 @@
 [ext_resource type="Resource" uid="uid://dfhr157nt13uq" path="res://resources/skills/riding.tres" id="25_xnhk1"]
 [ext_resource type="Resource" uid="uid://c2j7nr33pq80n" path="res://resources/skills/spear.tres" id="26_e7ghd"]
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="27_ic5ba"]
-[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_bxay1")
@@ -46,6 +46,17 @@ script = ExtResource("2_bxay1")
 level = 14
 property = ExtResource("8_b5lh1")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="DiceProgression_hp"]
+script = ExtResource("1_dice1")
+base = 14
+dice_sides = 10
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="DiceProgression_mana"]
+script = ExtResource("1_dice1")
+dice_sides = 1
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
 [sub_resource type="Resource" id="Resource_evimd"]
 script = ExtResource("4_g6x1b")
@@ -131,17 +142,6 @@ metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 script = ExtResource("4_g6x1b")
 skill = ExtResource("27_ic5ba")
 metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
-
-[sub_resource type="Resource" id="DiceProgression_hp"]
-script = ExtResource("1_dice1")
-base = 14
-dice_sides = 10
-metadata/_custom_type_script = "uid://brn1vp6d55gxx"
-
-[sub_resource type="Resource" id="DiceProgression_mana"]
-script = ExtResource("1_dice1")
-dice_sides = 1
-metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
 [resource]
 script = ExtResource("3_3epri")

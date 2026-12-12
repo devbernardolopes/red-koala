@@ -18,18 +18,18 @@ vec2 random(vec2 uv){
 	return -1.0 + 2.0 * fract(sin(uv) * 43758.5453123);
 	}
 float noise(vec2 uv) {
-    vec2 uv_index = floor(uv);
-    vec2 uv_fract = fract(uv);
-    vec2 blur = smoothstep(0.0, 1.0, uv_fract);
-    float bottom_left = dot(random(uv_index + vec2(0.0, 0.0)), uv_fract - vec2(0.0, 0.0));
-    float bottom_right = dot(random(uv_index + vec2(1.0, 0.0)), uv_fract - vec2(1.0, 0.0));
-    float top_left = dot(random(uv_index + vec2(0.0, 1.0)), uv_fract - vec2(0.0, 1.0));
-    float top_right = dot(random(uv_index + vec2(1.0, 1.0)), uv_fract - vec2(1.0, 1.0));
-    float bottom_mix = mix(bottom_left, bottom_right, blur.x);
-    float top_mix = mix(top_left, top_right, blur.x);
-    float final_value = mix(bottom_mix, top_mix, blur.y);
-    // Ajustamos para que el resultado esté en el rango de 0.0 a 1.0
-    return (final_value + 1.0) * 0.5;
+	vec2 uv_index = floor(uv);
+	vec2 uv_fract = fract(uv);
+	vec2 blur = smoothstep(0.0, 1.0, uv_fract);
+	float bottom_left = dot(random(uv_index + vec2(0.0, 0.0)), uv_fract - vec2(0.0, 0.0));
+	float bottom_right = dot(random(uv_index + vec2(1.0, 0.0)), uv_fract - vec2(1.0, 0.0));
+	float top_left = dot(random(uv_index + vec2(0.0, 1.0)), uv_fract - vec2(0.0, 1.0));
+	float top_right = dot(random(uv_index + vec2(1.0, 1.0)), uv_fract - vec2(1.0, 1.0));
+	float bottom_mix = mix(bottom_left, bottom_right, blur.x);
+	float top_mix = mix(top_left, top_right, blur.x);
+	float final_value = mix(bottom_mix, top_mix, blur.y);
+	// Ajustamos para que el resultado esté en el rango de 0.0 a 1.0
+	return (final_value + 1.0) * 0.5;
 }
 vec4 AuraEffect(vec2 uv, vec4 CurrentColor, sampler2D OriginTexTure){
 	vec2 TimeUV = MovementDirSpeed * TIME;//direction

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="NaturalAttackData" format=3]
+[gd_resource type="Resource" script_class="NaturalAttackData" format=3 uid="uid://hqr10iwia4js"]
 
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_natd1"]
 [ext_resource type="Resource" uid="uid://ctibsna4aaqw3" path="res://resources/damages/magical.tres" id="2_natd2"]

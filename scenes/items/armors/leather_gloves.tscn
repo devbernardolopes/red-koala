@@ -7,7 +7,6 @@
 size = Vector2(64, 64)
 
 [node name="LeatherGloves" type="Area2D" unique_id=695206935]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -15,7 +14,8 @@ monitorable = false
 script = ExtResource("1_i18oh")
 data = ExtResource("2_whsuq")
 metadata/_custom_type_script = "uid://14tv4s742ots"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=217951838]
 shape = SubResource("RectangleShape2D_leather_gloves")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=632072719]

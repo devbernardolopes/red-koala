@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://gg4xok40kld0"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_3vi0p"]
 [ext_resource type="Resource" uid="uid://bedfqch1kwex1" path="res://resources/skills/mace.tres" id="1_670dw"]
 [ext_resource type="Resource" uid="uid://3fe4y4lv7jpn" path="res://resources/damages/bludgeon.tres" id="1_otjxh"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_v6w81"]
@@ -11,10 +12,10 @@
 
 [resource]
 script = ExtResource("2_8r6og")
-damage_sides = 8
-damage_bonus = 2
 category = ExtResource("1_670dw")
 damage_type = ExtResource("1_otjxh")
+damage_sides = 8
+damage_bonus = 2
 weight = 6.0
 material = ExtResource("3_670dw")
 equipped_on = Array[ExtResource("1_v6w81")]([ExtResource("4_ympt3")])

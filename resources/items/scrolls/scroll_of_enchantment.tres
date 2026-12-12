@@ -3,10 +3,10 @@
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_kwkjj"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_vwmut"]
 [ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="1_y7dnu"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_kwkjj"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="2_kxeiu"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_kwkjj"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_nn602"]
-[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_kxeiu"]
 
 [resource]
 script = ExtResource("1_y7dnu")

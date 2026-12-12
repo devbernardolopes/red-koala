@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://cufifummq0i15"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_0d6gj"]
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_epxp2"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_28xs2"]
 [ext_resource type="Resource" uid="uid://bcp2mkh57js88" path="res://resources/skills/medium_armor.tres" id="2_570fn"]

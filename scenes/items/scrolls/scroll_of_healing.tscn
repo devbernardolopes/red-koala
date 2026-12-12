@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c50qvwnwqktoa"]
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_lf56p"]
 [ext_resource type="Texture2D" uid="uid://dw7snsyff06ev" path="res://assets/items/scrolls/scroll-01.png" id="2_juhsk"]
@@ -7,7 +7,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
 
-[node name="ScrollOfHealing" type="Area2D"]
+[node name="ScrollOfHealing" type="Area2D" unique_id=1892907695]
 collision_layer = 0
 collision_mask = 0
 monitoring = false
@@ -16,10 +16,10 @@ script = ExtResource("1_lf56p")
 data = ExtResource("3_scrdata")
 metadata/_custom_type_script = "uid://14tv4s742ots"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1717404624]
 shape = SubResource("RectangleShape2D_m7uww")
 
-[node name="Polygon2D" type="Polygon2D" parent="."]
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=2001674058]
 color = Color(1, 1, 0.83137256, 1)
 texture = ExtResource("2_juhsk")
 texture_offset = Vector2(32, 32)

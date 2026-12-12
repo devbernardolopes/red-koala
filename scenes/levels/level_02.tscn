@@ -6,7 +6,7 @@
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="3_yklhy"]
 [ext_resource type="TileSet" uid="uid://c8np3um033bg7" path="res://resources/tilesets/terrain.tres" id="5_m2jhg"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="6_q6ljp"]
-[ext_resource type="Resource" path="res://resources/levels/level_01.tres" id="6_yklhy"]
+[ext_resource type="Resource" uid="uid://23vwxfuctrav" path="res://resources/levels/level_01.tres" id="6_yklhy"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="7_4dr30"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="12_kxbgd"]
 

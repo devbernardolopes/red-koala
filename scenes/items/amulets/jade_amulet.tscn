@@ -42,6 +42,7 @@ texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="EquippedVisual" type="Node2D" parent="." unique_id=2061296060]
+visible = false
 
 [node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1452094958]
 color = Color(0.5529412, 0.23529412, 0.39215687, 1)

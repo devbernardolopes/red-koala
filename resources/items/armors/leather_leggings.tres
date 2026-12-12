@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://bk1mhmwutbrqj"]
 
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_fatjd"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_hfdfe"]
 [ext_resource type="Resource" uid="uid://bhym46nj5uns1" path="res://resources/skills/light_armor.tres" id="2_6yg2b"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_hfdfe"]
 [ext_resource type="Resource" uid="uid://2a6ijiu5l7pn" path="res://resources/bodyparts/flesh/left_leg.tres" id="4_fatjd"]
@@ -8,6 +9,7 @@
 [ext_resource type="Resource" uid="uid://bki8i8pu8bkhb" path="res://resources/materials/leather.tres" id="6_471l1"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_2ocoa"]
 [ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="8_81h6x"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_8tjsl"]
 
 [resource]
 script = ExtResource("8_81h6x")

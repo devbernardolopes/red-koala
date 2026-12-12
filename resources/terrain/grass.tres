@@ -1,11 +1,11 @@
-[gd_resource type="Resource" script_class="TerrainData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://bklfjjekth3bn"]
 
-[ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
-[ext_resource type="Resource" path="res://resources/materials/grass.tres" id="2_grass"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_0wnn7"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Resource" uid="uid://c5mjm7ojpxm6p" path="res://resources/materials/grass.tres" id="2_grass"]
 
 [resource]
 script = ExtResource("1_terrain")
+material = ExtResource("2_grass")
 id = &"grass"
 name = "Grass"
-walkable = true
-material = ExtResource("2_grass")

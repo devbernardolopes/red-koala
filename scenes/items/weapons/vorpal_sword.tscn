@@ -20,12 +20,12 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1754288611]
-visible = false
 texture = ExtResource("2_32db8")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="EquippedVisual" type="Node2D" parent="." unique_id=165829778]
+visible = false
 
 [node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1757029048]
 texture = ExtResource("2_32db8")

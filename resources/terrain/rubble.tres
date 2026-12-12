@@ -1,10 +1,9 @@
-[gd_resource type="Resource" script_class="TerrainData" format=3]
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://qqk4jnudnyl0"]
 
-[ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_rb1se"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
 
 [resource]
 script = ExtResource("1_terrain")
 id = &"rubble"
 name = "Rubble"
-walkable = true
-blocks_sight = false

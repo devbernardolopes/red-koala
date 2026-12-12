@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://hi30jiuaqltl"]
 
-[ext_resource type="Script" path="res://tests/dice_progression_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://do7s3u2mnhj4e" path="res://tests/dice_progression_test.gd" id="1_test"]
 
-[node name="DiceProgressionTest" type="Node"]
+[node name="DiceProgressionTest" type="Node" unique_id=120634757]
 script = ExtResource("1_test")

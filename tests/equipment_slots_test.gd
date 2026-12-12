@@ -326,7 +326,7 @@ func _run() -> void:
 	var fingers_entity_data: EntityData = EntityData.new()
 	fingers_entity_data.race = fingers_race
 	var ring_data: ItemData = load(
-			"res://resources/items/rings/iron_ring.tres")
+			"res://resources/items/rings/ring_of_might.tres")
 	var wand_data: ItemData = load(
 			"res://resources/items/wands/wand_of_healing.tres")
 	var fingers_entity: Entity = _make_entity(fingers_entity_data)

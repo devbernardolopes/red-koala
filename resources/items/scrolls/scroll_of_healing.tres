@@ -1,8 +1,13 @@
-[gd_resource type="Resource" script_class="ScrollData" format=3]
+[gd_resource type="Resource" script_class="ScrollData" format=3 uid="uid://hmmn5uq0buif"]
 
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_eifdb"]
 [ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="1_scrd1"]
 [ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_scrd2"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_3560v"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="3_scrd3"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_d1dn8"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_wov3o"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="7_njly3"]
 
 [sub_resource type="Resource" id="Resource_scr_cursed"]
 script = ExtResource("2_scrd2")

@@ -16,7 +16,6 @@ weight = 0.1
 material = ExtResource("5_cueri")
 equipped_on = Array[ExtResource("1_46h2x")]([ExtResource("3_3u5aq"), ExtResource("4_rirhp")])
 abilities = Array[ExtResource("1_ovjal")]([ExtResource("2_3u5aq")])
-can_be_enchanted = true
 id = &"ring_of_might"
 name = "Ring of Might"
 description = "Augments STRENGTH by enchantment."

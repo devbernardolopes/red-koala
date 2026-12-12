@@ -12,7 +12,7 @@
 [ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="9_sklv3"]
 [ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="10_sklv4"]
 [ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="11_sklv5"]
-[ext_resource type="PackedScene" path="res://scenes/projectiles/magic_projectile.tscn" id="12_mproj"]
+[ext_resource type="PackedScene" uid="uid://ba3yrter2jyae" path="res://scenes/projectiles/magic_projectile.tscn" id="12_mproj"]
 [ext_resource type="Resource" uid="uid://bwsp0xgv7seaq" path="res://resources/resistances/magical.tres" id="13_magrc"]
 
 [sub_resource type="Resource" id="Resource_mm0"]

@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://csuckxyte5atx"]
 
-[ext_resource type="Script" path="res://tests/hud_cue_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://cfynswafpao33" path="res://tests/hud_cue_test.gd" id="1_test"]
 
-[node name="HudCueTest" type="Node"]
+[node name="HudCueTest" type="Node" unique_id=427124843]
 script = ExtResource("1_test")

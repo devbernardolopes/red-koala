@@ -26,6 +26,7 @@ metadata/_custom_type_script = "uid://tdfdon0mic37"
 shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=604175981]
+self_modulate = Color(1, 1, 1, 0.5)
 texture = ExtResource("2_83df1")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

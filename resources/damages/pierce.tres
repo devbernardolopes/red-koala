@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BaseData" format=3 uid="uid://cjor08j843nu"]
+[gd_resource type="Resource" script_class="DamageData" format=3 uid="uid://cjor08j843nu"]
 
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_6lby3"]
 

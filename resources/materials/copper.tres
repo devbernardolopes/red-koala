@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="MaterialData" format=3 uid="uid://b02wmq0whfds5"]
 
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_8m5y3"]
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_v8pcc"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_1ourl"]
 
 [resource]
 script = ExtResource("1_8m5y3")

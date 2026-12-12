@@ -1,6 +1,6 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://bcd4l8v0wond4"]
 
-[ext_resource type="Script" path="res://tests/magic_effect_kind_test.gd" id="1_test"]
+[ext_resource type="Script" uid="uid://d3ddma62q1gl3" path="res://tests/magic_effect_kind_test.gd" id="1_test"]
 
-[node name="MagicEffectKindTest" type="Node"]
+[node name="MagicEffectKindTest" type="Node" unique_id=501272762]
 script = ExtResource("1_test")

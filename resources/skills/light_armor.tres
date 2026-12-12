@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bhym46nj5uns1"]
 
-[ext_resource type="Script" uid="uid://b5q85cmjkxgc5" path="res://resources/class_data.gd" id="1_221j0"]
 [ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="2_0h857"]
 
 [resource]

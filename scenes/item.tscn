@@ -6,13 +6,12 @@
 size = Vector2(64, 64)
 
 [node name="Item" type="Area2D" unique_id=509200414]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_4gq7n")
-mystic_modifier = null
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=107749163]
 shape = SubResource("RectangleShape2D_item")

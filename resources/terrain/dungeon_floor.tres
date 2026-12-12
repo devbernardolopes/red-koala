@@ -1,9 +1,9 @@
-[gd_resource type="Resource" script_class="TerrainData" format=3]
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://d0ra6nt6ua188"]
 
-[ext_resource type="Script" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_dathe"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
 
 [resource]
 script = ExtResource("1_terrain")
 id = &"dungeon_floor"
 name = "Dungeon Floor"
-walkable = true

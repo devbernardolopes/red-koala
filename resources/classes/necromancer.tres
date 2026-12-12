@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="ClassData" format=3 uid="uid://dhe1ewdox8ew"]
 
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_gjpcb"]
 [ext_resource type="Script" uid="uid://lh1ytw61wdfy" path="res://resources/feat_data.gd" id="2_baysp"]
 [ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="2_lhblg"]
@@ -9,7 +10,6 @@
 [ext_resource type="Resource" uid="uid://bdcm6tj5p44y7" path="res://resources/properties/vitality.tres" id="6_0n1ss"]
 [ext_resource type="Resource" uid="uid://bjxn4vjd6r8ge" path="res://resources/properties/clairvoyance.tres" id="7_1qwao"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="10_class_skill"]
-[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 
 [sub_resource type="Resource" id="Resource_lhblg"]
 script = ExtResource("2_baysp")

@@ -8,30 +8,20 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_basic_demon"]
 size = Vector2(64, 64)
 
-
 [node name="BasicDemon" type="Area2D" unique_id=585939802]
-
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_xcvk7")
-strength = 16
-dexterity = 14
-constitution = 16
-charisma = 9
-wisdom = 9
-intelligence = 16
 level = 5
-max_hit_points = 50
 auto_take = Array[ExtResource("2_rbf7h")]([ExtResource("3_7fqnx")])
-speed = 25.0
 data = ExtResource("4_fti5w")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("RectangleShape2D_basic_demon")
 
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2108108708]
+shape = SubResource("RectangleShape2D_basic_demon")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1927884611]
 color = Color(0.5574536, 0, 0.06879844, 1)

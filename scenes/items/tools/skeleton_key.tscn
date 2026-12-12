@@ -20,13 +20,13 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_skeleton_key")
 
 [node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1481488490]
-visible = false
 self_modulate = Color(0.48798448, 0.66096205, 0.9999984, 1)
 texture = ExtResource("3_iimr5")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="EquippedVisual" type="Node2D" parent="." unique_id=133702578]
+visible = false
 
 [node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=2082352826]
 self_modulate = Color(0.48798448, 0.66096205, 0.9999984, 1)

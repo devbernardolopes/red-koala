@@ -10,8 +10,8 @@
 [ext_resource type="Resource" uid="uid://bweqnk286bshg" path="res://resources/properties/dark_vision.tres" id="13_e00c4"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e00c4"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
-[ext_resource type="Resource" path="res://resources/natural_attacks/dragon_claw.tres" id="30_dclaw"]
-[ext_resource type="Resource" path="res://resources/natural_attacks/dragon_bite.tres" id="31_dbite"]
+[ext_resource type="Resource" uid="uid://cjemijyl23f63" path="res://resources/natural_attacks/dragon_claw.tres" id="30_dclaw"]
+[ext_resource type="Resource" uid="uid://xh82kh02y8nk" path="res://resources/natural_attacks/dragon_bite.tres" id="31_dbite"]
 
 [sub_resource type="Resource" id="Resource_e00c4"]
 script = ExtResource("1_1l6s3")

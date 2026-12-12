@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://d2lnpjfgqch56"]
 
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_8s4ch"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_t52qg"]
 [ext_resource type="Resource" uid="uid://c6rfy2do3bcie" path="res://resources/skills/heavy_armor.tres" id="2_qtjj2"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_fodfy"]
 [ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="4_qtjj2"]

@@ -46,6 +46,7 @@ shape = SubResource("RectangleShape2D_torch")
 
 [node name="Light" type="PointLight2D" parent="." unique_id=1990649286]
 position = Vector2(0.9154358, -16.461628)
+enabled = false
 color = Color(1, 1, 0.25882354, 1)
 energy = 0.75
 shadow_enabled = true
