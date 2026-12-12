@@ -680,12 +680,18 @@ func has_property_id(property_id: StringName) -> bool:
 
 
 ## Whether this entity's authored data grants [param property_id] innately.
+## Innate sources are the entity data's own properties and its race talents.
 func has_innate_property_id(property_id: StringName) -> bool:
 	if not data is EntityData:
 		return false
-	for property: PropertyData in (data as EntityData).properties:
+	var entity_data: EntityData = data as EntityData
+	for property: PropertyData in entity_data.properties:
 		if property and property.id == property_id:
 			return true
+	if entity_data.race:
+		for property: PropertyData in entity_data.race.talents:
+			if property and property.id == property_id:
+				return true
 	return false
 
 
@@ -1059,15 +1065,19 @@ func get_auto_take_identities(slot: AnatomyData) -> Array[Dictionary]:
 
 
 ## Every property granted to this entity, deduplicated by [member BaseData.id].
-## The order of precedence is [member EntityData.properties], the properties of
-## every equipped item and finally [member added_properties]. Always returns a
-## new array, so callers may modify their copy without touching the shared data
-## resources.
+## The order of precedence is [member EntityData.properties], the race talents
+## of its [member EntityData.race], the properties of every equipped item,
+## [member added_properties], and finally active transient effects. Always
+## returns a new array, so callers may modify their copy without touching the
+## shared data resources.
 func get_properties() -> Array[PropertyData]:
 	var result: Array[PropertyData] = []
 	var seen: Dictionary[StringName, bool] = {}
 	if data is EntityData:
-		_collect_properties((data as EntityData).properties, result, seen)
+		var entity_data: EntityData = data as EntityData
+		_collect_properties(entity_data.properties, result, seen)
+		if entity_data.race:
+			_collect_properties(entity_data.race.talents, result, seen)
 	for item: Item in get_equipped_items():
 		_collect_properties(item.properties, result, seen)
 		if item.data and item.data is ItemData:

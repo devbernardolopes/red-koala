@@ -31,7 +31,7 @@ func visible_entities(observer: Entity) -> Array[Entity]:
 	if not resolved_board or not is_instance_valid(observer):
 		return result
 	for target: Entity in resolved_board.get_entities():
-		if target == observer or target.is_dead:
+		if not target or target == observer or target.is_dead:
 			continue
 		if can_see(observer, target):
 			result.append(target)

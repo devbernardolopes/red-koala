@@ -24,6 +24,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	_test_ghost_race_talent_invisibility()
 	_test_perception_and_touch_sense()
 	_test_first_bump_senses_hostile()
 	_test_first_bump_delays_neutral_dialog()
@@ -42,6 +43,29 @@ func _run() -> void:
 func _finish(exit_code: int) -> void:
 	await get_tree().process_frame
 	get_tree().quit(exit_code)
+
+
+func _test_ghost_race_talent_invisibility() -> void:
+	var ghost_scene: PackedScene = load(
+			"res://scenes/entities/echoes/ghost.tscn") as PackedScene
+	var ghost: Entity = ghost_scene.instantiate() as Entity
+	# The Ghost scene authors is_invisible/is_phasing directly; recomputing
+	# properties on ready must not clear them because the Echo race grants
+	# both talents.
+	ghost._update_properties()
+	_expect(
+			ghost.has_property_id(&"invisibility"),
+			"The Echo race talent should grant invisibility to a Ghost.")
+	_expect(
+			ghost.has_innate_property_id(&"invisibility"),
+			"Race talents should count as innate properties.")
+	_expect(
+			ghost.is_invisible,
+			"Recomputing properties should keep a Ghost invisible.")
+	_expect(
+			ghost.is_phasing,
+			"Recomputing properties should keep a Ghost phasing.")
+	ghost.free()
 
 
 func _test_perception_and_touch_sense() -> void:
