@@ -9,6 +9,12 @@ var weapon: Item = null
 ## Innate attack used when no weapon is equipped; null for weapon and
 ## unarmed profiles.
 var natural_attack: NaturalAttackData = null
+## Strikes landed per attack action. Copied from the natural attack; always
+## 1 for weapon, unarmed and ranged profiles.
+var strikes: int = 1
+## On-hit affliction chances of the natural attack. Empty for weapon,
+## unarmed and ranged profiles.
+var afflictions: Array[AttackAffliction] = []
 var skill: SkillData = null
 ## Ability code used for the attack and damage modifiers ([code]STR[/code] or
 ## [code]DEX[/code]).

@@ -16,3 +16,10 @@ extends BaseData
 ## Element matched against resistances, as on
 ## [member WeaponData.damage_element].
 @export var damage_element: ResistanceData = null
+## Hits landed per attack action. One action pays one energy cost no matter
+## how many strikes it makes; strikes stop early when the target dies or
+## leaves reach.
+@export_range(1, 10) var strikes: int = 1
+## Afflictions each landed strike may inflict on the target, rolled
+## independently per strike. See [class AttackAffliction].
+@export var afflictions: Array[AttackAffliction] = []

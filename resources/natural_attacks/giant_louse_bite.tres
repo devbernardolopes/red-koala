@@ -2,12 +2,22 @@
 
 [ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="1_i2ar1"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="2_v48ok"]
+[ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="3_louse1"]
+[ext_resource type="Resource" uid="uid://dw71ig2u7trwf" path="res://resources/afflictions/nits.tres" id="4_louse2"]
+
+[sub_resource type="Resource" id="Resource_lox1a"]
+script = ExtResource("3_louse1")
+affliction = ExtResource("4_louse2")
+chance = 0.25
+metadata/_custom_type_script = "uid://dym6vx76xldc4"
 
 [resource]
 script = ExtResource("2_v48ok")
 damage_dice = 2
 damage_sides = 2
 damage_type = ExtResource("1_i2ar1")
+strikes = 2
+afflictions = Array[ExtResource("3_louse1")]([SubResource("Resource_lox1a")])
 id = &"giant_louse_bite"
 name = "Giant Louse Bite"
 metadata/_custom_type_script = "uid://dp5bab64eybjk"

@@ -120,6 +120,8 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 		profile.damage_bonus = natural_attack.damage_bonus
 		profile.ability = StringName(natural_attack.ability)
 		profile.grants_skill = false
+		profile.strikes = natural_attack.strikes
+		profile.afflictions = natural_attack.afflictions.duplicate()
 		if natural_attack.damage_type:
 			profile.damage_type = natural_attack.damage_type.id
 		profile.damage_element = natural_attack.damage_element

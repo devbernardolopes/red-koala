@@ -17,7 +17,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_main_hand = load("res://resources/bodyparts/main_hand.tres") as AnatomyData
+	_main_hand = load(
+			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
 	_fire_element = load(
 			"res://resources/resistances/fire.tres") as ResistanceData
 	_harm_type = load("res://resources/damages/harm.tres") as DamageData

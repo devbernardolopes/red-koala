@@ -678,7 +678,10 @@ func equip(
 
 ## Makes a melee attack against [param target]. Hostility is the caller's
 ## policy: AI tasks and [method bump] decide who is worth attacking, while this
-## method only checks that the target is alive and within reach.
+## method only checks that the target is alive and within reach. A natural
+## attack may land several strikes per action (see
+## [member AttackProfile.strikes]); the facing, reach check, energy cost and
+## kill handling still happen once per attack.
 func attack(entity: Entity, target: Entity,
 		profile: AttackProfile = null) -> bool:
 	if not _can_act(entity):
@@ -699,31 +702,76 @@ func attack(entity: Entity, target: Entity,
 		animator.play_attack(Vector2(
 				resolved_board.get_origin(target)
 				- resolved_board.get_origin(entity)))
-	var result: AttackResult = Combat.resolve_attack(entity, target, _profile)
-	# Journal filters entity events against the displayed speaker's level.
-	Journal.attack_result(result, _profile)
-	if not result.hit:
-		entity.show_floating_label("MISSED")
-	elif result.critical:
-		entity.show_floating_label("CRITICAL")
-	if result.hit:
-		if _profile.skill and _profile.grants_skill:
-			entity.exercise_skill(_profile.skill)
-		if _profile.damage_element:
-			target.take_typed_damage(
-					result.damage, _profile.damage_element.id, entity)
-		else:
-			target.take_damage(result.damage, entity)
-		result.killed = target.is_dead
-	else:
-		target.on_attack_evaded()
-	last_attack_killed = result.killed
-	if result.killed:
+	var killed: bool = false
+	for _strike_index: int in range(maxi(1, _profile.strikes)):
+		if (not is_instance_valid(target) or target.is_dead
+				or not resolved_board.can_reach_adjacent_attack(entity, target)):
+			break
+		killed = _resolve_strike(entity, target, _profile)
+		if killed:
+			break
+	last_attack_killed = killed
+	if killed:
 		Journal.slain(entity, target)
 		award_kill_xp(entity, target)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## Resolves one strike of a melee attack: the roll, its journal line and
+## labels, damage on a hit (followed by the profile's on-hit afflictions
+## while the target lives) or the target's evasion reaction on a miss.
+## Returns whether this strike killed the target.
+func _resolve_strike(entity: Entity, target: Entity,
+		profile: AttackProfile) -> bool:
+	var result: AttackResult = Combat.resolve_attack(entity, target, profile)
+	# Journal filters entity events against the displayed speaker's level.
+	Journal.attack_result(result, profile)
+	if not result.hit:
+		entity.show_floating_label("MISSED")
+	elif result.critical:
+		entity.show_floating_label("CRITICAL")
+	if result.hit:
+		if profile.skill and profile.grants_skill:
+			entity.exercise_skill(profile.skill)
+		if profile.damage_element:
+			target.take_typed_damage(
+					result.damage, profile.damage_element.id, entity)
+		else:
+			target.take_damage(result.damage, entity)
+		result.killed = target.is_dead
+		if not target.is_dead:
+			_apply_attack_afflictions(target, profile)
+	else:
+		target.on_attack_evaded()
+	return result.killed
+
+
+## Rolls each on-hit affliction of [param profile] after a landed strike and
+## labels the target when an anatomy is missing or the target is immune.
+## An already-afflicted target and a failed chance roll stay silent.
+func _apply_attack_afflictions(target: Entity, profile: AttackProfile) -> void:
+	for attack_affliction: AttackAffliction in profile.afflictions:
+		if not attack_affliction or not attack_affliction.affliction:
+			continue
+		if randf() > attack_affliction.chance:
+			continue
+		var affliction_result: Entity.AfflictResult = target.add_affliction(
+				attack_affliction.affliction)
+		match affliction_result:
+			Entity.AfflictResult.MISSING_ANATOMY:
+				var missing_anatomy: AnatomyData = target.get_missing_anatomy(
+						attack_affliction.affliction)
+				if missing_anatomy:
+					var anatomy_name: String = missing_anatomy.name
+					if anatomy_name.is_empty():
+						anatomy_name = String(missing_anatomy.id).replace("_", " ")
+					target.show_floating_label("NO " + anatomy_name.to_upper())
+			Entity.AfflictResult.IMMUNE:
+				target.show_floating_label("IMMUNE")
+			_:
+				pass
 
 
 ## Fires the entity's currently resolved ranged loadout in [param direction].

@@ -74,6 +74,7 @@
 [ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
 [ext_resource type="PackedScene" uid="uid://kyst01p7gkp7" path="res://scenes/items/weapons/vorpal_sword.tscn" id="67_x1e68"]
 [ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
+[ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
 [ext_resource type="PackedScene" uid="uid://x0dtc4lfvs60" path="res://scenes/entities/echoes/ghost.tscn" id="85_nxmup"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -619,3 +620,6 @@ position = Vector2(224, 992)
 
 [node name="Beholder2" parent="Entities" unique_id=1143855665 instance=ExtResource("57_xwjd6")]
 position = Vector2(6176, 2016)
+
+[node name="GiantLouse" parent="Entities" unique_id=1466572014 instance=ExtResource("81_7oxed")]
+position = Vector2(288.1977, 1055.9734)
