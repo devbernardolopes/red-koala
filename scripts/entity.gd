@@ -19,6 +19,13 @@ enum EquipResult {
 	INVALID,
 }
 
+enum AfflictResult {
+	ADDED,
+	ALREADY_AFFLICTED,
+	MISSING_ANATOMY,
+	IMMUNE,
+}
+
 ## Kilograms an entity can carry per point of Strength.
 const CARRY_KG_PER_STRENGTH: float = 7.5
 ## Project-wide fallback when neither the entity nor its data sets a material.
@@ -73,6 +80,10 @@ var skills: Dictionary[SkillData, int] = {}
 		_update_properties()
 var added_resistances: Array[ResistanceEntry] = []
 var active_transient_effects: Array[Dictionary] = []
+## Afflictions currently carried by this entity, in the order they were added.
+## Mutated only through [method add_affliction], [method remove_affliction]
+## and [method clear_afflictions], which emit [signal afflictions_changed].
+var afflictions: Array[AfflictionData] = []
 @export var is_invisible: bool = false:
 	set(v):
 		is_invisible = v
@@ -169,6 +180,7 @@ signal leveled_up(new_level: int)
 signal encumbrance_changed(level: Encumbrance.EncumbranceLevel)
 signal stats_changed
 signal transient_effects_changed
+signal afflictions_changed
 signal skill_tier_changed(skill: SkillData, new_tier: SkillLevelData)
 signal effective_properties_changed(
 		previous_property_ids: Array[StringName],
@@ -465,6 +477,112 @@ func get_resistance(id: StringName) -> int:
 
 func is_immune_to(id: StringName) -> bool:
 	return get_resistance(id) >= 100
+
+
+## Whether this entity currently carries [param affliction]. Afflictions are
+## compared by [member BaseData.id], not by resource reference, so a different
+## resource instance with the same id counts as the same affliction.
+func has_affliction(affliction: AfflictionData) -> bool:
+	if not affliction:
+		return false
+	for carried: AfflictionData in afflictions:
+		if carried and carried.id == affliction.id:
+			return true
+	return false
+
+
+## First entry of [param affliction]'s requirements that this entity's body
+## lacks, compared by [member BaseData.id] and in the order the requirements
+## are authored. [code]null[/code] when the affliction requires nothing or
+## every requirement is present. An entity without a body lacks everything.
+func get_missing_anatomy(affliction: AfflictionData) -> AnatomyData:
+	if not affliction:
+		return null
+	var body: BodyData = get_body()
+	for required_anatomy: AnatomyData in affliction.requires:
+		if not required_anatomy:
+			continue
+		var present: bool = false
+		if body:
+			for present_anatomy: AnatomyData in body.anatomy:
+				if present_anatomy and present_anatomy.id == required_anatomy.id:
+					present = true
+					break
+		if not present:
+			return required_anatomy
+	return null
+
+
+## Whether any of [param affliction]'s immunities is one this entity is fully
+## resistant to (see [method is_immune_to]).
+func is_immune_to_affliction(affliction: AfflictionData) -> bool:
+	if not affliction:
+		return false
+	for immunity: ResistanceData in affliction.immunities:
+		if immunity and is_immune_to(immunity.id):
+			return true
+	return false
+
+
+## Tries to afflict this entity with [param affliction]. The outcome is
+## checked in this order: already afflicted, then missing required anatomy,
+## then immunity. Only [enum AfflictResult.ADDED] mutates state, emits
+## [signal afflictions_changed] and journals the change (playable entities
+## only). A [code]null[/code] affliction changes nothing and reports
+## [enum AfflictResult.ALREADY_AFFLICTED].
+func add_affliction(affliction: AfflictionData) -> AfflictResult:
+	if not affliction:
+		return AfflictResult.ALREADY_AFFLICTED
+	if has_affliction(affliction):
+		return AfflictResult.ALREADY_AFFLICTED
+	if get_missing_anatomy(affliction):
+		return AfflictResult.MISSING_ANATOMY
+	if is_immune_to_affliction(affliction):
+		return AfflictResult.IMMUNE
+	afflictions.append(affliction)
+	afflictions_changed.emit()
+	if is_playable:
+		Journal.affliction_added(self, affliction)
+	return AfflictResult.ADDED
+
+
+## Removes [param affliction] (matched by [member BaseData.id]) from this
+## entity. Returns whether anything was removed; only an actual removal emits
+## [signal afflictions_changed] and journals the change (playable entities
+## only).
+func remove_affliction(affliction: AfflictionData) -> bool:
+	if not affliction:
+		return false
+	for index: int in range(afflictions.size()):
+		var carried: AfflictionData = afflictions[index]
+		if carried and carried.id == affliction.id:
+			afflictions.remove_at(index)
+			afflictions_changed.emit()
+			if is_playable:
+				Journal.affliction_removed(self, carried)
+			return true
+	return false
+
+
+## Removes every carried affliction as one change: a single
+## [signal afflictions_changed] emission, with one journal line per affliction
+## removed (playable entities only). Does nothing when no affliction is
+## carried.
+func clear_afflictions() -> void:
+	if afflictions.is_empty():
+		return
+	var removed_afflictions: Array[AfflictionData] = afflictions.duplicate()
+	afflictions.clear()
+	afflictions_changed.emit()
+	if is_playable:
+		for removed_affliction: AfflictionData in removed_afflictions:
+			Journal.affliction_removed(self, removed_affliction)
+
+
+## Every affliction this entity currently carries. Always returns a new array,
+## so callers may modify their copy without touching the entity's state.
+func get_afflictions() -> Array[AfflictionData]:
+	return afflictions.duplicate()
 
 
 ## Public entry point for code-driven hit effects. An explicit override wins

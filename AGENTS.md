@@ -4,7 +4,7 @@ This is a 2D game being developed in Godot 4 that will be a mix between a sokoba
 
 ## Requirements
 
-- Godot 4.7 using GDScript and following Godot's own code style guidelines.
+- Godot 4.8 using GDScript and following Godot's own code style guidelines.
 
 ## Testing
 
@@ -15,7 +15,7 @@ The testing device is:
 
 ## Agent Workflow Notes
 
-- Godot 4 API differs from Godot 3. When unsure about a property or method, check the Godot 4.7 docs instead of guessing.
+- Godot 4 API differs from Godot 3. When unsure about a property or method, check the Godot 4.8 docs instead of guessing.
 - Avoid local variables or parameters that shadow existing member variables (GDScript warns on shadowing). If a local/parameter name would collide with a member (e.g. a method parameter named `scale` when the class is a Node2D that already has `scale` ), rename the local/parameter with a `_` prefix (e.g. `_scale`).
 - Don't bother reading the contents of `res://addons` because they're just third-party plug-ins and their code isn't relevant to this development.
 - Don't use backslash to break long lines, instead use parenthesised multi-line.

@@ -285,6 +285,26 @@ func property_disabled(actor: Entity, property: PropertyData) -> void:
 			% [_actor_name(actor), _property_name(property)])
 
 
+func affliction_added(actor: Entity, affliction: AfflictionData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not affliction:
+		return
+	_add_for(actor,
+			"%s is afflicted with %s"
+			% [_actor_name(actor), _affliction_name(affliction)],
+			"%s is afflicted with %s"
+			% [_rich_actor_name(actor), _rich_affliction_name(affliction)])
+
+
+func affliction_removed(actor: Entity, affliction: AfflictionData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not affliction:
+		return
+	_add_for(actor,
+			"%s is no longer afflicted with %s"
+			% [_actor_name(actor), _affliction_name(affliction)],
+			"%s is no longer afflicted with %s"
+			% [_rich_actor_name(actor), _rich_affliction_name(affliction)])
+
+
 func nothing_happened(actor: Entity = null) -> void:
 	_add_for(actor, "Nothing happened")
 
@@ -598,6 +618,22 @@ func _property_name(property: PropertyData) -> String:
 	if not property.name.is_empty():
 		return property.name
 	return String(property.id).replace("_", " ")
+
+
+func _affliction_name(affliction: AfflictionData) -> String:
+	if not affliction:
+		return "something"
+	if not affliction.name.is_empty():
+		return affliction.name
+	return String(affliction.id).replace("_", " ").capitalize()
+
+
+func _rich_affliction_name(affliction: AfflictionData) -> String:
+	var affliction_name: String = _escape_bbcode(_affliction_name(affliction))
+	if not affliction or affliction.accent_color == Color.WHITE:
+		return affliction_name
+	return "[color=#%s]%s[/color]" % [
+			affliction.accent_color.to_html(), affliction_name]
 
 
 func _escape_bbcode(text: String) -> String:
