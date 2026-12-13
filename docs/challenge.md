@@ -11,15 +11,35 @@ or `xp_reward` any more.
 CR N means "about as strong as the benchmark hero at hero level N". The
 benchmark hero is defined only by constants — expected HP 14 plus 7.5 per
 level (a d10 and a +2 Constitution), AC 13, a +2 attack ability modifier,
-a 1d8 weapon, speed 5.0, and the normal proficiency bonus. The same
-formula is run on the benchmark hero and on the entity; CR is found by
-interpolating the entity's power between consecutive benchmark levels
-(power 0 is CR 0, level 1's power is CR 1, clamped at 40). Retuning the
-formula therefore recalibrates every CR at once.
+a 1d8 weapon, speed 5.0, and the normal proficiency bonus. The benchmark
+hero also gains gear with level: weapon damage grows by 0.5 per hit per
+level above 1 (`BENCH_DAMAGE_PER_LEVEL`, modeling weapons and
+enchantments; the attack bonus itself does not grow beyond proficiency)
+and AC grows by 0.25 per level above 1 (`BENCH_AC_PER_LEVEL`, modeling
+armor and magic). The same formula is run on the benchmark hero and on
+the entity; CR is found by interpolating the entity's power between
+consecutive benchmark levels (power 0 is CR 0, level 1's power is CR 1,
+clamped at 40). Retuning the formula therefore recalibrates every CR at
+once. Note that `REFERENCE_AC` — the AC monster attacks are judged
+against — stays 13 regardless of the benchmark's own AC growth.
 
 The public CR is snapped 5e-style: below 1 to the nearest of
 0, 0.125, 0.25, 0.5 or 1; from 1 up to a whole number. XP uses the
 snapped CR, so equal CR pays equal XP.
+
+## Gear budget
+
+Because the benchmark hero is what CR is measured against, its numbers
+double as a loot budget: weapons, enchantments and armor should let a
+hero reach about these numbers by these levels.
+
+| Level | HP | AC | Avg damage per hit | Attack bonus |
+| --- | --- | --- | --- | --- |
+| 1 | 14 | 13 | 6.5 | +4 |
+| 5 | 44 | 14 | 8.5 | +5 |
+| 10 | 82 | 15 | 11 | +6 |
+| 20 | 156 | 18 | 16 | +8 |
+| 40 | 306 | 23 | 26 | +13 |
 
 ## The formula, in prose
 
@@ -63,13 +83,17 @@ All in `challenge.gd`:
 | Constant | Value | Tunes |
 | --- | --- | --- |
 | `REFERENCE_SPEED` | 5.0 | Speed damage-per-round is scaled against (the default race speed) |
-| `REFERENCE_AC` | 13 | Hero AC that attacks are judged against |
+| `REFERENCE_AC` | 13 | Hero AC that attacks are judged against; intentionally independent of the benchmark's AC growth |
 | `AC_STEP` / `DEFENSE_MIN` | 0.05 / 0.5 | Defense factor per AC point from 10, and its floor |
 | `HIT_MIN` / `HIT_MAX` | 0.05 / 0.95 | Hit-chance clamps (natural 1/20 always apply in real play) |
 | `DPR_FLOOR` | 0.05 | Damage floor: a harmless entity is not 0 power |
 | `BONUS_MIN` / `BONUS_MAX` | −0.5 / 1.0 | Clamp on summed power bonuses |
 | `KILLS_PER_LEVEL` | 10.0 | Kills of an equal-CR foe per hero level; raise it to slow XP |
-| `BENCH_*` | see code | The benchmark hero every CR is measured against |
+| `BENCH_HP_BASE` / `BENCH_HP_PER_LEVEL` | 14 / 7.5 | Benchmark hero hit points at level 1 and gained per level |
+| `BENCH_AC` / `BENCH_AC_PER_LEVEL` | 13 / 0.25 | Benchmark hero AC at level 1 and gained per level (armor and magic) |
+| `BENCH_ATTACK_ABILITY_MOD` | 2 | Benchmark hero ability modifier for attacks and damage |
+| `BENCH_DAMAGE_PER_LEVEL` | 0.5 | Benchmark damage per hit gained per level (weapons and enchantments) |
+| `BENCH_DICE` / `BENCH_SIDES` / `BENCH_SPEED` | 1 / 8 / 5.0 | Benchmark hero weapon dice and speed |
 
 ## The override
 

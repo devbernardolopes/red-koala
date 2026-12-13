@@ -41,6 +41,12 @@ const BENCH_DICE: int = 1
 const BENCH_SIDES: int = 8
 ## Benchmark hero speed.
 const BENCH_SPEED: float = 5.0
+## Extra benchmark damage per hit per level above 1: weapons and
+## enchantments a hero is expected to have.
+const BENCH_DAMAGE_PER_LEVEL: float = 0.5
+## Benchmark armor class gained per level above 1 (one point every four
+## levels): armor and magic a hero is expected to have.
+const BENCH_AC_PER_LEVEL: float = 0.25
 
 ## How scary a foe is for a particular viewer; derived, never stored.
 enum Danger { TRIVIAL, EASY, FAIR, HARD, DEADLY }
@@ -162,7 +168,7 @@ static func benchmark_breakdown(level: int) -> Dictionary:
 	var stats: Dictionary = _benchmark_stats(level)
 	return {
 		"ehp": float(stats["ehp"]),
-		"ac": int(stats["ac"]),
+		"ac": roundi(float(stats["ac"])),
 		"dpr": float(stats["dpr"]),
 		"power": benchmark_power(level),
 		"raw_cr": float(clamped_level),
@@ -228,7 +234,7 @@ static func _entity_stats(entity: Entity) -> Dictionary:
 	var entity_ac: int = Combat.armor_class(entity)
 	var ehp: float = (
 			float(entity.get_expected_max_hit_points())
-			* _defense_factor(entity_ac))
+			* _defense_factor(float(entity_ac)))
 	return {
 		"ehp": ehp,
 		"ac": entity_ac,
@@ -242,14 +248,20 @@ static func _benchmark_stats(level: int) -> Dictionary:
 	var clamped_level: int = clampi(level, 1, 40)
 	var expected_hp: float = roundf(
 			BENCH_HP_BASE + BENCH_HP_PER_LEVEL * float(clamped_level - 1))
+	var bench_ac: float = (
+			float(BENCH_AC)
+			+ BENCH_AC_PER_LEVEL * float(clamped_level - 1))
+	var bench_damage_modifier: float = (
+			float(BENCH_ATTACK_ABILITY_MOD)
+			+ BENCH_DAMAGE_PER_LEVEL * float(clamped_level - 1))
 	var total_attack_bonus: int = (
 			BENCH_ATTACK_ABILITY_MOD
 			+ Combat.proficiency_bonus(clamped_level))
 	return {
-		"ehp": expected_hp * _defense_factor(BENCH_AC),
-		"ac": BENCH_AC,
+		"ehp": expected_hp * _defense_factor(bench_ac),
+		"ac": bench_ac,
 		"dpr": _damage_per_round(
-				BENCH_DICE, BENCH_SIDES, BENCH_ATTACK_ABILITY_MOD,
+				BENCH_DICE, BENCH_SIDES, bench_damage_modifier,
 				total_attack_bonus, 1, BENCH_SPEED),
 	}
 
@@ -275,8 +287,8 @@ static func _power_bonus(entity: Entity) -> float:
 	return total
 
 
-static func _defense_factor(entity_ac: int) -> float:
-	return clampf(1.0 + AC_STEP * float(entity_ac - 10), DEFENSE_MIN, INF)
+static func _defense_factor(entity_ac: float) -> float:
+	return clampf(1.0 + AC_STEP * (entity_ac - 10.0), DEFENSE_MIN, INF)
 
 
 static func _hit_chance(total_attack_bonus: int) -> float:
@@ -285,10 +297,10 @@ static func _hit_chance(total_attack_bonus: int) -> float:
 
 
 static func _damage_per_round(
-		dice_count: int, dice_sides: int, damage_modifier: int,
+		dice_count: int, dice_sides: int, damage_modifier: float,
 		total_attack_bonus: int, strikes: int, speed: float) -> float:
 	var average_dice: float = float(dice_count) * (float(dice_sides) + 1.0) / 2.0
-	var average_hit: float = maxf(0.0, average_dice + float(damage_modifier))
+	var average_hit: float = maxf(0.0, average_dice + damage_modifier)
 	var per_strike: float = (
 			_hit_chance(total_attack_bonus) * average_hit
 			+ 0.05 * average_dice)
@@ -302,7 +314,7 @@ static func _entity_damage_per_round(entity: Entity) -> float:
 			entity.get_ability_modifier(profile.ability)
 			+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
 	return _damage_per_round(
-			profile.damage_dice, profile.damage_sides, damage_modifier,
+			profile.damage_dice, profile.damage_sides, float(damage_modifier),
 			Combat.attack_bonus(entity, profile), profile.strikes,
 			entity.get_effective_speed())
 

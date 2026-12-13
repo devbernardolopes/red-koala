@@ -29,7 +29,7 @@ func _run() -> void:
 				+ Challenge.BENCH_HP_PER_LEVEL * float(bench_level - 1))
 		print(ROW_FORMAT % [
 			"benchmark hero", bench_level, bench_hp,
-			int(bench_values["ac"]), float(bench_values["dpr"]),
+			roundi(float(bench_values["ac"])), float(bench_values["dpr"]),
 			float(bench_values["power"]), float(bench_values["raw_cr"]),
 			float(bench_values["cr"]), int(bench_values["xp"]), ""])
 
@@ -60,7 +60,8 @@ func _run() -> void:
 			+ "DEFENSE_MIN=%0.1f HIT_MIN=%0.2f HIT_MAX=%0.2f DPR_FLOOR=%0.2f "
 			+ "BONUS_MIN=%0.1f BONUS_MAX=%0.1f KILLS_PER_LEVEL=%0.1f "
 			+ "BENCH_HP_BASE=%0.1f BENCH_HP_PER_LEVEL=%0.1f BENCH_AC=%d "
-			+ "BENCH_ATTACK_ABILITY_MOD=%d BENCH_WEAPON=%dd%d BENCH_SPEED=%0.1f"
+			+ "BENCH_ATTACK_ABILITY_MOD=%d BENCH_WEAPON=%dd%d BENCH_SPEED=%0.1f "
+			+ "BENCH_DAMAGE_PER_LEVEL=%0.2f BENCH_AC_PER_LEVEL=%0.2f"
 			) % [
 			Challenge.REFERENCE_SPEED, Challenge.REFERENCE_AC,
 			Challenge.AC_STEP, Challenge.DEFENSE_MIN, Challenge.HIT_MIN,
@@ -68,7 +69,8 @@ func _run() -> void:
 			Challenge.BONUS_MAX, Challenge.KILLS_PER_LEVEL,
 			Challenge.BENCH_HP_BASE, Challenge.BENCH_HP_PER_LEVEL,
 			Challenge.BENCH_AC, Challenge.BENCH_ATTACK_ABILITY_MOD,
-			Challenge.BENCH_DICE, Challenge.BENCH_SIDES, Challenge.BENCH_SPEED]
+			Challenge.BENCH_DICE, Challenge.BENCH_SIDES, Challenge.BENCH_SPEED,
+			Challenge.BENCH_DAMAGE_PER_LEVEL, Challenge.BENCH_AC_PER_LEVEL]
 	print(summary)
 	call_deferred("_finish")
 

@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_same_kind_same_challenge()
 	_test_power_is_monotonic()
 	_test_benchmark_inversion()
+	_test_benchmark_gear_scaling()
 	_test_snap_challenge()
 	_test_challenge_override()
 	_test_power_bonuses()
@@ -119,19 +120,101 @@ func _test_benchmark_inversion() -> void:
 		_expect(bench_power > previous_power,
 				"Benchmark power should increase with level.")
 		previous_power = bench_power
+		var bench_ac: float = (
+				float(Challenge.BENCH_AC)
+				+ Challenge.BENCH_AC_PER_LEVEL * float(bench_level - 1))
+		var bench_damage_modifier: float = (
+				float(Challenge.BENCH_ATTACK_ABILITY_MOD)
+				+ Challenge.BENCH_DAMAGE_PER_LEVEL * float(bench_level - 1))
+		var synthetic_damage_bonus: int = (
+				roundi(bench_damage_modifier)
+				- Challenge.BENCH_ATTACK_ABILITY_MOD)
 		var synthetic: Entity = _build_entity({
 			"level": bench_level, "str": 14, "con": 14, "dex": 10,
-			"natural_armor": 3, "speed": Challenge.BENCH_SPEED,
+			"natural_armor": roundi(bench_ac) - 10,
+			"speed": Challenge.BENCH_SPEED,
 			"attack_dice": Challenge.BENCH_DICE,
 			"attack_sides": Challenge.BENCH_SIDES,
+			"damage_bonus": synthetic_damage_bonus,
 			"hp_base": int(Challenge.BENCH_HP_BASE),
 			"hp_dice_count": 1, "hp_sides": 8, "hp_fixed": 1,
 		})
+		# Entity AC and damage modifiers are integers while the benchmark
+		# gear growth is fractional (AC +0.25/level, damage +0.5/level), so
+		# the rounded-gear synthetic above can only match the benchmark
+		# power approximately; measured worst error is about 0.53 CR.
 		_expect_approx(Challenge.raw_challenge(synthetic), float(bench_level),
-				0.01,
+				0.6,
 				"Benchmark-matching entity at level %d should invert to CR %d."
 				% [bench_level, bench_level])
 		synthetic.free()
+
+
+func _test_benchmark_gear_scaling() -> void:
+	_expect_approx(Challenge.benchmark_power(1),
+			_no_growth_benchmark_power(1), 0.000001,
+			"Level 1 benchmark should match the no-growth benchmark.")
+	for bench_level: int in range(2, 41):
+		_expect(Challenge.benchmark_power(bench_level)
+				> _no_growth_benchmark_power(bench_level),
+				"Gear scaling should raise benchmark power at level %d."
+				% bench_level)
+	var monster_options: Array[Dictionary] = [
+		{"level": 10},
+		{"level": 20, "hp_base": 80, "str": 16, "con": 14,
+				"natural_armor": 2, "attack_dice": 2, "attack_sides": 10},
+	]
+	for options: Dictionary in monster_options:
+		var monster: Entity = _build_entity(options)
+		_expect(Challenge.raw_challenge(monster)
+				<= _raw_challenge_no_growth(monster) + 0.000001,
+				"Gear scaling should never raise a fixed monster's CR.")
+		monster.free()
+
+
+## Benchmark power without gear growth, recomputed from the public
+## BENCH_* constants and proficiency bonus.
+func _no_growth_benchmark_power(bench_level: int) -> float:
+	var expected_hp: float = roundf(
+			Challenge.BENCH_HP_BASE
+			+ Challenge.BENCH_HP_PER_LEVEL * float(bench_level - 1))
+	var defense_factor: float = clampf(
+			1.0 + Challenge.AC_STEP * (float(Challenge.BENCH_AC) - 10.0),
+			Challenge.DEFENSE_MIN, INF)
+	var total_attack_bonus: int = (
+			Challenge.BENCH_ATTACK_ABILITY_MOD
+			+ Combat.proficiency_bonus(bench_level))
+	var average_dice: float = (
+			float(Challenge.BENCH_DICE)
+			* (float(Challenge.BENCH_SIDES) + 1.0) / 2.0)
+	var average_hit: float = maxf(
+			0.0, average_dice + float(Challenge.BENCH_ATTACK_ABILITY_MOD))
+	var hit_chance: float = clampf(
+			(21.0 - float(Challenge.REFERENCE_AC - total_attack_bonus)) / 20.0,
+			Challenge.HIT_MIN, Challenge.HIT_MAX)
+	var dpr: float = (
+			(hit_chance * average_hit + 0.05 * average_dice)
+			* (Challenge.BENCH_SPEED / Challenge.REFERENCE_SPEED))
+	return sqrt(maxf(expected_hp * defense_factor, 0.0)
+			* maxf(dpr, Challenge.DPR_FLOOR))
+
+
+## [method Challenge.raw_challenge] inverted against the no-growth
+## benchmark curve instead of the geared one.
+func _raw_challenge_no_growth(entity: Entity) -> float:
+	var entity_power: float = Challenge.power(entity)
+	if entity_power <= 0.0:
+		return 0.0
+	var first_power: float = _no_growth_benchmark_power(1)
+	if entity_power <= first_power:
+		return entity_power / first_power
+	for bench_level: int in range(1, 40):
+		var low_power: float = _no_growth_benchmark_power(bench_level)
+		var high_power: float = _no_growth_benchmark_power(bench_level + 1)
+		if entity_power <= high_power:
+			return (float(bench_level)
+					+ (entity_power - low_power) / (high_power - low_power))
+	return 40.0
 
 
 func _test_snap_challenge() -> void:
