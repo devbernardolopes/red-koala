@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("1_natd1")
+damage_dice = 1
+damage_sides = 6
 damage_type = ExtResource("2_natd2")
 damage_element = ExtResource("3_natd3")
 id = &"ghost_touch"

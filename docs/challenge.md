@@ -115,6 +115,24 @@ attack, spells and wands carried by monsters, diminishing XP for
 high-level killers, and a monster inspect UI. CR follows automatically
 if `Combat.attack_profile` changes.
 
+## Authored bestiary
+
+Authored kinds are tuned so each one's snapped CR at its default scene
+level matches its target (the `level` in its `.tscn`, or 1 when unset):
+
+| Kind | Scene level | Target CR | Achieved CR | Stats used |
+| --- | --- | --- | --- | --- |
+| giant_louse | 1 | 1 | 1 (raw 1.103) | HP base 12 (1d5 per level), STR 12 / DEX 16 / CON 15, speed 5.0, bite 2d2 with 2 strikes carrying nits; expected HP 12, AC 13, DPR 4.70 |
+| giant_spider | 1 | 3 | 3 (raw 3.474) | Unchanged: HP base 16 (1d8), STR 14 / DEX 18, speed 8.0, bite 1d6+1 on DEX; expected HP 16, AC 14, DPR 9.80 |
+| basic_demon | 5 | 5 | 5 (raw 5.131 at level 5) | HP base 30 (2d8), abilities 10 (WIS 9, CHA 6), claw 2d6+1; expected HP 66 at level 5, AC 10, DPR 4.75 |
+| ghost | 1 | 2 | 2 (raw 2.220) | HP base 22 (1d8), STR 12 with other abilities 8, touch 1d6 on STR; expected HP 22, AC 17 (race natural armor 8, DEX −1), DPR 2.65 |
+| yellow_mold | 1 | 3 | 3 (override) | `challenge_override = 3.0`; stats unchanged (expected HP 5, AC 5) — the formula cannot see passive hazards |
+| baby_red_dragon | 1 | 10 | 11 (raw 11.065) | Unchanged, within tolerance: HP base 178 (2d8), STR 17 / CON 16, claw 1d6 first attack; expected HP 178, AC 10, DPR 4.40 |
+| beholder | 1 | 13 | 13 (raw 13.012) | HP base 220 (3d8), STR 14 / DEX 13 / CON 15, speed 3.7, bite 2d6; expected HP 220, AC 11, DPR 4.25 |
+| adult_red_dragon | 1 | 17 | 17 (raw 16.977) | HP base 260 (4d10), abilities 10, inherited dragon claw 3d6+2 first attack; expected HP 260, AC 10, DPR 6.78 |
+
+The human kind is not part of the target table and is unchanged.
+
 ## Seeing the numbers
 
 ```sh

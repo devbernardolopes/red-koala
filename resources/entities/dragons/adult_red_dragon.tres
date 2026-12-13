@@ -22,7 +22,7 @@ metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="DiceProgression_hp"]
 script = ExtResource("1_dice1")
-base = 200
+base = 260
 dice_count = 4
 dice_sides = 10
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"

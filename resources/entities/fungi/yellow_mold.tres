@@ -40,6 +40,7 @@ base_abilities = SubResource("Resource_eys7j")
 hp_progression = SubResource("DiceProgression_hp")
 weight = 2.5
 speed = 1.5
+challenge_override = 3.0
 resistances = Array[ExtResource("2_hedca")]([SubResource("Resource_m2qgp")])
 id = &"yellow_mold"
 name = "Yellow Mold"

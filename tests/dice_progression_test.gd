@@ -163,9 +163,9 @@ func _test_authored_progressions() -> void:
 			"Barbarian mana progression should preserve base 1 and 1d1.")
 
 	var authored: Dictionary = {
-		"res://resources/entities/aberrations/beholder.tres": [120, 50],
+		"res://resources/entities/aberrations/beholder.tres": [220, 50],
 		"res://resources/entities/demons/basic_demon.tres": [30, 0],
-		"res://resources/entities/dragons/adult_red_dragon.tres": [200, 40],
+		"res://resources/entities/dragons/adult_red_dragon.tres": [260, 40],
 		"res://resources/entities/dragons/baby_red_dragon.tres": [178, 0],
 		"res://resources/entities/echoes/ghost.tres": [22, 0],
 		"res://resources/entities/fungi/yellow_mold.tres": [5, 0],

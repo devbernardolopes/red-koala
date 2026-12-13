@@ -22,7 +22,7 @@ metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("3_ognrv")
-base = 32
+base = 12
 dice_sides = 5
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
