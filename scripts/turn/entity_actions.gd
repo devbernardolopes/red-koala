@@ -774,6 +774,37 @@ func _apply_attack_afflictions(target: Entity, profile: AttackProfile) -> void:
 				pass
 
 
+## Rolls the symptoms of every affliction [param entity] carries. Called by
+## the turn manager after the entity's action resolves, so symptoms trigger
+## for playable and non-playable entities alike; only the journal line is
+## reserved for playable ones. Stops as soon as the entity dies or is
+## removed, which a symptom's own damage may cause.
+func tick_afflictions(entity: Entity) -> void:
+	if not is_instance_valid(entity):
+		return
+	for affliction: AfflictionData in entity.get_afflictions():
+		if not is_instance_valid(entity) or entity.is_dead:
+			return
+		if not affliction:
+			continue
+		for symptom: AfflictionSymptom in affliction.symptoms:
+			if not is_instance_valid(entity) or entity.is_dead:
+				return
+			if not symptom or randf() > symptom.probability:
+				continue
+			var happened: bool = false
+			for effect: SymptomEffect in symptom.effects:
+				if not effect:
+					continue
+				if effect.apply(entity, affliction):
+					happened = true
+				if not is_instance_valid(entity) or entity.is_dead:
+					return
+			if happened and entity.is_playable:
+				Journal.affliction_symptom(
+						entity, affliction, symptom.journal_message)
+
+
 ## Fires the entity's currently resolved ranged loadout in [param direction].
 ## The action layer owns all board mutations and turn costs.
 func fire_ranged(entity: Entity, direction: Vector2i) -> bool:

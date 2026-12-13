@@ -414,6 +414,11 @@ func _resolve_action() -> void:
 	_party_pending.erase(actor)
 	current_actor = null
 	state = State.IDLE
+	# Symptoms run only once no turn is in progress: a lethal symptom
+	# unregisters its actor, which must not re-enter action resolution
+	# while this actor is still current.
+	if is_instance_valid(actor) and acted:
+		actions.tick_afflictions(actor)
 
 
 func _go_idle() -> void:

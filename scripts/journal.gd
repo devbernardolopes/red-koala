@@ -305,6 +305,26 @@ func affliction_removed(actor: Entity, affliction: AfflictionData) -> void:
 			% [_rich_actor_name(actor), _rich_affliction_name(affliction)])
 
 
+## One symptom of [param affliction] manifesting on [param actor]. [param message]
+## may carry a single [code]%s[/code] for the entity's name; an empty message
+## falls back to a generic line naming the affliction.
+func affliction_symptom(actor: Entity, affliction: AfflictionData,
+		message: String = "") -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not affliction:
+		return
+	var plain_text: String
+	var rich_text: String
+	if message.is_empty():
+		plain_text = "%s suffers from %s" % [
+				_actor_name(actor), _affliction_name(affliction)]
+		rich_text = "%s suffers from %s" % [
+				_rich_actor_name(actor), _rich_affliction_name(affliction)]
+	else:
+		plain_text = message % _actor_name(actor)
+		rich_text = _escape_bbcode(message % _actor_name(actor))
+	_add_for(actor, plain_text, rich_text)
+
+
 func nothing_happened(actor: Entity = null) -> void:
 	_add_for(actor, "Nothing happened")
 

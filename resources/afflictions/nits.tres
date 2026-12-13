@@ -1,15 +1,49 @@
 [gd_resource type="Resource" script_class="AfflictionData" format=3 uid="uid://dw71ig2u7trwf"]
 
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="1_3qrjn"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_et5yw"]
 [ext_resource type="Script" uid="uid://ro57634u3nuy" path="res://resources/affliction_data.gd" id="1_jkuv3"]
 [ext_resource type="Resource" uid="uid://d38xmwsw2ua1y" path="res://resources/bodyparts/shared/blood.tres" id="2_cw6w7"]
 [ext_resource type="Texture2D" uid="uid://n4xwxlhoc2sp" path="res://assets/afflictions/tick.svg" id="2_jkuv3"]
+[ext_resource type="Script" uid="uid://c5ui35hcaxb6j" path="res://resources/affliction_symptom.gd" id="5_7e1er"]
+[ext_resource type="Script" uid="uid://0srcr2f7ch5q" path="res://resources/symptom_effect.gd" id="6_6yd6b"]
+[ext_resource type="Script" uid="uid://l0bqplieww75" path="res://resources/spawn_creatures_effect.gd" id="7_3dnqn"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="8_6e7vx"]
+[ext_resource type="Script" uid="uid://ctttbihdxbojr" path="res://resources/spawn_entry.gd" id="9_jc8qa"]
+[ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="10_7e1er"]
+[ext_resource type="Script" uid="uid://c6rdjuqd4ajet" path="res://resources/spawn_spec.gd" id="10_vaywy"]
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("9_jc8qa")
+scene = ExtResource("10_7e1er")
+metadata/_custom_type_script = "uid://ctttbihdxbojr"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("10_vaywy")
+entries = Array[ExtResource("9_jc8qa")]([SubResource("Resource_evimd")])
+max_count = 3
+override_team = true
+team = 3
+behavior_tree = ExtResource("8_6e7vx")
+metadata/_custom_type_script = "uid://c6rdjuqd4ajet"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("7_3dnqn")
+spec = SubResource("Resource_hoe0h")
+metadata/_custom_type_script = "uid://l0bqplieww75"
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("5_7e1er")
+probability = 0.75
+effects = Array[ExtResource("6_6yd6b")]([SubResource("Resource_f8pna")])
+metadata/_custom_type_script = "uid://c5ui35hcaxb6j"
 
 [resource]
 script = ExtResource("1_jkuv3")
 visual = ExtResource("2_jkuv3")
 accent_color = Color(0.6250164, 0.51386535, 0.12670827, 1)
 requires = Array[ExtResource("1_et5yw")]([ExtResource("2_cw6w7")])
+symptoms = Array[ExtResource("5_7e1er")]([SubResource("Resource_m2qgp")])
 id = &"nits"
 name = "Nits"
 description = "You feel unclean and everything itches."
