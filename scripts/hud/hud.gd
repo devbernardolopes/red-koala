@@ -23,6 +23,9 @@ signal choice_activated(choice: Variant)
 signal camera_recenter_requested
 signal wait_requested
 
+const AFFLICTION_ICON_SHADER: Shader = preload(
+		"res://shaders/affliction_icon.gdshader")
+
 ## Every action that moves the active entity. While the inventory modifier is
 ## held they are swallowed by the HUD so numpad diagonals cannot leak into
 ## gameplay.
@@ -45,6 +48,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var inventory_button: HudIconButton = %InventoryButton
 @onready var ground_button: HudIconButton = %GroundButton
 @onready var transient_effects: HBoxContainer = %TransientEffects
+@onready var affliction_bar: HBoxContainer = %AfflictionBar
 
 var _inventory_items: Array[Item] = []
 var _ground_items: Array[Item] = []
@@ -365,6 +369,47 @@ func _create_transient_effect_icon(texture: Texture2D,
 	duration.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	icon_slot.add_child(duration)
 	return icon_slot
+
+
+## Shows one tinted icon per affliction the active entity carries, skipping
+## afflictions without a visual. The bar hides itself while it is empty.
+func set_afflictions(afflictions: Array[AfflictionData]) -> void:
+	for child: Node in affliction_bar.get_children():
+		affliction_bar.remove_child(child)
+		child.queue_free()
+	for affliction: AfflictionData in afflictions:
+		if not affliction or not affliction.visual:
+			continue
+		affliction_bar.add_child(_create_affliction_icon(affliction))
+	affliction_bar.visible = affliction_bar.get_child_count() > 0
+
+
+func _create_affliction_icon(affliction: AfflictionData) -> Control:
+	var icon_slot: Control = Control.new()
+	icon_slot.custom_minimum_size = Vector2(48, 48)
+	icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon: TextureRect = TextureRect.new()
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	icon.texture = affliction.visual
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.mouse_filter = Control.MOUSE_FILTER_PASS
+	icon.tooltip_text = _affliction_tooltip(affliction)
+	var icon_material: ShaderMaterial = ShaderMaterial.new()
+	icon_material.shader = AFFLICTION_ICON_SHADER
+	icon_material.set_shader_parameter("accent_color", affliction.accent_color)
+	icon.material = icon_material
+	icon_slot.add_child(icon)
+	return icon_slot
+
+
+func _affliction_tooltip(affliction: AfflictionData) -> String:
+	var display_name: String = affliction.name
+	if display_name.is_empty():
+		display_name = String(affliction.id).replace("_", " ").capitalize()
+	if affliction.description.is_empty():
+		return display_name
+	return display_name + "\n" + affliction.description
 
 
 ## Re-reads the character sheet, for when the active entity's stats changed.

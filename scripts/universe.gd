@@ -1825,8 +1825,10 @@ func _update_character() -> void:
 	if is_instance_valid(current_player_entity):
 		hud.set_transient_effects(
 				current_player_entity.get_active_transient_effects())
+		hud.set_afflictions(current_player_entity.get_afflictions())
 	else:
 		hud.set_transient_effects([])
+		hud.set_afflictions([])
 
 
 func _update_ground() -> void:
@@ -1867,6 +1869,7 @@ func _connect_stats(entity: Entity) -> void:
 	_stats_entity = entity
 	entity.stats_changed.connect(_on_active_stats_changed)
 	entity.transient_effects_changed.connect(_on_active_transient_effects_changed)
+	entity.afflictions_changed.connect(_on_active_afflictions_changed)
 
 
 func _disconnect_stats() -> void:
@@ -1877,12 +1880,21 @@ func _disconnect_stats() -> void:
 				_on_active_transient_effects_changed):
 			_stats_entity.transient_effects_changed.disconnect(
 					_on_active_transient_effects_changed)
+		if _stats_entity.afflictions_changed.is_connected(
+				_on_active_afflictions_changed):
+			_stats_entity.afflictions_changed.disconnect(
+					_on_active_afflictions_changed)
 	_stats_entity = null
 
 
 func _on_active_transient_effects_changed() -> void:
 	if is_instance_valid(_stats_entity):
 		hud.set_transient_effects(_stats_entity.get_active_transient_effects())
+
+
+func _on_active_afflictions_changed() -> void:
+	if is_instance_valid(_stats_entity):
+		hud.set_afflictions(_stats_entity.get_afflictions())
 
 
 func _on_active_stats_changed() -> void:
@@ -2087,6 +2099,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 			hud.set_inventory([])
 			hud.set_ground([])
 			hud.set_transient_effects([])
+			hud.set_afflictions([])
 	if turn_manager:
 		turn_manager.unregister_actor(entity)
 	var died_entity_level: Level = Level.of(entity)
