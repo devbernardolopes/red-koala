@@ -5,7 +5,7 @@
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_57dxn"]
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_jjvjn"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_fhe2v"]
-[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/offhand.tres" id="3_0lslm"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/shared/offhand.tres" id="3_0lslm"]
 [ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="3_ld4fx"]
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="4_ysktd"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_sjbat"]

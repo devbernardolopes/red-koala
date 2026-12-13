@@ -13,9 +13,14 @@ static func seed_rng(seed_value: int) -> void:
 ## Sum of [param count] dice with [param sides] sides. [param bonus] is added
 ## once after the dice, never per die.
 static func roll(count: int, sides: int, bonus: int = 0) -> int:
+	if Engine.is_editor_hint():
+		return 0
 	var total: int = bonus
 	var _sides: int = maxi(sides, 1)
 	for _die: int in maxi(count, 0):
+		if not rng:
+			push_warning("No RNG!")
+			return 0
 		total += rng.randi_range(1, _sides)
 	return total
 

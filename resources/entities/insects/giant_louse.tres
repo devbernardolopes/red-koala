@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://ddnspwvywkqnk"]
+
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_oxnbn"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_pbri6"]
+[ext_resource type="Resource" uid="uid://7kft2oymoe4x" path="res://resources/diets/carnivore.tres" id="2_ngu3g"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_nktpf"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_jcvai"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="3_ognrv"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_oxnbn"]
+[ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_ognrv"]
+[ext_resource type="Resource" uid="uid://t4cr5ayirqjf" path="res://resources/natural_attacks/giant_louse_bite.tres" id="5_ox4oo"]
+
+[sub_resource type="Resource" id="Resource_ngu3g"]
+script = ExtResource("1_oxnbn")
+strength = 12
+dexterity = 16
+constitution = 15
+intelligence = 3
+wisdom = 11
+charisma = 3
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("3_ognrv")
+base = 32
+dice_sides = 5
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("3_ognrv")
+base = 12
+dice_sides = 2
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[resource]
+script = ExtResource("4_oxnbn")
+race = ExtResource("5_ognrv")
+diet = ExtResource("2_ngu3g")
+base_abilities = SubResource("Resource_ngu3g")
+hp_progression = SubResource("Resource_m2qgp")
+mana_progression = SubResource("Resource_f8pna")
+challenge = 32
+difficulty = 7
+weight = 1.0
+speed = 5.0
+natural_attacks = Array[ExtResource("1_pbri6")]([ExtResource("5_ox4oo")])
+id = &"giant_louse"
+name = "Giant Louse"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

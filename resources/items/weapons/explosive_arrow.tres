@@ -5,7 +5,7 @@
 [ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_50qfs"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="3_ffr1b"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_e1l1o"]
-[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/quiver.tres" id="5_wkxdt"]
+[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/shared/quiver.tres" id="5_wkxdt"]
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="6_o0bfv"]
 [ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="7_ao187"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_e0q5c"]

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://ggpt07p3ua4a"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_m61ap"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="2_8c57x"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="2_lane2"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="2_rye8y"]
+[ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="3_8c57x"]
+[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="4_3c51i"]
+[ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="5_27cv8"]
+[ext_resource type="Resource" uid="uid://dusnsot4djsg6" path="res://resources/bodyparts/flesh/right_leg.tres" id="6_5r2x0"]
+[ext_resource type="Resource" uid="uid://2a6ijiu5l7pn" path="res://resources/bodyparts/flesh/left_leg.tres" id="7_ty1ct"]
+
+[resource]
+script = ExtResource("2_rye8y")
+anatomy = Array[ExtResource("1_m61ap")]([ExtResource("2_8c57x"), ExtResource("2_lane2"), ExtResource("3_8c57x"), ExtResource("4_3c51i"), ExtResource("5_27cv8"), ExtResource("6_5r2x0"), ExtResource("7_ty1ct")])
+id = &"insect_flesh"
+name = "Insect Flesh"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

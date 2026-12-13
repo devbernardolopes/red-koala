@@ -4,7 +4,7 @@
 [ext_resource type="Resource" uid="uid://b8j740jimptv4" path="res://resources/entities/echoes/ghost.tres" id="2_5wll1"]
 [ext_resource type="Texture2D" uid="uid://g7gt3do4gvss" path="res://assets/entities/ghost-01.png" id="2_83df1"]
 [ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_vga0s"]
-[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="5_lihnb"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="5_vga0s"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -33,5 +33,5 @@ polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="BrainComponent" type="Node" parent="." unique_id=905757550]
 script = ExtResource("4_vga0s")
-behavior_tree = ExtResource("5_lihnb")
+behavior_tree = ExtResource("5_vga0s")
 metadata/_custom_type_script = "uid://cy4bk2kt8auke"

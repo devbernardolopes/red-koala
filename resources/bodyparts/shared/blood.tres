@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="AnatomyData" format=3 uid="uid://d38xmwsw2ua1y"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_hxdfp"]
+
+[resource]
+script = ExtResource("1_hxdfp")
+id = &"blood"
+name = "Blood"
+metadata/_custom_type_script = "uid://dovglatpiuiwq"

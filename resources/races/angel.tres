@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="RaceData" format=3 uid="uid://cavyofonbtdji"]
 
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_5diul"]
-[ext_resource type="Resource" uid="uid://cdvkisammt4a8" path="res://resources/bodies/humanoid_flesh.tres" id="2_qm0wk"]
+[ext_resource type="Resource" uid="uid://cdvkisammt4a8" path="res://resources/bodies/human_flesh.tres" id="2_qm0wk"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_q8p4d"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_3re1u"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="4_oewvg"]

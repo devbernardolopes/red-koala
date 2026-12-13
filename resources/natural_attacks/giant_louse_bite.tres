@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="NaturalAttackData" format=3 uid="uid://t4cr5ayirqjf"]
+
+[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="1_i2ar1"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="2_v48ok"]
+
+[resource]
+script = ExtResource("2_v48ok")
+damage_dice = 2
+damage_sides = 2
+damage_type = ExtResource("1_i2ar1")
+id = &"giant_louse_bite"
+name = "Giant Louse Bite"
+metadata/_custom_type_script = "uid://dp5bab64eybjk"
