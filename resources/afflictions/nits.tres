@@ -10,12 +10,11 @@
 [ext_resource type="Script" uid="uid://l0bqplieww75" path="res://resources/spawn_creatures_effect.gd" id="7_3dnqn"]
 [ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="8_6e7vx"]
 [ext_resource type="Script" uid="uid://ctttbihdxbojr" path="res://resources/spawn_entry.gd" id="9_jc8qa"]
-[ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="10_7e1er"]
 [ext_resource type="Script" uid="uid://c6rdjuqd4ajet" path="res://resources/spawn_spec.gd" id="10_vaywy"]
 
 [sub_resource type="Resource" id="Resource_evimd"]
 script = ExtResource("9_jc8qa")
-scene = ExtResource("10_7e1er")
+scene_path = "res://scenes/entities/insects/giant_louse.tscn"
 metadata/_custom_type_script = "uid://ctttbihdxbojr"
 
 [sub_resource type="Resource" id="Resource_hoe0h"]
@@ -36,6 +35,7 @@ metadata/_custom_type_script = "uid://l0bqplieww75"
 script = ExtResource("5_7e1er")
 probability = 0.75
 effects = Array[ExtResource("6_6yd6b")]([SubResource("Resource_f8pna")])
+journal_message = "Lice crawl out of %s's hair!"
 metadata/_custom_type_script = "uid://c5ui35hcaxb6j"
 
 [resource]

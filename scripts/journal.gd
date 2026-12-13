@@ -320,8 +320,8 @@ func affliction_symptom(actor: Entity, affliction: AfflictionData,
 		rich_text = "%s suffers from %s" % [
 				_rich_actor_name(actor), _rich_affliction_name(affliction)]
 	else:
-		plain_text = message % _actor_name(actor)
-		rich_text = _escape_bbcode(message % _actor_name(actor))
+		plain_text = message % _actor_name(actor) if message.contains("%s") else message
+		rich_text = _escape_bbcode(plain_text)
 	_add_for(actor, plain_text, rich_text)
 
 

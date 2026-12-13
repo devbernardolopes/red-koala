@@ -125,7 +125,7 @@ static func spawn_group(origin_entity: Entity,
 		return result
 	var entries: Array[SpawnEntry] = []
 	for entry: SpawnEntry in spec.entries:
-		if entry and entry.scene and entry.weight > 0:
+		if entry and entry.weight > 0 and _entry_scene(entry):
 			entries.append(entry)
 	if entries.is_empty():
 		return result
@@ -142,7 +142,8 @@ static func spawn_group(origin_entity: Entity,
 			var entry: SpawnEntry = _pick_entry(entries)
 			if not entry:
 				continue
-			var entity: Entity = spawn_entity(level, entry.scene, tile, spec)
+			var entity: Entity = spawn_entity(
+					level, _entry_scene(entry), tile, spec)
 			if entity:
 				result.append(entity)
 				spawned_any = true
@@ -189,18 +190,31 @@ static func _find_brain(root: Node) -> BrainComponent:
 	return null
 
 
+## Scene of [param entry]: its direct reference, or the scene at
+## [member SpawnEntry.scene_path] loaded on demand. Null when the entry
+## carries neither.
+static func _entry_scene(entry: SpawnEntry) -> PackedScene:
+	if not entry:
+		return null
+	if entry.scene:
+		return entry.scene
+	if entry.scene_path.is_empty():
+		return null
+	return load(entry.scene_path) as PackedScene
+
+
 ## One entry of [param entries] picked by weight, or null when none of
 ## them carries a usable scene.
 static func _pick_entry(entries: Array[SpawnEntry]) -> SpawnEntry:
 	var total_weight: int = 0
 	for entry: SpawnEntry in entries:
-		if entry and entry.scene and entry.weight > 0:
+		if entry and entry.weight > 0 and _entry_scene(entry):
 			total_weight += entry.weight
 	if total_weight <= 0:
 		return null
 	var roll: int = randi_range(1, total_weight)
 	for entry: SpawnEntry in entries:
-		if not entry or not entry.scene or entry.weight <= 0:
+		if not entry or entry.weight <= 0 or not _entry_scene(entry):
 			continue
 		roll -= entry.weight
 		if roll <= 0:

@@ -6,6 +6,23 @@
 [ext_resource type="Texture2D" uid="uid://bx5d3qwiyug5j" path="res://assets/afflictions/poison-bottle.svg" id="2_v7mu4"]
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_76x1q"]
 [ext_resource type="Resource" uid="uid://d38xmwsw2ua1y" path="res://resources/bodyparts/shared/blood.tres" id="4_k3y0d"]
+[ext_resource type="Script" uid="uid://c5ui35hcaxb6j" path="res://resources/affliction_symptom.gd" id="5_pois1"]
+[ext_resource type="Script" uid="uid://0srcr2f7ch5q" path="res://resources/symptom_effect.gd" id="6_pois2"]
+[ext_resource type="Script" uid="uid://boe2hn1m0ywfj" path="res://resources/damage_symptom_effect.gd" id="7_pois3"]
+
+; Placeholder symptom numbers (0.5 probability, 1d3 poison damage):
+; tune freely once poisoning has final pacing.
+[sub_resource type="Resource" id="Resource_pois1"]
+script = ExtResource("7_pois3")
+damage_type = ExtResource("2_mpj4n")
+dice_sides = 3
+metadata/_custom_type_script = "uid://boe2hn1m0ywfj"
+
+[sub_resource type="Resource" id="Resource_pois2"]
+script = ExtResource("5_pois1")
+probability = 0.5
+effects = Array[ExtResource("6_pois2")]([SubResource("Resource_pois1")])
+metadata/_custom_type_script = "uid://c5ui35hcaxb6j"
 
 [resource]
 script = ExtResource("1_qc410")
@@ -13,6 +30,7 @@ visual = ExtResource("2_v7mu4")
 accent_color = Color(0.32156864, 1, 0.25882354, 1)
 requires = Array[ExtResource("3_76x1q")]([ExtResource("4_k3y0d")])
 immunities = Array[ExtResource("1_7uytb")]([ExtResource("2_mpj4n")])
+symptoms = Array[ExtResource("5_pois1")]([SubResource("Resource_pois2")])
 id = &"poisoning"
 name = "Poisoning"
 description = "Deadly venom curses through your veins."
