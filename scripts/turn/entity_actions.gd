@@ -1239,7 +1239,7 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 		return
 	if not (victim.data is EntityData):
 		return
-	var reward: int = (victim.data as EntityData).xp_reward
+	var reward: int = Challenge.xp_reward(victim)
 	if reward <= 0:
 		return
 	Journal.gained_xp(killer, reward)

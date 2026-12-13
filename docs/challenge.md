@@ -1,0 +1,102 @@
+# Challenge Rating and XP
+
+Challenge Rating (CR) and the XP reward for killing an entity are
+**computed from the entity's stats** by `Challenge`
+(`scripts/combat/challenge.gd`). Nothing per-kind is stored except the
+optional override below: there is no authored `challenge`, `difficulty`
+or `xp_reward` any more.
+
+## What CR means
+
+CR N means "about as strong as the benchmark hero at hero level N". The
+benchmark hero is defined only by constants — expected HP 14 plus 7.5 per
+level (a d10 and a +2 Constitution), AC 13, a +2 attack ability modifier,
+a 1d8 weapon, speed 5.0, and the normal proficiency bonus. The same
+formula is run on the benchmark hero and on the entity; CR is found by
+interpolating the entity's power between consecutive benchmark levels
+(power 0 is CR 0, level 1's power is CR 1, clamped at 40). Retuning the
+formula therefore recalibrates every CR at once.
+
+The public CR is snapped 5e-style: below 1 to the nearest of
+0, 0.125, 0.25, 0.5 or 1; from 1 up to a whole number. XP uses the
+snapped CR, so equal CR pays equal XP.
+
+## The formula, in prose
+
+- **Expected HP** (`Entity.get_expected_max_hit_points()`): the HP
+  progression base plus the average gain (dice average plus fixed bonus,
+  plus the Constitution modifier, at least 1) per level above 1, rounded
+  once. Two identical monsters always agree, even though their rolled HP
+  differs.
+- **Effective HP** multiplies expected HP by a defense factor that grows
+  5% per AC point above 10 (and shrinks below it, floored at 0.5).
+- **Damage per round** comes from `Combat.attack_profile` — the equipped
+  weapon if any, otherwise the entity's **first natural attack** (the
+  only one counted until multiattack exists). Average dice damage plus
+  ability, skill and damage bonuses, times the chance of hitting AC 13
+  with the entity's real attack bonus (clamped to 5–95%, crits adding
+  their extra dice on average), times strikes per action, scaled by
+  speed relative to 5.0.
+- **Power** is the geometric mean `sqrt(effective HP × damage per round)`
+  — doubling both doubles power — scaled by `(1 + power bonus)`.
+- **Power bonuses** are small authored fractions on `PropertyData` and
+  on `AfflictionData` (`power_bonus`, 0.1 = +10%). Properties count in
+  full; an attack affliction counts weighted by the chance of landing at
+  least once per attack action, `(1 − (1 − chance)^strikes)`. Afflictions
+  an entity currently carries are temporary and never count. The summed
+  bonus is clamped to −0.5…+1.0. Things already priced elsewhere (e.g.
+  quickness, which is in speed) stay 0.
+
+## XP reward
+
+XP comes from the hero level chart (`Helper.LEVEL_CHART`), so retuning
+the chart retunes rewards. A kill pays one tenth
+(`KILLS_PER_LEVEL`) of the chart segment its CR belongs to: CR N pays
+`(chart[N+1] − chart[N]) / 10`; sub-1 CR scales the first segment
+proportionally. Every non-playable entity pays at least 1 XP; playable
+entities pay 0.
+
+## Constants and what they tune
+
+All in `challenge.gd`:
+
+| Constant | Value | Tunes |
+| --- | --- | --- |
+| `REFERENCE_SPEED` | 5.0 | Speed damage-per-round is scaled against (the default race speed) |
+| `REFERENCE_AC` | 13 | Hero AC that attacks are judged against |
+| `AC_STEP` / `DEFENSE_MIN` | 0.05 / 0.5 | Defense factor per AC point from 10, and its floor |
+| `HIT_MIN` / `HIT_MAX` | 0.05 / 0.95 | Hit-chance clamps (natural 1/20 always apply in real play) |
+| `DPR_FLOOR` | 0.05 | Damage floor: a harmless entity is not 0 power |
+| `BONUS_MIN` / `BONUS_MAX` | −0.5 / 1.0 | Clamp on summed power bonuses |
+| `KILLS_PER_LEVEL` | 10.0 | Kills of an equal-CR foe per hero level; raise it to slow XP |
+| `BENCH_*` | see code | The benchmark hero every CR is measured against |
+
+## The override
+
+`EntityData.challenge_override` (float, default −1.0 = automatic) forces
+a kind's CR for things the formula cannot see (e.g. a passive mold).
+Values are 5e-style (0.125, 0.25, 0.5, 1, 2, …) and still snapped for the
+public CR and XP. The report marks overridden kinds with `*`.
+
+## Danger label
+
+`Challenge.danger(target, viewer)` derives a "Trivial … Deadly" label
+from the target's snapped CR minus the viewer's level. It is a pure
+function and is never stored; a future inspect panel should call it.
+
+## Non-goals
+
+Resistances and vulnerabilities, multiattack beyond the first natural
+attack, spells and wands carried by monsters, diminishing XP for
+high-level killers, and a monster inspect UI. CR follows automatically
+if `Combat.attack_profile` changes.
+
+## Seeing the numbers
+
+```sh
+godot --headless tools/challenge_report.tscn
+```
+
+prints expected HP, AC, damage per round, power, raw and snapped CR and
+XP for every entity kind at levels 1, 5, 10 and 20, with the benchmark
+hero as reference and the constants in use at the end.

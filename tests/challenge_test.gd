@@ -1,0 +1,499 @@
+extends Node
+
+var failures: PackedStringArray = []
+
+
+func _ready() -> void:
+	call_deferred("_run")
+
+
+func _run() -> void:
+	_test_average_gain()
+	_test_expected_max_hit_points()
+	_test_same_kind_same_challenge()
+	_test_power_is_monotonic()
+	_test_benchmark_inversion()
+	_test_snap_challenge()
+	_test_challenge_override()
+	_test_power_bonuses()
+	_test_authored_power_bonuses_in_range()
+	_test_xp_for_challenge()
+	_test_xp_reward()
+	_test_breakdown()
+	_test_danger()
+	_test_null_safety()
+	_report_and_finish()
+
+
+func _test_average_gain() -> void:
+	var no_dice: DiceProgression = _make_progression(5, 0, 0, 3)
+	_expect_approx(no_dice.average_gain(), 3.0, 0.001,
+			"average_gain without dice should be the fixed bonus.")
+	var dice: DiceProgression = _make_progression(5, 2, 8, 1)
+	_expect_approx(dice.average_gain(), 10.0, 0.001,
+			"average_gain of 2d8+1 should be 10.0.")
+
+
+func _test_expected_max_hit_points() -> void:
+	var level_one: Entity = _build_entity({"hp_base": 10})
+	_expect(level_one.get_expected_max_hit_points() == 10,
+			"Expected HP at level 1 should equal the progression base.")
+	level_one.free()
+
+	var previous_expected: int = -1
+	for expected_level: int in range(1, 7):
+		var leveled: Entity = _build_entity({"level": expected_level})
+		var expected_hp: int = leveled.get_expected_max_hit_points()
+		_expect(expected_hp > previous_expected,
+				"Expected HP should grow monotonically with level.")
+		previous_expected = expected_hp
+		leveled.free()
+
+	var rolled: Entity = _build_entity({
+		"level": 10, "hp_base": 8, "hp_dice_count": 2, "hp_sides": 6,
+		"hp_fixed": 0, "con": 12,
+	})
+	var expected_hp: int = rolled.get_expected_max_hit_points()
+	Dice.seed_rng(4242)
+	var total_hp: int = 0
+	var runs: int = 400
+	for _run_index: int in range(runs):
+		rolled._init_pools()
+		total_hp += rolled.max_hit_points
+	var mean_hp: float = float(total_hp) / float(runs)
+	_expect(absf(mean_hp - float(expected_hp)) <= 0.05 * float(expected_hp),
+			"Expected HP %.2f should match the mean rolled HP %.2f within 5%%."
+			% [float(expected_hp), mean_hp])
+	rolled.free()
+
+
+func _test_same_kind_same_challenge() -> void:
+	var options: Dictionary = {
+		"level": 10, "hp_base": 8, "hp_dice_count": 2, "hp_sides": 6,
+		"hp_fixed": 0, "con": 12,
+	}
+	var first: Entity = _build_entity(options)
+	var first_cr: float = Challenge.challenge_rating(first)
+	var first_expected: int = first.get_expected_max_hit_points()
+	var saw_different_roll: bool = false
+	for _attempt: int in range(50):
+		var twin: Entity = _build_entity(options)
+		if twin.max_hit_points != first.max_hit_points:
+			saw_different_roll = true
+		_expect(twin.get_expected_max_hit_points() == first_expected,
+				"Same-kind entities should share expected HP.")
+		_expect(Challenge.challenge_rating(twin) == first_cr,
+				"Same-kind same-level entities should share challenge rating.")
+		twin.free()
+		if saw_different_roll:
+			break
+	_expect(saw_different_roll,
+			"Repeated builds should eventually roll different max HP.")
+	first.free()
+
+
+func _test_power_is_monotonic() -> void:
+	var base_power: float = _power_of({})
+	_expect(_power_of({"level": 6}) >= base_power,
+			"Raising level should never lower power.")
+	_expect(_power_of({"con": 16}) >= base_power,
+			"Raising CON should never lower power.")
+	_expect(_power_of({"str": 16}) >= base_power,
+			"Raising STR (damage) should never lower power.")
+	_expect(_power_of({"speed": 7.5}) >= base_power,
+			"Raising speed should never lower power.")
+	_expect(_power_of({"natural_armor": 3}) >= base_power,
+			"Raising natural armor should never lower power.")
+	_expect(_power_of({"natural_armor": -2}) <= base_power,
+			"Lowering AC should never raise power.")
+
+
+func _test_benchmark_inversion() -> void:
+	_expect(Challenge.benchmark_power(0) == Challenge.benchmark_power(1),
+			"Benchmark level should clamp at 1.")
+	_expect(Challenge.benchmark_power(99) == Challenge.benchmark_power(40),
+			"Benchmark level should clamp at 40.")
+	var previous_power: float = -1.0
+	for bench_level: int in range(1, 41):
+		var bench_power: float = Challenge.benchmark_power(bench_level)
+		_expect(bench_power > previous_power,
+				"Benchmark power should increase with level.")
+		previous_power = bench_power
+		var synthetic: Entity = _build_entity({
+			"level": bench_level, "str": 14, "con": 14, "dex": 10,
+			"natural_armor": 3, "speed": Challenge.BENCH_SPEED,
+			"attack_dice": Challenge.BENCH_DICE,
+			"attack_sides": Challenge.BENCH_SIDES,
+			"hp_base": int(Challenge.BENCH_HP_BASE),
+			"hp_dice_count": 1, "hp_sides": 8, "hp_fixed": 1,
+		})
+		_expect_approx(Challenge.raw_challenge(synthetic), float(bench_level),
+				0.01,
+				"Benchmark-matching entity at level %d should invert to CR %d."
+				% [bench_level, bench_level])
+		synthetic.free()
+
+
+func _test_snap_challenge() -> void:
+	_expect_approx(Challenge.snap_challenge(-2.0), 0.0, 0.001,
+			"Negative CR should snap to 0.")
+	_expect_approx(Challenge.snap_challenge(0.06), 0.0, 0.001,
+			"CR 0.06 is nearest to 0.")
+	_expect_approx(Challenge.snap_challenge(0.1), 0.125, 0.001,
+			"CR 0.1 should snap to 0.125.")
+	_expect_approx(Challenge.snap_challenge(0.3), 0.25, 0.001,
+			"CR 0.3 should snap to 0.25.")
+	_expect_approx(Challenge.snap_challenge(0.4), 0.5, 0.001,
+			"CR 0.4 should snap to 0.5.")
+	_expect_approx(Challenge.snap_challenge(0.9), 1.0, 0.001,
+			"CR 0.9 should snap to 1.")
+	_expect_approx(Challenge.snap_challenge(7.4), 7.0, 0.001,
+			"CR 7.4 should snap to 7.")
+	_expect_approx(Challenge.snap_challenge(99.0), 40.0, 0.001,
+			"CR above 40 should snap to 40.")
+
+
+func _test_challenge_override() -> void:
+	var entity: Entity = _build_entity({})
+	(entity.data as EntityData).challenge_override = 6.0
+	_expect_approx(Challenge.raw_challenge(entity), 6.0, 0.001,
+			"challenge_override should be the raw challenge rating.")
+	_expect_approx(Challenge.challenge_rating(entity), 6.0, 0.001,
+			"challenge_override should survive snapping unchanged.")
+	entity.free()
+
+	var weak: Entity = _build_entity({"level": 1, "hp_base": 1})
+	(weak.data as EntityData).challenge_override = 0.25
+	_expect_approx(Challenge.raw_challenge(weak), 0.25, 0.001,
+			"challenge_override should ignore weak stats.")
+	weak.free()
+
+
+func _test_power_bonuses() -> void:
+	var base_power: float = _power_of({"level": 5})
+	var boosted: float = _power_of({"level": 5, "property_bonus": 0.2})
+	_expect_approx(boosted, base_power * 1.2, base_power * 0.0001,
+			"A property power bonus of 0.2 should multiply power by 1.2.")
+	var weakened: float = _power_of({"level": 5, "property_bonus": -0.2})
+	_expect_approx(weakened, base_power * 0.8, base_power * 0.0001,
+			"A negative property power bonus should lower power.")
+	var clamped_high: float = _power_of({"level": 5, "property_bonus": 5.0})
+	_expect_approx(clamped_high, base_power * 2.0, base_power * 0.0001,
+			"Summed power bonuses should clamp at BONUS_MAX.")
+	var clamped_low: float = _power_of({"level": 5, "property_bonus": -5.0})
+	_expect_approx(clamped_low, base_power * 0.5, base_power * 0.0001,
+			"Summed power bonuses should clamp at BONUS_MIN.")
+
+	var striking_base: float = _power_of({"level": 5, "strikes": 2})
+	var striking_afflicted: float = _power_of({
+		"level": 5, "strikes": 2, "attack_affliction_bonus": 0.4,
+		"attack_affliction_chance": 0.5,
+	})
+	_expect_approx(striking_afflicted, striking_base * 1.3,
+			striking_base * 0.0001,
+			"An attack affliction should add (1 - 0.5^2) * 0.4 = 0.3.")
+
+	var plain_power: float = _power_of({"level": 5})
+	var carried_power: float = _power_of({
+		"level": 5, "carried_affliction_bonus": 0.5,
+	})
+	_expect_approx(carried_power, plain_power, plain_power * 0.0001,
+			"A carried affliction should not change power.")
+
+
+func _test_authored_power_bonuses_in_range() -> void:
+	var paths: Array[String] = []
+	_collect_resource_paths("res://resources", paths)
+	var property_count: int = 0
+	var affliction_count: int = 0
+	for path: String in paths:
+		var parent_name: String = path.get_base_dir().get_file()
+		if parent_name != "properties" and parent_name != "afflictions":
+			continue
+		var loaded: Resource = load(path) as Resource
+		if loaded is PropertyData:
+			property_count += 1
+			var property_bonus: float = (loaded as PropertyData).power_bonus
+			_expect(property_bonus >= -0.5 and property_bonus <= 1.0,
+					"%s power bonus should be within the export range." % path)
+		elif loaded is AfflictionData:
+			affliction_count += 1
+			var affliction_bonus: float = (loaded as AfflictionData).power_bonus
+			_expect(affliction_bonus >= -0.5 and affliction_bonus <= 1.0,
+					"%s power bonus should be within the export range." % path)
+	_expect(property_count > 0, "Authored properties should be scanned.")
+	_expect(affliction_count > 0, "Authored afflictions should be scanned.")
+
+
+func _collect_resource_paths(dir_path: String, results: Array[String]) -> void:
+	var dir: DirAccess = DirAccess.open(dir_path)
+	if not dir:
+		return
+	dir.list_dir_begin()
+	var file_name: String = dir.get_next()
+	while file_name != "":
+		if not file_name.begins_with("."):
+			var child_path: String = dir_path.path_join(file_name)
+			if dir.current_is_dir():
+				_collect_resource_paths(child_path, results)
+			elif file_name.ends_with(".tres"):
+				results.append(child_path)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+
+
+func _test_xp_for_challenge() -> void:
+	var previous_xp: int = 0
+	for step: int in range(0, 161):
+		var cr_value: float = float(step) * 0.25
+		var xp_value: int = Challenge.xp_for_challenge(cr_value)
+		_expect(xp_value >= 1,
+				"XP for CR %.2f should be at least 1." % cr_value)
+		_expect(xp_value >= previous_xp,
+				"XP should be non-decreasing in CR (CR %.2f)." % cr_value)
+		previous_xp = xp_value
+	for level_value: int in range(1, 40):
+		var low_xp: int = int(Helper.LEVEL_CHART.get(level_value, 0))
+		var high_xp: int = int(Helper.LEVEL_CHART.get(level_value + 1, 0))
+		var expected: int = maxi(1, roundi(
+				float(high_xp - low_xp) / Challenge.KILLS_PER_LEVEL))
+		_expect(Challenge.xp_for_challenge(float(level_value)) == expected,
+				"XP for integer CR %d should follow the level chart." % level_value)
+	var sub_one_expected: int = maxi(1, roundi(
+			float(int(Helper.LEVEL_CHART.get(2, 0))) * 0.5
+			/ Challenge.KILLS_PER_LEVEL))
+	_expect(Challenge.xp_for_challenge(0.5) == sub_one_expected,
+			"Sub-1 CR XP should scale from the first chart segment.")
+
+
+func _test_xp_reward() -> void:
+	var playable: Entity = _build_entity({})
+	playable.is_playable = true
+	_expect(Challenge.xp_reward(playable) == 0,
+			"A playable entity should pay no XP.")
+	playable.free()
+
+	var bare: Entity = Entity.new()
+	_expect(Challenge.xp_reward(bare) >= 1,
+			"A non-playable entity with no stats should pay at least 1 XP.")
+	bare.free()
+
+	var normal: Entity = _build_entity({"level": 5})
+	_expect(Challenge.xp_reward(normal)
+			== Challenge.xp_for_challenge(Challenge.challenge_rating(normal)),
+			"XP reward should equal xp_for_challenge(challenge_rating).")
+	normal.free()
+
+	var missing: Entity = null
+	_expect(Challenge.xp_reward(missing) == 0,
+			"XP reward of a missing entity should be 0.")
+
+
+func _test_breakdown() -> void:
+	var entity: Entity = _build_entity({"level": 5, "property_bonus": 0.1})
+	var values: Dictionary = Challenge.breakdown(entity)
+	_expect_approx(float(values["power"]), Challenge.power(entity), 0.0001,
+			"Breakdown power should agree with power().")
+	_expect_approx(float(values["raw_cr"]), Challenge.raw_challenge(entity),
+			0.0001, "Breakdown raw CR should agree with raw_challenge().")
+	_expect_approx(float(values["cr"]), Challenge.challenge_rating(entity),
+			0.0001, "Breakdown CR should agree with challenge_rating().")
+	_expect(int(values["xp"]) == Challenge.xp_reward(entity),
+			"Breakdown XP should agree with xp_reward().")
+	_expect(int(values["ac"]) == Combat.armor_class(entity),
+			"Breakdown AC should agree with armor_class().")
+	_expect(is_finite(float(values["ehp"])) and float(values["ehp"]) > 0.0,
+			"Breakdown EHP should be positive and finite.")
+	_expect(is_finite(float(values["dpr"])),
+			"Breakdown DPR should be finite.")
+	entity.free()
+
+	var missing: Entity = null
+	var empty_values: Dictionary = Challenge.breakdown(missing)
+	_expect(float(empty_values["power"]) == 0.0
+			and int(empty_values["xp"]) == 0,
+			"Breakdown of a missing entity should be zeroed.")
+
+
+func _test_danger() -> void:
+	var viewer: Entity = _build_entity({"level": 10})
+	_expect(_danger_for_cr(10.0, viewer) == Challenge.Danger.FAIR,
+			"CR equal to the viewer's level should be FAIR.")
+	_expect(_danger_for_cr(40.0, viewer) == Challenge.Danger.DEADLY,
+			"CR far above the viewer's level should be DEADLY.")
+	_expect(_danger_for_cr(0.0, viewer) == Challenge.Danger.TRIVIAL,
+			"CR far below the viewer's level should be TRIVIAL.")
+	_expect(_danger_for_cr(7.0, viewer) == Challenge.Danger.TRIVIAL,
+			"CR 3 below the viewer should be TRIVIAL.")
+	_expect(_danger_for_cr(8.0, viewer) == Challenge.Danger.EASY,
+			"CR 2 below the viewer should be EASY.")
+	_expect(_danger_for_cr(9.0, viewer) == Challenge.Danger.EASY,
+			"CR 1 below the viewer should be EASY.")
+	_expect(_danger_for_cr(11.0, viewer) == Challenge.Danger.FAIR,
+			"CR 1 above the viewer should be FAIR.")
+	_expect(_danger_for_cr(14.0, viewer) == Challenge.Danger.HARD,
+			"CR 4 above the viewer should be HARD.")
+	_expect(_danger_for_cr(15.0, viewer) == Challenge.Danger.DEADLY,
+			"CR 5 above the viewer should be DEADLY.")
+
+	var previous_danger: int = -1
+	for cr_value: int in range(0, 41):
+		var current_danger: int = int(_danger_for_cr(float(cr_value), viewer))
+		_expect(current_danger >= previous_danger,
+				"Danger should never get easier as CR grows.")
+		previous_danger = current_danger
+
+	var missing_target: Entity = null
+	_expect(Challenge.danger(missing_target, viewer)
+			== Challenge.Danger.TRIVIAL,
+			"Danger of a missing target should be TRIVIAL.")
+	_expect(Challenge.danger(viewer, missing_target)
+			== Challenge.Danger.TRIVIAL,
+			"Danger for a missing viewer should be TRIVIAL.")
+	viewer.free()
+
+	_expect(Challenge.danger_name(Challenge.Danger.TRIVIAL) == "Trivial",
+			"TRIVIAL should be named Trivial.")
+	_expect(Challenge.danger_name(Challenge.Danger.EASY) == "Easy",
+			"EASY should be named Easy.")
+	_expect(Challenge.danger_name(Challenge.Danger.FAIR) == "Fair",
+			"FAIR should be named Fair.")
+	_expect(Challenge.danger_name(Challenge.Danger.HARD) == "Hard",
+			"HARD should be named Hard.")
+	_expect(Challenge.danger_name(Challenge.Danger.DEADLY) == "Deadly",
+			"DEADLY should be named Deadly.")
+
+
+func _danger_for_cr(cr_value: float, viewer: Entity) -> Challenge.Danger:
+	var target: Entity = _build_entity({"level": 1})
+	(target.data as EntityData).challenge_override = cr_value
+	var result: Challenge.Danger = Challenge.danger(target, viewer)
+	target.free()
+	return result
+
+
+func _test_null_safety() -> void:
+	var bare: Entity = Entity.new()
+	_expect(is_finite(Challenge.power(bare)),
+			"power should be finite without data.")
+	_expect(is_finite(Challenge.raw_challenge(bare)),
+			"raw challenge should be finite without data.")
+	_expect(is_finite(Challenge.challenge_rating(bare)),
+			"challenge rating should be finite without data.")
+	_expect(bare.get_expected_max_hit_points() >= 1,
+			"Expected HP without data should still be positive.")
+	bare.free()
+
+	var dataless: Entity = Entity.new()
+	dataless.data = EntityData.new()
+	dataless._update_abilities()
+	dataless._init_values()
+	_expect(is_finite(Challenge.power(dataless)),
+			"power should be finite without abilities, race or attacks.")
+	_expect(is_finite(Challenge.challenge_rating(dataless)),
+			"challenge rating should be finite without abilities, race or attacks.")
+	dataless.free()
+
+	var missing: Entity = null
+	_expect(Challenge.power(missing) == 0.0,
+			"power of a missing entity should be 0.")
+	_expect(Challenge.raw_challenge(missing) == 0.0,
+			"raw challenge of a missing entity should be 0.")
+	_expect(is_finite(Challenge.benchmark_power(0)),
+			"benchmark power should be finite at level 0.")
+
+
+func _report_and_finish() -> void:
+	if failures.is_empty():
+		print("Challenge tests passed.")
+	else:
+		for failure: String in failures:
+			push_error(failure)
+	call_deferred("_finish", 1 if not failures.is_empty() else 0)
+
+
+func _finish(exit_code: int) -> void:
+	await get_tree().process_frame
+	get_tree().quit(exit_code)
+
+
+func _power_of(options: Dictionary) -> float:
+	var entity: Entity = _build_entity(options)
+	var result: float = Challenge.power(entity)
+	entity.free()
+	return result
+
+
+func _build_entity(options: Dictionary) -> Entity:
+	var entity_data: EntityData = EntityData.new()
+	var race: RaceData = RaceData.new()
+	race.base_speed = float(options.get("speed", 5.0))
+	race.natural_armor = int(options.get("natural_armor", 0))
+	entity_data.race = race
+	var abilities: AbilityScores = AbilityScores.new()
+	abilities.set_score(&"STR", int(options.get("str", 10)))
+	abilities.set_score(&"DEX", int(options.get("dex", 10)))
+	abilities.set_score(&"CON", int(options.get("con", 10)))
+	abilities.set_score(&"INT", 10)
+	abilities.set_score(&"WIS", 10)
+	abilities.set_score(&"CHA", 10)
+	entity_data.base_abilities = abilities
+	entity_data.hp_progression = _make_progression(
+			int(options.get("hp_base", 10)),
+			int(options.get("hp_dice_count", 1)),
+			int(options.get("hp_sides", 6)),
+			int(options.get("hp_fixed", 0)))
+	var attack: NaturalAttackData = NaturalAttackData.new()
+	attack.damage_dice = int(options.get("attack_dice", 1))
+	attack.damage_sides = int(options.get("attack_sides", 6))
+	attack.damage_bonus = int(options.get("damage_bonus", 0))
+	attack.attack_bonus = int(options.get("attack_bonus", 0))
+	attack.strikes = int(options.get("strikes", 1))
+	attack.ability = "STR"
+	if options.has("attack_affliction_bonus"):
+		var affliction_data: AfflictionData = AfflictionData.new()
+		affliction_data.id = &"test_attack_affliction"
+		affliction_data.power_bonus = float(options["attack_affliction_bonus"])
+		var attack_affliction: AttackAffliction = AttackAffliction.new()
+		attack_affliction.affliction = affliction_data
+		attack_affliction.chance = float(
+				options.get("attack_affliction_chance", 1.0))
+		attack.afflictions = [attack_affliction]
+	entity_data.natural_attacks = [attack]
+	if options.has("property_bonus"):
+		var bonus_property: PropertyData = PropertyData.new()
+		bonus_property.id = &"test_power_bonus"
+		bonus_property.power_bonus = float(options["property_bonus"])
+		entity_data.properties = [bonus_property]
+	var entity: Entity = Entity.new()
+	entity.data = entity_data
+	entity.level = int(options.get("level", 1))
+	entity._update_abilities()
+	entity._init_values()
+	if options.has("carried_affliction_bonus"):
+		var carried: AfflictionData = AfflictionData.new()
+		carried.id = &"test_carried_affliction"
+		carried.power_bonus = float(options["carried_affliction_bonus"])
+		entity.afflictions.append(carried)
+	return entity
+
+
+func _make_progression(base: int, dice_count: int, dice_sides: int,
+		fixed_bonus: int) -> DiceProgression:
+	var progression: DiceProgression = DiceProgression.new()
+	progression.base = base
+	progression.dice_count = dice_count
+	progression.dice_sides = dice_sides
+	progression.fixed_bonus = fixed_bonus
+	return progression
+
+
+func _expect(condition: bool, failure: String) -> void:
+	if not condition:
+		failures.append(failure)
+
+
+func _expect_approx(actual: float, expected: float, tolerance: float,
+		failure: String) -> void:
+	if absf(actual - expected) > tolerance:
+		failures.append("%s (got %f, expected %f)" % [failure, actual, expected])

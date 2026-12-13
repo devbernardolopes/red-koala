@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://bdcm6tj5p44y7"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_3ueib"]
+[ext_resource type="Texture2D" uid="uid://bwgf32b6gnhxu" path="res://assets/properties/caduceus.svg" id="2_hn4w8"]
 
 [resource]
 script = ExtResource("1_3ueib")
+visual = ExtResource("2_hn4w8")
 id = &"vitality"
 name = "Vitality"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

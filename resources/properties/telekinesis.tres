@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://brq7b18q0607d"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_d0lsc"]
+[ext_resource type="Texture2D" uid="uid://x5pw805gy417" path="res://assets/properties/magnet.svg" id="2_2l57g"]
 
 [resource]
 script = ExtResource("1_d0lsc")
+visual = ExtResource("2_2l57g")
 id = &"telekinesis"
 name = "Telekinesis"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

@@ -383,7 +383,9 @@ func _test_acid_immune() -> void:
 func _test_acid_kill_awards_xp_once() -> void:
 	var victim_data: EntityData = EntityData.new()
 	victim_data.race = _race_data
-	victim_data.xp_reward = 37
+	victim_data.challenge_override = 5.0
+	var expected_xp: int = Challenge.xp_for_challenge(5.0)
+	_expect(expected_xp > 0, "CR 5 should pay a positive XP reward.")
 	var caster: Entity = _make_caster("Aria", Vector2i(0, 80),
 			[_acid_spell], 100)
 	var target: Entity = _make_entity(
@@ -397,13 +399,13 @@ func _test_acid_kill_awards_xp_once() -> void:
 	_expect(target.is_dead, "A killing cast should leave the target dead.")
 	_expect(_actions.last_attack_killed,
 			"A killing cast should set last_attack_killed.")
-	_expect(caster.xp == 37,
+	_expect(caster.xp == expected_xp,
 			"A killing cast should award the victim's XP.")
-	_expect(Journal.entries.count("Aria gains 37 XP.") == 1,
+	_expect(Journal.entries.count("Aria gains %d XP." % expected_xp) == 1,
 			"A killing cast should award XP exactly once.")
 	_expect(Journal.entries.size() == 4
 			and Journal.entries[2] == "Aria slays Goblin."
-			and Journal.entries[3] == "Aria gains 37 XP.",
+			and Journal.entries[3] == "Aria gains %d XP." % expected_xp,
 			"A killing cast should journal hit, slain and XP in order.")
 
 

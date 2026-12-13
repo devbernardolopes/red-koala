@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_g1wyq")
+power_bonus = 0.1
 visual = ExtResource("2_0pbr7")
 id = &"flight"
 name = "Flight"

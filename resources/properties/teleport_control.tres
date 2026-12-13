@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://d17dp5n4bagfc"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_xybot"]
+[ext_resource type="Texture2D" uid="uid://br6030hlwirxg" path="res://assets/properties/vortex.svg" id="2_svpmy"]
 
 [resource]
 script = ExtResource("1_xybot")
+visual = ExtResource("2_svpmy")
 id = &"teleport_control"
 name = "Teleport Control"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

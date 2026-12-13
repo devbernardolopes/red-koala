@@ -298,7 +298,9 @@ func _test_damage_immune() -> void:
 func _test_damage_kill_awards_xp_once() -> void:
 	var victim_data: EntityData = EntityData.new()
 	victim_data.race = _race_data
-	victim_data.xp_reward = 37
+	victim_data.challenge_override = 5.0
+	var expected_xp: int = Challenge.xp_for_challenge(5.0)
+	_expect(expected_xp > 0, "CR 5 should pay a positive XP reward.")
 	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 60))
 	var target: Entity = _make_entity("Goblin", victim_data, Vector2i(3, 60))
 	target.max_hit_points = 50
@@ -318,13 +320,13 @@ func _test_damage_kill_awards_xp_once() -> void:
 			"A killing zap should set last_attack_killed.")
 	_expect(target.active_transient_effects.is_empty(),
 			"A dead target should not gain the zap's transient.")
-	_expect(caster.xp == 37,
+	_expect(caster.xp == expected_xp,
 			"A killing zap should award the victim's XP.")
-	_expect(Journal.entries.count("Aria gains 37 XP.") == 1,
+	_expect(Journal.entries.count("Aria gains %d XP." % expected_xp) == 1,
 			"A killing zap should award XP exactly once.")
 	_expect(Journal.entries.size() == 4
 			and Journal.entries[2] == "Aria slays Goblin."
-			and Journal.entries[3] == "Aria gains 37 XP.",
+			and Journal.entries[3] == "Aria gains %d XP." % expected_xp,
 			"A killing zap should journal hit, slain and XP in order.")
 
 

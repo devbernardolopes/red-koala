@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://u4a8bqbiqlhi"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_6m701"]
+[ext_resource type="Texture2D" uid="uid://bnfqjsg1onrkr" path="res://assets/properties/ringing-alarm.svg" id="2_8hcq2"]
 
 [resource]
 script = ExtResource("1_6m701")
+visual = ExtResource("2_8hcq2")
 id = &"warning"
 name = "Warning"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

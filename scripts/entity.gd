@@ -376,6 +376,20 @@ func _init_pools() -> void:
 		mana_points += gained_mana
 
 
+## Expected maximum hit points: [_init_pools] computed deterministically,
+## with every level-up gain replaced by its average. Identical entities
+## therefore always agree, unlike their rolled [member max_hit_points].
+func get_expected_max_hit_points() -> int:
+	var hp_progression: DiceProgression = _hp_progression()
+	var total: float = float(hp_progression.base) if hp_progression else 1.0
+	var average_gain: float = hp_progression.average_gain() if hp_progression else 0.0
+	var gain_per_level: float = maxf(
+			1.0, average_gain + float(get_ability_modifier(&"CON")))
+	for _level_index: int in range(maxi(level - 1, 0)):
+		total += gain_per_level
+	return roundi(total)
+
+
 ## Rises one level, rolling the active progression's dice. The Constitution
 ## modifier is added to the hit points; the Wisdom modifier to the mana.
 func _level_up() -> void:

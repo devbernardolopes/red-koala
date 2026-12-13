@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1_y8dga")
+power_bonus = 0.15
 id = &"phasing"
 name = "Phasing"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

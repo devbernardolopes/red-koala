@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://b6quwq4x4s8fq"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_g2rt8"]
+[ext_resource type="Texture2D" uid="uid://dwldqaadwjqtd" path="res://assets/properties/telepathy.svg" id="2_cudb0"]
 
 [resource]
 script = ExtResource("1_g2rt8")
+visual = ExtResource("2_cudb0")
 id = &"telepathy"
 name = "Telepathy"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

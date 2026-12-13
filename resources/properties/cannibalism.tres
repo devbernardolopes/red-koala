@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://cjuyu556tqluf"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_4ldgd"]
+[ext_resource type="Texture2D" uid="uid://d3jeodtltcmts" path="res://assets/properties/eating.svg" id="2_4ldgd"]
+
+[resource]
+script = ExtResource("1_4ldgd")
+visual = ExtResource("2_4ldgd")
+id = &"cannibalism"
+name = "Cannibalism"
+description = "Guilt-free consumption of flesh and organs from beings of your own kind."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

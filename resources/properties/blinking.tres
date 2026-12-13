@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_v1ie8")
+power_bonus = 0.05
 visual = ExtResource("2_0f248")
 id = &"blinking"
 name = "Blinking"

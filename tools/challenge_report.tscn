@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c52i77y2vj6cp" path="res://tools/challenge_report.gd" id="1_report"]
+
+[node name="ChallengeReport" type="Node"]
+script = ExtResource("1_report")

@@ -1,9 +1,12 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://bhxm6k6akoric"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_des4p"]
+[ext_resource type="Texture2D" uid="uid://j1uvuxaydc05" path="res://assets/properties/radial-balance.svg" id="2_pi71y"]
 
 [resource]
 script = ExtResource("1_des4p")
+visual = ExtResource("2_pi71y")
 id = &"free_action"
 name = "Free Action"
+description = "Protects you from effects that slow, paralyze or otherwise restrain your movement."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

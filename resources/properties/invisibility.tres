@@ -5,6 +5,7 @@
 
 [resource]
 script = ExtResource("1_8ilvd")
+power_bonus = 0.1
 visual = ExtResource("2_abc7f")
 id = &"invisibility"
 name = "Invisibility"

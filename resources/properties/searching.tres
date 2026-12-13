@@ -1,9 +1,11 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://b8030sacll8pt"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_xopv3"]
+[ext_resource type="Texture2D" uid="uid://bih8vtty7ime2" path="res://assets/properties/magnifying-glass.svg" id="2_i1tvo"]
 
 [resource]
 script = ExtResource("1_xopv3")
+visual = ExtResource("2_i1tvo")
 id = &"searching"
 name = "Searching"
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"

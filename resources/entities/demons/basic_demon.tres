@@ -40,7 +40,6 @@ base_abilities = SubResource("AbilityScores_base_abilities")
 hp_progression = SubResource("DiceProgression_hp")
 resistances = Array[ExtResource("2_ugsue")]([SubResource("ResistanceEntry_fire")])
 properties = Array[ExtResource("1_u1hwb")]([ExtResource("2_mgnk2"), ExtResource("3_yhqvl")])
-xp_reward = 50
 id = &"basic_demon"
 name = "Basic Demon"
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

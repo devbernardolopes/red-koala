@@ -26,6 +26,7 @@ metadata/_custom_type_script = "uid://c5ui35hcaxb6j"
 
 [resource]
 script = ExtResource("1_qc410")
+power_bonus = 0.1
 visual = ExtResource("2_v7mu4")
 accent_color = Color(0.32156864, 1, 0.25882354, 1)
 requires = Array[ExtResource("3_76x1q")]([ExtResource("4_k3y0d")])

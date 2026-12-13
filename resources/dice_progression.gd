@@ -19,3 +19,10 @@ func roll_gain() -> int:
 	if dice_sides <= 0:
 		return fixed_bonus
 	return Dice.roll(dice_count, dice_sides, fixed_bonus)
+
+
+## Expected gain before ability bonuses; mirrors [method roll_gain].
+func average_gain() -> float:
+	if dice_sides <= 0:
+		return float(fixed_bonus)
+	return float(dice_count) * (float(dice_sides) + 1.0) / 2.0 + float(fixed_bonus)

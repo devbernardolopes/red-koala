@@ -12,10 +12,9 @@ extends BaseData
 ## Mana progression used only when the entity has no class. Null means
 ## base 0 and no mana gain on level-up.
 @export var mana_progression: DiceProgression = null
-## Not implemented yet.
-@export var challenge: int = 1
-## Not implemented yet.
-@export var difficulty: int = 1
+## Forces this kind's challenge rating (a float, 5e style: 0.125, 0.25,
+## 0.5, 1, 2...). -1.0 means "compute it from the stats".
+@export var challenge_override: float = -1.0
 ## If greater than 0.0 it will override [member RaceData.base_weight] of
 ## this entity.
 @export var weight: float = 0.0
@@ -34,9 +33,6 @@ extends BaseData
 ## for the race of this entity.
 @export var resistances: Array[ResistanceEntry] = []
 @export var properties: Array[PropertyData] = []
-## Experience awarded to whoever lands the killing blow on this entity. Heroes
-## stay at zero: playable entities gain XP by killing, they are not worth XP.
-@export var xp_reward: int = 0
 ## Optional per-creature-type hit effect material. Overrides the project default,
 ## but a material set directly on [member Entity.hit_material] wins.
 @export var hit_material: ShaderMaterial = null
