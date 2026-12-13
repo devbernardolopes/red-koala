@@ -69,12 +69,17 @@ hero reach about these numbers by these levels.
 
 ## XP reward
 
-XP comes from the hero level chart (`Helper.LEVEL_CHART`), so retuning
-the chart retunes rewards. A kill pays one tenth
-(`KILLS_PER_LEVEL`) of the chart segment its CR belongs to: CR N pays
-`(chart[N+1] − chart[N]) / 10`; sub-1 CR scales the first segment
-proportionally. Every non-playable entity pays at least 1 XP; playable
-entities pay 0.
+XP comes from the hero level chart (`Helper.LEVEL_CHART`, where
+`chart[L] = 50 * L * (L − 1)`), so retuning the chart retunes rewards.
+A kill pays one tenth (`KILLS_PER_LEVEL`) of the chart segment its CR
+belongs to. With this chart the numbers stay readable: a kill of
+integer CR N (up to 39) pays `(chart[N+1] − chart[N]) / 10 = 10 * N` XP
+(CR 10 pays 100 XP, while levelling from 10 to 11 takes 1,000), and
+levelling from L to L+1 needs
+`100 * L` XP — ten kills of an equal-CR monster. Sub-1 CR scales the
+first segment proportionally (also `10 * CR` XP before rounding). Every
+non-playable entity pays at least 1 XP; playable entities pay 0.
+Changing the chart's leading 50 rescales the whole reward economy.
 
 ## Constants and what they tune
 

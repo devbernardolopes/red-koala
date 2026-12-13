@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_authored_power_bonuses_in_range()
 	_test_xp_for_challenge()
 	_test_xp_reward()
+	_test_level_chart()
 	_test_breakdown()
 	_test_danger()
 	_test_null_safety()
@@ -370,6 +371,45 @@ func _test_xp_reward() -> void:
 	var missing: Entity = null
 	_expect(Challenge.xp_reward(missing) == 0,
 			"XP reward of a missing entity should be 0.")
+
+
+func _test_level_chart() -> void:
+	_expect(Helper.LEVEL_CHART.size() == 40,
+			"The level chart should have exactly levels 1..40.")
+	_expect(int(Helper.LEVEL_CHART.get(1, -1)) == 0,
+			"Level 1 should need no XP.")
+	var previous_xp: int = -1
+	for chart_level: int in range(1, 41):
+		_expect(Helper.LEVEL_CHART.has(chart_level),
+				"The level chart should contain level %d." % chart_level)
+		var threshold: int = int(Helper.LEVEL_CHART.get(chart_level, 0))
+		_expect(threshold > previous_xp,
+				"The level chart should strictly increase at level %d."
+				% chart_level)
+		previous_xp = threshold
+	for segment_level: int in range(3, 41):
+		var segment: int = (
+				int(Helper.LEVEL_CHART.get(segment_level, 0))
+				- int(Helper.LEVEL_CHART.get(segment_level - 1, 0)))
+		var previous_segment: int = (
+				int(Helper.LEVEL_CHART.get(segment_level - 1, 0))
+				- int(Helper.LEVEL_CHART.get(segment_level - 2, 0)))
+		_expect(segment <= 2 * previous_segment,
+				"Chart segment at level %d should be at most twice the previous segment."
+				% segment_level)
+	_expect(Challenge.xp_for_challenge(1.0) >= 5,
+			"CR 1 should pay at least 5 XP on the new chart.")
+	_expect(Challenge.xp_for_challenge(0.125) >= 1,
+			"CR 0.125 should pay at least 1 XP.")
+	for round_trip_level: int in range(2, 41):
+		var threshold: int = int(
+				Helper.LEVEL_CHART.get(round_trip_level, 0))
+		_expect(Helper.level_for_xp(threshold) == round_trip_level,
+				"level_for_xp at the level %d threshold should return %d."
+				% [round_trip_level, round_trip_level])
+		_expect(Helper.level_for_xp(threshold - 1) == round_trip_level - 1,
+				"level_for_xp just below level %d should return %d."
+				% [round_trip_level, round_trip_level - 1])
 
 
 func _test_breakdown() -> void:

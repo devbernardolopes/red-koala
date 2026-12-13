@@ -123,7 +123,10 @@ func _test_gain_xp() -> void:
 	var classless_data: EntityData = _make_kind(
 			_make_progression(10, 0, 0, 3), null, 14, 10)
 	var classless: Entity = _make_entity(classless_data, null, 1)
-	_expect(classless.gain_xp(25) == 1 and classless.level == 2,
+	var xp_to_level_two: int = (
+			int(Helper.LEVEL_CHART.get(2, 0))
+			- int(Helper.LEVEL_CHART.get(1, 0)))
+	_expect(classless.gain_xp(xp_to_level_two) == 1 and classless.level == 2,
 			"Classless entity should gain a level from XP.")
 	_expect(classless.max_hit_points == 15 and classless.hit_points == 15,
 			"Classless level-up should grant HP from its own progression.")
@@ -135,7 +138,10 @@ func _test_gain_xp() -> void:
 	var classed_data: EntityData = _make_kind(
 			_make_progression(10, 0, 0, 99), null, 10, 10)
 	var classed: Entity = _make_entity(classed_data, class_data, 1)
-	_expect(classed.gain_xp(50) == 2 and classed.level == 3,
+	var xp_to_level_three: int = (
+			int(Helper.LEVEL_CHART.get(3, 0))
+			- int(Helper.LEVEL_CHART.get(1, 0)))
+	_expect(classed.gain_xp(xp_to_level_three) == 2 and classed.level == 3,
 			"Classed entity should gain two levels from XP.")
 	_expect(classed.max_hit_points == 16,
 			"Classed level-ups should grant HP from the class progression.")
