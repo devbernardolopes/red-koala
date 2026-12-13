@@ -21,9 +21,12 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_main_hand = load("res://resources/bodyparts/main_hand.tres") as AnatomyData
-	_offhand = load("res://resources/bodyparts/offhand.tres") as AnatomyData
-	_quiver = load("res://resources/bodyparts/quiver.tres") as AnatomyData
+	_main_hand = load(
+			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
+	_offhand = load(
+			"res://resources/bodyparts/shared/offhand.tres") as AnatomyData
+	_quiver = load(
+			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
 	_expect(_main_hand != null and _offhand != null and _quiver != null,
 			"Body part data should load.")
 	if _main_hand and _offhand and _quiver:

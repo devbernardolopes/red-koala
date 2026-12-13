@@ -51,9 +51,9 @@ func _run() -> void:
 			and _adult_dragon_scene != null and _pad_scene != null
 			and _crate_scene != null and _door_scene != null,
 			"Terrains, brains and scenes should load for the spawner tests.")
-	if _floor_terrain and _wall_terrain and _lava_terrain and _melee_tree \
-			and _louse_scene and _baby_dragon_scene and _adult_dragon_scene \
-			and _pad_scene and _crate_scene and _door_scene:
+	if (_floor_terrain and _wall_terrain and _lava_terrain and _melee_tree
+			and _louse_scene and _baby_dragon_scene and _adult_dragon_scene
+			and _pad_scene and _crate_scene and _door_scene):
 		_test_open_room_tiles()
 		_test_no_corner_cutting()
 		_test_corridor_beyond_blockers()

@@ -33,7 +33,7 @@ metadata/_custom_type_script = "uid://l0bqplieww75"
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("5_7e1er")
-probability = 0.75
+probability = 0.01
 effects = Array[ExtResource("6_6yd6b")]([SubResource("Resource_f8pna")])
 journal_message = "Lice crawl out of %s's hair!"
 metadata/_custom_type_script = "uid://c5ui35hcaxb6j"

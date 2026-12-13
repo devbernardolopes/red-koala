@@ -162,26 +162,34 @@ func _test_level_player_adjust() -> void:
 	if player:
 		_expect(player.ability_adjust != null,
 				"Player should have an ability_adjust.")
-		if player.ability_adjust:
-			var expected_adjust: Dictionary = {
-				&"STR": 0, &"DEX": -1, &"CON": 3,
-				&"INT": 0, &"WIS": 2, &"CHA": -4,
-			}
-			_expect(_snapshot(player.ability_adjust) == expected_adjust,
-					"Player adjustment should match the authored values.")
-		player._update_abilities()
-		_expect(player.get_ability_score(&"STR") == 10,
-				"Player STR should be base 10 + adjust 0.")
-		_expect(player.get_ability_score(&"DEX") == 7,
-				"Player DEX should be base 8 + adjust -1.")
-		_expect(player.get_ability_score(&"CON") == 19,
-				"Player CON should be base 16 + adjust 3.")
-		_expect(player.get_ability_score(&"INT") == 10,
-				"Player INT should be base 10 + adjust 0.")
-		_expect(player.get_ability_score(&"WIS") == 16,
-				"Player WIS should be base 14 + adjust 2.")
-		_expect(player.get_ability_score(&"CHA") == 1,
-				"Player CHA should floor at 1 (base 2 + adjust -4).")
+		var entity_data: EntityData = player.data as EntityData
+		var base: AbilityScores = null
+		if entity_data:
+			base = entity_data.base_abilities
+		_expect(base != null, "Player entity data should have base abilities.")
+		if player.ability_adjust and base:
+			# Expected values come from the authored data so retuning the
+			# level does not break the test; what is verified is that the
+			# adjustment is authored and actually applied.
+			var adjust: Dictionary = _snapshot(player.ability_adjust)
+			var authored_any: bool = false
+			for code: StringName in AbilityScores.CODES:
+				authored_any = authored_any or adjust[code] != 0
+			_expect(authored_any,
+					"Level 01 should author a player ability adjustment.")
+			player._update_abilities()
+			for code: StringName in AbilityScores.CODES:
+				var cap: int = AbilityScores.HARD_MAX
+				if entity_data.race and entity_data.race.ability_caps:
+					var race_cap: int = entity_data.race.ability_caps.get_score(code)
+					if race_cap > 0:
+						cap = race_cap
+				var expected: int = clampi(
+						base.get_score(code) + int(adjust[code]), 1, cap)
+				_expect(player.get_ability_score(code) == expected,
+						"Player %s should be base %d + adjust %d clamped to %d "
+						% [code, base.get_score(code), adjust[code], expected]
+						+ "but was %d." % player.get_ability_score(code))
 	level.free()
 
 

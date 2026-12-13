@@ -1,28 +1,61 @@
 [gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://q1rilh5ha8sh"]
 
-[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_kpux2"]
-[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_l5erq"]
-[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_5pn52"]
-[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_8tv8o"]
-[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_8tv8o"]
-[ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="5_7avkw"]
-[ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="6_cfjlr"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_abil"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_attack"]
+[ext_resource type="Resource" uid="uid://7kft2oymoe4x" path="res://resources/diets/carnivore.tres" id="2_diet"]
+[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_pierce"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_entity"]
+[ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_race"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="6_dice"]
 
-[sub_resource type="Resource" id="Resource_f8pna"]
-script = ExtResource("1_kpux2")
-damage_sides = 2
+[sub_resource type="Resource" id="Resource_abilities"]
+script = ExtResource("1_abil")
+strength = 14
+dexterity = 18
+constitution = 12
+intelligence = 2
+wisdom = 12
+charisma = 2
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Resource_hp"]
+script = ExtResource("6_dice")
+base = 16
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_mana"]
+script = ExtResource("6_dice")
+base = 4
+dice_sides = 2
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_bite"]
+script = ExtResource("1_attack")
+damage_dice = 1
+damage_sides = 6
+damage_bonus = 1
 ability = "DEX"
-damage_type = ExtResource("3_8tv8o")
+damage_type = ExtResource("3_pierce")
+id = &"giant_spider_bite"
+name = "Giant Spider Bite"
 metadata/_custom_type_script = "uid://dp5bab64eybjk"
 
-[sub_resource type="Resource" id="Resource_m2qgp"]
-script = ExtResource("5_7avkw")
-natural_attacks = Array[ExtResource("1_kpux2")]([SubResource("Resource_f8pna")])
-id = &"arachnid"
-name = "Arachnid"
-metadata/_custom_type_script = "uid://c86idpjgqck1t"
-
+; TODO: giant spiders share the insect body until an arachnid body with eight
+; legs exists; the race's corpse visual is used as-is.
 [resource]
-script = ExtResource("4_8tv8o")
-race = SubResource("Resource_m2qgp")
+script = ExtResource("4_entity")
+race = ExtResource("5_race")
+diet = ExtResource("2_diet")
+base_abilities = SubResource("Resource_abilities")
+hp_progression = SubResource("Resource_hp")
+mana_progression = SubResource("Resource_mana")
+challenge = 5
+difficulty = 3
+weight = 250.0
+speed = 8.0
+natural_attacks = Array[ExtResource("1_attack")]([SubResource("Resource_bite")])
+id = &"giant_spider"
+name = "Giant Spider"
+description = "Patient weavers that drop from ceilings and shadows, giant spiders spin their webs across the cold halls of dungeons."
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

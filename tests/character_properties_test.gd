@@ -11,7 +11,16 @@ func _run() -> void:
 	var innate: PropertyData = _make_property(&"innate", "Innate Gift")
 	var quickness: PropertyData = _make_property(&"quickness", "Quickness")
 	var armor: PropertyData = _make_property(&"armor", "Armor")
+	# Equipment is discovered through the body, so the fixture needs a race
+	# with the slot its ring occupies.
+	var finger: AnatomyData = AnatomyData.new()
+	finger.id = &"finger"
+	finger.name = "Finger"
+	var race: RaceData = RaceData.new()
+	race.body = BodyData.new()
+	race.body.anatomy = [finger]
 	var entity_data: EntityData = EntityData.new()
+	entity_data.race = race
 	entity_data.properties = [innate]
 	var entity: Entity = Entity.new()
 	entity.data = entity_data
@@ -22,7 +31,7 @@ func _run() -> void:
 	equipment_data.name = "Ring of Speed"
 	equipment_data.properties = [innate, quickness]
 	equipment_item.data = equipment_data
-	entity.equipment[AnatomyData.new()] = [equipment_item]
+	entity.equipment[finger] = [equipment_item]
 
 	var quickness_effect: TransientEffectData = _make_effect([innate, quickness], 4)
 	entity.active_transient_effects.append({
@@ -60,7 +69,7 @@ func _run() -> void:
 
 	var mixed_entity: Entity = Entity.new()
 	mixed_entity.data = entity_data
-	mixed_entity.equipment[AnatomyData.new()] = [equipment_item]
+	mixed_entity.equipment[finger] = [equipment_item]
 	var mixed_effect: TransientEffectData = _make_effect([innate, quickness], 3)
 	var mixed_liquid: ConsumableData = _make_liquid([], [mixed_effect])
 	var mixed_flask: GlassFlask = _make_flask(mixed_liquid)

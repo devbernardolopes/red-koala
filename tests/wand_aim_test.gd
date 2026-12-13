@@ -14,9 +14,12 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_main_hand = load("res://resources/bodyparts/main_hand.tres") as AnatomyData
-	_offhand = load("res://resources/bodyparts/offhand.tres") as AnatomyData
-	_quiver = load("res://resources/bodyparts/quiver.tres") as AnatomyData
+	_main_hand = load(
+			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
+	_offhand = load(
+			"res://resources/bodyparts/shared/offhand.tres") as AnatomyData
+	_quiver = load(
+			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
 	var bow_data: WeaponData = load(
 			"res://resources/items/weapons/bow.tres") as WeaponData
 	var arrow_data: WeaponData = load(
@@ -31,8 +34,8 @@ func _run() -> void:
 			"Bow and arrow data should load.")
 	_expect(healing_data != null and fireball_data != null,
 			"Wand data should load.")
-	if _main_hand and _offhand and _quiver and bow_data and arrow_data \
-			and healing_data and fireball_data:
+	if (_main_hand and _offhand and _quiver and bow_data and arrow_data
+			and healing_data and fireball_data):
 		var race: RaceData = RaceData.new()
 		race.body = BodyData.new()
 		var anatomy: Array[AnatomyData] = [_main_hand, _offhand, _quiver]

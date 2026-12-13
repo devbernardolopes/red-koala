@@ -509,7 +509,7 @@ func _test_equip_slot_choice_routing() -> void:
 	var right_finger: AnatomyData = load(
 			"res://resources/bodyparts/flesh/right_finger.tres")
 	var main_hand: AnatomyData = load(
-			"res://resources/bodyparts/main_hand.tres")
+			"res://resources/bodyparts/shared/main_hand.tres")
 	var race: RaceData = RaceData.new()
 	race.body = BodyData.new()
 	race.body.anatomy = [left_finger, right_finger, main_hand]

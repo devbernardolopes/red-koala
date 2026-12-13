@@ -20,6 +20,8 @@ signal collapsed_changed(is_collapsed: bool)
 
 const ROW_SCENE: PackedScene = preload("res://scenes/hud/item_row.tscn")
 const SCROLL_STEP: int = 40
+## Frames the layout is given to settle before a pending scroll restore runs.
+const RESTORE_SCROLL_FRAMES: int = 2
 
 @export var title: String = "Panel":
 	set(v):
@@ -73,6 +75,9 @@ var _scroll_to_bottom_pending: bool = false
 var _scroll_restore_revision: int = 0
 var _scroll_restore_pending: bool = false
 var _pending_scroll_vertical: int = 0
+var _restore_scroll_revision: int = 0
+var _restore_scroll_vertical: int = 0
+var _restore_scroll_frames_left: int = 0
 
 
 func _ready() -> void:
@@ -329,16 +334,35 @@ func _schedule_scroll_restore(scroll_vertical: int) -> void:
 
 
 func _restore_scroll_after_layout(revision: int, scroll_vertical: int) -> void:
-	await get_tree().process_frame
-	await get_tree().process_frame
-	if not is_inside_tree() or revision != _scroll_restore_revision:
+	var tree: SceneTree = get_tree()
+	if not tree:
 		return
-	if _collapsed:
+	_restore_scroll_revision = revision
+	_restore_scroll_vertical = scroll_vertical
+	_restore_scroll_frames_left = RESTORE_SCROLL_FRAMES
+	# Driven by a frame signal instead of `await`: a panel freed while the
+	# layout settles drops the connection, instead of resuming a coroutine
+	# whose script is already gone. Connecting once and counting frames keeps
+	# repeated schedules in the same frame from double-connecting.
+	if not tree.process_frame.is_connected(_on_restore_scroll_frame):
+		tree.process_frame.connect(_on_restore_scroll_frame)
+
+
+func _on_restore_scroll_frame() -> void:
+	_restore_scroll_frames_left -= 1
+	if _restore_scroll_frames_left > 0:
+		return
+	var tree: SceneTree = get_tree()
+	if tree and tree.process_frame.is_connected(_on_restore_scroll_frame):
+		tree.process_frame.disconnect(_on_restore_scroll_frame)
+	if not is_inside_tree() or _collapsed:
+		return
+	if _restore_scroll_revision != _scroll_restore_revision:
 		return
 	var scroll_bar: VScrollBar = _body.get_v_scroll_bar()
 	var max_scroll: int = maxi(
 			0, int(scroll_bar.max_value - scroll_bar.page))
-	_body.scroll_vertical = clampi(scroll_vertical, 0, max_scroll)
+	_body.scroll_vertical = clampi(_restore_scroll_vertical, 0, max_scroll)
 	_scroll_restore_pending = false
 
 

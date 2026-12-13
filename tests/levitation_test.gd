@@ -173,7 +173,7 @@ func _test_levitation() -> void:
 
 	actions.begin_turn(actor)
 	var slot: AnatomyData = load(
-			"res://resources/bodyparts/main_hand.tres") as AnatomyData
+			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
 	actor.pending_auto_slot_actions = [{
 		"slot": slot,
 		"identity": actor.make_item_stack_identity(ground_item),

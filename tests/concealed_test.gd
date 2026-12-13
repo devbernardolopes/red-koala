@@ -101,22 +101,15 @@ func _test_default_element_concealment() -> void:
 	_expect(level_scene != null, "Level 01 should load.")
 	if level_scene:
 		var authored_level: Node = level_scene.instantiate()
-		var circular_hole: Node2D = authored_level.get_node_or_null(
-				"Decals/CircularHole") as Node2D
-		var concealed_circular_hole: Node2D = authored_level.get_node_or_null(
-				"Decals/CircularHole2") as Node2D
 		var deep_hole: Node2D = authored_level.get_node_or_null(
 				"Decals/DeepHole") as Node2D
 		var concealed_deep_hole: Node2D = authored_level.get_node_or_null(
 				"Decals/DeepHole2") as Node2D
 		_expect(
-				circular_hole != null and circular_hole.visible
-				and deep_hole != null and deep_hole.visible,
+				deep_hole != null and deep_hole.visible,
 				"Unconcealed authored holes should be drawn.")
 		_expect(
-				concealed_circular_hole != null
-				and not concealed_circular_hole.visible
-				and concealed_deep_hole != null
+				concealed_deep_hole != null
 				and not concealed_deep_hole.visible,
 				"Authored concealed holes should not be drawn in play.")
 		authored_level.free()

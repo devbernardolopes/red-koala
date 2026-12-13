@@ -13,6 +13,17 @@ The testing device is:
 
 1. Samsung Odyssey laptop running Omarchy Quattro in 1920 x 1080 @ 60 Hz.
 
+The automated suite lives in `tests/`: every `tests/<name>_test.tscn` is a headless scene that prints its result and exits non-zero on failure. Run it with:
+
+```sh
+tools/run_tests.sh          # whole suite
+tools/run_tests.sh wand     # scenes whose name matches "wand"
+```
+
+The runner bounds each scene with a timeout, treats engine-level errors as failures (shutdown leak noise excepted) and prints a summary. Run it before every commit that touches gameplay code.
+
+Tests should derive expectations from authored resources (`level_01.tscn`, `resources/**`) instead of hardcoding content values, so retuning content does not break the suite.
+
 ## Agent Workflow Notes
 
 - Godot 4 API differs from Godot 3. When unsure about a property or method, check the Godot 4.8 docs instead of guessing.

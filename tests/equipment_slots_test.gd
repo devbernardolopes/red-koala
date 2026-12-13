@@ -9,10 +9,11 @@ func _ready() -> void:
 
 func _run() -> void:
 	var main_hand: AnatomyData = load(
-			"res://resources/bodyparts/main_hand.tres")
+			"res://resources/bodyparts/shared/main_hand.tres")
 	var offhand: AnatomyData = load(
-			"res://resources/bodyparts/offhand.tres")
-	var quiver: AnatomyData = load("res://resources/bodyparts/quiver.tres")
+			"res://resources/bodyparts/shared/offhand.tres")
+	var quiver: AnatomyData = load(
+			"res://resources/bodyparts/shared/quiver.tres")
 	var bow_data: WeaponData = load("res://resources/items/weapons/bow.tres")
 	var arrow_data: WeaponData = load("res://resources/items/weapons/arrow.tres")
 	var explosive_arrow_data: WeaponData = load(

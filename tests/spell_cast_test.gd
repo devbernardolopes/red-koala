@@ -23,9 +23,12 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_main_hand = load("res://resources/bodyparts/main_hand.tres") as AnatomyData
-	_offhand = load("res://resources/bodyparts/offhand.tres") as AnatomyData
-	_quiver = load("res://resources/bodyparts/quiver.tres") as AnatomyData
+	_main_hand = load(
+			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
+	_offhand = load(
+			"res://resources/bodyparts/shared/offhand.tres") as AnatomyData
+	_quiver = load(
+			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
 	_acid_element = load(
 			"res://resources/resistances/acid.tres") as ResistanceData
 	_acid_projectile_scene = load(
