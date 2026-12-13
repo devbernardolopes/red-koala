@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://7wceegx3158k"]
+
+[ext_resource type="Script" uid="uid://kypnlb787epg" path="res://tests/entity_spawner_test.gd" id="1_test"]
+
+[node name="EntitySpawnerTest" type="Node"]
+script = ExtResource("1_test")

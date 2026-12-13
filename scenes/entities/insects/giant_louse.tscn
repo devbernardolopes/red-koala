@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_vh2al"]
 [ext_resource type="Texture2D" uid="uid://w2x4yaagj0no" path="res://assets/entities/insects/giant-louse.png" id="2_h1tkk"]
 [ext_resource type="Resource" uid="uid://ddnspwvywkqnk" path="res://resources/entities/insects/giant_louse.tres" id="2_up2v5"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_sd3ab"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="5_qx8fc"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_up2v5"]
 size = Vector2(64, 64)
@@ -14,7 +16,7 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_vh2al")
 display_name = "Giant Louse"
-facing = 6
+facing = 2
 team = 3
 data = ExtResource("2_up2v5")
 walkable = false
@@ -27,3 +29,8 @@ shape = SubResource("RectangleShape2D_up2v5")
 texture = ExtResource("2_h1tkk")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=388108211]
+script = ExtResource("4_sd3ab")
+behavior_tree = ExtResource("5_qx8fc")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"
