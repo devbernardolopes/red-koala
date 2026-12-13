@@ -1,12 +1,18 @@
 [gd_resource type="Resource" script_class="AfflictionData" format=3 uid="uid://c12ou4dydjbad"]
 
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="1_7uytb"]
 [ext_resource type="Script" uid="uid://ro57634u3nuy" path="res://resources/affliction_data.gd" id="1_qc410"]
+[ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="2_mpj4n"]
 [ext_resource type="Texture2D" uid="uid://bx5d3qwiyug5j" path="res://assets/afflictions/poison-bottle.svg" id="2_v7mu4"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_76x1q"]
+[ext_resource type="Resource" uid="uid://d38xmwsw2ua1y" path="res://resources/bodyparts/shared/blood.tres" id="4_k3y0d"]
 
 [resource]
 script = ExtResource("1_qc410")
 visual = ExtResource("2_v7mu4")
 accent_color = Color(0.32156864, 1, 0.25882354, 1)
+requires = Array[ExtResource("3_76x1q")]([ExtResource("4_k3y0d")])
+immunities = Array[ExtResource("1_7uytb")]([ExtResource("2_mpj4n")])
 id = &"poisoning"
 name = "Poisoning"
 description = "Deadly venom curses through your veins."

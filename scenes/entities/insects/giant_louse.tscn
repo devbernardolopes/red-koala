@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://b2keflg6jo3if"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_vh2al"]
+[ext_resource type="Texture2D" uid="uid://w2x4yaagj0no" path="res://assets/entities/insects/giant-louse.png" id="2_h1tkk"]
+[ext_resource type="Resource" uid="uid://ddnspwvywkqnk" path="res://resources/entities/insects/giant_louse.tres" id="2_up2v5"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_up2v5"]
+size = Vector2(64, 64)
+
+[node name="GiantLouse" type="Area2D" unique_id=1466572014]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_vh2al")
+display_name = "Giant Louse"
+facing = 6
+team = 3
+data = ExtResource("2_up2v5")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1979184470]
+shape = SubResource("RectangleShape2D_up2v5")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=181870156]
+texture = ExtResource("2_h1tkk")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

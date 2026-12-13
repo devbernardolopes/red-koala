@@ -10,8 +10,8 @@
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_dclqs"]
 [ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="8_oxkgc"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
-[ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_claw.tres" id="30_bclaw"]
-[ext_resource type="Resource" path="res://resources/natural_attacks/baby_dragon_bite.tres" id="31_bbite"]
+[ext_resource type="Resource" uid="uid://bii4hgbnhhi5k" path="res://resources/natural_attacks/baby_dragon_claw.tres" id="30_bclaw"]
+[ext_resource type="Resource" uid="uid://83umvq8homql" path="res://resources/natural_attacks/baby_dragon_bite.tres" id="31_bbite"]
 
 [sub_resource type="Resource" id="Resource_p7p5q"]
 script = ExtResource("1_11xnx")
