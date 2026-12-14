@@ -54,6 +54,7 @@ var player_action_actors: Array[Entity] = []
 var inventory_activations: Array[Item] = []
 var inventory_activation_buttons: Array[int] = []
 var inventory_selections: Array[Item] = []
+var menu_requests: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -76,6 +77,7 @@ func _run() -> void:
 	var second_inventory_item: Item = Item.new()
 	second_inventory_item.data = second_inventory_data
 	hud.inventory_item_activated.connect(_record_inventory_activation)
+	hud.item_menu_requested.connect(_record_item_menu)
 	hud.inventory_selection_changed.connect(_record_inventory_selection)
 	hud.inventory_panel.set_collapsed(false)
 	hud.set_inventory([first_inventory_item, second_inventory_item])
@@ -110,13 +112,14 @@ func _run() -> void:
 	single_right_click.position = second_row_position
 	hud._input(single_right_click)
 	_expect(
-			inventory_activations == [
-				second_inventory_item, second_inventory_item,
-			]
-			and inventory_activation_buttons == [
-				MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT,
-			],
-			"A single right-click should keep its existing activation behavior.")
+			inventory_activations == [second_inventory_item]
+			and inventory_activation_buttons == [MOUSE_BUTTON_LEFT]
+			and menu_requests.size() == 1
+			and (menu_requests[0].get("items") as Array).size() == 1
+			and (menu_requests[0].get("items") as Array)[0] == second_inventory_item
+			and menu_requests[0].get("source") == &"inventory",
+			"A single right-click should request the item menu, not activate "
+			+ "the item.")
 	_test_inventory_action_routing()
 	await _test_equip_slot_choice_routing()
 	_test_mouse_path_stops_after_teleport()
@@ -221,8 +224,8 @@ func _run() -> void:
 			"A left click outside choices should request dismissal only.")
 	_expect(
 			hud._handle_mouse_click(Vector2(-1, -1), MOUSE_BUTTON_RIGHT)
-			and activated_choices.size() == 1,
-			"A right click outside choices should be consumed without dismissing.")
+			and activated_choices == [&"cancel", &"cancel"],
+			"A right click outside choices should cancel like a left click.")
 	hud.dismiss_confirmation()
 
 	var world_universe: Universe = Universe.new()
@@ -356,6 +359,10 @@ func _record_inventory_selection(item: Item) -> void:
 	inventory_selections.append(item)
 
 
+func _record_item_menu(items: Array[Item], source: StringName) -> void:
+	menu_requests.append({"items": items, "source": source})
+
+
 func _test_mouse_path_stops_after_teleport() -> void:
 	var test_universe: TeleportPathTestUniverse = (
 			TeleportPathTestUniverse.new())
@@ -468,18 +475,8 @@ func _test_inventory_action_routing() -> void:
 			"An unsuccessful read should not fall back to equipping.")
 	actions.succeeds = true
 	actions.calls.clear()
-	_begin_recorded_turn(turn_manager, actor)
-	test_universe._on_inventory_item_activated(flask, MOUSE_BUTTON_RIGHT)
-	_expect(
-			actions.calls == [&"drop"],
-			"Right-clicking an unequipped item should still drop it.")
-	actions.calls.clear()
-	_begin_recorded_turn(turn_manager, actor)
-	test_universe._on_inventory_item_activated(
-			equipped_flask, MOUSE_BUTTON_RIGHT)
-	_expect(
-			actions.calls == [&"equip"],
-			"Right-clicking an equipped item should still use equip/unequip.")
+	# Right-click drop/unequip routing moved to the item Action menu; see
+	# item_menu_test.gd.
 
 	test_universe.free()
 	turn_manager.free()

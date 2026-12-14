@@ -18,7 +18,7 @@ signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
 signal spell_activated(spell: SpellData)
 signal ground_items_activated(items: Array[Item])
-signal ground_item_drink_requested(item: Item)
+signal item_menu_requested(items: Array[Item], source: StringName)
 signal choice_activated(choice: Variant)
 signal camera_recenter_requested
 signal wait_requested
@@ -170,7 +170,7 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 				action_panel.select(action_index)
 				choice_activated.emit(action_panel.get_selected_meta())
 			return true
-		if button_index == MOUSE_BUTTON_LEFT:
+		if button_index == MOUSE_BUTTON_LEFT or button_index == MOUSE_BUTTON_RIGHT:
 			choice_activated.emit(&"cancel")
 		return true
 	for panel: Control in [
@@ -201,13 +201,15 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 							spell_activated.emit(activated_spell)
 				elif (button_index == MOUSE_BUTTON_RIGHT
 						and hud_panel == inventory_panel):
-					inventory_item_activated.emit(
-							hud_panel.get_selected_meta() as Item,
-							button_index)
+					var selected_item: Item = (
+							hud_panel.get_selected_meta() as Item)
+					if selected_item:
+						var menu_items: Array[Item] = [selected_item]
+						item_menu_requested.emit(menu_items, &"inventory")
 				elif (button_index == MOUSE_BUTTON_RIGHT
 						and hud_panel == ground_panel):
-					ground_item_drink_requested.emit(
-							hud_panel.get_selected_meta() as Item)
+					item_menu_requested.emit(
+							_get_row_items(hud_panel, row_index), &"ground")
 			return true
 		var character: HudCharacterPanel = panel as HudCharacterPanel
 		if not character.contains_position(position):
@@ -671,7 +673,11 @@ func _make_equipped_row(item: Item, body_part_name: String = "",
 		title = item.get_panel_name()
 	else:
 		subtitle = item.get_panel_name()
-	var row_items: Array[Item] = items if not items.is_empty() else [item]
+	var row_items: Array[Item] = []
+	if items.is_empty():
+		row_items.append(item)
+	else:
+		row_items.append_array(items)
 	var suffix: String = (
 			"×%d" % row_items.size() if row_items.size() > 1 else "")
 	var modifier: String = _modifier_suffix(item)

@@ -56,6 +56,7 @@ enum ConfirmationKind {
 	TERRAIN_BREAK,
 	INTERACTION,
 	EQUIP_SLOT,
+	ITEM_ACTION,
 }
 
 enum PathMoveKind {
@@ -309,7 +310,7 @@ func _ready() -> void:
 	hud.inventory_item_activated.connect(_on_inventory_item_activated)
 	hud.spell_activated.connect(_activate_spell)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
-	hud.ground_item_drink_requested.connect(_on_ground_item_drink_requested)
+	hud.item_menu_requested.connect(_on_item_menu_requested)
 	hud.choice_activated.connect(_on_choice_activated)
 	world_secondary_clicked.connect(_on_world_secondary_clicked)
 	Journal.speaker = current_player_entity
@@ -1690,6 +1691,13 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != equip_actor):
 			return
+	if kind == ConfirmationKind.ITEM_ACTION:
+		var item_actor: Entity = payload.get("entity") as Entity
+		if (not is_instance_valid(item_actor) or not turn_manager
+				or not turn_manager.actions
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != item_actor):
+			return
 	_dismiss_confirmation()
 	if kind == ConfirmationKind.INTERACTION:
 		if not choice is StringName:
@@ -1718,6 +1726,42 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		turn_manager.actions.equip(
 				equip_entity, equip_item, choice as AnatomyData)
 		turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.ITEM_ACTION:
+		if not choice is StringName:
+			return
+		var item_action_id: StringName = choice
+		if item_action_id == &"cancel":
+			return
+		var item_entity: Entity = payload.get("entity") as Entity
+		var item_items: Array[Item] = payload.get("items", [])
+		var representative: Item = null
+		for menu_item: Item in item_items:
+			if is_instance_valid(menu_item):
+				representative = menu_item
+				break
+		if (not is_instance_valid(item_entity) or not representative
+				or not turn_manager or not turn_manager.actions):
+			return
+		match item_action_id:
+			&"take":
+				if turn_manager.actions.take_stack(item_entity, item_items):
+					turn_manager.on_player_action()
+			&"drink":
+				if turn_manager.actions.drink(item_entity, representative):
+					turn_manager.on_player_action()
+			&"read":
+				if turn_manager.actions.read(item_entity, representative):
+					turn_manager.on_player_action()
+			&"equip":
+				_request_equip(item_entity, representative)
+			&"unequip":
+				turn_manager.actions.equip(item_entity, representative)
+				if turn_manager.actions.has_acted():
+					turn_manager.on_player_action()
+			&"drop":
+				if turn_manager.actions.drop(item_entity, representative):
+					turn_manager.on_player_action()
 		return
 	if kind == ConfirmationKind.ATTACK:
 		if not accepted:
@@ -1929,7 +1973,11 @@ func _on_inventory_selection_changed(item: Item) -> void:
 
 
 func _on_inventory_item_activated(item: Item, button_index: int) -> void:
+	# Right clicks open the item Action menu instead; this handler is the
+	# Inventory double-left-click default action only.
 	_cancel_held_move()
+	if button_index != MOUSE_BUTTON_LEFT:
+		return
 	if (not is_instance_valid(current_player_entity)
 			or not is_instance_valid(item)
 			or not current_player_entity.inventory.has(item)
@@ -1938,15 +1986,6 @@ func _on_inventory_item_activated(item: Item, button_index: int) -> void:
 			or turn_manager.get_current_actor() != current_player_entity):
 		return
 	current_player_entity.current_inventory_item = item
-	if button_index == MOUSE_BUTTON_RIGHT:
-		if not item.is_equipped:
-			if turn_manager.actions.drop(current_player_entity, item):
-				turn_manager.on_player_action()
-		else:
-			turn_manager.actions.equip(current_player_entity, item)
-			if turn_manager.actions.has_acted():
-				turn_manager.on_player_action()
-		return
 	if item is GlassFlask:
 		if turn_manager.actions.drink(current_player_entity, item):
 			turn_manager.on_player_action()
@@ -2006,14 +2045,41 @@ func _on_ground_items_activated(items: Array[Item]) -> void:
 		turn_manager.on_player_action()
 
 
-func _on_ground_item_drink_requested(item: Item) -> void:
+## Opens the Action panel for a right-clicked Ground or Inventory row. The
+## choices come from [ItemActions] and are resolved by
+## [method _resolve_confirmation] under [constant ConfirmationKind.ITEM_ACTION].
+func _on_item_menu_requested(items: Array[Item], source: StringName) -> void:
 	_cancel_held_move()
+	var valid_items: Array[Item] = []
+	for item: Item in items:
+		if is_instance_valid(item):
+			valid_items.append(item)
+	var representative: Item = valid_items.front() if not valid_items.is_empty() else null
+	var item_source: ItemActions.Source = (
+			ItemActions.Source.GROUND if source == &"ground"
+			else ItemActions.Source.INVENTORY)
 	if (not is_instance_valid(current_player_entity)
-			or not turn_manager or not turn_manager.is_player_turn()
+			or not representative or not hud
+			or not turn_manager or not turn_manager.actions
+			or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != current_player_entity):
 		return
-	if turn_manager.actions.drink(current_player_entity, item):
-		turn_manager.on_player_action()
+	if item_source == ItemActions.Source.INVENTORY:
+		if not current_player_entity.inventory.has(representative):
+			return
+		current_player_entity.current_inventory_item = representative
+	var choices: Array[Dictionary] = ItemActions.get_choices(
+			current_player_entity, representative, item_source)
+	if choices.is_empty():
+		return
+	_confirmation_kind = ConfirmationKind.ITEM_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"items": valid_items,
+		"source": source,
+	}
+	_confirmation_action_pending = false
+	hud.show_choices(representative.get_panel_name(), choices)
 
 
 func _on_choice_activated(choice: Variant) -> void:
