@@ -8,7 +8,13 @@ extends PanelContainer
 ## [codeblock]
 ## {"text": "Sword", "subtitle": "", "suffix": "×2", "meta": sword,
 ##  "items": [sword, other_sword], "visual": sword, "weight": 20.0,
-##  "dim": false}
+##  "dim": false, "swap_label_styles": false}
+## [code]swap_label_styles[/code] (default false) opts a row with a non-empty
+## [code]subtitle[/code] into swapping the label styles: the top label takes
+## the muted [code]HudRowSuffix[/code] style with no colour override and the
+## subtitle label takes the prominent [code]HudRowLabel[/code] style with the
+## [code]label_color[/code] override. Equipped slot rows set it; other rows
+## with a subtitle keep the default styles.
 ## [/codeblock]
 ## The [code]meta[/code] value is opaque to the panel and is handed back through
 ## [signal selection_changed] and [method get_selected_meta]. [code]items[/code]

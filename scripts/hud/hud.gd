@@ -663,8 +663,8 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 	return body_parts
 
 
-## A body-part slot row: the body part is the title and the item name sits
-## below it in a smaller font.
+## A body-part slot row: the body part is the muted title and the item name
+## sits below it in the prominent style (see "swap_label_styles").
 func _make_equipped_row(item: Item, body_part_name: String = "",
 		items: Array[Item] = []) -> Dictionary:
 	var subtitle: String = ""
@@ -689,6 +689,7 @@ func _make_equipped_row(item: Item, body_part_name: String = "",
 	return {
 		"text": title,
 		"subtitle": subtitle,
+		"swap_label_styles": true,
 		"suffix": suffix,
 		"meta": item,
 		"items": row_items,

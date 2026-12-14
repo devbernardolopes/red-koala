@@ -20,17 +20,34 @@ func setup(data: Dictionary) -> void:
 	var text: String = String(data.get("text", ""))
 	var label_color: Color = data.get("label_color", Color.WHITE)
 	var use_bbcode: bool = bool(data.get("bbcode", false))
+	var subtitle: String = String(data.get("subtitle", ""))
+	# Equipped rows opt in via "swap_label_styles": the slot (top) takes the
+	# muted style with no colour override and the item (subtitle) takes the
+	# prominent style. BBCode rows and rows without a subtitle keep the
+	# default styles. Both labels are reset on every call so a reused row
+	# never keeps the other layout's styles or overrides.
+	var swap_styles: bool = (
+			bool(data.get("swap_label_styles", false))
+			and not use_bbcode
+			and not subtitle.is_empty())
 	_name_label.visible = not use_bbcode
 	_rich_text_label.visible = use_bbcode
 	if use_bbcode:
 		_rich_text_label.text = text
 	else:
 		_name_label.text = text
-		if label_color == Color.WHITE:
-			_name_label.remove_theme_color_override("font_color")
-		else:
-			_name_label.add_theme_color_override("font_color", label_color)
-	var subtitle: String = String(data.get("subtitle", ""))
+	if swap_styles:
+		_name_label.theme_type_variation = &"HudRowSuffix"
+		_name_label.remove_theme_color_override("font_color")
+		_subtitle_label.theme_type_variation = &"HudRowLabel"
+	else:
+		_name_label.theme_type_variation = &"HudRowLabel"
+		_subtitle_label.theme_type_variation = &"HudRowSuffix"
+		if not use_bbcode:
+			if label_color == Color.WHITE:
+				_name_label.remove_theme_color_override("font_color")
+			else:
+				_name_label.add_theme_color_override("font_color", label_color)
 	_subtitle_label.text = subtitle
 	_subtitle_label.visible = not subtitle.is_empty()
 	if label_color == Color.WHITE:
