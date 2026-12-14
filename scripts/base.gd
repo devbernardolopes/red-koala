@@ -345,6 +345,12 @@ func is_avoided_by_pathing(_mover: Entity) -> bool:
 	return false
 
 
+## Whether this element hides ground items beneath its footprint. Blocks
+## such as crates and boulders override this; doors and walls do not.
+func hides_items_beneath() -> bool:
+	return false
+
+
 ## Choices are dictionaries with a display "text" and stable StringName "meta".
 ## Subclasses can override these hooks without coupling their actions to the HUD.
 func get_interaction_choices(_actor: Entity) -> Array[Dictionary]:

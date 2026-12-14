@@ -393,6 +393,11 @@ func _update_board_element_visibility(element: Base) -> void:
 		should_show = _is_element_in_sight(element)
 	if element.concealed:
 		should_show = false
+	# A block sitting on an item's tile hides the drawing even under
+	# reveal-all; corpses are unaffected. Rendering only: the item stays
+	# registered and listed exactly as before.
+	if element is Item and _is_beneath_block(element):
+		should_show = false
 	if element.visible != should_show:
 		element.visible = should_show
 	if element is Corpse:
@@ -408,6 +413,25 @@ func _is_element_in_sight(element: Base) -> bool:
 	for cell: Vector2i in Board.footprint_cells(origin, element.tile_size):
 		if _visible.has(cell):
 			return true
+	return false
+
+
+## Whether any block ([method Base.hides_items_beneath]) covers any cell of
+## [param element]'s footprint.
+func _is_beneath_block(element: Base) -> bool:
+	if not _board or not is_instance_valid(element):
+		return false
+	var item_cells: Array[Vector2i] = Board.footprint_cells(
+			_board.get_origin(element), element.tile_size)
+	for block: Base in _board.get_all_elements():
+		if (not is_instance_valid(block) or block == element
+				or block.is_queued_for_deletion()
+				or not block.hides_items_beneath()):
+			continue
+		var block_origin: Vector2i = _board.get_origin(block)
+		for cell: Vector2i in Board.footprint_cells(block_origin, block.tile_size):
+			if item_cells.has(cell):
+				return true
 	return false
 
 
