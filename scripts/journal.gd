@@ -469,6 +469,32 @@ func threw(actor: Entity, item: Item) -> void:
 				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
+## A thrown glass flask broke. [param target] is the entity it broke on,
+## when one was hit.
+func flask_broke(actor: Entity, flask: GlassFlask, target: Entity = null) -> void:
+	if is_instance_valid(target):
+		_add_for(actor, "%s threw %s, and the glass flask broke on %s" % [
+				_actor_name(actor), _item_name(flask), _actor_name(target)],
+				"%s threw %s, and the glass flask broke on %s" % [
+					_rich_actor_name(actor),
+					_item_name(flask, true, true, true),
+					_rich_actor_name(target)])
+	else:
+		_add_for(actor, "%s threw %s, and the glass flask broke" % [
+				_actor_name(actor), _item_name(flask)],
+				"%s threw %s, and the glass flask broke" % [
+					_rich_actor_name(actor),
+					_item_name(flask, true, true, true)])
+
+
+## The contents of a broken thrown flask affected [param target].
+func flask_affected(actor: Entity, flask: Item, target: Entity) -> void:
+	_add_for(actor, "%s was affected by %s" % [
+			_actor_name(target), _item_name(flask)],
+			"%s was affected by %s" % [
+				_rich_actor_name(target), _item_name(flask, true, true, true)])
+
+
 ## Refusal for a single item that is too heavy to handle. Without [param item]
 ## this keeps the older overloaded-movement line, so existing callers that
 ## only report that the entity cannot move keep their wording.

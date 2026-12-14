@@ -12,6 +12,11 @@ extends Node
 ## Skill experience gained in a spell's school per successful cast.
 const SPELL_CAST_SKILL_XP: int = 2
 
+const GLASS_SHARDS_SCENE: PackedScene = preload(
+		"res://scenes/decals/glass_shards.tscn")
+const SPILLED_LIQUID_SCENE: PackedScene = preload(
+		"res://scenes/decals/spilled_liquid.tscn")
+
 var board: Board = null
 ## Kept untyped to avoid a dependency cycle with the universe script.
 var universe = null
@@ -1046,8 +1051,9 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 	var should_play_flight: bool = (
 			universe
 			and entity_level == Level.of(universe.current_player_entity))
+	var flight_tween: Tween = null
 	if should_play_flight:
-		item.play_thrown_flight(from_world, to_world)
+		flight_tween = item.play_thrown_flight(from_world, to_world)
 
 	last_throw = {
 		"item": item,
@@ -1055,9 +1061,79 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 		"landing": landing,
 		"direction": dir,
 	}
+	_resolve_flask_break(entity, item, entity_level, hit_target, landing,
+			flight_tween)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## Landing hook for thrown items: a glass flask (full or empty) may break,
+## whatever the landing kind. The break logic resolves immediately — the
+## flask is unregistered at once and an entity hit applies its contents —
+## while freeing the node and spawning floor decals wait for the flight
+## visual to finish when one played, so the flight stays visible.
+func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
+		hit_target: Entity, landing: Vector2i, flight_tween: Tween) -> void:
+	if not Throwing.should_break_flask(entity, item):
+		return
+	var flask: GlassFlask = item as GlassFlask
+	var liquid_color: Color = flask.liquid_color
+	var has_liquid: bool = flask.liquid_amount > 0
+	Journal.flask_broke(entity, flask, hit_target)
+	if (is_instance_valid(hit_target) and has_liquid
+			and flask.data is ConsumableData):
+		var liquid_data: ConsumableData = flask.data as ConsumableData
+		if Dice.rng.randf() <= liquid_data.impact_effect_chance:
+			if hit_target.apply_consumable_effects(
+					liquid_data, flask.mystic_modifier):
+				Journal.flask_affected(entity, flask, hit_target)
+	if entity_level and entity_level.board:
+		entity_level.board.unregister(item)
+	var spawn_decals: bool = not is_instance_valid(hit_target)
+	if flight_tween:
+		flight_tween.finished.connect(
+				_on_broken_flask_flight_finished.bind(
+						item, entity_level, landing, liquid_color, has_liquid,
+						spawn_decals))
+	else:
+		item.queue_free()
+		if spawn_decals:
+			_spawn_flask_break_decals(
+					entity_level, landing, liquid_color, has_liquid)
+
+
+## Flight-end follow-up for a broken flask: free the node and, for
+## floor/wall/block breaks, reveal the decals.
+func _on_broken_flask_flight_finished(item: Item, broken_level: Level,
+		landing: Vector2i, liquid_color: Color, has_liquid: bool,
+		spawn_decals: bool) -> void:
+	if is_instance_valid(item):
+		item.queue_free()
+	if spawn_decals:
+		_spawn_flask_break_decals(
+				broken_level, landing, liquid_color, has_liquid)
+
+
+## Spawns the always-present glass shards and, for a full flask, the spilled
+## liquid at [param landing] under the level's decals node, registered on
+## the board like other runtime decals.
+func _spawn_flask_break_decals(broken_level: Level, landing: Vector2i,
+		liquid_color: Color, has_liquid: bool) -> void:
+	if not is_instance_valid(broken_level) or not broken_level.board:
+		return
+	var parent: Node = (
+			broken_level.decals_node if broken_level.decals_node
+			else broken_level)
+	var shards: GlassShards = GLASS_SHARDS_SCENE.instantiate() as GlassShards
+	parent.add_child(shards)
+	broken_level.board.place(shards, landing)
+	if has_liquid:
+		var spilled: SpilledLiquid = (
+				SPILLED_LIQUID_SCENE.instantiate() as SpilledLiquid)
+		parent.add_child(spilled)
+		spilled.color = liquid_color
+		broken_level.board.place(spilled, landing)
 
 
 ## Zaps an equipped wand. An empty wand still costs the turn and reveals its

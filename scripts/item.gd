@@ -211,8 +211,10 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 ## never tweened: only the regular visual children are offset, starting at
 ## [method Node2D.to_local] of [param from_world] and returning to their
 ## authored positions. Collision, marker, particles and the projectile and
-## equipped visual sets are left alone.
-func play_thrown_flight(from_world: Vector2, to_world: Vector2) -> void:
+## equipped visual sets are left alone. Returns the flight tween, or null
+## when there was nothing to animate, so callers can run landing logic (such
+## as flask breakage) when the flight ends.
+func play_thrown_flight(from_world: Vector2, to_world: Vector2) -> Tween:
 	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
 	var marker: Node = Helper.find_control(self, "Marker2D")
 	var equipped_visual: Node2D = _get_equipped_visual()
@@ -229,22 +231,23 @@ func play_thrown_flight(from_world: Vector2, to_world: Vector2) -> void:
 		var canvas_child: CanvasItem = child as CanvasItem
 		if not canvas_child.visible:
 			continue
-		var visual: Node2D = canvas_child as Node2D
-		if not visual:
+		var _visual: Node2D = canvas_child as Node2D
+		if not _visual:
 			continue
-		_thrown_flight_offsets[visual] = visual.position
-		visual.position = to_local(from_world)
+		_thrown_flight_offsets[_visual] = _visual.position
+		_visual.position = to_local(from_world)
 	if _thrown_flight_offsets.is_empty():
-		return
+		return null
 	var distance: float = from_world.distance_to(to_world) / Helper.LENGTH
 	var duration: float = clampf(distance * 0.05, 0.08, 0.4)
 	var tween: Tween = create_tween()
 	tween.set_parallel(true)
 	for visual_node: Variant in _thrown_flight_offsets.keys():
-		var visual: Node2D = visual_node as Node2D
+		var _visual: Node2D = visual_node as Node2D
 		tween.tween_property(
-				visual, "position", _thrown_flight_offsets[visual_node], duration)
+				_visual, "position", _thrown_flight_offsets[visual_node], duration)
 	tween.finished.connect(_on_thrown_flight_finished)
+	return tween
 
 
 func _on_thrown_flight_finished() -> void:

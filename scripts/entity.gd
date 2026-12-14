@@ -1527,6 +1527,20 @@ func drink(item: Item) -> bool:
 		return false
 	var flask: GlassFlask = item as GlassFlask
 	var liquid_data: ConsumableData = flask.data as ConsumableData
+	var modifier: Helper.MysticModifier = flask.mystic_modifier
+	flask.set_liquid(null)
+	apply_consumable_effects(liquid_data, modifier)
+	return true
+
+
+## Applies [param liquid_data]'s contents to this entity as if it had drunk
+## them, selecting transient effects by [param mystic_modifier]. Shared by
+## [method drink] and thrown-flask impacts. Returns whether anything
+## applied; a playable entity that got nothing from it journals so.
+func apply_consumable_effects(liquid_data: ConsumableData,
+		mystic_modifier: Helper.MysticModifier) -> bool:
+	if not liquid_data:
+		return false
 	var effect_applied: bool = false
 	for property: PropertyData in liquid_data.properties:
 		if (not property or has_innate_property_id(property.id)
@@ -1539,17 +1553,16 @@ func drink(item: Item) -> bool:
 			added_resistances.append(resistance)
 			effect_applied = true
 	for effect: TransientEffectData in liquid_data.transient_effects:
-		if not effect or effect.mystic_modifier != flask.mystic_modifier:
+		if not effect or effect.mystic_modifier != mystic_modifier:
 			continue
 		if apply_transient_effect(effect):
 			effect_applied = true
-	flask.set_liquid(null)
 	_update_properties()
 	stats_changed.emit()
 	transient_effects_changed.emit()
 	if not effect_applied and is_playable:
 		Journal.nothing_happened(self)
-	return true
+	return effect_applied
 
 
 func _has_added_property_id(property_id: StringName) -> bool:
