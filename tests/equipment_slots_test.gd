@@ -21,6 +21,12 @@ func _run() -> void:
 	var race: RaceData = RaceData.new()
 	race.body = BodyData.new()
 	race.body.anatomy = [main_hand, offhand, quiver]
+	# The CAN'T TAKE gate needs a take-capable part in this body. This slot
+	# is in no item's equipped_on list, so equip choices stay unchanged.
+	var take_slot: AnatomyData = AnatomyData.new()
+	take_slot.id = &"test_take_slot"
+	take_slot.can_take_items = true
+	race.body.anatomy.append(take_slot)
 	var entity_data: EntityData = EntityData.new()
 	entity_data.race = race
 	var entity: Entity = _make_entity(entity_data)
@@ -190,6 +196,7 @@ func _run() -> void:
 			"An entity that starts without an item should have no remembered identity.")
 
 	var single_slot: AnatomyData = main_hand.duplicate() as AnatomyData
+	single_slot.can_take_items = true
 	single_slot.auto_take_and_equip_last_equipped = true
 	single_slot.allow_multiple_of_the_same = false
 	var single_slot_race: RaceData = RaceData.new()

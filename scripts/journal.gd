@@ -358,10 +358,6 @@ func skill_tier_changed(actor: Entity, skill: SkillData,
 			% [_actor_name(actor), tier.name, _skill_name(skill)])
 
 
-func too_heavy(actor: Entity = null) -> void:
-	_add_for(actor, "%s is too heavily laden to move" % _actor_name(actor))
-
-
 func encumbrance_changed(actor: Entity, level: Encumbrance.EncumbranceLevel) -> void:
 	if level == Encumbrance.EncumbranceLevel.NONE:
 		_add_for(actor, "%s is no longer encumbered" % _actor_name(actor))
@@ -457,6 +453,23 @@ func teleport_blocked(actor: Entity = null) -> void:
 
 func cant_reach(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't reach the ground" % _actor_name(actor))
+
+
+func cant_take(actor: Entity = null) -> void:
+	_add_for(actor, "%s can't take items" % _actor_name(actor))
+
+
+## Refusal for a single item that is too heavy to handle. Without [param item]
+## this keeps the older overloaded-movement line, so existing callers that
+## only report that the entity cannot move keep their wording.
+func too_heavy(actor: Entity = null, item: Item = null) -> void:
+	if not is_instance_valid(item):
+		_add_for(actor, "%s is too heavily laden to move" % _actor_name(actor))
+		return
+	_add_for(actor, "%s can't lift %s because it is too heavy" % [
+			_actor_name(actor), _item_name(item)],
+			"%s can't lift %s because it is too heavy" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func blinked(actor: Entity, source: Node) -> void:

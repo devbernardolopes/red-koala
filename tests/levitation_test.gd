@@ -249,6 +249,22 @@ func _make_entity(the_level: Level, playable: bool) -> Entity:
 	var entity: Entity = Entity.new()
 	entity.walkable = false
 	entity.is_playable = playable
+	# Take-capable body: levitation is tested in isolation from the
+	# CAN'T TAKE gate, which a bodiless entity would now always trip.
+	var hand: AnatomyData = AnatomyData.new()
+	hand.id = &"test_hand"
+	hand.can_take_items = true
+	hand.can_throw_items = true
+	var body: BodyData = BodyData.new()
+	body.anatomy = [hand]
+	var race: RaceData = RaceData.new()
+	race.body = body
+	var abilities: AbilityScores = AbilityScores.new()
+	abilities.set_score(&"STR", 10)
+	var entity_data: EntityData = EntityData.new()
+	entity_data.race = race
+	entity_data.base_abilities = abilities
+	entity.data = entity_data
 	the_level.add_child(entity)
 	return entity
 

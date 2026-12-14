@@ -418,6 +418,31 @@ func can_reach_ground() -> bool:
 	return not is_levitating
 
 
+## Whether this entity's body has a part that can take items. The part does
+## not need to be free: can_take is a property of the body, not of the
+## current equipment. An entity without a body cannot take.
+func can_take() -> bool:
+	var body: BodyData = get_body()
+	if not body:
+		return false
+	for part: AnatomyData in body.anatomy:
+		if part and part.can_take_items:
+			return true
+	return false
+
+
+## Whether this entity's body has a part that can throw items, checked the
+## same way as [method can_take].
+func can_throw() -> bool:
+	var body: BodyData = get_body()
+	if not body:
+		return false
+	for part: AnatomyData in body.anatomy:
+		if part and part.can_throw_items:
+			return true
+	return false
+
+
 ## Hook for future teleport immunity.
 func can_be_teleported() -> bool:
 	return not is_dead

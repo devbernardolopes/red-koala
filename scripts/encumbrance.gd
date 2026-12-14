@@ -22,6 +22,10 @@ enum EncumbranceLevel {
 const NONE_MAX_RATIO: float = 1.0
 const BURDENED_MAX_RATIO: float = 1.5
 const STRAINED_MAX_RATIO: float = 2.0
+## A single item heavier than this ratio of the entity's carry capacity
+## cannot be taken (or thrown) at all, however empty the entity's hands are:
+## 25% above where OVERLOADED begins.
+const TOO_HEAVY_RATIO: float = STRAINED_MAX_RATIO * 1.25
 
 ## Speed multipliers per band.
 const BURDENED_SPEED_MULTIPLIER: float = 0.75
@@ -51,6 +55,23 @@ static func level_for(entity: Entity) -> EncumbranceLevel:
 	if ratio <= STRAINED_MAX_RATIO:
 		return EncumbranceLevel.STRAINED
 	return EncumbranceLevel.OVERLOADED
+
+
+## Whether [param item] alone is too heavy for [param entity] to take: its
+## own weight (per single item) against [constant TOO_HEAVY_RATIO] times the
+## entity's carry capacity. Entities with no capacity at all, invalid
+## entities and items without item data are never too heavy, matching
+## [method level_for].
+static func is_too_heavy(entity: Entity, item: Item) -> bool:
+	if not is_instance_valid(entity) or not is_instance_valid(item):
+		return false
+	var item_data: ItemData = item.get_item_data()
+	if not item_data:
+		return false
+	var capacity: float = entity.get_carry_capacity()
+	if capacity <= 0.0:
+		return false
+	return item_data.weight > TOO_HEAVY_RATIO * capacity
 
 
 static func speed_multiplier(level: EncumbranceLevel) -> float:

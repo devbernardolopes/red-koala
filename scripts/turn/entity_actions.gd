@@ -373,6 +373,24 @@ func _refuse_ground_reach(entity: Entity) -> bool:
 	return false
 
 
+## Refuses a take by an entity whose body has no part that can take items:
+## a CAN'T TAKE label and a journal line, and the turn is never spent.
+## Always returns false for the returning call sites.
+func _refuse_cant_take(entity: Entity) -> bool:
+	entity.show_floating_label("CAN'T TAKE")
+	Journal.cant_take(entity)
+	return false
+
+
+## Refuses handling a single item that is far too heavy for [param entity]:
+## a TOO HEAVY label and a journal line, and the turn is never spent.
+## Always returns false for the returning call sites.
+func _refuse_too_heavy(entity: Entity, item: Item) -> bool:
+	entity.show_floating_label("TOO HEAVY")
+	Journal.too_heavy(entity, item)
+	return false
+
+
 func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if items.is_empty() or not _can_act(entity):
 		return false
@@ -390,8 +408,16 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 				or not representative.is_same_stack_as(item)):
 			continue
 		eligible_items.append(item)
+	# Refusal order is locked: CAN'T TAKE, then CAN'T REACH, then TOO HEAVY.
+	# Stacks share data, so the representative's weight decides for the
+	# whole stack.
+	if not eligible_items.is_empty() and not entity.can_take():
+		return _refuse_cant_take(entity)
 	if not eligible_items.is_empty() and not entity.can_reach_ground():
 		return _refuse_ground_reach(entity)
+	if (not eligible_items.is_empty()
+			and Encumbrance.is_too_heavy(entity, representative)):
+		return _refuse_too_heavy(entity, representative)
 	var transferred: Array[Item] = entity.take_items(eligible_items)
 	if transferred.is_empty():
 		return false
@@ -424,9 +450,10 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 			continue
 		var phase: StringName = request.get("phase", &"")
 		if phase == &"take":
-			# Levitating entities silently skip ground takes; an equip of
+			# Levitating entities, entities with no take-capable part and
+			# too-heavy stacks silently skip ground takes; an equip of
 			# something already carried below still runs.
-			if not entity.can_reach_ground():
+			if not entity.can_reach_ground() or not entity.can_take():
 				entity.pending_auto_slot_actions.pop_front()
 				continue
 			if resolved_board.get_origin(entity) != request.get("origin"):
@@ -440,6 +467,9 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 								element as Item, identity)):
 					ground_stack.append(element as Item)
 			if ground_stack.is_empty():
+				entity.pending_auto_slot_actions.pop_front()
+				continue
+			if Encumbrance.is_too_heavy(entity, ground_stack[0]):
 				entity.pending_auto_slot_actions.pop_front()
 				continue
 			if not slot.allow_multiple_of_the_same and ground_stack.size() > 1:
@@ -472,7 +502,8 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 
 
 func _schedule_auto_slot_actions(entity: Entity) -> void:
-	if not is_instance_valid(entity) or not entity.can_reach_ground():
+	if (not is_instance_valid(entity) or not entity.can_reach_ground()
+			or not entity.can_take()):
 		return
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
@@ -498,6 +529,8 @@ func _schedule_auto_slot_actions(entity: Entity) -> void:
 					matching_items.append(item)
 			if matching_items.is_empty():
 				continue
+			if Encumbrance.is_too_heavy(entity, matching_items[0]):
+				continue
 			entity.pending_auto_slot_actions.append({
 				"slot": slot,
 				"identity": identity,
@@ -508,11 +541,13 @@ func _schedule_auto_slot_actions(entity: Entity) -> void:
 
 ## Picks up every item under the entity whose data is in [member Entity.auto_take].
 ## Part of a move, so it costs no extra action and ignores the carry limit:
-## encumbrance then applies through the normal inventory signals.
+## encumbrance then applies through the normal inventory signals. Entities
+## with no take-capable part, and single items that are too heavy for them,
+## are skipped silently.
 func _auto_take(entity: Entity) -> void:
 	var resolved_board: Board = _board_for(entity)
 	if (not is_instance_valid(entity) or not resolved_board
-			or not entity.can_reach_ground()):
+			or not entity.can_reach_ground() or not entity.can_take()):
 		return
 	var candidates: Array[Item] = []
 	var taken: bool = false
@@ -538,6 +573,8 @@ func _auto_take(entity: Entity) -> void:
 				continue
 			processed.append(item)
 			stack_items.append(item)
+		if Encumbrance.is_too_heavy(entity, representative):
+			continue
 		var transferred: Array[Item] = entity.take_items(stack_items)
 		if transferred.is_empty():
 			continue
