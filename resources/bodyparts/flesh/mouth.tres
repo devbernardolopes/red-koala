@@ -6,6 +6,9 @@
 [resource]
 script = ExtResource("2_b6nvq")
 material = ExtResource("1_5vcnm")
+can_speak = true
+can_drink = true
+can_eat = true
 id = &"mouth"
 name = "Mouth"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"

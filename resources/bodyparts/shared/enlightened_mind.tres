@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AnatomyData" format=3 uid="uid://b5sfvxcgabvpj"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_moio6"]
+
+[resource]
+script = ExtResource("1_moio6")
+draw_equipped_item_visual = false
+can_see = true
+can_hear = true
+can_speak = true
+id = &"enlightened_mind"
+name = "Enlightened Mind"
+metadata/_custom_type_script = "uid://dovglatpiuiwq"

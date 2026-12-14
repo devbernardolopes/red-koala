@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ScrollData" format=3 uid="uid://d3sg48ue31tsd"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_vy5fq"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_6cxn0"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_ibkth"]
+[ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="4_k85ra"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_fb4wa"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="6_cqobd"]
+[ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="7_6ewn3"]
+
+[resource]
+script = ExtResource("7_6ewn3")
+weight = 0.25
+material = ExtResource("4_k85ra")
+id = &"scroll_of_confusion"
+name = "Scroll of Confusion"
+metadata/_custom_type_script = "uid://dpr8pri0oyef6"

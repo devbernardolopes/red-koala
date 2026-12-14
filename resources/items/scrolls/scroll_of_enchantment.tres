@@ -12,7 +12,6 @@
 script = ExtResource("1_y7dnu")
 weight = 0.25
 material = ExtResource("2_kxeiu")
-can_be_enchanted = false
 id = &"scroll_of_enchantment"
 name = "Scroll of Enchantment"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

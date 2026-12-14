@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ScrollData" format=3 uid="uid://brukeu28legkx"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_in48w"]
+[ext_resource type="Script" uid="uid://bdnylmwqanf1a" path="res://resources/mystic_effect_data.gd" id="2_uwn7i"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_cd68d"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_4t2av"]
+[ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="4_uwn7i"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_82m1v"]
+[ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="6_v3uj1"]
+
+[resource]
+script = ExtResource("6_v3uj1")
+weight = 0.25
+material = ExtResource("4_uwn7i")
+id = &"scroll_of_blank_paper"
+name = "Scroll of Blank Paper"
+description = "A blank scroll with nothing written on it."
+metadata/_custom_type_script = "uid://dpr8pri0oyef6"

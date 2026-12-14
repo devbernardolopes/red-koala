@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_dwegm"]
 [ext_resource type="Resource" uid="uid://6rtlyruhptfe" path="res://resources/bodies/astral_vessel.tres" id="2_4smo3"]
+[ext_resource type="PackedScene" uid="uid://bslwnv8q4raki" path="res://scenes/corpses/humanoid_corpse.tscn" id="3_db6rv"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_7aaij"]
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="5_retn4"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_nm8xx"]
@@ -24,6 +25,7 @@ metadata/_custom_type_script = "uid://b4pwthcunwuri"
 [resource]
 script = ExtResource("5_retn4")
 body = ExtResource("2_4smo3")
+corpse_visual = ExtResource("3_db6rv")
 talents = Array[ExtResource("6_nm8xx")]([ExtResource("7_qo72x"), ExtResource("8_tn65e")])
 ability_caps = SubResource("Resource_pby7e")
 base_weight = 50.0

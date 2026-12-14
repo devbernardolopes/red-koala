@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="1_dice1"]
 [ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_jmtpm"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_toesa"]
-[ext_resource type="Resource" uid="uid://c4sdx107qkhtw" path="res://resources/races/aberration.tres" id="2_krojw"]
+[ext_resource type="Resource" uid="uid://c4sdx107qkhtw" path="res://resources/races/tyrant.tres" id="2_krojw"]
 [ext_resource type="Resource" uid="uid://7kft2oymoe4x" path="res://resources/diets/carnivore.tres" id="2_nqxfp"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="2_nuwiw"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_krojw"]

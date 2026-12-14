@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://47psmafwcccw"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_uachs"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="2_fp1rs"]
+[ext_resource type="Resource" uid="uid://b2d4qgj1olg6r" path="res://resources/bodyparts/shared/mind.tres" id="2_jtl4v"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="3_f5j5p"]
+[ext_resource type="Resource" uid="uid://d38xmwsw2ua1y" path="res://resources/bodyparts/shared/blood.tres" id="4_24wsa"]
+[ext_resource type="Resource" uid="uid://ddtiwysv6p1vw" path="res://resources/bodyparts/flesh/ears.tres" id="5_hgnd7"]
+[ext_resource type="Resource" uid="uid://b66gqnd3c0bup" path="res://resources/bodyparts/flesh/mouth.tres" id="6_5ue27"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="7_03c72"]
+
+[resource]
+script = ExtResource("2_fp1rs")
+anatomy = Array[ExtResource("1_uachs")]([ExtResource("2_jtl4v"), ExtResource("3_f5j5p"), ExtResource("4_24wsa"), ExtResource("5_hgnd7"), ExtResource("6_5ue27"), ExtResource("7_03c72")])
+id = &"tyrant_flesh"
+name = "Tyrant Flesh"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

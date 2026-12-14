@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("2_4b5g0")
 material = ExtResource("1_0ewsn")
+can_hear = true
 id = &"ears"
 name = "Ears"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"

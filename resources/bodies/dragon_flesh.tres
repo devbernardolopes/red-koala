@@ -5,15 +5,18 @@
 [ext_resource type="Resource" uid="uid://d38xmwsw2ua1y" path="res://resources/bodyparts/shared/blood.tres" id="3_hex7a"]
 [ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="3_xkbqo"]
 [ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="4_je71p"]
+[ext_resource type="Resource" uid="uid://b2d4qgj1olg6r" path="res://resources/bodyparts/shared/mind.tres" id="4_r320p"]
 [ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="5_em72b"]
+[ext_resource type="Resource" uid="uid://ddtiwysv6p1vw" path="res://resources/bodyparts/flesh/ears.tres" id="6_j035p"]
 [ext_resource type="Resource" uid="uid://hq5538mtrkmo" path="res://resources/bodyparts/flesh/neck.tres" id="6_r320p"]
 [ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="7_j035p"]
+[ext_resource type="Resource" uid="uid://b66gqnd3c0bup" path="res://resources/bodyparts/flesh/mouth.tres" id="8_3jy5a"]
 [ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="8_5eitu"]
 [ext_resource type="Resource" uid="uid://bjka3xcxn7hcs" path="res://resources/bodyparts/flesh/tail.tres" id="9_3jy5a"]
 
 [resource]
 script = ExtResource("3_xkbqo")
-anatomy = Array[ExtResource("1_3j76i")]([ExtResource("2_liw5s"), ExtResource("3_hex7a"), ExtResource("4_je71p"), ExtResource("5_em72b"), ExtResource("6_r320p"), ExtResource("7_j035p"), ExtResource("8_5eitu"), ExtResource("9_3jy5a")])
+anatomy = Array[ExtResource("1_3j76i")]([ExtResource("2_liw5s"), ExtResource("3_hex7a"), ExtResource("4_r320p"), ExtResource("4_je71p"), ExtResource("6_j035p"), ExtResource("5_em72b"), ExtResource("8_3jy5a"), ExtResource("6_r320p"), ExtResource("7_j035p"), ExtResource("8_5eitu"), ExtResource("9_3jy5a")])
 id = &"dragon_flesh"
 name = "Dragon Flesh"
 metadata/_custom_type_script = "uid://crvh32uvemw8f"
