@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://bcwrl5008bove"]
+
+[ext_resource type="Script" uid="uid://co74qdoskkb1s" path="res://scripts/decals/spilled_liquid.gd" id="1_hlk01"]
+[ext_resource type="Texture2D" uid="uid://cn1g6bij8b3ck" path="res://assets/decals/spilled_liquid.png" id="2_hlk01"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lyxuq"]
+size = Vector2(64, 64)
+
+[node name="SpilledLiquid" type="Area2D" unique_id=1056287803]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_hlk01")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1052461323]
+visible = false
+shape = SubResource("RectangleShape2D_lyxuq")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=23653782]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+texture = ExtResource("2_hlk01")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

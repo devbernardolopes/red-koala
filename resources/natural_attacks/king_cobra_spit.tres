@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="NaturalAttackData" format=3 uid="uid://b2b8htst7gxdv"]
+
+[ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="1_x7g5j"]
+[ext_resource type="Resource" uid="uid://c12ou4dydjbad" path="res://resources/afflictions/poisoning.tres" id="2_odxg6"]
+[ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="3_kw486"]
+[ext_resource type="Resource" uid="uid://dqyuuedr8rvuh" path="res://resources/damages/strike.tres" id="4_sq28l"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="5_gmn23"]
+
+[sub_resource type="Resource" id="Resource_slo3k"]
+script = ExtResource("1_x7g5j")
+affliction = ExtResource("2_odxg6")
+chance = 0.01
+metadata/_custom_type_script = "uid://dym6vx76xldc4"
+
+[resource]
+script = ExtResource("5_gmn23")
+ability = "DEX"
+damage_type = ExtResource("4_sq28l")
+damage_element = ExtResource("3_kw486")
+afflictions = Array[ExtResource("1_x7g5j")]([SubResource("Resource_slo3k")])
+id = &"king_cobra_spit"
+name = "King Cobra Spit"
+metadata/_custom_type_script = "uid://dp5bab64eybjk"

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://cg8j4yy2v0pou"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_7xtwd"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="3_0pl6y"]
+[ext_resource type="Resource" uid="uid://ddtiwysv6p1vw" path="res://resources/bodyparts/flesh/ears.tres" id="4_4sfqn"]
+[ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="4_e30yj"]
+[ext_resource type="Resource" uid="uid://b66gqnd3c0bup" path="res://resources/bodyparts/flesh/mouth.tres" id="5_5oepo"]
+[ext_resource type="Resource" uid="uid://bjka3xcxn7hcs" path="res://resources/bodyparts/flesh/tail.tres" id="5_fwklq"]
+[ext_resource type="Resource" uid="uid://cxj2o34lcny1m" path="res://resources/bodyparts/flesh/long_tubular_core.tres" id="7_5a8w6"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="15_mpjni"]
+
+[resource]
+script = ExtResource("15_mpjni")
+anatomy = Array[ExtResource("1_7xtwd")]([ExtResource("3_0pl6y"), ExtResource("4_e30yj"), ExtResource("4_4sfqn"), ExtResource("5_5oepo"), ExtResource("5_fwklq"), ExtResource("7_5a8w6")])
+id = &"serpens_flesh"
+name = "Serpens Flesh"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

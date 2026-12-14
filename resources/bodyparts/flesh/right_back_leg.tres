@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AnatomyData" format=3 uid="uid://ftw052kdi31f"]
+
+[ext_resource type="Resource" uid="uid://b5jfk4kt3deyt" path="res://resources/materials/flesh.tres" id="1_w5jgc"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_4p6f1"]
+
+[resource]
+script = ExtResource("2_4p6f1")
+side = 1
+position = -1
+material = ExtResource("1_w5jgc")
+id = &"right_back_leg"
+name = "Right Back Leg"
+metadata/_custom_type_script = "uid://dovglatpiuiwq"

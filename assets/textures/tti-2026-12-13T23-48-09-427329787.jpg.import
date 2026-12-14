@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr7ew8axx5skn"
-path="res://.godot/imported/crates_study_x2.png-a2ed910870a1d238b7bda1d06f9e3509.ctex"
+uid="uid://e6tyf44kc2uv"
+path="res://.godot/imported/tti-2026-12-13T23-48-09-427329787.jpg-867e83c149e6f832ae02ccfdd501ceb7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/textures/crates_study_x2.png"
-dest_files=["res://.godot/imported/crates_study_x2.png-a2ed910870a1d238b7bda1d06f9e3509.ctex"]
+source_file="res://assets/textures/tti-2026-12-13T23-48-09-427329787.jpg"
+dest_files=["res://.godot/imported/tti-2026-12-13T23-48-09-427329787.jpg-867e83c149e6f832ae02ccfdd501ceb7.ctex"]
 
 [params]
 

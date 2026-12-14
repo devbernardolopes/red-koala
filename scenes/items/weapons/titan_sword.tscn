@@ -1,0 +1,33 @@
+[gd_scene format=3 uid="uid://b76qd8q5jbhyc"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_3qfqf"]
+[ext_resource type="Resource" uid="uid://by7jioxjaoewu" path="res://resources/items/weapons/titan_sword.tres" id="2_xnrit"]
+[ext_resource type="Texture2D" uid="uid://c0efb4nbaqnn6" path="res://assets/items/weapons/titan-sword.png" id="3_sphxk"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="TitanSword" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_3qfqf")
+equipped_offset_override = Vector2(16, 0)
+data = ExtResource("2_xnrit")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1332390193]
+texture = ExtResource("3_sphxk")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1714653759]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1401478495]
+color = Color(0.64705884, 0.7411765, 0.78431374, 1)
+polygon = PackedVector2Array(30.329618, -29.71973, 23.742006, -27.57009, 8.007462, -10.922302, 6.669501, -11.200111, 19.64688, -24.520273, 13.939086, -24.296438, 5.0416493, -15.790711, 0.34111404, -15.343041, -6.0381794, -9.019705, -6.2060566, -4.2632136, -5.030924, -3.1440372, -3.7438717, -4.7668405, -2.568739, -6.053893, -0.6661415, -7.396901, 3.2031593, -5.7244143, -0.13898468, -1.9193287, -4.8630466, 3.4590902, -6.8775616, 1.6684103, -8.4444065, 2.7875843, -8.2205715, 8.831129, -2.2329884, 8.831129, -0.9459381, 7.8238716, -2.12107, 5.977232, 3.3628864, 0.6051941, 7.099428, -3.1026068, 8.599399, 0.33759403, 7.5921426, 2.0163574, 6.36105, 3.471284, 3.810555, 5.3616886, 4.7618527, 6.872572, 11.285418, 5.9894276, 15.505931, -0.29014492, 15.841683, -4.03938, 25.694794, -13.946993, 25.491663, -19.431509, 11.652929, -6.116125, 11.173501, -7.496628, 28.596037, -24.24161)

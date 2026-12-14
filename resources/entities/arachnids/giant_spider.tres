@@ -5,8 +5,11 @@
 [ext_resource type="Resource" uid="uid://7kft2oymoe4x" path="res://resources/diets/carnivore.tres" id="2_diet"]
 [ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_pierce"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_entity"]
+[ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="5_0mohd"]
 [ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_race"]
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="6_dice"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_j57f1"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_u4app"]
 
 [sub_resource type="Resource" id="Resource_abilities"]
 script = ExtResource("1_abil")
@@ -32,7 +35,6 @@ metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
 [sub_resource type="Resource" id="Resource_bite"]
 script = ExtResource("1_attack")
-damage_dice = 1
 damage_sides = 6
 damage_bonus = 1
 ability = "DEX"
@@ -41,8 +43,6 @@ id = &"giant_spider_bite"
 name = "Giant Spider Bite"
 metadata/_custom_type_script = "uid://dp5bab64eybjk"
 
-; TODO: giant spiders share the insect body until an arachnid body with eight
-; legs exists; the race's corpse visual is used as-is.
 [resource]
 script = ExtResource("4_entity")
 race = ExtResource("5_race")

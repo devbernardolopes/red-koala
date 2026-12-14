@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://qxtewr6pwnhh"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_a5711"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_2n433"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="3_ch82p"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_iptkh"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_jsmwv"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_txo3e"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_g5gv8"]
+[ext_resource type="Resource" uid="uid://rqecftaus8b7" path="res://resources/properties/confusion.tres" id="8_2n433"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="8_ennp8"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("7_g5gv8")
+mystic_modifier = -1
+min_turns = 101
+max_turns = 200
+properties = Array[ExtResource("4_iptkh")]([ExtResource("8_2n433")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[resource]
+script = ExtResource("6_txo3e")
+transient_effects = Array[ExtResource("7_g5gv8")]([SubResource("Resource_m2qgp"), null, null])
+weight = 0.0
+material = ExtResource("3_ch82p")
+can_be_enchanted = false
+id = &"potion_of_confusion"
+name = "Potion of Confusion"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

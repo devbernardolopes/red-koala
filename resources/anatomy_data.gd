@@ -16,3 +16,5 @@ extends BaseData
 ## This slot can supply compatible projectiles to equipped launchers.
 @export var holds_projectiles: bool = false
 @export var auto_take_and_equip_last_equipped: bool = false
+@export var can_take_items: bool = false
+@export var can_throw_items: bool = false

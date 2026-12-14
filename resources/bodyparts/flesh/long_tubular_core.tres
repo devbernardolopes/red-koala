@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="AnatomyData" format=3 uid="uid://cxj2o34lcny1m"]
+
+[ext_resource type="Resource" uid="uid://b5jfk4kt3deyt" path="res://resources/materials/flesh.tres" id="1_5uolx"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_lfo4g"]
+
+[resource]
+script = ExtResource("2_lfo4g")
+material = ExtResource("1_5uolx")
+id = &"long_tubular_core"
+name = "Long Tubular Core"
+metadata/_custom_type_script = "uid://dovglatpiuiwq"

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BodyData" format=3 uid="uid://cb5wsyxty4kmx"]
+
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_wf1ct"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="2_royof"]
+[ext_resource type="Resource" uid="uid://bbkb0pcptmc60" path="res://resources/bodyparts/flesh/head.tres" id="3_r3jrt"]
+[ext_resource type="Resource" uid="uid://d05i26d3uis88" path="res://resources/bodyparts/flesh/eyes.tres" id="4_rktu0"]
+[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="5_35j3k"]
+[ext_resource type="Resource" uid="uid://bj8sffjobhaoe" path="res://resources/bodyparts/flesh/back_torso.tres" id="6_pb42g"]
+[ext_resource type="Resource" uid="uid://b3ep2aki3d733" path="res://resources/bodyparts/flesh/left_front_leg.tres" id="7_ibb7g"]
+[ext_resource type="Resource" uid="uid://2wr2heime3eg" path="res://resources/bodyparts/flesh/right_front_leg.tres" id="8_c88ps"]
+[ext_resource type="Resource" uid="uid://2a6ijiu5l7pn" path="res://resources/bodyparts/flesh/left_leg.tres" id="9_832yt"]
+[ext_resource type="Resource" uid="uid://dusnsot4djsg6" path="res://resources/bodyparts/flesh/right_leg.tres" id="10_ialuj"]
+[ext_resource type="Resource" uid="uid://btx6j3ml2cnwc" path="res://resources/bodyparts/flesh/left_back_leg.tres" id="11_b1on0"]
+[ext_resource type="Resource" uid="uid://ftw052kdi31f" path="res://resources/bodyparts/flesh/right_back_leg.tres" id="12_xghr8"]
+[ext_resource type="Script" uid="uid://crvh32uvemw8f" path="res://resources/body_data.gd" id="13_kk583"]
+[ext_resource type="Resource" uid="uid://rnvcxvurpx5k" path="res://resources/bodyparts/flesh/left_center_leg.tres" id="13_royof"]
+[ext_resource type="Resource" uid="uid://beyywbopk1j1n" path="res://resources/bodyparts/flesh/right_center_leg.tres" id="14_r3jrt"]
+
+[resource]
+script = ExtResource("13_kk583")
+anatomy = Array[ExtResource("1_wf1ct")]([ExtResource("2_royof"), ExtResource("3_r3jrt"), ExtResource("4_rktu0"), ExtResource("5_35j3k"), ExtResource("6_pb42g"), ExtResource("7_ibb7g"), ExtResource("8_c88ps"), ExtResource("9_832yt"), ExtResource("10_ialuj"), ExtResource("11_b1on0"), ExtResource("12_xghr8"), ExtResource("13_royof"), ExtResource("14_r3jrt")])
+id = &"arachnid_flesh"
+name = "Arachnid Flesh"
+metadata/_custom_type_script = "uid://crvh32uvemw8f"

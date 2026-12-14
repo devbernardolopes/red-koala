@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_b66cd"]
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_dwt0d"]
-[ext_resource type="Texture2D" uid="uid://cr7ew8axx5skn" path="res://assets/textures/crates_study_x2.png" id="2_kn6iu"]
+[ext_resource type="Texture2D" uid="uid://cr7ew8axx5skn" path="res://assets/blocks/wooden_crate.png" id="2_kn6iu"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(64, 64)

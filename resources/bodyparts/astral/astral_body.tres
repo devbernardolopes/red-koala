@@ -6,6 +6,8 @@
 [resource]
 script = ExtResource("2_i5glr")
 material = ExtResource("1_m6ffb")
+can_take_items = true
+can_throw_items = true
 id = &"astral_body"
 name = "Astral Body"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"

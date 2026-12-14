@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://nl4jy68btmm8"]
+
+[ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_c08c3"]
+[ext_resource type="Texture2D" uid="uid://dxmmpwocdya0" path="res://assets/blocks/clay-boulder.png" id="2_0nj16"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
+size = Vector2(64, 64)
+
+[node name="ClayBoulder" type="Area2D" unique_id=2082852312]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_c08c3")
+walkable = false
+pushable = true
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2128424329]
+shape = SubResource("RectangleShape2D_crate")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=726786689]
+color = Color(0.7411765, 0.7176471, 0.41960785, 1)
+texture = ExtResource("2_0nj16")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

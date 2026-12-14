@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="NaturalAttackData" format=3 uid="uid://dq7cqwpkoasrl"]
 
+[ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="1_eh0ey"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_natd1"]
 [ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="2_natd2"]
 

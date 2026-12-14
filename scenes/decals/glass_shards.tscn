@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://cu1csysrjkhde"]
+
+[ext_resource type="Script" uid="uid://fq0vlqfbjhcp" path="res://scripts/decals/glass_shards.gd" id="1_vyawb"]
+[ext_resource type="Texture2D" uid="uid://kyg86d4d6hkk" path="res://assets/decals/glass_shards.png" id="2_vyawb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lyxuq"]
+size = Vector2(64, 64)
+
+[node name="GlassShards" type="Area2D" unique_id=1056287803]
+script = ExtResource("1_vyawb")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1052461323]
+visible = false
+shape = SubResource("RectangleShape2D_lyxuq")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=23653782]
+texture = ExtResource("2_vyawb")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

@@ -10,8 +10,6 @@
 [ext_resource type="Script" uid="uid://0srcr2f7ch5q" path="res://resources/symptom_effect.gd" id="6_pois2"]
 [ext_resource type="Script" uid="uid://boe2hn1m0ywfj" path="res://resources/damage_symptom_effect.gd" id="7_pois3"]
 
-; Placeholder symptom numbers (0.5 probability, 1d3 poison damage):
-; tune freely once poisoning has final pacing.
 [sub_resource type="Resource" id="Resource_pois1"]
 script = ExtResource("7_pois3")
 damage_type = ExtResource("2_mpj4n")

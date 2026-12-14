@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://bodu83nsn4ao5"]
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_prvcs"]
+[ext_resource type="Texture2D" uid="uid://lg5lb62vic4c" path="res://assets/items/armors/magenta_cloak.png" id="2_prvcs"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_leather_vest"]
 size = Vector2(64, 64)
@@ -16,10 +17,17 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=327736354]
 shape = SubResource("RectangleShape2D_leather_vest")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1987168416]
-color = Color(0.7764706, 0.3254902, 1, 1)
-polygon = PackedVector2Array(-6.2528114, -16.090252, -0.21162033, -14.7477665, 6.165188, -16.174158, 8.766258, -7.6997128, 12.290283, -0.56775284, 14.975258, 8.158411, 16, 16, 0.12400055, 14.451315, -16, 16, -14.643351, 6.8159237, -12.12619, -0.651659, -8.518257, -8.28705)
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1578559978]
+texture = ExtResource("2_prvcs")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1560031911]
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1685216498]
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=768528513]
+color = Color(0.7764706, 0.3254902, 1, 1)
+polygon = PackedVector2Array(-4.4866495, -16.367958, -3.926278, -16.613237, -3.2033768, -16.394693, -0.048666, -14.603458, 2.4109402, -16.287754, 3.1487455, -16.567884, 3.9882956, -16.341223, 7.145273, -6.047804, 9.797569, 2.6668797, 11.532452, 13.920507, 18.244884, 26.430042, 0.088214874, 23.206753, -17.22422, 25.972374, -11.423661, 12.776309, -10.13196, 2.3135214, -8.022179, -6.297827)
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual/Polygon2D" unique_id=840639189]
 color = Color(0.12591085, 0.12591085, 0.12591082, 1)
-polygon = PackedVector2Array(-13.8042965, 14.703032, -10.531986, 0.85863876, -2.5609741, -7.36409, -1.0506744, -9.713442, -5.581566, -15.419009, -0.12771606, -14.160428, 5.7456627, -15.586821, 0.71133804, -9.797348, 1.886013, -6.944563, 10.779987, 1.8655033, 14.38792, 15.038652, 0.12400055, 14.283503)
+polygon = PackedVector2Array(-16.378489, 26.164085, -7.9725246, 3.568348, -4.013027, -7.007677, -1.0506744, -9.713442, -0.20908165, -10.994253, 0.71133804, -9.797348, 3.2807808, -6.955579, 7.5007706, 6.016985, 17.636326, 26.751225, -0.25178528, 23.658966)

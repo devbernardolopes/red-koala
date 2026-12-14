@@ -11,12 +11,12 @@
 
 [sub_resource type="Resource" id="Resource_yaw0p"]
 script = ExtResource("1_tvp58")
-strength = 20
-dexterity = 20
-constitution = 20
-intelligence = 20
-wisdom = 20
-charisma = 20
+strength = 40
+dexterity = 40
+constitution = 40
+intelligence = 40
+wisdom = 40
+charisma = 40
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [resource]
