@@ -459,6 +459,16 @@ func cant_take(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't take items" % _actor_name(actor))
 
 
+func cant_throw(actor: Entity = null) -> void:
+	_add_for(actor, "%s can't throw items" % _actor_name(actor))
+
+
+func threw(actor: Entity, item: Item) -> void:
+	_add_for(actor, "%s threw %s" % [_actor_name(actor), _item_name(item)],
+			"%s threw %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
+
+
 ## Refusal for a single item that is too heavy to handle. Without [param item]
 ## this keeps the older overloaded-movement line, so existing callers that
 ## only report that the entity cannot move keep their wording.

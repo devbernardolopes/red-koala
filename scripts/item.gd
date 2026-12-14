@@ -20,6 +20,9 @@ signal mystic_changed
 @export var damage_element_override: ResistanceData = null
 
 var _flight_hidden_nodes: Dictionary = {}
+## Regular visual nodes offset by [method play_thrown_flight], mapped to the
+## position each one returns to when the flight finishes.
+var _thrown_flight_offsets: Dictionary = {}
 var _equipped_visual: Node2D = null
 ## Whether the slot holding this item draws equipped visuals, as reported by
 ## [method Entity._sort_equipped_items] through
@@ -198,6 +201,57 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 	tween.tween_property(
 			projectile_visual, "position", Vector2.ZERO, duration)
 	tween.finished.connect(_on_flight_finished.bind(projectile_visual))
+
+
+## Plays a visual-only thrown flight from [param from_world] to
+## [param to_world]. Unlike [method play_flight], the item's regular visuals
+## travel (not the projectile set), and nothing is freed on arrival, so a
+## thrown item survives landing intact. The item itself is already
+## registered at the landing tile, so its own [member Node2D.position] is
+## never tweened: only the regular visual children are offset, starting at
+## [method Node2D.to_local] of [param from_world] and returning to their
+## authored positions. Collision, marker, particles and the projectile and
+## equipped visual sets are left alone.
+func play_thrown_flight(from_world: Vector2, to_world: Vector2) -> void:
+	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
+	var marker: Node = Helper.find_control(self, "Marker2D")
+	var equipped_visual: Node2D = _get_equipped_visual()
+	var projectile_visual: Node2D = find_child(
+			"ProjectileVisual", true, false) as Node2D
+	_thrown_flight_offsets.clear()
+	for child: Node in get_children():
+		if not child is CanvasItem:
+			continue
+		if (child == _collision or child == marker
+				or child == equipped_visual or child == projectile_visual
+				or child is CPUParticles2D or child is GPUParticles2D):
+			continue
+		var canvas_child: CanvasItem = child as CanvasItem
+		if not canvas_child.visible:
+			continue
+		var visual: Node2D = canvas_child as Node2D
+		if not visual:
+			continue
+		_thrown_flight_offsets[visual] = visual.position
+		visual.position = to_local(from_world)
+	if _thrown_flight_offsets.is_empty():
+		return
+	var distance: float = from_world.distance_to(to_world) / Helper.LENGTH
+	var duration: float = clampf(distance * 0.05, 0.08, 0.4)
+	var tween: Tween = create_tween()
+	tween.set_parallel(true)
+	for visual_node: Variant in _thrown_flight_offsets.keys():
+		var visual: Node2D = visual_node as Node2D
+		tween.tween_property(
+				visual, "position", _thrown_flight_offsets[visual_node], duration)
+	tween.finished.connect(_on_thrown_flight_finished)
+
+
+func _on_thrown_flight_finished() -> void:
+	for visual_node: Variant in _thrown_flight_offsets.keys():
+		if is_instance_valid(visual_node):
+			(visual_node as Node2D).position = _thrown_flight_offsets[visual_node]
+	_thrown_flight_offsets.clear()
 
 
 func _on_flight_finished(projectile_visual: Node2D) -> void:

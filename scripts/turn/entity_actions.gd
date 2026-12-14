@@ -23,6 +23,9 @@ var last_cost: int = TurnManager.ACTION_COST
 ## Whether the most recent attack killed its target. Reset in [method begin_turn]
 ## so callers that repeat an action can stop before walking into the loot.
 var last_attack_killed: bool = false
+## The most recent successful throw: {item, hit, landing, direction}. Reset
+## in [method begin_turn]; landing hooks (such as flask breakage) read it.
+var last_throw: Dictionary = {}
 
 var _actor: Entity = null
 var _acted: bool = false
@@ -47,6 +50,7 @@ func begin_turn(actor: Entity) -> void:
 	_acted = false
 	last_cost = TurnManager.ACTION_COST
 	last_attack_killed = false
+	last_throw = {}
 
 
 ## Ends the current action opportunity. Returns whether anything happened, so
@@ -388,6 +392,15 @@ func _refuse_cant_take(entity: Entity) -> bool:
 func _refuse_too_heavy(entity: Entity, item: Item) -> bool:
 	entity.show_floating_label("TOO HEAVY")
 	Journal.too_heavy(entity, item)
+	return false
+
+
+## Refuses a throw by an entity whose body has no part that can throw
+## items: a CAN'T THROW label and a journal line, and the turn is never
+## spent. Always returns false for the returning call sites.
+func _refuse_cant_throw(entity: Entity) -> bool:
+	entity.show_floating_label("CAN'T THROW")
+	Journal.cant_throw(entity)
 	return false
 
 
@@ -940,6 +953,108 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 			Journal.slain(entity, target)
 			award_kill_xp(entity, target)
 
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Whether [param entity] could throw [param item] right now. The item must
+## be carried (equipped included) or lie on the entity's own tile, the body
+## must have a throw-capable part, a ground item must be reachable, and a
+## single item must not be too heavy. Refusals follow the locked order
+## CAN'T THROW, CAN'T REACH (ground only), TOO HEAVY; with
+## [param show_feedback] they label and journal, silently otherwise. Never
+## spends the turn. Multi-tile throwers are not supported yet, like
+## [method fire_ranged].
+func validate_throw(entity: Entity, item: Item,
+		show_feedback: bool = true) -> bool:
+	if not is_instance_valid(entity) or not is_instance_valid(item):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var in_inventory: bool = entity.inventory.has(item)
+	var on_ground: bool = resolved_board.get_elements_at(
+			resolved_board.get_origin(entity)).has(item)
+	if not in_inventory and not on_ground:
+		return false
+	if not entity.can_throw():
+		return _refuse_cant_throw(entity) if show_feedback else false
+	# Multi-tile throwers can be added later; for now only single-tile
+	# entities throw, exactly like fire_ranged.
+	if entity.tile_size != 1:
+		return false
+	if on_ground and not in_inventory and not entity.can_reach_ground():
+		return _refuse_ground_reach(entity) if show_feedback else false
+	if Encumbrance.is_too_heavy(entity, item):
+		return _refuse_too_heavy(entity, item) if show_feedback else false
+	return true
+
+
+## Throws one unit of [param item] to [param target_tile] for one action.
+## The target must lie on one of the eight lines from the thrower within
+## [Throwing.get_range]. This is never an attack: no damage, aggro or XP,
+## and thrown weapons are not destroyed by being thrown. Landing follows
+## the projectile trace: the first living entity hit, otherwise the tile
+## before the first blocker (which may be the thrower's own tile).
+func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if not validate_throw(entity, item):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	var entity_level: Level = Level.of(entity)
+	if not resolved_board or not entity_level or not entity_level.board:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var delta: Vector2i = target_tile - origin
+	if delta == Vector2i.ZERO:
+		return false
+	if not (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y)):
+		return false
+	var distance: int = maxi(absi(delta.x), absi(delta.y))
+	if distance < 1 or distance > Throwing.get_range(entity, item):
+		return false
+	var dir: Vector2i = Vector2i(
+			int(delta.x > 0) - int(delta.x < 0),
+			int(delta.y > 0) - int(delta.y < 0))
+	var trace: Dictionary = resolved_board.trace_projectile(
+			origin, dir, distance, entity)
+	var hit_target: Entity = trace.get("hit") as Entity
+	var landing: Vector2i = trace.get("landing") as Vector2i
+
+	var from_inventory: bool = entity.inventory.has(item)
+	if from_inventory and not entity.drop(item):
+		# Cursed equipped items land here: journal only, no label, no turn.
+		Journal.refused_removal(item, entity)
+		return false
+	if not _place_item(item, entity_level, landing):
+		return false
+	if from_inventory:
+		_after_item_change()
+
+	entity.face(dir)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(dir))
+	Journal.threw(entity, item)
+	AudioManager.play(Helper.CHOP)
+
+	var from_world: Vector2 = entity_level.to_global(Board.tile_to_world(origin))
+	var to_world: Vector2 = entity_level.to_global(Board.tile_to_world(landing))
+	var should_play_flight: bool = (
+			universe
+			and entity_level == Level.of(universe.current_player_entity))
+	if should_play_flight:
+		item.play_thrown_flight(from_world, to_world)
+
+	last_throw = {
+		"item": item,
+		"hit": hit_target,
+		"landing": landing,
+		"direction": dir,
+	}
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true

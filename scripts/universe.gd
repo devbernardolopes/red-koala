@@ -85,13 +85,22 @@ var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
 var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
-enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM }
+enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM, THROW }
 var _aim_kind: AimKind = AimKind.RANGED
 var _aim_source: MagicSource = null
 var _ranged_active: bool = false
 var _ranged_actor: Entity = null
 var _ranged_valid_tiles: Dictionary[Vector2i, bool] = {}
 var _ranged_overlays: Array[MouseTileOverlay] = []
+## Throw aim state, reused through the ranged-mode plumbing. Valid tiles are
+## actual tiles (unlike _ranged_valid_tiles' direction keys for ranged and
+## magic aim); _ranged_valid_tiles still holds the eight directions so the
+## keyboard gate in _unhandled_input works unchanged.
+var _throw_item: Item = null
+var _throw_source: StringName = &""
+var _throw_valid_tiles: Dictionary[Vector2i, bool] = {}
+var _throw_traces: Dictionary[Vector2i, Array] = {}
+var _throw_overlays: Array[MouseTileOverlay] = []
 var _suppress_left_double_click: bool = false
 var _mouse_tile_level: Level = null
 var _mouse_tile: Vector2i = Vector2i.ZERO
@@ -1375,6 +1384,70 @@ func _activate_spell(spell: SpellData) -> void:
 	_update_ranged_overlays()
 
 
+## Starts aiming a throw of [param item] by [param entity], entered from the
+## item Action menu's Throw choice. Validation runs first, with feedback,
+## so refusals (CAN'T THROW, CAN'T REACH, TOO HEAVY) label immediately and
+## aim never opens.
+func _enter_throw_mode(entity: Entity, item: Item, source: StringName) -> void:
+	if _ranged_active:
+		return
+	if not _can_start_aim():
+		return
+	if (not is_instance_valid(entity) or not is_instance_valid(item)
+			or not turn_manager or not turn_manager.actions):
+		return
+	if not turn_manager.actions.validate_throw(entity, item):
+		return
+	_cancel_held_move()
+	_ranged_active = true
+	_aim_kind = AimKind.THROW
+	_aim_source = null
+	_ranged_actor = entity
+	_throw_item = item
+	_throw_source = source
+	_ranged_valid_tiles.clear()
+	_throw_valid_tiles.clear()
+	_throw_traces.clear()
+	_compute_throw_traces(
+			board.get_origin(entity), Throwing.get_range(entity, item))
+	_update_ranged_overlays()
+
+
+## Fills the throw traces for the eight directions from [param origin]:
+## every tile of each projectile trace (stopping at blockers and at the
+## first living entity) becomes clickable, and every direction becomes a
+## keyboard aim.
+func _compute_throw_traces(origin: Vector2i, throw_range: int) -> void:
+	for direction: Vector2i in [
+			Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT,
+			Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
+			Vector2i(1, 1),
+	]:
+		var trace: Dictionary = board.trace_projectile(
+				origin, direction, throw_range, _ranged_actor)
+		var path: Array = trace.get("path", [])
+		_throw_traces[direction] = path
+		_ranged_valid_tiles[direction] = true
+		for tile: Vector2i in path:
+			if tile != origin:
+				_throw_valid_tiles[tile] = true
+
+
+## Grows the throw overlay pool by one, up to every tile of every direction
+## at maximum range. The throw pool is lazily grown here rather than
+## pre-created beside the eight ranged overlays in _ready.
+func _grow_throw_overlay() -> void:
+	if _throw_overlays.size() >= 8 * Throwing.MAX_RANGE:
+		return
+	var throw_overlay: MouseTileOverlay = MouseTileOverlay.new()
+	throw_overlay.name = "ThrowTileOverlay%d" % _throw_overlays.size()
+	throw_overlay.z_index = 101
+	throw_overlay.overlay_color = Color(0.95, 0.55, 0.18, 0.82)
+	throw_overlay.visible = false
+	add_child(throw_overlay)
+	_throw_overlays.append(throw_overlay)
+
+
 func _compute_ranged_direction_tiles(origin: Vector2i) -> Dictionary[Vector2i, bool]:
 	var valid_tiles: Dictionary[Vector2i, bool] = {}
 	if not board:
@@ -1400,11 +1473,18 @@ func _exit_ranged_mode() -> void:
 	_ranged_actor = null
 	_aim_kind = AimKind.RANGED
 	_aim_source = null
+	_throw_item = null
+	_throw_source = &""
+	_throw_valid_tiles.clear()
+	_throw_traces.clear()
 	_ranged_valid_tiles.clear()
 	_suppress_left_double_click = false
 	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
 		if is_instance_valid(ranged_overlay):
 			ranged_overlay.visible = false
+	for throw_overlay: MouseTileOverlay in _throw_overlays:
+		if is_instance_valid(throw_overlay):
+			throw_overlay.visible = false
 
 
 func _handle_ranged_click(clicked_tile: Vector2i) -> void:
@@ -1416,6 +1496,14 @@ func _handle_ranged_click(clicked_tile: Vector2i) -> void:
 	if _aim_kind == AimKind.MAGIC_CONFIRM:
 		if clicked_tile == origin:
 			_confirm_magic()
+		else:
+			_exit_ranged_mode()
+			_suppress_left_double_click = true
+		return
+	if _aim_kind == AimKind.THROW:
+		if _throw_valid_tiles.has(clicked_tile):
+			if _throw_at_tile(clicked_tile):
+				_finish_ranged_action()
 		else:
 			_exit_ranged_mode()
 			_suppress_left_double_click = true
@@ -1442,7 +1530,9 @@ func _fire_ranged_direction(direction: Vector2i) -> void:
 		return
 	var actor: Entity = _ranged_actor
 	var fired: bool = false
-	if _aim_kind == AimKind.MAGIC_DIRECTION:
+	if _aim_kind == AimKind.THROW:
+		fired = _throw_in_direction(direction)
+	elif _aim_kind == AimKind.MAGIC_DIRECTION:
 		if _aim_source and _aim_source.kind == MagicSource.Kind.WAND:
 			fired = turn_manager.actions.zap_wand(
 					actor, _aim_source.wand, direction)
@@ -1453,6 +1543,31 @@ func _fire_ranged_direction(direction: Vector2i) -> void:
 		fired = turn_manager.actions.fire_ranged(actor, direction)
 	if fired:
 		_finish_ranged_action()
+
+
+## Throws the aim item at [param target_tile]. Returns whether the throw
+## performed; the caller finishes the turn on success.
+func _throw_at_tile(target_tile: Vector2i) -> bool:
+	if (not _ranged_active or not is_instance_valid(_ranged_actor)
+			or not is_instance_valid(_throw_item)
+			or not turn_manager or not turn_manager.actions):
+		return false
+	return turn_manager.actions.throw_item(_ranged_actor, _throw_item, target_tile)
+
+
+## Keyboard aim: throws at the full reachable distance in [param direction]
+## (the last tile of that direction's trace). A direction blocked at the
+## first step has only the thrower's tile in its trace, so it throws at the
+## adjacent tile instead and lands back at the thrower's feet.
+func _throw_in_direction(direction: Vector2i) -> bool:
+	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
+		return false
+	var origin: Vector2i = board.get_origin(_ranged_actor)
+	var target_tile: Vector2i = origin + direction
+	var path: Array = _throw_traces.get(direction, [])
+	if path.size() > 1:
+		target_tile = path.back()
+	return _throw_at_tile(target_tile)
 
 
 func _confirm_magic() -> void:
@@ -1502,6 +1617,11 @@ func _validate_ranged_mode() -> void:
 		match _aim_kind:
 			AimKind.RANGED:
 				aim_valid = Ranged.can_use(_ranged_actor)
+			AimKind.THROW:
+				aim_valid = (is_instance_valid(_throw_item)
+						and turn_manager and turn_manager.actions
+						and turn_manager.actions.validate_throw(
+								_ranged_actor, _throw_item, false))
 			_:
 				if _aim_source == null:
 					aim_valid = false
@@ -1527,6 +1647,9 @@ func _update_ranged_overlays() -> void:
 	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
 		if is_instance_valid(ranged_overlay):
 			ranged_overlay.visible = false
+	for throw_overlay: MouseTileOverlay in _throw_overlays:
+		if is_instance_valid(throw_overlay):
+			throw_overlay.visible = false
 	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
 		return
 	var origin: Vector2i = board.get_origin(_ranged_actor)
@@ -1538,6 +1661,22 @@ func _update_ranged_overlays() -> void:
 				Board.tile_to_world(origin))
 		confirm_overlay.position = to_local(confirm_center)
 		confirm_overlay.visible = true
+		return
+	if _aim_kind == AimKind.THROW:
+		var throw_index: int = 0
+		for highlighted_tile: Vector2i in _throw_valid_tiles:
+			while throw_index >= _throw_overlays.size():
+				_grow_throw_overlay()
+				if throw_index >= _throw_overlays.size():
+					break
+			if throw_index >= _throw_overlays.size():
+				break
+			var throw_overlay: MouseTileOverlay = _throw_overlays[throw_index]
+			var throw_center: Vector2 = active_level.to_global(
+					Board.tile_to_world(highlighted_tile))
+			throw_overlay.position = to_local(throw_center)
+			throw_overlay.visible = true
+			throw_index += 1
 		return
 	var index: int = 0
 	for direction: Vector2i in _ranged_valid_tiles:
@@ -1762,6 +1901,9 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 			&"drop":
 				if turn_manager.actions.drop(item_entity, representative):
 					turn_manager.on_player_action()
+			&"throw":
+				var throw_source: StringName = payload.get("source", &"inventory")
+				_enter_throw_mode(item_entity, representative, throw_source)
 		return
 	if kind == ConfirmationKind.ATTACK:
 		if not accepted:

@@ -29,6 +29,7 @@ static func get_choices(_entity: Entity, item: Item,
 				result.append(_choice("Drink", &"drink"))
 			if _is_readable(item):
 				result.append(_choice("Read", &"read"))
+			result.append(_choice("Throw", &"throw"))
 		Source.INVENTORY:
 			if item.is_equipped:
 				result.append(_choice("Unequip", &"unequip"))
@@ -40,6 +41,7 @@ static func get_choices(_entity: Entity, item: Item,
 				if _is_readable(item):
 					result.append(_choice("Read", &"read"))
 				result.append(_choice("Drop", &"drop"))
+			result.append(_choice("Throw", &"throw"))
 	return result
 
 
