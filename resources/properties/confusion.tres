@@ -6,5 +6,7 @@
 script = ExtResource("1_ffjpl")
 id = &"confusion"
 name = "Confusion"
-description = "Serious impairment of judgment and concentration. You may move or attack in unintended directions and cannot cast spells. Reading scrolls risks mispronouncing their words and producing unexpected effects, while studying books becomes impossible."
+description = "Serious impairment of judgment and concentration. You cannot cast spells or study books, may stumble or strike out when moving, and can still read scrolls."
+required_anatomy_flag = &"can_be_confused"
+missing_anatomy_label = "MINDLESS"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

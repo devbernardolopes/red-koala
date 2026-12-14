@@ -43,7 +43,7 @@ func _run() -> void:
 			"res://scenes/entities/dragons/adult_red_dragon.tscn") as PackedScene
 	_pad_scene = load(
 			"res://scenes/decals/teleport_pad.tscn") as PackedScene
-	_crate_scene = load("res://scenes/crate.tscn") as PackedScene
+	_crate_scene = load("res://scenes/blocks/crate.tscn") as PackedScene
 	_door_scene = load("res://scenes/door.tscn") as PackedScene
 	_expect(_floor_terrain != null and _wall_terrain != null
 			and _lava_terrain != null and _melee_tree != null

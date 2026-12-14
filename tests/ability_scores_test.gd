@@ -120,8 +120,10 @@ func _test_authored_resources() -> void:
 		if race.ability_caps:
 			for code: StringName in AbilityScores.CODES:
 				var cap: int = race.ability_caps.get_score(code)
-				_expect(cap >= 1 and cap <= AbilityScores.HARD_MAX,
-						"%s cap %s=%d outside 1..30." % [path, code, cap])
+				# Authored race caps may exceed HARD_MAX, which is only the
+				# no-cap fallback: the human caps are authored at 40.
+				_expect(cap >= 1 and cap <= 40,
+						"%s cap %s=%d outside 1..40." % [path, code, cap])
 
 	var entity_paths: Array[String] = []
 	_collect_tres("res://resources/entities", entity_paths)
@@ -157,8 +159,9 @@ func _test_level_player_adjust() -> void:
 		return
 	var level: Node = scene.instantiate()
 	var player: Entity = level.get_node_or_null(
-			"Entities/FemaleHuman") as Entity
-	_expect(player != null, "Level 01 should have the FemaleHuman player.")
+			"Entities/HumanFemaleLight") as Entity
+	_expect(player != null,
+			"Level 01 should have the HumanFemaleLight player.")
 	if player:
 		_expect(player.ability_adjust != null,
 				"Player should have an ability_adjust.")

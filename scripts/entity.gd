@@ -1114,6 +1114,8 @@ func _update_properties() -> void:
 	var previous_property_ids: Array[StringName] = _effective_property_ids.duplicate()
 	var previous_properties: Array[PropertyData] = _effective_properties.duplicate()
 	var current_properties: Array[PropertyData] = get_properties()
+	current_properties = _purge_immunised_properties(
+			current_properties, previous_property_ids)
 	var current_property_ids: Array[StringName] = []
 	for property: PropertyData in current_properties:
 		current_property_ids.append(property.id)
@@ -1154,6 +1156,72 @@ func _update_properties() -> void:
 			if not previous_property_ids.has(property.id):
 				Journal.property_enabled(self, property)
 	_properties_initialized = true
+
+
+## Removes what newly appeared properties immunise from this entity's own
+## stores: matching [member added_properties] entries are erased, and
+## active transient entries whose properties are now all suppressed (and
+## which grant no resistance) are dropped. Item-granted and innate
+## sources are left alone; [method get_properties] suppresses those
+## without removing them, so they return when the immunity source goes
+## away. Recomputes after each purge round, capped at three rounds so an
+## immunity cycle cannot loop; the caller then derives flags, journal
+## diffs and signals from the returned list.
+func _purge_immunised_properties(
+		current_properties: Array[PropertyData],
+		previous_property_ids: Array[StringName]) -> Array[PropertyData]:
+	for _iteration: int in 3:
+		var immune_ids: Dictionary[StringName, bool] = {}
+		for property: PropertyData in current_properties:
+			if previous_property_ids.has(property.id):
+				continue
+			for immunity: PropertyData in property.immunities:
+				if immunity:
+					immune_ids[immunity.id] = true
+		if immune_ids.is_empty():
+			break
+		var purged: bool = false
+		for index: int in range(added_properties.size() - 1, -1, -1):
+			var added: PropertyData = added_properties[index]
+			if added and immune_ids.has(added.id):
+				added_properties.remove_at(index)
+				purged = true
+		if purged:
+			current_properties = get_properties()
+		var effective_ids: Dictionary[StringName, bool] = {}
+		for property: PropertyData in current_properties:
+			effective_ids[property.id] = true
+		for index: int in range(
+				active_transient_effects.size() - 1, -1, -1):
+			var effect: TransientEffectData = (
+					active_transient_effects[index].get("effect"))
+			if _is_fully_suppressed_transient(effect, effective_ids):
+				active_transient_effects.remove_at(index)
+				purged = true
+		if not purged:
+			break
+		current_properties = get_properties()
+	return current_properties
+
+
+## Whether every property of [param effect] is suppressed (absent from
+## [param effective_ids]) while the effect grants no resistance. Effects
+## with no properties at all are never fully suppressed here.
+func _is_fully_suppressed_transient(effect: TransientEffectData,
+		effective_ids: Dictionary[StringName, bool]) -> bool:
+	if not effect:
+		return false
+	for resistance: ResistanceData in effect.resistances:
+		if resistance:
+			return false
+	var has_property: bool = false
+	for property: PropertyData in effect.properties:
+		if not property:
+			continue
+		has_property = true
+		if effective_ids.has(property.id):
+			return false
+	return has_property
 
 
 func _update_resistances() -> void:
@@ -1396,40 +1464,93 @@ func get_auto_take_identities(slot: AnatomyData) -> Array[Dictionary]:
 	return result
 
 
-## Every property granted to this entity, deduplicated by [member BaseData.id].
-## The order of precedence is [member EntityData.properties], the race talents
-## of its [member EntityData.race], the properties of every equipped item,
+## Every effective property granted to this entity, deduplicated by
+## [member BaseData.id]. The order of precedence is
+## [member EntityData.properties], the race talents of its
+## [member EntityData.race], the properties of every equipped item,
 ## [member added_properties], and finally active transient effects. Always
 ## returns a new array, so callers may modify their copy without touching the
 ## shared data resources.
+##
+## The collected list is filtered once (see [method _is_suppressed_property]):
+## a property another collected property immunises, or whose anatomy
+## requirement this body cannot meet, is suppressed here rather than
+## removed from its source, so item-granted and innate properties return
+## when the suppressing source goes away. Mutual immunity cycles (each
+## property immunising the other) are undefined under this one pass.
 func get_properties() -> Array[PropertyData]:
-	var result: Array[PropertyData] = []
+	var raw_result: Array[PropertyData] = []
 	var seen: Dictionary[StringName, bool] = {}
 	if data is EntityData:
 		var entity_data: EntityData = data as EntityData
-		_collect_properties(entity_data.properties, result, seen)
+		_collect_properties(entity_data.properties, raw_result, seen)
 		if entity_data.race:
-			_collect_properties(entity_data.race.talents, result, seen)
+			_collect_properties(entity_data.race.talents, raw_result, seen)
 	for item: Item in get_equipped_items():
-		_collect_properties(item.properties, result, seen)
+		_collect_properties(item.properties, raw_result, seen)
 		if item.data and item.data is ItemData:
 			if (item.data as ItemData).properties and not (item.data as ItemData).properties.is_empty():
-				_collect_properties((item.data as ItemData).properties, result, seen)
-	_collect_properties(added_properties, result, seen)
+				_collect_properties((item.data as ItemData).properties, raw_result, seen)
+	_collect_properties(added_properties, raw_result, seen)
 	for active_effect: Dictionary in active_transient_effects:
 		var effect: TransientEffectData = active_effect.get("effect")
 		if effect:
-			_collect_properties(effect.properties, result, seen)
+			_collect_properties(effect.properties, raw_result, seen)
+	var result: Array[PropertyData] = []
+	for property: PropertyData in raw_result:
+		if not _is_suppressed_property(property, raw_result):
+			result.append(property)
 	return result
 
 
-## Grants [param property] to this entity at runtime, such as through a spell.
-func add_property(property: PropertyData) -> void:
-	if not property or added_properties.has(property):
-		return
+## Whether [param property] is suppressed within the collected
+## [param raw_properties]: another collected property grants immunity to
+## it, or its anatomy requirement is unmet. Judged against the raw list
+## in one pass, so suppression never cascades within a single call.
+func _is_suppressed_property(property: PropertyData,
+		raw_properties: Array[PropertyData]) -> bool:
+	if not PropertyGate.anatomy_met(self, property):
+		return true
+	for other: PropertyData in raw_properties:
+		if (other and other != property
+				and PropertyGate.grants_immunity_to(other, property)):
+			return true
+	return false
+
+
+## Whether [param property] could newly be granted to this entity: the
+## [PropertyGate] check passes. Pure; granting is [method try_add_property].
+func can_acquire_property(property: PropertyData) -> bool:
+	return PropertyGate.check(self, property) == PropertyGate.Block.NONE
+
+
+## Grants [param property] to this entity at runtime, such as through a
+## spell, when the [PropertyGate] allows it. A blocked grant shows the
+## gate's floating label (already-held properties are silent) and stores
+## nothing; an allowed grant is appended and properties are recomputed,
+## which also purges anything the new property immunises. Returns whether
+## the property was newly granted.
+func try_add_property(property: PropertyData) -> bool:
+	if not property:
+		return false
+	var block: PropertyGate.Block = PropertyGate.check(self, property)
+	if block != PropertyGate.Block.NONE:
+		var block_label: String = PropertyGate.label_for(
+				self, property, block)
+		if not block_label.is_empty():
+			show_floating_label(block_label)
+		return false
 	added_properties.append(property)
 	_update_properties()
 	stats_changed.emit()
+	return true
+
+
+## Grants [param property] to this entity at runtime, such as through a
+## spell. Blocked grants are refused (with a label) by
+## [method try_add_property]; see there.
+func add_property(property: PropertyData) -> void:
+	try_add_property(property)
 
 
 ## Revokes a property previously granted through [method add_property].
@@ -1514,22 +1635,39 @@ func apply_transient_effect(effect: TransientEffectData,
 	if max_turns <= 0:
 		return false
 	var grants_property: bool = false
+	var blocked_labels: Array[String] = []
 	for property: PropertyData in effect.properties:
-		if property and not has_innate_property_id(property.id):
+		if not property or has_innate_property_id(property.id):
+			continue
+		var block: PropertyGate.Block = PropertyGate.check(self, property)
+		if (block == PropertyGate.Block.ANATOMY
+				or block == PropertyGate.Block.IMMUNE):
+			var block_label: String = PropertyGate.label_for(
+					self, property, block)
+			if not block_label.is_empty():
+				blocked_labels.append(block_label)
+		else:
+			# NONE (newly granted) and ALREADY_HAS (effective from another
+			# source): the entry stores as before either way, so repeated
+			# applications keep stacking their durations. The shared
+			# effect resource itself is never mutated; suppression of a
+			# blocked property inside a stored entry happens in
+			# [method get_properties].
 			grants_property = true
-			break
 	var grants_resistance: bool = false
 	for resistance: ResistanceData in effect.resistances:
 		if resistance:
 			grants_resistance = true
 			break
 	if not grants_property and not grants_resistance:
+		_show_property_block_labels(blocked_labels)
 		return false
 	active_transient_effects.append({
 		"effect": effect,
 		"turns_remaining": randi_range(min_turns, max_turns),
 		"fresh": true,
 	})
+	_show_property_block_labels(blocked_labels)
 	return true
 
 
@@ -1553,6 +1691,26 @@ func apply_transient_effects(effects: Array[TransientEffectData],
 	return any_applied
 
 
+## Shows one floating label per blocked property, staggered by 0.3 s so
+## simultaneous blocks do not overlap. Outside the tree there is nobody
+## to stagger for, so every label is attempted immediately (and
+## [method show_floating_label] simply has nowhere to put it).
+func _show_property_block_labels(blocked_labels: Array[String]) -> void:
+	for index: int in blocked_labels.size():
+		if index == 0 or not is_inside_tree():
+			show_floating_label(blocked_labels[index])
+		else:
+			_show_property_block_label_delayed(
+					blocked_labels[index], 0.3 * float(index))
+
+
+func _show_property_block_label_delayed(block_text: String,
+		delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	if is_instance_valid(self):
+		show_floating_label(block_text)
+
+
 func drink(item: Item) -> bool:
 	if (not item is GlassFlask or not item.data is ConsumableData
 			or (item as GlassFlask).liquid_amount != 100):
@@ -1574,12 +1732,21 @@ func apply_consumable_effects(liquid_data: ConsumableData,
 	if not liquid_data:
 		return false
 	var effect_applied: bool = false
+	var blocked_labels: Array[String] = []
 	for property: PropertyData in liquid_data.properties:
-		if (not property or has_innate_property_id(property.id)
-				or _has_added_property_id(property.id)):
+		if not property:
 			continue
-		added_properties.append(property)
-		effect_applied = true
+		var block: PropertyGate.Block = PropertyGate.check(self, property)
+		if block == PropertyGate.Block.NONE:
+			added_properties.append(property)
+			effect_applied = true
+		elif (block == PropertyGate.Block.ANATOMY
+				or block == PropertyGate.Block.IMMUNE):
+			var block_label: String = PropertyGate.label_for(
+					self, property, block)
+			if not block_label.is_empty():
+				blocked_labels.append(block_label)
+		# ALREADY_HAS (innate, held or already added) is a silent no-op.
 	for resistance: ResistanceEntry in liquid_data.resistances:
 		if resistance and not added_resistances.has(resistance):
 			added_resistances.append(resistance)
@@ -1589,19 +1756,13 @@ func apply_consumable_effects(liquid_data: ConsumableData,
 			continue
 		if apply_transient_effect(effect):
 			effect_applied = true
+	_show_property_block_labels(blocked_labels)
 	_update_properties()
 	stats_changed.emit()
 	transient_effects_changed.emit()
 	if not effect_applied and is_playable:
 		Journal.nothing_happened(self)
 	return effect_applied
-
-
-func _has_added_property_id(property_id: StringName) -> bool:
-	for property: PropertyData in added_properties:
-		if property and property.id == property_id:
-			return true
-	return false
 
 
 func get_active_transient_effects() -> Array[Dictionary]:
