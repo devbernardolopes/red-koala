@@ -1210,6 +1210,12 @@ func cast_spell(entity: Entity, spell: SpellData,
 		return false
 	if entity.tile_size != 1:
 		return false
+	# Cast order: knows the spell, board checks, a body part that can speak,
+	# then confusion (added by a later phase), then mana.
+	if not entity.can_speak_with_body():
+		entity.show_floating_label("CAN'T SPEAK")
+		Journal.cant_speak(entity)
+		return false
 	if not Spells.can_afford(spell, entity):
 		Journal.spell_no_mana(entity, spell)
 		return false

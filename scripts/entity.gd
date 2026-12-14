@@ -26,6 +26,17 @@ enum AfflictResult {
 	IMMUNE,
 }
 
+## Why [method read] refuses an item, in refusal order. [method check_read]
+## returns one of these with no side effects; later refusal kinds are added
+## to the end of the order they are checked in.
+enum ReadBlock {
+	NONE,
+	BLIND,
+	ILLITERATE,
+	NO_EYES,
+	NO_EFFECT,
+}
+
 ## Kilograms an entity can carry per point of Strength.
 const CARRY_KG_PER_STRENGTH: float = 7.5
 ## Project-wide fallback when neither the entity nor its data sets a material.
@@ -785,6 +796,27 @@ func get_body() -> BodyData:
 	if entity_data.race:
 		return entity_data.race.body
 	return null
+
+
+## Whether any part of this entity's body has the boolean anatomy property
+## [param flag] (for example `&"can_see"` or `&"can_speak"`) set. An entity
+## with no body has no parts and answers false.
+func has_anatomy_flag(flag: StringName) -> bool:
+	var body: BodyData = get_body()
+	if not body:
+		return false
+	for part: AnatomyData in body.anatomy:
+		if part and bool(part.get(flag)):
+			return true
+	return false
+
+
+func can_see_with_body() -> bool:
+	return has_anatomy_flag(&"can_see")
+
+
+func can_speak_with_body() -> bool:
+	return has_anatomy_flag(&"can_speak")
 
 
 ## Flat natural armor: the race's natural armor plus this kind's bonus.
@@ -1770,31 +1802,82 @@ func force_unequip(item: Item) -> bool:
 	return true
 
 
+## Why reading [param item] would be refused, or [constant ReadBlock.NONE]
+## when it may be read. This check is pure: it changes no skills, journal
+## lines, labels or turn state, so callers may probe it before resolving
+## (for example before opening a panel that a dismissed read must not pay
+## Literacy XP for). Refusal order: blindness, missing Literacy, no body
+## part that can see, then the scroll effect rule.
+func check_read(item: Item) -> ReadBlock:
+	if has_property_id(&"blindness"):
+		return ReadBlock.BLIND
+	if not skills.has(LITERACY_SKILL):
+		return ReadBlock.ILLITERATE
+	if not can_see_with_body():
+		return ReadBlock.NO_EYES
+	if is_instance_valid(item) and item.data is ScrollData:
+		var effect: MysticEffectData = _scroll_effect_for_read(item)
+		if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
+			return ReadBlock.NO_EFFECT
+		if effect.get_target_kind() != Helper.SpellTarget.SELF:
+			return ReadBlock.NO_EFFECT
+	return ReadBlock.NONE
+
+
+## The effect a scroll read would pick for the item's mystic modifier, or
+## null when [param item] is not a scroll.
+func _scroll_effect_for_read(item: Item) -> MysticEffectData:
+	if (not is_instance_valid(item) or not item.data
+			or not (item.data is ScrollData)):
+		return null
+	var scroll: ScrollData = item.data as ScrollData
+	return MysticEffectData.pick(scroll.effects, item.mystic_modifier)
+
+
 ## Reads a book (learning its spell and gaining mana) or readies a scroll
 ## for [EntityActions] to resolve and consume. Scrolls only read
 ## successfully with a pickable SELF-targeted effect for the item's mystic
 ## modifier; effectless scrolls and targeted effects change nothing (and
-## do not exercise Literacy).
+## do not exercise Literacy). Refusals cost no turn (the caller spends it)
+## and are reported by [method check_read]'s block.
 func read(item: Item) -> bool:
 	if (not is_instance_valid(item) or not item.data
 			or not (item.data is BookData or item.data is ScrollData)):
 		return false
-	if has_property_id(&"blindness"):
-		Journal.cannot_see(self)
+	var read_block: ReadBlock = check_read(item)
+	if read_block != ReadBlock.NONE:
+		match read_block:
+			ReadBlock.BLIND:
+				Journal.cannot_see(self)
+			ReadBlock.ILLITERATE:
+				Journal.cannot_read(self)
+			ReadBlock.NO_EYES:
+				show_floating_label("NO EYES")
+				Journal.no_eyes(self)
+			ReadBlock.NO_EFFECT:
+				var effect: MysticEffectData = _scroll_effect_for_read(item)
+				if (effect
+						and effect.get_kind() != MagicEffectData.Kind.NONE
+						and effect.get_target_kind()
+								!= Helper.SpellTarget.SELF):
+					Journal.add(
+							"The scroll's magic needs a target "
+							+ "and nothing happens yet")
+			_:
+				pass
 		return false
-	if not skills.has(LITERACY_SKILL):
-		Journal.cannot_read(self)
-		return false
-	if item.data is ScrollData:
-		var scroll: ScrollData = item.data as ScrollData
-		var effect: MysticEffectData = MysticEffectData.pick(
-				scroll.effects, item.mystic_modifier)
-		if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
-			return false
-		if effect.get_target_kind() != Helper.SpellTarget.SELF:
-			Journal.add("The scroll's magic needs a target and nothing happens yet")
-			return false
+	commit_read(item)
+	return true
 
+
+## Commits a read that [method check_read] cleared: exercises Literacy and,
+## for a book, learns its spell and applies its mana changes. Scrolls only
+## exercise Literacy here; [EntityActions] resolves and consumes them.
+## Callers that only probe eligibility must call [method check_read] alone
+## so no Literacy XP is granted until the read actually commits.
+func commit_read(item: Item) -> void:
+	if not is_instance_valid(item) or not item.data:
+		return
 	exercise_skill(LITERACY_SKILL)
 	if item.data is BookData:
 		var book: BookData = item.data as BookData
@@ -1820,5 +1903,3 @@ func read(item: Item) -> bool:
 				book.max_mana_points_recovery))
 		if mana_points_increased != 0 and mana_recovered == 0:
 			stats_changed.emit()
-
-	return true

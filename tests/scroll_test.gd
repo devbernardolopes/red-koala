@@ -16,9 +16,12 @@ func _ready() -> void:
 func _run() -> void:
 	_literacy_skill = load("res://resources/skills/literacy.tres") as SkillData
 	_blindness = load("res://resources/properties/blindness.tres") as PropertyData
-	_expect(_literacy_skill != null and _blindness != null,
-			"Literacy skill and blindness property should load.")
-	if not _literacy_skill or not _blindness:
+	var human_body: BodyData = load(
+			"res://resources/bodies/human_flesh.tres") as BodyData
+	_expect(_literacy_skill != null and _blindness != null
+			and human_body != null,
+			"Literacy skill, blindness property and human body should load.")
+	if not _literacy_skill or not _blindness or not human_body:
 		_report_and_finish()
 		return
 
@@ -29,6 +32,10 @@ func _run() -> void:
 
 	_actor = Entity.new()
 	_actor.display_name = "Aria"
+	# Reading needs a seeing body part; the authored human body has eyes.
+	var actor_data: EntityData = EntityData.new()
+	actor_data.body = human_body
+	_actor.data = actor_data
 	_actor.max_hit_points = 50
 	_actor.hit_points = 30
 	_actor.skills[_literacy_skill] = SkillProgression.min_value()

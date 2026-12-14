@@ -12,6 +12,12 @@ func _run() -> void:
 			"res://resources/skills/literacy.tres")
 	var blindness: PropertyData = load(
 			"res://resources/properties/blindness.tres")
+	var human_body: BodyData = load(
+			"res://resources/bodies/human_flesh.tres") as BodyData
+	var tyrant_body: BodyData = load(
+			"res://resources/bodies/tyrant_flesh.tres") as BodyData
+	_expect(human_body != null and tyrant_body != null,
+			"Human and tyrant body data should load.")
 	var school: SkillData = SkillData.new()
 	school.id = &"clerical"
 	school.name = "Clerical"
@@ -25,6 +31,12 @@ func _run() -> void:
 
 	var actor: Entity = Entity.new()
 	actor.display_name = "Aria"
+	# Reading needs a seeing body part; the authored human body has eyes.
+	var actor_data: EntityData = EntityData.new()
+	actor_data.body = human_body
+	actor.data = actor_data
+	_expect(actor.can_see_with_body(),
+			"The human body fixture should have a seeing part.")
 	actor.max_mana_points = 5
 	actor.mana_points = 1
 	actor.skills[literacy_skill] = SkillProgression.min_value()
@@ -135,6 +147,109 @@ func _run() -> void:
 			== SkillProgression.min_value() + 2,
 			"An effectless scroll should not exercise Literacy.")
 
+	# A seeing, literate actor's check_read is NONE and stays pure.
+	var eyeless_book: Item = _make_item(_make_book(spell, 0, 0, 0, 0))
+	board.register(eyeless_book)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(eyeless_book) == Entity.ReadBlock.NONE,
+			"A literate actor with eyes should pass the read check.")
+	_expect(
+			Journal.entries.is_empty()
+			and actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 2,
+			"check_read should have no side effects when it passes.")
+
+	# No seeing part (the authored tyrant body): NO EYES, no XP, no turn.
+	actor.data.body = tyrant_body
+	_expect(not actor.can_see_with_body(),
+			"The tyrant body fixture should have no seeing part.")
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(eyeless_book) == Entity.ReadBlock.NO_EYES,
+			"A literate actor without a seeing part should report NO EYES.")
+	_expect(
+			Journal.entries.is_empty()
+			and actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 2,
+			"check_read should have no side effects when it blocks.")
+	actor.is_playable = true
+	_expect(not actions.read(actor, eyeless_book),
+			"An eyeless actor should not read even when literate.")
+	_expect(not actions.has_acted(),
+			"A NO EYES refusal should not spend the turn.")
+	_expect(
+			actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 2,
+			"A NO EYES refusal should not exercise Literacy.")
+	_expect(
+			Journal.entries.has("Aria can't read without eyes."),
+			"A NO EYES refusal should be reported to the Journal.")
+	_expect(
+			board.get_elements_at(board.get_origin(actor)).has(eyeless_book),
+			"A NO EYES refusal should leave the book on the floor.")
+
+	# Blind beats eyeless: the blindness message wins.
+	actor.added_properties = [blindness]
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(eyeless_book) == Entity.ReadBlock.BLIND,
+			"A blind eyeless actor should report BLIND first.")
+	_expect(not actions.read(actor, eyeless_book),
+			"A blind eyeless actor should not read.")
+	_expect(
+			Journal.entries.has("Aria can't see.")
+			and not Journal.entries.has("Aria can't read without eyes."),
+			"Blindness should win over NO EYES in the Journal.")
+	actor.added_properties = []
+
+	# Illiterate beats eyeless: the literacy message wins.
+	actor.skills.erase(literacy_skill)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(eyeless_book) == Entity.ReadBlock.ILLITERATE,
+			"An illiterate eyeless actor should report ILLITERATE first.")
+	_expect(not actions.read(actor, eyeless_book),
+			"An illiterate eyeless actor should not read.")
+	_expect(
+			Journal.entries.has("Aria can't read.")
+			and not Journal.entries.has("Aria can't read without eyes."),
+			"Missing Literacy should win over NO EYES in the Journal.")
+	_expect(not actor.skills.has(literacy_skill),
+			"An illiterate refusal should not create the skill.")
+	actor.skills[literacy_skill] = SkillProgression.min_value() + 2
+	actor.data.body = human_body
+
+	# The NO EYES refusal also shows its floating label.
+	var label_level: Level = Level.new()
+	add_child(label_level)
+	var eyeless_actor: Entity = Entity.new()
+	eyeless_actor.is_playable = true
+	eyeless_actor.display_name = "Tyrant"
+	var eyeless_data: EntityData = EntityData.new()
+	eyeless_data.body = tyrant_body
+	eyeless_actor.data = eyeless_data
+	eyeless_actor.skills[literacy_skill] = SkillProgression.min_value()
+	label_level.add_child(eyeless_actor)
+	var label_book: Item = _make_item(_make_book(spell, 0, 0, 0, 0))
+	Journal.speaker = null
+	Journal.clear()
+	_expect(not eyeless_actor.read(label_book),
+			"An eyeless actor's direct read should be refused.")
+	_expect(
+			_floating_label_texts(label_level) == ["NO EYES"],
+			"A NO EYES refusal should label the actor.")
+	_expect(
+			Journal.entries.has("Tyrant can't read without eyes."),
+			"A playable eyeless actor's refusal should reach the Journal.")
+	Journal.speaker = null
+	label_level.free()
+	label_book.free()
+
 	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn")
 	var hud: Hud = hud_scene.instantiate() as Hud
 	add_child(hud)
@@ -225,6 +340,14 @@ func _make_item(item_data: ItemData) -> Item:
 	var item: Item = Item.new()
 	item.data = item_data
 	return item
+
+
+func _floating_label_texts(the_level: Level) -> Array[String]:
+	var texts: Array[String] = []
+	for child: Node in the_level.get_children():
+		if child is FloatingLabel:
+			texts.append((child.get_node("%Label") as Label).text)
+	return texts
 
 
 func _begin_action(actions: EntityActions, actor: Entity, board: Board) -> void:

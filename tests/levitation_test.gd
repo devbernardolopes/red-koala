@@ -250,13 +250,19 @@ func _make_entity(the_level: Level, playable: bool) -> Entity:
 	entity.walkable = false
 	entity.is_playable = playable
 	# Take-capable body: levitation is tested in isolation from the
-	# CAN'T TAKE gate, which a bodiless entity would now always trip.
+	# CAN'T TAKE gate, which a bodiless entity would now always trip. The
+	# authored eyes part likewise keeps inventory reads past the NO EYES
+	# gate, so only levitation itself refuses ground reads here.
 	var hand: AnatomyData = AnatomyData.new()
 	hand.id = &"test_hand"
 	hand.can_take_items = true
 	hand.can_throw_items = true
+	var eyes: AnatomyData = load(
+			"res://resources/bodyparts/flesh/eyes.tres") as AnatomyData
 	var body: BodyData = BodyData.new()
 	body.anatomy = [hand]
+	if eyes:
+		body.anatomy.append(eyes)
 	var race: RaceData = RaceData.new()
 	race.body = body
 	var abilities: AbilityScores = AbilityScores.new()

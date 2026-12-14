@@ -343,6 +343,12 @@ func cannot_see(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't see" % _actor_name(actor))
 
 
+func no_eyes(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s can't read without eyes" % _actor_name(actor))
+
+
 func spell_learned(actor: Entity, spell: SpellData) -> void:
 	if not is_instance_valid(actor) or not spell:
 		return
@@ -461,6 +467,12 @@ func cant_take(actor: Entity = null) -> void:
 
 func cant_throw(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't throw items" % _actor_name(actor))
+
+
+func cant_speak(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s can't speak" % _actor_name(actor))
 
 
 func threw(actor: Entity, item: Item) -> void:

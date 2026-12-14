@@ -4,6 +4,8 @@ var failures: PackedStringArray = []
 var _main_hand: AnatomyData = null
 var _offhand: AnatomyData = null
 var _quiver: AnatomyData = null
+var _mouth: AnatomyData = null
+var _enlightened_mind: AnatomyData = null
 var _acid_element: ResistanceData = null
 var _acid_projectile_scene: PackedScene = null
 var _healing_spell: SpellData = null
@@ -29,6 +31,10 @@ func _run() -> void:
 			"res://resources/bodyparts/shared/offhand.tres") as AnatomyData
 	_quiver = load(
 			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
+	_mouth = load(
+			"res://resources/bodyparts/flesh/mouth.tres") as AnatomyData
+	_enlightened_mind = load(
+			"res://resources/bodyparts/shared/enlightened_mind.tres") as AnatomyData
 	_acid_element = load(
 			"res://resources/resistances/acid.tres") as ResistanceData
 	_acid_projectile_scene = load(
@@ -37,7 +43,8 @@ func _run() -> void:
 			"res://resources/spells/healing.tres") as SpellData
 	_acid_spell = load(
 			"res://resources/spells/acid_stream.tres") as SpellData
-	_expect(_main_hand != null and _offhand != null and _quiver != null,
+	_expect(_main_hand != null and _offhand != null and _quiver != null
+			and _mouth != null and _enlightened_mind != null,
 			"Body part data should load.")
 	_expect(_acid_element != null and _acid_projectile_scene != null,
 			"Acid element and projectile scene should load.")
@@ -45,11 +52,15 @@ func _run() -> void:
 			"Healing and Acid Stream data should load.")
 	_test_spend_mana()
 	_test_starter_content()
-	if (_main_hand and _offhand and _quiver and _acid_element
+	if (_main_hand and _offhand and _quiver and _mouth
+			and _enlightened_mind and _acid_element
 			and _acid_projectile_scene and _healing_spell and _acid_spell):
 		_race_data = RaceData.new()
 		_race_data.body = BodyData.new()
-		var anatomy: Array[AnatomyData] = [_main_hand, _offhand, _quiver]
+		# The authored mouth speaks, so the shared caster fixture passes
+		# the CAN'T SPEAK gate; dedicated tests below use other bodies.
+		var anatomy: Array[AnatomyData] = [
+			_main_hand, _offhand, _quiver, _mouth]
 		_race_data.body.anatomy = anatomy
 		_caster_data = EntityData.new()
 		_caster_data.race = _race_data
@@ -65,6 +76,8 @@ func _run() -> void:
 		_test_healing_damaged()
 		_test_not_enough_mana()
 		_test_unknown_spell()
+		_test_mouthless_cannot_cast()
+		_test_enlightened_mind_can_cast()
 		await _test_acid_hits()
 		_test_acid_wall_stops_trace()
 		_test_acid_falls_short()
@@ -251,6 +264,81 @@ func _test_unknown_spell() -> void:
 			"Casting an unknown spell should be refused.")
 	_expect(not _actions.has_acted() and caster.mana_points == 20,
 			"An unknown spell should spend neither turn nor mana.")
+
+
+func _test_mouthless_cannot_cast() -> void:
+	var silent_data: EntityData = EntityData.new()
+	var silent_body: BodyData = BodyData.new()
+	silent_body.anatomy = [_main_hand]
+	silent_data.body = silent_body
+	var caster: Entity = _make_entity("Aria", silent_data, Vector2i(0, 110))
+	caster.is_playable = true
+	caster.known_spells = [_healing_spell]
+	caster.max_mana_points = 200
+	caster.mana_points = 20
+	_expect(not caster.can_speak_with_body(),
+			"The mouthless fixture should have no speaking part.")
+	var labels_before: Array[String] = _floating_label_texts(_level)
+	_begin_action(caster)
+	Journal.clear()
+	_expect(not _actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A caster with no speaking part should not cast.")
+	_expect(not _actions.has_acted(),
+			"A CAN'T SPEAK refusal should not spend the turn.")
+	_expect(caster.mana_points == 20,
+			"A CAN'T SPEAK refusal should spend no mana.")
+	_expect(Journal.entries == ["Aria can't speak."],
+			"A CAN'T SPEAK refusal should journal only the speech refusal.")
+	var labels_after: Array[String] = _floating_label_texts(_level)
+	_expect(labels_after.size() == labels_before.size() + 1
+			and not labels_after.is_empty()
+			and labels_after[labels_after.size() - 1] == "CAN'T SPEAK",
+			"A CAN'T SPEAK refusal should label the caster.")
+
+	# Speech is checked before mana, so a mouthless caster with no mana
+	# still gets the speech refusal, not the mana one.
+	caster.mana_points = 0
+	_begin_action(caster)
+	Journal.clear()
+	_expect(not _actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A mouthless caster should not cast even without mana.")
+	_expect(Journal.entries == ["Aria can't speak."],
+			"The speech refusal should win over the mana refusal.")
+	_expect(caster.mana_points == 0 and not _actions.has_acted(),
+			"A mouthless, mana-less cast should spend nothing.")
+
+
+func _test_enlightened_mind_can_cast() -> void:
+	_expect(_enlightened_mind.can_speak and _mouth.can_speak,
+			"The enlightened mind and mouth fixtures should speak.")
+	var mind_data: EntityData = EntityData.new()
+	var mind_body: BodyData = BodyData.new()
+	mind_body.anatomy = [_enlightened_mind]
+	mind_data.body = mind_body
+	var caster: Entity = _make_entity("Aria", mind_data, Vector2i(0, 120))
+	caster.known_spells = [_healing_spell]
+	caster.max_mana_points = 200
+	caster.mana_points = 20
+	_expect(
+			caster.can_speak_with_body()
+			and not caster.get_body().anatomy.has(_mouth),
+			"An enlightened-mind-only body should speak without a mouth.")
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A caster whose only part is an enlightened mind should cast.")
+	_expect(_actions.has_acted(),
+			"An enlightened-mind cast should spend the turn.")
+	_expect(caster.mana_points == 20 - _healing_spell.mana_cost,
+			"An enlightened-mind cast should spend mana.")
+
+
+func _floating_label_texts(the_level: Level) -> Array[String]:
+	var texts: Array[String] = []
+	for child: Node in the_level.get_children():
+		if child is FloatingLabel:
+			texts.append((child.get_node("%Label") as Label).text)
+	return texts
 
 
 func _test_acid_hits() -> void:
