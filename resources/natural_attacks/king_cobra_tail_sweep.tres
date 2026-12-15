@@ -3,12 +3,23 @@
 [ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="1_f06jv"]
 [ext_resource type="Resource" uid="uid://dqyuuedr8rvuh" path="res://resources/damages/strike.tres" id="2_ldcce"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="3_vr0e5"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="4_swn01"]
+[ext_resource type="Resource" uid="uid://dbcliaf06ogjq" path="res://resources/properties/stunned.tres" id="5_swn02"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_swn03"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="7_pmh43"]
+
+[sub_resource type="Resource" id="Resource_tail1"]
+script = ExtResource("4_swn01")
+max_turns = 3
+properties = Array[ExtResource("6_swn03")]([ExtResource("5_swn02")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
 [resource]
 script = ExtResource("3_vr0e5")
 damage_sides = 2
 ability = "DEX"
 damage_type = ExtResource("2_ldcce")
+transient_effects = Array[ExtResource("4_swn01")]([SubResource("Resource_tail1")])
 id = &"king_cobra_tail_sweep"
 name = "King Cobra Tail Sweep"
 metadata/_custom_type_script = "uid://dp5bab64eybjk"

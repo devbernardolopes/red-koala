@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="2_v48ok"]
 [ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="3_louse1"]
 [ext_resource type="Resource" uid="uid://dw71ig2u7trwf" path="res://resources/afflictions/nits.tres" id="4_louse2"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_3nhsv"]
 
 [sub_resource type="Resource" id="Resource_lox1a"]
 script = ExtResource("3_louse1")

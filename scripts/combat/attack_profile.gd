@@ -15,6 +15,10 @@ var strikes: int = 1
 ## On-hit affliction chances of the natural attack. Empty for weapon,
 ## unarmed and ranged profiles.
 var afflictions: Array[AttackAffliction] = []
+## On-hit transient effects of the natural attack, applied per landed
+## strike while the target lives. Empty for weapon, unarmed and ranged
+## profiles.
+var transient_effects: Array[TransientEffectData] = []
 var skill: SkillData = null
 ## Ability code used for the attack and damage modifiers ([code]STR[/code] or
 ## [code]DEX[/code]).

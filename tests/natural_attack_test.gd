@@ -30,6 +30,9 @@ func _run() -> void:
 		_test_entity_list_replaces_race()
 		_test_unarmed_fallback()
 		_test_authored_attacks()
+		_test_weighted_pools()
+		_test_ranged_only_unarmed()
+		_test_pools_respect_replacement()
 		_test_fire_immune_target()
 	_cleanup()
 	_report_and_finish()
@@ -56,6 +59,11 @@ func _test_weapon_beats_natural() -> void:
 	_expect(profile.damage_dice == 2 and profile.damage_sides == 4
 			and profile.damage_bonus == 1 and profile.attack_bonus == 3,
 			"Weapon profile fields should come from the weapon.")
+	var explicit_profile: AttackProfile = Combat.attack_profile(entity, claw)
+	_expect(explicit_profile.weapon == weapon_item
+			and explicit_profile.natural_attack == null,
+			"An equipped weapon should beat even an explicitly given "
+			+ "natural attack.")
 	entity.free()
 	weapon_item.free()
 
@@ -241,10 +249,118 @@ func _finish(exit_code: int) -> void:
 	get_tree().quit(exit_code)
 
 
+func _test_weighted_pools() -> void:
+	var bite: NaturalAttackData = load(
+			"res://resources/natural_attacks/king_cobra_bite.tres"
+			) as NaturalAttackData
+	var sweep: NaturalAttackData = load(
+			"res://resources/natural_attacks/king_cobra_tail_sweep.tres"
+			) as NaturalAttackData
+	var spit: NaturalAttackData = load(
+			"res://resources/natural_attacks/king_cobra_spit.tres"
+			) as NaturalAttackData
+	var cobra_data: EntityData = load(
+			"res://resources/entities/snakes/king_cobra.tres") as EntityData
+	_expect(bite != null and sweep != null and spit != null
+			and cobra_data != null,
+			"The authored cobra attacks and entity data should load.")
+	if not (bite and sweep and spit and cobra_data):
+		return
+	_expect(bite.weight == 3 and not bite.ranged,
+			"The authored bite should weigh 3 in the melee pool.")
+	_expect(sweep.weight == 1 and not sweep.ranged
+			and sweep.transient_effects.size() == 1
+			and sweep.transient_effects[0].properties.size() == 1
+			and sweep.transient_effects[0].properties[0].id == &"stunned"
+			and sweep.transient_effects[0].probability == 1.0
+			and sweep.transient_effects[0].min_turns == 1
+			and sweep.transient_effects[0].max_turns == 3,
+			"The authored tail sweep should grant stunned 1-3 turns.")
+	_expect(spit.ranged and spit.weight == 1,
+			"The authored spit should be a weight-1 ranged attack.")
+
+	var cobra: Entity = Entity.new()
+	cobra.data = cobra_data
+	_expect(Combat.natural_attacks_for(cobra, false).size() == 2
+			and Combat.natural_attacks_for(cobra, true).size() == 1
+			and Combat.natural_attacks_for(cobra, true)[0] == spit,
+			"Pools should split two melee attacks from the ranged spit.")
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1234567
+	var bite_count: int = 0
+	var sweep_count: int = 0
+	var spit_melee_count: int = 0
+	var trials: int = 4000
+	for _trial: int in trials:
+		var picked: NaturalAttackData = Combat.pick_natural_attack(
+				cobra, false, rng)
+		if picked == bite:
+			bite_count += 1
+		elif picked == sweep:
+			sweep_count += 1
+		elif picked == spit:
+			spit_melee_count += 1
+	_expect(spit_melee_count == 0,
+			"A ranged attack should never enter the melee pool.")
+	var bite_share: float = float(bite_count) / float(trials)
+	_expect(bite_share > 0.70 and bite_share < 0.80
+			and sweep_count > 0,
+			"A 3/1 melee pool should pick bite about 3/4 of the time "
+			+ "(got share %.3f)." % bite_share)
+	var ranged_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	ranged_rng.seed = 99
+	var spit_count: int = 0
+	for _trial: int in 100:
+		if Combat.pick_natural_attack(cobra, true, ranged_rng) == spit:
+			spit_count += 1
+	_expect(spit_count == 100,
+			"The ranged pool should always pick the spit.")
+	cobra.free()
+
+
+func _test_ranged_only_unarmed() -> void:
+	var spit: NaturalAttackData = _make_natural(
+			"Spit", 4, 6, 0, 0, "DEX", null, null, 1, true)
+	var entity: Entity = Entity.new()
+	entity.data = _make_kind([], [spit], 12, 14)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 7
+	_expect(Combat.pick_natural_attack(entity, false, rng) == null,
+			"A ranged-only entity should have an empty melee pool.")
+	_expect(Combat.pick_natural_attack(entity, true, rng) == spit,
+			"A ranged-only entity should pick its ranged attack.")
+	var profile: AttackProfile = Combat.attack_profile(entity)
+	_expect(profile.weapon == null and profile.natural_attack == null
+			and profile.damage_dice == 1 and profile.damage_sides == 1,
+			"An entity with only ranged attacks should attack unarmed "
+			+ "in melee.")
+	entity.free()
+
+
+func _test_pools_respect_replacement() -> void:
+	var race_melee: NaturalAttackData = _make_natural(
+			"Race Melee", 9, 6, 0, 0, "STR", null, null)
+	var race_ranged: NaturalAttackData = _make_natural(
+			"Race Ranged", 9, 6, 0, 0, "STR", null, null, 1, true)
+	var entity_melee: NaturalAttackData = _make_natural(
+			"Entity Melee", 4, 6, 0, 0, "STR", null, null)
+	var entity: Entity = Entity.new()
+	entity.data = _make_kind([race_melee, race_ranged], [entity_melee],
+			12, 10)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 31
+	_expect(Combat.pick_natural_attack(entity, false, rng) == entity_melee
+			and Combat.pick_natural_attack(entity, true, rng) == null,
+			"The entity list should replace the race list in both pools.")
+	entity.free()
+
+
 func _make_natural(display_name: String, dice: int, sides: int, bonus: int,
 		attack_bonus_value: int, ability_code: String,
 		damage_type_data: DamageData,
-		damage_element_data: ResistanceData) -> NaturalAttackData:
+		damage_element_data: ResistanceData,
+		weight_value: int = 1, ranged_value: bool = false
+		) -> NaturalAttackData:
 	var natural: NaturalAttackData = NaturalAttackData.new()
 	natural.name = display_name
 	natural.damage_dice = dice
@@ -254,6 +370,8 @@ func _make_natural(display_name: String, dice: int, sides: int, bonus: int,
 	natural.ability = ability_code
 	natural.damage_type = damage_type_data
 	natural.damage_element = damage_element_data
+	natural.weight = weight_value
+	natural.ranged = ranged_value
 	return natural
 
 

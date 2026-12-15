@@ -269,7 +269,10 @@ static func _benchmark_stats(level: int) -> Dictionary:
 ## Summed power bonuses: every property the entity has, plus the
 ## afflictions its attack may inflict, each weighted by the chance of
 ## landing at least once per attack action. Afflictions the entity
-## currently carries are temporary and ignored on purpose.
+## currently carries are temporary and ignored on purpose. Natural attacks
+## contribute their weight-averaged expectation over the melee pool (an
+## equipped weapon still wins, and ranged pools are not part of CR yet),
+## so the rating never depends on a single random pick.
 static func _power_bonus(entity: Entity) -> float:
 	if not is_instance_valid(entity):
 		return 0.0
@@ -277,13 +280,28 @@ static func _power_bonus(entity: Entity) -> float:
 	for property: PropertyData in entity.get_properties():
 		if property:
 			total += property.power_bonus
-	var profile: AttackProfile = Combat.attack_profile(entity)
-	for attack_affliction: AttackAffliction in profile.afflictions:
-		if not attack_affliction or not attack_affliction.affliction:
+	if Combat.first_equipped_weapon(entity):
+		return total
+	var melee_attacks: Array[NaturalAttackData] = Combat.natural_attacks_for(
+			entity, false)
+	var total_weight: int = 0
+	for natural_attack: NaturalAttackData in melee_attacks:
+		total_weight += maxi(natural_attack.weight, 0)
+	if total_weight <= 0:
+		return total
+	for natural_attack: NaturalAttackData in melee_attacks:
+		var share: float = float(maxi(natural_attack.weight, 0)) / float(total_weight)
+		if share <= 0.0:
 			continue
-		var chance: float = clampf(attack_affliction.chance, 0.0, 1.0)
-		var land_chance: float = 1.0 - pow(1.0 - chance, float(profile.strikes))
-		total += land_chance * attack_affliction.affliction.power_bonus
+		var profile: AttackProfile = Combat.attack_profile(
+				entity, natural_attack)
+		for attack_affliction: AttackAffliction in profile.afflictions:
+			if not attack_affliction or not attack_affliction.affliction:
+				continue
+			var chance: float = clampf(attack_affliction.chance, 0.0, 1.0)
+			var land_chance: float = 1.0 - pow(
+					1.0 - chance, float(profile.strikes))
+			total += share * land_chance * attack_affliction.affliction.power_bonus
 	return total
 
 
@@ -308,8 +326,9 @@ static func _damage_per_round(
 	return float(maxi(strikes, 0)) * per_strike * speed_factor
 
 
-static func _entity_damage_per_round(entity: Entity) -> float:
-	var profile: AttackProfile = Combat.attack_profile(entity)
+## Damage per round of [param entity] from one concrete [param profile].
+static func _profile_damage_per_round(entity: Entity,
+		profile: AttackProfile) -> float:
 	var damage_modifier: int = (
 			entity.get_ability_modifier(profile.ability)
 			+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
@@ -317,6 +336,34 @@ static func _entity_damage_per_round(entity: Entity) -> float:
 			profile.damage_dice, profile.damage_sides, float(damage_modifier),
 			Combat.attack_bonus(entity, profile), profile.strikes,
 			entity.get_effective_speed())
+
+
+## Damage per round of [param entity]: its weapon profile when armed,
+## otherwise the weight-averaged expectation over its melee natural attack
+## pool (one attack is picked per action in play, so the expectation is
+## the pool's weighted mean), otherwise the unarmed profile. Ranged
+## natural attack pools are not part of CR yet.
+static func _entity_damage_per_round(entity: Entity) -> float:
+	var melee_attacks: Array[NaturalAttackData] = Combat.natural_attacks_for(
+			entity, false)
+	if Combat.first_equipped_weapon(entity) or melee_attacks.is_empty():
+		return _profile_damage_per_round(
+				entity, Combat.attack_profile(entity))
+	var total_weight: int = 0
+	for natural_attack: NaturalAttackData in melee_attacks:
+		total_weight += maxi(natural_attack.weight, 0)
+	if total_weight <= 0:
+		return _profile_damage_per_round(
+				entity, Combat.attack_profile(entity))
+	var weighted_dpr: float = 0.0
+	for natural_attack: NaturalAttackData in melee_attacks:
+		var share: float = float(maxi(natural_attack.weight, 0)) / float(total_weight)
+		if share <= 0.0:
+			continue
+		var profile: AttackProfile = Combat.attack_profile(
+				entity, natural_attack)
+		weighted_dpr += share * _profile_damage_per_round(entity, profile)
+	return weighted_dpr
 
 
 ## Geometric mean of staying power and damage output, scaled by the

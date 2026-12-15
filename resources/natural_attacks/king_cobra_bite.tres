@@ -5,6 +5,7 @@
 [ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="3_r3fgm"]
 [ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="4_pbitl"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="5_p38h4"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_qg81t"]
 
 [sub_resource type="Resource" id="Resource_evimd"]
 script = ExtResource("1_y7ov0")
@@ -16,6 +17,7 @@ script = ExtResource("5_p38h4")
 damage_bonus = 3
 damage_type = ExtResource("4_pbitl")
 damage_element = ExtResource("3_r3fgm")
+weight = 3
 afflictions = Array[ExtResource("1_y7ov0")]([SubResource("Resource_evimd")])
 id = &"king_cobra_bite"
 name = "King Cobra Bite"

@@ -20,6 +20,18 @@ extends BaseData
 ## how many strikes it makes; strikes stop early when the target dies or
 ## leaves reach.
 @export_range(1, 10) var strikes: int = 1
+## Relative chance of this attack being picked from its pool (melee or
+## ranged) for an attack action. One attack is picked per action and every
+## strike of that action uses it. See [method Combat.pick_natural_attack].
+@export_range(1, 100) var weight: int = 1
+## Whether this is a ranged attack. Ranged attacks form their own pool and
+## never enter melee selection; their reach and projectile scene arrive
+## with the natural ranged execution.
+@export var ranged: bool = false
 ## Afflictions each landed strike may inflict on the target, rolled
 ## independently per strike. See [class AttackAffliction].
 @export var afflictions: Array[AttackAffliction] = []
+## Transient effects each landed strike may grant the target. Each effect
+## rolls its own probability and duration per landed strike, independent
+## of the others, through the usual property gate.
+@export var transient_effects: Array[TransientEffectData] = []

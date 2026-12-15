@@ -17,6 +17,7 @@ func _run() -> void:
 	_test_snap_challenge()
 	_test_challenge_override()
 	_test_power_bonuses()
+	_test_weighted_natural_dpr()
 	_test_authored_power_bonuses_in_range()
 	_test_xp_for_challenge()
 	_test_xp_reward()
@@ -283,6 +284,78 @@ func _test_power_bonuses() -> void:
 	})
 	_expect_approx(carried_power, plain_power, plain_power * 0.0001,
 			"A carried affliction should not change power.")
+
+
+func _test_weighted_natural_dpr() -> void:
+	var weak: NaturalAttackData = NaturalAttackData.new()
+	weak.name = "Weak Bite"
+	weak.damage_dice = 1
+	weak.damage_sides = 6
+	weak.weight = 3
+	var heavy: NaturalAttackData = NaturalAttackData.new()
+	heavy.name = "Heavy Bite"
+	heavy.damage_dice = 2
+	heavy.damage_sides = 6
+	heavy.weight = 1
+	var attacks: Array[NaturalAttackData] = [weak, heavy]
+	var entity: Entity = _build_pool_entity(attacks)
+	var total_weight: float = float(weak.weight + heavy.weight)
+	var expected_dpr: float = 0.0
+	for attack: NaturalAttackData in attacks:
+		var profile: AttackProfile = Combat.attack_profile(entity, attack)
+		var damage_modifier: int = (
+				entity.get_ability_modifier(profile.ability)
+				+ entity.get_skill_bonus(profile.skill)
+				+ profile.damage_bonus)
+		var attack_dpr: float = Challenge._damage_per_round(
+				profile.damage_dice, profile.damage_sides,
+				float(damage_modifier),
+				Combat.attack_bonus(entity, profile), profile.strikes,
+				entity.get_effective_speed())
+		expected_dpr += float(attack.weight) / total_weight * attack_dpr
+	_expect_approx(float(Challenge.breakdown(entity)["dpr"]), expected_dpr,
+			0.001,
+			"Damage per round should be the weight-averaged expectation "
+			+ "of the melee pool.")
+	_expect(Challenge.power(entity) == Challenge.power(entity),
+			"Repeated power calls should be deterministic, never a "
+			+ "single random pick.")
+	entity.free()
+
+	var ranged_only: NaturalAttackData = NaturalAttackData.new()
+	ranged_only.name = "Spit"
+	ranged_only.damage_dice = 4
+	ranged_only.damage_sides = 6
+	ranged_only.weight = 5
+	ranged_only.ranged = true
+	var ranged_entity: Entity = _build_pool_entity([ranged_only])
+	var unarmed_entity: Entity = _build_pool_entity([])
+	_expect_approx(float(Challenge.breakdown(ranged_entity)["dpr"]),
+			float(Challenge.breakdown(unarmed_entity)["dpr"]), 0.000001,
+			"A ranged-only pool should count as unarmed in CR.")
+	ranged_entity.free()
+	unarmed_entity.free()
+
+
+## An entity at level 5 with the given natural attacks and plain 10s, for
+## pool-expectation checks; mirrors [_build_entity]'s construction.
+func _build_pool_entity(attacks: Array[NaturalAttackData]) -> Entity:
+	var entity_data: EntityData = EntityData.new()
+	var race: RaceData = RaceData.new()
+	race.base_speed = 5.0
+	entity_data.race = race
+	var abilities: AbilityScores = AbilityScores.new()
+	for code: StringName in AbilityScores.CODES:
+		abilities.set_score(code, 10)
+	entity_data.base_abilities = abilities
+	entity_data.hp_progression = _make_progression(10, 1, 6, 0)
+	entity_data.natural_attacks = attacks
+	var entity: Entity = Entity.new()
+	entity.data = entity_data
+	entity.level = 5
+	entity._update_abilities()
+	entity._init_values()
+	return entity
 
 
 func _test_authored_power_bonuses_in_range() -> void:

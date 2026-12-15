@@ -105,7 +105,13 @@ func refresh() -> void:
 	_charisma_label.text = "CHA %d" % entity.get_ability_score(&"CHA")
 	_health_label.text = "Health: %d/%d" % [entity.hit_points, entity.max_hit_points]
 	_mana_label.text = "Mana: %d/%d" % [entity.mana_points, entity.max_mana_points]
-	var profile: AttackProfile = Combat.attack_profile(entity)
+	# Preview only: pass the first melee natural attack explicitly so the
+	# panel never depends on a random pick (a weapon still wins inside).
+	var melee_attacks: Array[NaturalAttackData] = Combat.natural_attacks_for(
+			entity, false)
+	var preview_attack: NaturalAttackData = (
+			melee_attacks[0] if not melee_attacks.is_empty() else null)
+	var profile: AttackProfile = Combat.attack_profile(entity, preview_attack)
 	_attack_label.text = "ATK: %+d" % Combat.attack_bonus(entity, profile)
 	_defense_label.text = "DEF: %d" % entity.get_armor_class()
 	_speed_label.text = "Speed: %0.1f" % entity.total_speed

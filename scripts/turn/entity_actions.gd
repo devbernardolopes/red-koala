@@ -1413,11 +1413,15 @@ func attack(entity: Entity, target: Entity,
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
 		return false
-	var _profile: AttackProfile = profile if profile else Combat.attack_profile(entity)
 	if not resolved_board.can_reach_adjacent_attack(entity, target):
 		return false
 	if _stun_blocks(entity):
 		return true
+	# Build the profile once per action, after the refusals above: a natural
+	# attack is picked by weight with _rng here and every strike of this
+	# action uses that same attack.
+	var _profile: AttackProfile = profile if profile else Combat.attack_profile(
+			entity, null, _rng)
 	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
 	# Visual only and non-blocking: the lunge must never delay the turn.
 	var animator: VisualAnimator = entity.get_visual()
@@ -1445,8 +1449,8 @@ func attack(entity: Entity, target: Entity,
 
 ## Resolves one strike of a melee attack: the roll, its journal line and
 ## labels, damage on a hit (followed by the profile's on-hit afflictions
-## while the target lives) or the target's evasion reaction on a miss.
-## Returns whether this strike killed the target.
+## and transient effects while the target lives) or the target's evasion
+## reaction on a miss. Returns whether this strike killed the target.
 func _resolve_strike(entity: Entity, target: Entity,
 		profile: AttackProfile) -> bool:
 	var result: AttackResult = Combat.resolve_attack(entity, target, profile)
@@ -1467,6 +1471,7 @@ func _resolve_strike(entity: Entity, target: Entity,
 		result.killed = target.is_dead
 		if not target.is_dead:
 			_apply_attack_afflictions(target, profile)
+			target.apply_transient_effects(profile.transient_effects, true)
 	else:
 		target.on_attack_evaded()
 	return result.killed

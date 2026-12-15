@@ -12,6 +12,7 @@ var _main_hand: AnatomyData = null
 var _poison: ResistanceData = null
 var _nits: AfflictionData = null
 var _poisoning: AfflictionData = null
+var _stunned: PropertyData = null
 
 var _level: Level = null
 var _board: Board = null
@@ -32,10 +33,12 @@ func _run() -> void:
 	_nits = load("res://resources/afflictions/nits.tres") as AfflictionData
 	_poisoning = load(
 			"res://resources/afflictions/poisoning.tres") as AfflictionData
+	_stunned = load(
+			"res://resources/properties/stunned.tres") as PropertyData
 	_expect(_blood != null and _main_hand != null and _poison != null
-			and _nits != null and _poisoning != null,
+			and _nits != null and _poisoning != null and _stunned != null,
 			"Blood, main hand, poison and the authored afflictions should load.")
-	if _blood and _main_hand and _poison and _nits and _poisoning:
+	if _blood and _main_hand and _poison and _nits and _poisoning and _stunned:
 		_test_profile_copies_strikes()
 		_test_authored_louse_bite()
 		_test_two_strikes_one_action()
@@ -44,6 +47,9 @@ func _run() -> void:
 		_test_immune_shows_immune()
 		_test_already_afflicted_is_silent()
 		_test_missed_label_on_attacker()
+		_test_tail_sweep_transients()
+		_test_transient_immune_shows_immune()
+		_test_one_pick_per_action()
 	_report_and_finish()
 
 
@@ -51,6 +57,12 @@ func _test_profile_copies_strikes() -> void:
 	var attack_affliction: AttackAffliction = _make_attack_affliction(_nits, 0.5)
 	var bite: NaturalAttackData = _make_attack(
 			"Bite", 1, 4, 0, 3, attack_affliction)
+	var stun_effect: TransientEffectData = TransientEffectData.new()
+	stun_effect.properties = [_stunned]
+	stun_effect.probability = 1.0
+	stun_effect.min_turns = 2
+	stun_effect.max_turns = 2
+	bite.transient_effects = [stun_effect]
 	var natural_entity: Entity = Entity.new()
 	natural_entity.data = _make_entity_data([_main_hand], [bite], [])
 
@@ -65,6 +77,12 @@ func _test_profile_copies_strikes() -> void:
 	profile.afflictions.clear()
 	_expect(bite.afflictions.size() == 1,
 			"Copying afflictions into a profile should not share the array.")
+	_expect(profile.transient_effects.size() == 1
+			and profile.transient_effects[0] == stun_effect,
+			"A natural profile should copy the attack's transient effects.")
+	profile.transient_effects.clear()
+	_expect(bite.transient_effects.size() == 1,
+			"Copying transients into a profile should not share the array.")
 	natural_entity.free()
 
 	var weapon_entity: Entity = Entity.new()
@@ -306,6 +324,186 @@ func _test_missed_label_on_attacker() -> void:
 	_teardown_world()
 
 
+func _test_tail_sweep_transients() -> void:
+	var sweep: NaturalAttackData = load(
+			"res://resources/natural_attacks/king_cobra_tail_sweep.tres"
+			) as NaturalAttackData
+	_expect(sweep != null and sweep.transient_effects.size() == 1,
+			"The authored tail sweep should load with one transient.")
+	if not sweep:
+		return
+	var effect: TransientEffectData = sweep.transient_effects[0]
+	_setup_world()
+	var attacker: Entity = _place_entity("Cobra",
+			_make_entity_data([_main_hand], [sweep], []),
+			Vector2i(5, 5), false)
+	var target: Entity = _place_entity("Hero",
+			_make_entity_data([_blood], [], []), Vector2i(6, 5), true)
+	_observe_from(target)
+	var profile: AttackProfile = Combat.attack_profile(attacker, sweep)
+
+	var hit_landed: bool = false
+	for attempt: int in range(50):
+		Dice.seed_rng(11000 + attempt)
+		_begin_action(attacker)
+		_reset_transient_target(target)
+		Journal.clear()
+		_clear_labels()
+		_actions.attack(attacker, target, profile)
+		if _journal_hit_count() == 1:
+			hit_landed = true
+			break
+	_expect(hit_landed, "The tail sweep should land a hit within tries.")
+	_expect(target.has_property_id(&"stunned"),
+			"A landed tail sweep should grant stunned.")
+	_expect(target.active_transient_effects.size() == 1
+			and target.active_transient_effects[0].get("effect") == effect,
+			"A landed tail sweep should store its authored transient.")
+	if target.active_transient_effects.size() == 1:
+		var turns: int = int(
+				target.active_transient_effects[0].get("turns_remaining", 0))
+		_expect(turns >= effect.min_turns and turns <= effect.max_turns,
+				"The granted duration should be within the authored "
+				+ "1-3 turns (got %d)." % turns)
+
+	var stacked: bool = false
+	for attempt: int in range(50):
+		Dice.seed_rng(12000 + attempt)
+		_begin_action(attacker)
+		target.is_dead = false
+		target.hit_points = 50
+		Journal.clear()
+		_clear_labels()
+		_actions.attack(attacker, target, profile)
+		if _journal_hit_count() == 1:
+			stacked = true
+			break
+	_expect(stacked
+			and target.active_transient_effects.size() == 2
+			and target.active_transient_effects[0].get("effect") == effect
+			and target.active_transient_effects[1].get("effect") == effect,
+			"A second landed tail sweep should stack a second duration.")
+
+	var missed: bool = false
+	for attempt: int in range(100):
+		Dice.seed_rng(13000 + attempt)
+		_begin_action(attacker)
+		_reset_transient_target(target)
+		Journal.clear()
+		_clear_labels()
+		_actions.attack(attacker, target, profile)
+		if _journal_miss_count() == 1:
+			missed = true
+			break
+	_expect(missed, "A tail sweep miss should happen within tries.")
+	_expect(not target.has_property_id(&"stunned")
+			and target.active_transient_effects.is_empty(),
+			"A missed tail sweep should grant nothing.")
+	_teardown_world()
+
+
+func _test_transient_immune_shows_immune() -> void:
+	var sweep: NaturalAttackData = load(
+			"res://resources/natural_attacks/king_cobra_tail_sweep.tres"
+			) as NaturalAttackData
+	if not sweep:
+		_expect(false, "The authored tail sweep should load.")
+		return
+	var ward: PropertyData = PropertyData.new()
+	ward.id = &"test_stun_ward"
+	ward.name = "Stun Ward"
+	ward.immunities = [_stunned]
+	_setup_world()
+	var attacker: Entity = _place_entity("Cobra",
+			_make_entity_data([_main_hand], [sweep], []),
+			Vector2i(5, 5), false)
+	var target: Entity = _place_entity("Hero",
+			_make_entity_data([_blood], [], []), Vector2i(6, 5), true)
+	_observe_from(target)
+	target.add_property(ward)
+	_expect(target.has_property_id(&"test_stun_ward"),
+			"The ward fixture should actually ward stun grants.")
+	var profile: AttackProfile = Combat.attack_profile(attacker, sweep)
+	var hit_landed: bool = false
+	for attempt: int in range(50):
+		Dice.seed_rng(15000 + attempt)
+		_begin_action(attacker)
+		_reset_transient_target(target)
+		Journal.clear()
+		_clear_labels()
+		_actions.attack(attacker, target, profile)
+		if _journal_hit_count() == 1:
+			hit_landed = true
+			break
+	_expect(hit_landed, "The sweep should land on the warded hero.")
+	_expect(_label_texts().has("IMMUNE"),
+			"An immune target should show IMMUNE over itself.")
+	_expect(not target.has_property_id(&"stunned")
+			and target.active_transient_effects.is_empty(),
+			"An immune target should gain no transient.")
+	_teardown_world()
+
+
+func _test_one_pick_per_action() -> void:
+	_setup_world()
+	var alpha: NaturalAttackData = _make_attack(
+			"Alpha Bite", 1, 4, 0, 2, null)
+	var beta: NaturalAttackData = _make_attack(
+			"Beta Bite", 1, 4, 0, 2, null)
+	var attacker: Entity = _place_entity("Striker",
+			_make_entity_data([_main_hand], [alpha, beta], []),
+			Vector2i(5, 5), false)
+	var target: Entity = _place_entity("Hero",
+			_make_entity_data([_blood], [], []), Vector2i(6, 5), true)
+	_observe_from(target)
+	var landed_twice: bool = false
+	var same_attack_both_strikes: bool = false
+	var pick_rolled_once: bool = false
+	for attempt: int in range(100):
+		Dice.seed_rng(14000 + attempt)
+		_begin_action(attacker)
+		_actions._rng.seed = 77777
+		_reset_transient_target(target)
+		Journal.clear()
+		_clear_labels()
+		_actions.attack(attacker, target)
+		if _journal_hit_count() != 2:
+			continue
+		landed_twice = true
+		var alpha_lines: int = _journal_lines_with("with its Alpha Bite")
+		var beta_lines: int = _journal_lines_with("with its Beta Bite")
+		same_attack_both_strikes = (
+				(alpha_lines == 2 and beta_lines == 0)
+				or (beta_lines == 2 and alpha_lines == 0))
+		var probe: RandomNumberGenerator = RandomNumberGenerator.new()
+		probe.seed = 77777
+		probe.randi_range(1, 2)
+		pick_rolled_once = _actions._rng.randf() == probe.randf()
+		break
+	_expect(landed_twice, "Both strikes should land within tries.")
+	_expect(same_attack_both_strikes,
+			"All strikes of one action should use the one picked attack.")
+	_expect(pick_rolled_once,
+			"One action should roll the weighted pick exactly once.")
+	_teardown_world()
+
+
+func _reset_transient_target(target: Entity) -> void:
+	target.is_dead = false
+	target.clear_afflictions()
+	target.active_transient_effects.clear()
+	target._update_properties()
+	target.hit_points = 50
+
+
+func _journal_lines_with(text: String) -> int:
+	var result: int = 0
+	for line: String in Journal.entries:
+		if line.contains(text):
+			result += 1
+	return result
+
+
 func _setup_world() -> void:
 	_level = Level.new()
 	_board = Board.new()
@@ -395,6 +593,14 @@ func _journal_hit_count() -> int:
 	var result: int = 0
 	for line: String in Journal.entries:
 		if line.contains(" hits ") or line.contains("critical hit"):
+			result += 1
+	return result
+
+
+func _journal_miss_count() -> int:
+	var result: int = 0
+	for line: String in Journal.entries:
+		if line.contains(" misses "):
 			result += 1
 	return result
 

@@ -77,15 +77,62 @@ static func armor_class(entity: Entity) -> int:
 			- Encumbrance.defense_penalty(entity.encumbrance_level))
 
 
+## The natural attacks of [param entity] in one pool: those whose
+## [member NaturalAttackData.ranged] equals [param ranged]. The entity's
+## own list replaces its race's list (see [method Entity.get_natural_attacks]),
+## and that replacement applies to both pools alike.
+static func natural_attacks_for(entity: Entity,
+		ranged: bool) -> Array[NaturalAttackData]:
+	var pool: Array[NaturalAttackData] = []
+	if not is_instance_valid(entity):
+		return pool
+	for natural_attack: NaturalAttackData in entity.get_natural_attacks():
+		if natural_attack and natural_attack.ranged == ranged:
+			pool.append(natural_attack)
+	return pool
+
+
+## One weighted random pick from [param entity]'s melee ([param ranged]
+## false) or ranged (true) natural attack pool, by
+## [member NaturalAttackData.weight]. Returns null when the pool is empty
+## (or every weight is zero); no roll is consumed in that case.
+static func pick_natural_attack(entity: Entity, ranged: bool,
+		rng: RandomNumberGenerator) -> NaturalAttackData:
+	if not rng:
+		return null
+	var pool: Array[NaturalAttackData] = natural_attacks_for(entity, ranged)
+	var total_weight: int = 0
+	for natural_attack: NaturalAttackData in pool:
+		total_weight += maxi(natural_attack.weight, 0)
+	if total_weight <= 0:
+		return null
+	var roll: int = rng.randi_range(1, total_weight)
+	for natural_attack: NaturalAttackData in pool:
+		roll -= maxi(natural_attack.weight, 0)
+		if roll <= 0:
+			return natural_attack
+	return pool[pool.size() - 1]
+
+
 ## The first equipped weapon in the entity's body order, skipping
-## launcher-required projectiles; else the entity's first natural attack;
-## else an unarmed strike (1d1, Strength).
-static func attack_profile(entity: Entity) -> AttackProfile:
+## launcher-required projectiles; else a natural attack; else an unarmed
+## strike (1d1, Strength).
+##
+## An explicitly given [param natural_attack] is used as picked. Without
+## one, a weighted pick is made from the melee pool with [param rng] (the
+## shared [member Dice.rng] when none is given), so gameplay callers that
+## need a seeded or per-action pick pass their own generator — see
+## [method EntityActions.attack]. Deterministic previews instead pass an
+## explicit attack (see the character panel and [class Challenge], which
+## averages over the whole pool).
+static func attack_profile(entity: Entity,
+		natural_attack: NaturalAttackData = null,
+		rng: RandomNumberGenerator = null) -> AttackProfile:
 	var profile: AttackProfile = AttackProfile.new()
 	profile.damage_sides = 1
 	if not is_instance_valid(entity):
 		return profile
-	var weapon: Item = _first_equipped_weapon(entity)
+	var weapon: Item = first_equipped_weapon(entity)
 	if weapon:
 		var weapon_data: WeaponData = weapon.data as WeaponData
 		profile.weapon = weapon
@@ -111,22 +158,25 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 		else:
 			profile.ability = &"STR"
 		return profile
-	for natural_attack: NaturalAttackData in entity.get_natural_attacks():
-		if not natural_attack:
-			continue
-		profile.natural_attack = natural_attack
-		profile.attack_bonus = natural_attack.attack_bonus
-		profile.damage_dice = natural_attack.damage_dice
-		profile.damage_sides = natural_attack.damage_sides
-		profile.damage_bonus = natural_attack.damage_bonus
-		profile.ability = StringName(natural_attack.ability)
+	var chosen_attack: NaturalAttackData = natural_attack
+	if not chosen_attack:
+		chosen_attack = pick_natural_attack(
+				entity, false, rng if rng else Dice.rng)
+	if chosen_attack:
+		profile.natural_attack = chosen_attack
+		profile.attack_bonus = chosen_attack.attack_bonus
+		profile.damage_dice = chosen_attack.damage_dice
+		profile.damage_sides = chosen_attack.damage_sides
+		profile.damage_bonus = chosen_attack.damage_bonus
+		profile.ability = StringName(chosen_attack.ability)
+		profile.is_ranged = chosen_attack.ranged
 		profile.grants_skill = false
-		profile.strikes = natural_attack.strikes
-		profile.afflictions = natural_attack.afflictions.duplicate()
-		if natural_attack.damage_type:
-			profile.damage_type = natural_attack.damage_type.id
-		profile.damage_element = natural_attack.damage_element
-		break
+		profile.strikes = chosen_attack.strikes
+		profile.afflictions = chosen_attack.afflictions.duplicate()
+		profile.transient_effects = chosen_attack.transient_effects.duplicate()
+		if chosen_attack.damage_type:
+			profile.damage_type = chosen_attack.damage_type.id
+		profile.damage_element = chosen_attack.damage_element
 	return profile
 
 
@@ -167,7 +217,7 @@ static func resolve_attack(attacker: Entity, target: Entity, profile: AttackProf
 	return result
 
 
-static func _first_equipped_weapon(entity: Entity) -> Item:
+static func first_equipped_weapon(entity: Entity) -> Item:
 	if not (entity.data is EntityData):
 		return null
 	var race: RaceData = (entity.data as EntityData).race
