@@ -706,6 +706,7 @@ position = Vector2(15328, 14944)
 entity_class = ExtResource("90_7yedq")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
+level = 6
 known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
