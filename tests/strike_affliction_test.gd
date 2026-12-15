@@ -366,6 +366,10 @@ func _test_tail_sweep_transients() -> void:
 				"The granted duration should be within the authored "
 				+ "1-3 turns (got %d)." % turns)
 
+	var turns_before: int = 0
+	if target.active_transient_effects.size() == 1:
+		turns_before = int(
+				target.active_transient_effects[0].get("turns_remaining", 0))
 	var stacked: bool = false
 	for attempt: int in range(50):
 		Dice.seed_rng(12000 + attempt)
@@ -375,14 +379,22 @@ func _test_tail_sweep_transients() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.attack(attacker, target, profile)
-		if target.active_transient_effects.size() == 2:
+		if (target.active_transient_effects.size() == 1
+				and int(target.active_transient_effects[0].get(
+						"turns_remaining", 0)) > turns_before):
 			stacked = true
 			break
+	var turns_after: int = 0
+	if target.active_transient_effects.size() == 1:
+		turns_after = int(
+				target.active_transient_effects[0].get("turns_remaining", 0))
 	_expect(stacked
-			and target.active_transient_effects.size() == 2
+			and target.active_transient_effects.size() == 1
 			and target.active_transient_effects[0].get("effect") == effect
-			and target.active_transient_effects[1].get("effect") == effect,
-			"A second landed tail sweep should stack a second duration.")
+			and turns_after >= turns_before + effect.min_turns
+			and turns_after <= turns_before + effect.max_turns,
+			"A second landed tail sweep should add its duration to the "
+			+ "single consolidated entry.")
 
 	var missed: bool = false
 	for attempt: int in range(100):

@@ -1705,10 +1705,14 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 	return true
 
 
-## Appends one active entry for [param effect] when it grants a property or a
-## resistance. When [param roll_probability] is set the effect only applies on
-## a successful probability roll. Emits no signals and does not refresh
-## properties; callers use [method apply_transient_effects] for that.
+## Stores [param effect] as one active entry when it grants a property or a
+## resistance, consolidating into any active entry that grants exactly the
+## same properties and resistances: the rolled duration is added to that
+## entry's remaining turns instead of appending a second entry, so repeated
+## applications show as one summed duration everywhere. When
+## [param roll_probability] is set the effect only applies on a successful
+## probability roll. Emits no signals and does not refresh properties;
+## callers use [method apply_transient_effects] for that.
 func apply_transient_effect(effect: TransientEffectData,
 		roll_probability: bool = false) -> bool:
 	if not effect:
@@ -1733,11 +1737,11 @@ func apply_transient_effect(effect: TransientEffectData,
 				blocked_labels.append(block_label)
 		else:
 			# NONE (newly granted) and ALREADY_HAS (effective from another
-			# source): the entry stores as before either way, so repeated
-			# applications keep stacking their durations. The shared
-			# effect resource itself is never mutated; suppression of a
-			# blocked property inside a stored entry happens in
-			# [method get_properties].
+			# source): the effect stores either way, consolidating into a
+			# matching active entry below so repeated applications stack
+			# their durations into one entry. The shared effect resources
+			# themselves are never mutated; suppression of a blocked
+			# property inside a stored entry happens in [method get_properties].
 			grants_property = true
 	var grants_resistance: bool = false
 	for resistance: ResistanceData in effect.resistances:
@@ -1747,18 +1751,57 @@ func apply_transient_effect(effect: TransientEffectData,
 	if not grants_property and not grants_resistance:
 		_show_property_block_labels(blocked_labels)
 		return false
-	active_transient_effects.append({
-		"effect": effect,
-		"turns_remaining": randi_range(min_turns, max_turns),
-		"fresh": true,
-	})
+	var rolled_turns: int = randi_range(min_turns, max_turns)
+	var consolidated: bool = false
+	for index: int in active_transient_effects.size():
+		var active_effect: Dictionary = active_transient_effects[index]
+		var active_data: TransientEffectData = active_effect.get("effect")
+		if active_data and _same_transient_signature(active_data, effect):
+			active_effect["turns_remaining"] = (
+					int(active_effect.get("turns_remaining", 0)) + rolled_turns)
+			active_transient_effects[index] = active_effect
+			consolidated = true
+			break
+	if not consolidated:
+		active_transient_effects.append({
+			"effect": effect,
+			"turns_remaining": rolled_turns,
+			"fresh": true,
+		})
 	_show_property_block_labels(blocked_labels)
+	return true
+
+
+## Whether [param first] and [param second] grant exactly the same
+## properties and resistances, compared by id in order, so an application
+## of one consolidates into an active entry of the other.
+func _same_transient_signature(first: TransientEffectData,
+		second: TransientEffectData) -> bool:
+	if first.properties.size() != second.properties.size():
+		return false
+	for index: int in first.properties.size():
+		var first_property: PropertyData = first.properties[index]
+		var second_property: PropertyData = second.properties[index]
+		if (first_property == null) != (second_property == null):
+			return false
+		if first_property and first_property.id != second_property.id:
+			return false
+	if first.resistances.size() != second.resistances.size():
+		return false
+	for index: int in first.resistances.size():
+		var first_resistance: ResistanceData = first.resistances[index]
+		var second_resistance: ResistanceData = second.resistances[index]
+		if (first_resistance == null) != (second_resistance == null):
+			return false
+		if first_resistance and first_resistance.id != second_resistance.id:
+			return false
 	return true
 
 
 ## Applies every non-null effect in [param effects] without filtering by
 ## mystic modifier; the caller has already selected them. Refreshes
-## properties and emits once when at least one effect was appended.
+## properties and emits once when at least one effect was applied or
+## consolidated into an existing entry.
 func apply_transient_effects(effects: Array[TransientEffectData],
 		roll_probability: bool = false) -> bool:
 	if not effects:

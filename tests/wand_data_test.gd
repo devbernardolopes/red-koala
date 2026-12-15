@@ -238,6 +238,23 @@ func _test_transient_effects() -> void:
 		_expect(bool(entry.get("fresh", false)),
 				"The appended entry should start fresh.")
 
+	var twin_effect: TransientEffectData = _make_transient([quickness], 3)
+	_expect(entity.apply_transient_effects([twin_effect]),
+			"A distinct effect granting the same property should apply.")
+	_expect(entity.active_transient_effects.size() == 1
+			and int(entity.active_transient_effects[0].get(
+					"turns_remaining", 0)) == 6,
+			"Same-property effects should consolidate into one entry "
+			+ "with summed turns.")
+	var property_sources: Array[Dictionary] = entity.get_property_sources()
+	var quickness_turns: PackedInt32Array = []
+	for source: Dictionary in property_sources:
+		if (source["property"] as PropertyData).id == &"quickness":
+			quickness_turns = source["turns_remaining"]
+	_expect(quickness_turns.size() == 1 and quickness_turns[0] == 6,
+			"Property sources should report the consolidated duration "
+			+ "as a single turns value.")
+
 	var null_entity: Entity = Entity.new()
 	var with_null: Array[TransientEffectData] = []
 	with_null.append(null)
@@ -276,16 +293,28 @@ func _test_transient_effects() -> void:
 			"A 1% effect should apply at least once in 2000 rolls.")
 	_expect(applied_count < 100,
 			"A 1% effect rolled over 2000 tries should rarely apply.")
-	_expect(rare_entity.active_transient_effects.size() == applied_count,
-			"Probability rolls that succeed should each append an entry.")
+	var rare_turns: int = 0
+	if rare_entity.active_transient_effects.size() == 1:
+		rare_turns = int(
+				rare_entity.active_transient_effects[0].get("turns_remaining", 0))
+	_expect(rare_entity.active_transient_effects.size() == 1
+			and rare_turns == applied_count * 2,
+			"Probability rolls that succeed should consolidate into one "
+			+ "entry with summed durations.")
 	var always_applied: bool = true
 	for _try: int in 20:
 		if not rare_entity.apply_transient_effect(rare_effect, false):
 			always_applied = false
 	_expect(always_applied,
 			"apply_transient_effect should always apply without rolling.")
-	_expect(rare_entity.active_transient_effects.size() == applied_count + 20,
-			"Unrolled applications should each append an entry.")
+	rare_turns = 0
+	if rare_entity.active_transient_effects.size() == 1:
+		rare_turns = int(
+				rare_entity.active_transient_effects[0].get("turns_remaining", 0))
+	_expect(rare_entity.active_transient_effects.size() == 1
+			and rare_turns == (applied_count + 20) * 2,
+			"Unrolled applications should each add their duration to "
+			+ "the single entry.")
 
 	var drink_effect: TransientEffectData = _make_transient([quickness], 3)
 	var drink_entity: Entity = Entity.new()
