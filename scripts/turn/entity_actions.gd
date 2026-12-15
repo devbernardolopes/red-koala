@@ -52,7 +52,7 @@ var _acted: bool = false
 ## UI requests stay out of this world-mutation layer. The universe decides how
 ## to present the confirmation and calls [method attack] after acceptance.
 signal attack_confirmation_requested(attacker: Entity, target: Entity)
-signal enchant_selection_requested(entity: Entity, scroll_item: Item,
+signal scroll_target_requested(entity: Entity, scroll_item: Item,
 		candidates: Array[Dictionary])
 signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
 signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
@@ -500,12 +500,19 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 						entity, item, resolved_board, in_inventory)
 			if not entity.is_playable:
 				return false
+			var outcome: ScrollOutcomeData = scroll.get_outcome(
+					item.mystic_modifier, false)
+			if (not outcome
+					or outcome.target_mode
+							!= ScrollOutcomeData.TargetMode.PANEL):
+				Journal.nothing_happened(entity)
+				return false
 			var candidates: Array[Dictionary] = Enchanting.collect_candidates(
 					entity, resolved_board)
 			if candidates.is_empty():
 				Journal.nothing_to_enchant(entity)
 				return false
-			enchant_selection_requested.emit(entity, item, candidates)
+			scroll_target_requested.emit(entity, item, candidates)
 			return false
 		_:
 			ScrollReading.stub_refusal(entity, item)
@@ -564,29 +571,49 @@ func _finish_read(entity: Entity, item: Item, resolved_board: Board,
 	return true
 
 
-## Commits a Scroll of Enchantment read whose selection the player already
-## made: revalidates the scroll (still carried, or on the tile and
-## reachable) and the chosen items (still valid and enchantable), rolls
-## the delta from the scroll's mystic modifier (Blessed 1..3 with one roll
-## for the whole entry, Cursed -1, otherwise +1), commits the read
-## (announce and Literacy XP, so the read line precedes the result),
-## enchants the whole entry through [Enchanting.apply] and consumes the
-## scroll. The holder may die from an explosion; the scroll is still
-## consumed and the action still spent.
-func enchant_with_scroll(entity: Entity, scroll: Item,
+## Commits a targeted scroll read whose selection the player already made:
+## revalidates the scroll (still carried, or on the tile and reachable),
+## then dispatches by the scroll's behaviour to its resolver, which
+## revalidates the chosen items, commits the read (announce and Literacy
+## XP, so the read line precedes the result), resolves and consumes the
+## scroll. Behaviours without a resolver yet refuse.
+func apply_scroll_to_items(entity: Entity, scroll_item: Item,
 		items: Array[Item]) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
-	if (not resolved_board or not is_instance_valid(scroll)
-			or not scroll.data is ScrollData):
+	if (not resolved_board or not is_instance_valid(scroll_item)
+			or not scroll_item.data is ScrollData):
 		return false
-	var in_inventory: bool = entity.inventory.has(scroll)
+	var in_inventory: bool = entity.inventory.has(scroll_item)
 	var on_ground: bool = resolved_board.get_elements_at(
-			resolved_board.get_origin(entity)).has(scroll)
+			resolved_board.get_origin(entity)).has(scroll_item)
 	if not in_inventory and not on_ground:
 		return false
 	if on_ground and not in_inventory and not entity.can_reach_ground():
+		return false
+	var scroll_data: ScrollData = scroll_item.data as ScrollData
+	match scroll_data.behavior:
+		ScrollData.Behavior.ENCHANTMENT:
+			return _apply_enchantment_to_items(
+					entity, scroll_item, scroll_data, items,
+					resolved_board, in_inventory)
+	return false
+
+
+## The Enchantment resolver for [method apply_scroll_to_items]: rolls the
+## authored outcome's amount once for the whole entry, enchants it through
+## [Enchanting.apply] and consumes the scroll. A scroll with no matching
+## PANEL outcome journals and refuses before committing. The holder may die
+## from an explosion; the scroll is still consumed and the action spent.
+func _apply_enchantment_to_items(entity: Entity, scroll_item: Item,
+		scroll_data: ScrollData, items: Array[Item], resolved_board: Board,
+		in_inventory: bool) -> bool:
+	var outcome: ScrollOutcomeData = scroll_data.get_outcome(
+			scroll_item.mystic_modifier, false)
+	if (not outcome
+			or outcome.target_mode != ScrollOutcomeData.TargetMode.PANEL):
+		Journal.nothing_happened(entity)
 		return false
 	var valid_items: Array[Item] = []
 	for item: Item in items:
@@ -594,15 +621,12 @@ func enchant_with_scroll(entity: Entity, scroll: Item,
 			valid_items.append(item)
 	if valid_items.is_empty():
 		return false
-	var delta: int = 1
-	match scroll.mystic_modifier:
-		Helper.MysticModifier.BLESSED:
-			delta = _rng.randi_range(1, 3)
-		Helper.MysticModifier.CURSED:
-			delta = -1
-	entity.commit_read(scroll)
+	var delta: int = outcome.min_amount
+	if outcome.max_amount > outcome.min_amount:
+		delta = _rng.randi_range(outcome.min_amount, outcome.max_amount)
+	entity.commit_read(scroll_item)
 	Enchanting.apply(entity, valid_items, delta, _rng)
-	return _finish_read(entity, scroll, resolved_board, in_inventory)
+	return _finish_read(entity, scroll_item, resolved_board, in_inventory)
 
 
 ## Refuses a ground interaction [param entity] cannot reach (levitating

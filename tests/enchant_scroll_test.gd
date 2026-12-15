@@ -81,10 +81,14 @@ func _run() -> void:
 	_level.board = _board
 	_actions = EntityActions.new()
 	add_child(_actions)
-	_actions.enchant_selection_requested.connect(_record_enchant_request)
+	_actions.scroll_target_requested.connect(_record_enchant_request)
 
 	_test_candidates()
 	_test_ground_absent_when_levitating_or_blocked()
+	_test_scroll_outcomes_authored()
+	_test_outcome_pick_and_get_outcome()
+	_test_item_candidates_custom_filter()
+	_test_pick_random_seeded()
 	_test_dismiss_keeps_everything()
 	_test_empty_candidates_refused()
 	_test_uncursed_commit()
@@ -161,11 +165,11 @@ func _test_candidates() -> void:
 	var candidates: Array[Dictionary] = Enchanting.collect_candidates(
 			actor, _board)
 	var equipped: Array[Dictionary] = _candidates_with_source(
-			candidates, Enchanting.CandidateSource.EQUIPPED)
+			candidates, ItemCandidates.CandidateSource.EQUIPPED)
 	var inventory: Array[Dictionary] = _candidates_with_source(
-			candidates, Enchanting.CandidateSource.INVENTORY)
+			candidates, ItemCandidates.CandidateSource.INVENTORY)
 	var ground: Array[Dictionary] = _candidates_with_source(
-			candidates, Enchanting.CandidateSource.GROUND)
+			candidates, ItemCandidates.CandidateSource.GROUND)
 	_expect(equipped.size() == 2,
 			"Equipped sword and quiver stack should each be one candidate.")
 	var quiver_entry: Dictionary = {}
@@ -202,9 +206,9 @@ func _test_candidates() -> void:
 	_expect(
 			not candidates.is_empty()
 			and int(candidates[0].get("source", -1))
-					== Enchanting.CandidateSource.EQUIPPED
+					== ItemCandidates.CandidateSource.EQUIPPED
 			and int(candidates[candidates.size() - 1].get("source", -1))
-					== Enchanting.CandidateSource.GROUND,
+					== ItemCandidates.CandidateSource.GROUND,
 			"Candidates should be ordered equipped, inventory, ground.")
 
 
@@ -217,7 +221,7 @@ func _test_ground_absent_when_levitating_or_blocked() -> void:
 	_expect(
 			_candidates_with_source(
 					Enchanting.collect_candidates(levitator, _board),
-					Enchanting.CandidateSource.GROUND).is_empty(),
+					ItemCandidates.CandidateSource.GROUND).is_empty(),
 			"A levitating reader should get no ground candidates.")
 
 	var blocked: Entity = _make_actor("Aria", Vector2i(20, 0))
@@ -232,8 +236,152 @@ func _test_ground_absent_when_levitating_or_blocked() -> void:
 	_expect(
 			_candidates_with_source(
 					Enchanting.collect_candidates(blocked, _board),
-					Enchanting.CandidateSource.GROUND).is_empty(),
+					ItemCandidates.CandidateSource.GROUND).is_empty(),
 			"An item hidden under a block should not be a candidate.")
+
+
+func _test_scroll_outcomes_authored() -> void:
+	for modifier: Helper.MysticModifier in [
+			Helper.MysticModifier.CURSED,
+			Helper.MysticModifier.NONE,
+			Helper.MysticModifier.BLESSED]:
+		var outcome: ScrollOutcomeData = _enchantment_scroll_data.get_outcome(
+				modifier, false)
+		_expect(
+				outcome != null
+				and outcome.target_mode == ScrollOutcomeData.TargetMode.PANEL,
+				"The authored %s Enchantment outcome should be PANEL."
+				% modifier)
+	var cursed: ScrollOutcomeData = _enchantment_scroll_data.get_outcome(
+			Helper.MysticModifier.CURSED, false)
+	var plain: ScrollOutcomeData = _enchantment_scroll_data.get_outcome(
+			Helper.MysticModifier.NONE, false)
+	var blessed: ScrollOutcomeData = _enchantment_scroll_data.get_outcome(
+			Helper.MysticModifier.BLESSED, false)
+	_expect(
+			cursed != null and cursed.min_amount == -1
+			and cursed.max_amount == -1
+			and plain != null and plain.min_amount == 1
+			and plain.max_amount == 1
+			and blessed != null and blessed.min_amount == 1
+			and blessed.max_amount == 3,
+			"The authored amounts should be cursed -1, plain +1 and "
+			+ "blessed 1..3.")
+	_expect(
+			_enchantment_scroll_data.confused_outcomes.is_empty()
+			and _enchantment_scroll_data.get_outcome(
+					Helper.MysticModifier.NONE, true) == null
+			and ScrollOutcomeData.pick(
+					_enchantment_scroll_data.outcomes,
+					Helper.MysticModifier.CURSED) == cursed,
+			"Confused outcomes stay empty, and pick matches get_outcome.")
+
+
+func _test_outcome_pick_and_get_outcome() -> void:
+	var cursed_outcome: ScrollOutcomeData = ScrollOutcomeData.new()
+	cursed_outcome.mystic_modifier = Helper.MysticModifier.CURSED
+	cursed_outcome.min_amount = -2
+	cursed_outcome.max_amount = -2
+	var duplicate_cursed: ScrollOutcomeData = ScrollOutcomeData.new()
+	duplicate_cursed.mystic_modifier = Helper.MysticModifier.CURSED
+	duplicate_cursed.min_amount = -9
+	duplicate_cursed.max_amount = -9
+	var plain_outcome: ScrollOutcomeData = ScrollOutcomeData.new()
+	var outcomes: Array[ScrollOutcomeData] = []
+	outcomes.append(null)
+	outcomes.append(cursed_outcome)
+	outcomes.append(plain_outcome)
+	outcomes.append(duplicate_cursed)
+	_expect(
+			ScrollOutcomeData.pick(
+					outcomes, Helper.MysticModifier.CURSED) == cursed_outcome,
+			"pick should return the first exact match, skipping nulls.")
+	_expect(
+			ScrollOutcomeData.pick(
+					outcomes, Helper.MysticModifier.BLESSED) == null,
+			"pick should return null without an exact match (no NONE "
+			+ "fallback).")
+	_expect(
+			ScrollOutcomeData.pick([], Helper.MysticModifier.NONE) == null,
+			"pick over no outcomes should return null.")
+	var scroll_data: ScrollData = ScrollData.new()
+	scroll_data.outcomes = [plain_outcome]
+	scroll_data.confused_outcomes = [cursed_outcome]
+	_expect(
+			scroll_data.get_outcome(Helper.MysticModifier.NONE, false)
+					== plain_outcome
+			and scroll_data.get_outcome(
+					Helper.MysticModifier.CURSED, false) == null
+			and scroll_data.get_outcome(
+					Helper.MysticModifier.CURSED, true) == cursed_outcome,
+			"get_outcome should select by modifier and confused flag.")
+
+
+func _test_item_candidates_custom_filter() -> void:
+	var actor: Entity = _make_actor("Aria", Vector2i(110, 0))
+	var equipped_sword: Item = _make_item(_sword_data)
+	actor.inventory.append(equipped_sword)
+	_equip(actor, equipped_sword)
+	var boots: Item = _make_item(_boots_data)
+	actor.inventory.append(boots)
+	var inventory_sword: Item = _make_item(_sword_data)
+	actor.inventory.append(inventory_sword)
+	var ground_sword: Item = _make_item(_sword_data)
+	_level.add_child(ground_sword)
+	_board.place(ground_sword, Vector2i(110, 0))
+	actor._update_properties()
+	var only_swords: Callable = func(item: Item) -> bool:
+		return is_instance_valid(item) and item.data == _sword_data
+	var candidates: Array[Dictionary] = ItemCandidates.collect(
+			actor, _board, only_swords)
+	var all_items: Array[Item] = []
+	for entry: Dictionary in candidates:
+		for entry_item: Variant in entry.get("items", []):
+			all_items.append(entry_item)
+	_expect(
+			_candidates_with_source(
+					candidates, ItemCandidates.CandidateSource.EQUIPPED).size()
+					== 1
+			and _candidates_with_source(
+					candidates, ItemCandidates.CandidateSource.INVENTORY).size()
+					== 1
+			and _candidates_with_source(
+					candidates, ItemCandidates.CandidateSource.GROUND).size()
+					== 1
+			and all_items.has(equipped_sword)
+			and all_items.has(inventory_sword)
+			and all_items.has(ground_sword)
+			and not all_items.has(boots),
+			"A sword-only filter should keep equipped, inventory and ground "
+			+ "swords and drop the boots.")
+	var no_ground: Array[Dictionary] = ItemCandidates.collect(
+			actor, _board, only_swords, false)
+	_expect(
+			_candidates_with_source(
+					no_ground, ItemCandidates.CandidateSource.GROUND).is_empty()
+			and not no_ground.is_empty(),
+			"include_ground false should drop ground candidates only.")
+
+
+func _test_pick_random_seeded() -> void:
+	var entries: Array[Dictionary] = [
+		{"tag": 0},
+		{"tag": 1},
+		{"tag": 2},
+	]
+	var reference: RandomNumberGenerator = RandomNumberGenerator.new()
+	reference.seed = 42
+	var expected_index: int = reference.randi_range(0, entries.size() - 1)
+	var roller: RandomNumberGenerator = RandomNumberGenerator.new()
+	roller.seed = 42
+	var picked: Dictionary = ItemCandidates.pick_random(entries, roller)
+	_expect(
+			int(picked.get("tag", -1)) == expected_index,
+			"pick_random should draw the seeded entry index %d (got %s)."
+			% [expected_index, str(picked)])
+	_expect(
+			ItemCandidates.pick_random([], roller).is_empty(),
+			"pick_random over no candidates should return an empty entry.")
 
 
 func _test_dismiss_keeps_everything() -> void:
@@ -289,7 +437,7 @@ func _test_uncursed_commit() -> void:
 	actor.inventory.append(scroll)
 	_begin_action(actor)
 	Journal.clear()
-	_expect(_actions.enchant_with_scroll(actor, scroll, [sword]),
+	_expect(_actions.apply_scroll_to_items(actor, scroll, [sword]),
 			"An uncursed commit should succeed.")
 	_expect(
 			sword.enchantment_level == 1 and not actor.inventory.has(scroll)
@@ -317,7 +465,7 @@ func _test_whole_stack_commit() -> void:
 	actor.inventory.append(scroll)
 	_begin_action(actor)
 	Journal.clear()
-	_expect(_actions.enchant_with_scroll(actor, scroll, swords),
+	_expect(_actions.apply_scroll_to_items(actor, scroll, swords),
 			"A whole-stack commit should succeed.")
 	var all_one: bool = true
 	for sword: Item in swords:
@@ -337,13 +485,22 @@ func _test_blessed_delta_seeded() -> void:
 	var scroll: Item = _make_item(
 			_enchantment_scroll_data, 0, Helper.MysticModifier.BLESSED)
 	actor.inventory.append(scroll)
+	var outcome: ScrollOutcomeData = _enchantment_scroll_data.get_outcome(
+			Helper.MysticModifier.BLESSED, false)
+	_expect(
+			outcome != null
+			and outcome.target_mode == ScrollOutcomeData.TargetMode.PANEL,
+			"The authored blessed outcome should be a PANEL outcome.")
 	var reference: RandomNumberGenerator = RandomNumberGenerator.new()
 	reference.seed = 777
-	var expected_delta: int = reference.randi_range(1, 3)
+	var expected_delta: int = outcome.min_amount if outcome else 1
+	if outcome and outcome.max_amount > outcome.min_amount:
+		expected_delta = reference.randi_range(
+				outcome.min_amount, outcome.max_amount)
 	_actions._rng.seed = 777
 	_begin_action(actor)
 	Journal.clear()
-	_expect(_actions.enchant_with_scroll(actor, scroll, [sword]),
+	_expect(_actions.apply_scroll_to_items(actor, scroll, [sword]),
 			"A blessed commit should succeed.")
 	_expect(
 			sword.enchantment_level == expected_delta,
@@ -369,7 +526,7 @@ func _test_cursed_disenchant_clamps() -> void:
 	actor.inventory.append(scroll)
 	_begin_action(actor)
 	Journal.clear()
-	_expect(_actions.enchant_with_scroll(actor, scroll, [sword]),
+	_expect(_actions.apply_scroll_to_items(actor, scroll, [sword]),
 			"A cursed commit should still resolve as a read.")
 	_expect(
 			sword.enchantment_level == 0 and not actor.inventory.has(scroll)
@@ -408,7 +565,7 @@ func _test_batch_failure_through_commit() -> void:
 	_actions._rng.seed = chosen_seed
 	_begin_action(actor)
 	Journal.clear()
-	_expect(_actions.enchant_with_scroll(actor, scroll, [arrow]),
+	_expect(_actions.apply_scroll_to_items(actor, scroll, [arrow]),
 			"A failing commit should still resolve as a read.")
 	_expect(
 			not actor.inventory.has(arrow)
@@ -443,9 +600,9 @@ func _test_panel_flow_boots() -> void:
 	turn_manager.state = TurnManager.State.PLAYER
 	turn_manager.current_actor = actor
 	_actions.universe = universe
-	_actions.enchant_selection_requested.disconnect(_record_enchant_request)
-	_actions.enchant_selection_requested.connect(
-			universe._on_enchant_selection_requested)
+	_actions.scroll_target_requested.disconnect(_record_enchant_request)
+	_actions.scroll_target_requested.connect(
+			universe._on_scroll_target_requested)
 	hud.choice_activated.connect(universe._on_choice_activated)
 
 	var speed_before: float = actor.total_speed
@@ -457,7 +614,7 @@ func _test_panel_flow_boots() -> void:
 	_expect(
 			hud.has_confirmation()
 			and universe._confirmation_kind
-					== Universe.ConfirmationKind.ENCHANT
+					== Universe.ConfirmationKind.SCROLL_TARGET
 			and universe._confirmation_payload.get("scroll") == scroll,
 			"The panel should open with a pending {entity, scroll} record.")
 	var boots_meta: Variant = null
@@ -469,8 +626,8 @@ func _test_panel_flow_boots() -> void:
 			saw_cancel = true
 			continue
 		var meta: Variant = row.get("meta")
-		if meta is StringName and String(meta).begins_with("enchant_"):
-			var meta_index: int = String(meta).trim_prefix("enchant_").to_int()
+		if meta is StringName and String(meta).begins_with("scroll_target_"):
+			var meta_index: int = String(meta).trim_prefix("scroll_target_").to_int()
 			if meta_index >= pending_candidates.size():
 				continue
 			var candidate_items: Array = (
@@ -539,7 +696,7 @@ func _test_panel_flow_boots() -> void:
 
 func _candidates_with_source(
 		candidates: Array[Dictionary],
-		source: Enchanting.CandidateSource) -> Array[Dictionary]:
+		source: ItemCandidates.CandidateSource) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for entry: Dictionary in candidates:
 		if int(entry.get("source", -1)) == source:

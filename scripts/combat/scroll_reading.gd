@@ -42,6 +42,20 @@ static func confused_enchantment(entity: Entity,
 		Journal.resistance_lost(entity, resistance_entry.type)
 
 
+## Title of the selection panel for a targeted scroll behaviour.
+static func panel_title(scroll_data: ScrollData) -> String:
+	if not scroll_data:
+		return "Which item?"
+	match scroll_data.behavior:
+		ScrollData.Behavior.ENCHANTMENT:
+			return "Enchant which item?"
+		ScrollData.Behavior.CHARGING:
+			return "Charge which item?"
+		ScrollData.Behavior.REMOVE_CURSE:
+			return "Which item?"
+	return "Which item?"
+
+
 ## Refusal for a scroll behaviour with no reading logic yet: one Journal
 ## line, no turn spent and the scroll kept (the caller returns false
 ## without committing).

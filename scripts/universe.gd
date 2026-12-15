@@ -57,7 +57,7 @@ enum ConfirmationKind {
 	INTERACTION,
 	EQUIP_SLOT,
 	ITEM_ACTION,
-	ENCHANT,
+	SCROLL_TARGET,
 }
 
 enum PathMoveKind {
@@ -366,8 +366,8 @@ func _ready() -> void:
 			_on_terrain_break_confirmation_requested)
 	turn_manager.actions.interaction_choices_requested.connect(
 			_on_interaction_choices_requested)
-	turn_manager.actions.enchant_selection_requested.connect(
-			_on_enchant_selection_requested)
+	turn_manager.actions.scroll_target_requested.connect(
+			_on_scroll_target_requested)
 	_refresh_live_levels()
 	# Let the scene finish becoming ready first: brains initialize their
 	# behavior trees against the scene root when it is ready.
@@ -1816,8 +1816,8 @@ func _on_interaction_choices_requested(
 	hud.show_choices(target.get_display_name(), choices)
 
 
-## Opens the enchant selection panel for a calm Scroll of Enchantment read.
-## Row metas are "enchant_<candidate index>" StringNames into the
+## Opens the target selection panel for a calm targeted scroll read.
+## Row metas are "scroll_target_<candidate index>" StringNames into the
 ## payload's candidate list (distinguishable from other confirmations'
 ## metas, and comparable by the HUD's generic meta checks, which only
 ## tolerate bool/StringName/object metas); the panel's own Cancel row
@@ -1825,12 +1825,12 @@ func _on_interaction_choices_requested(
 ## {entity, scroll, candidates} record lives in the confirmation payload,
 ## so every dismissal path (Esc, click elsewhere, resolve) clears it with
 ## the rest.
-func _on_enchant_selection_requested(entity: Entity, scroll_item: Item,
+func _on_scroll_target_requested(entity: Entity, scroll_item: Item,
 		candidates: Array[Dictionary]) -> void:
 	if (entity != current_player_entity or not is_instance_valid(scroll_item)
 			or candidates.is_empty()):
 		return
-	_confirmation_kind = ConfirmationKind.ENCHANT
+	_confirmation_kind = ConfirmationKind.SCROLL_TARGET
 	_confirmation_payload = {
 		"entity": entity,
 		"scroll": scroll_item,
@@ -1849,9 +1849,9 @@ func _on_enchant_selection_requested(entity: Entity, scroll_item: Item,
 			continue
 		var representative: Item = candidate_items[0]
 		var source: int = int(candidate.get(
-				"source", Enchanting.CandidateSource.INVENTORY))
+				"source", ItemCandidates.CandidateSource.INVENTORY))
 		var row: Dictionary = {}
-		if source == Enchanting.CandidateSource.EQUIPPED:
+		if source == ItemCandidates.CandidateSource.EQUIPPED:
 			var slot_names: Array[String] = []
 			for slot: AnatomyData in entity.get_item_slots(representative):
 				slot_names.append(slot.name)
@@ -1866,14 +1866,15 @@ func _on_enchant_selection_requested(entity: Entity, scroll_item: Item,
 				"items": candidate_items,
 				"weight": total_weight,
 			})
-			if source == Enchanting.CandidateSource.GROUND:
+			if source == ItemCandidates.CandidateSource.GROUND:
 				var suffix: String = String(row.get("suffix", ""))
 				row["suffix"] = (
 						(suffix + " (ground)") if not suffix.is_empty()
 						else "(ground)")
-		row["meta"] = StringName("enchant_%d" % candidate_index)
+		row["meta"] = StringName("scroll_target_%d" % candidate_index)
 		rows.append(row)
-	hud.show_choices("Enchant which item?", rows)
+	hud.show_choices(
+			ScrollReading.panel_title(scroll_item.data as ScrollData), rows)
 
 
 func _resolve_confirmation(choice: Variant = null) -> void:
@@ -1889,7 +1890,8 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != interaction_actor):
 			return
-	if kind == ConfirmationKind.EQUIP_SLOT or kind == ConfirmationKind.ENCHANT:
+	if (kind == ConfirmationKind.EQUIP_SLOT
+			or kind == ConfirmationKind.SCROLL_TARGET):
 		var equip_actor: Entity = payload.get("entity") as Entity
 		if (not is_instance_valid(equip_actor) or not turn_manager
 				or not turn_manager.actions
@@ -1971,30 +1973,31 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				var throw_source: StringName = payload.get("source", &"inventory")
 				_enter_throw_mode(item_entity, representative, throw_source)
 		return
-	if kind == ConfirmationKind.ENCHANT:
+	if kind == ConfirmationKind.SCROLL_TARGET:
 		if not choice is StringName:
 			return
 		var choice_text: String = String(choice)
-		if not choice_text.begins_with("enchant_"):
+		if not choice_text.begins_with("scroll_target_"):
 			return
-		var enchant_candidates: Array = payload.get("candidates", [])
-		var choice_index: int = choice_text.trim_prefix("enchant_").to_int()
-		if choice_index < 0 or choice_index >= enchant_candidates.size():
+		var target_candidates: Array = payload.get("candidates", [])
+		var choice_index: int = choice_text.trim_prefix(
+				"scroll_target_").to_int()
+		if choice_index < 0 or choice_index >= target_candidates.size():
 			return
-		var enchant_candidate: Dictionary = enchant_candidates[choice_index]
-		var enchant_entity: Entity = payload.get("entity") as Entity
-		var enchant_scroll: Item = payload.get("scroll") as Item
-		var enchant_items: Array[Item] = []
-		for candidate_item: Variant in enchant_candidate.get("items", []):
+		var target_candidate: Dictionary = target_candidates[choice_index]
+		var target_entity: Entity = payload.get("entity") as Entity
+		var target_scroll: Item = payload.get("scroll") as Item
+		var target_items: Array[Item] = []
+		for candidate_item: Variant in target_candidate.get("items", []):
 			if candidate_item is Item:
-				enchant_items.append(candidate_item)
-		if (not is_instance_valid(enchant_entity)
-				or not is_instance_valid(enchant_scroll)
-				or enchant_items.is_empty()
+				target_items.append(candidate_item)
+		if (not is_instance_valid(target_entity)
+				or not is_instance_valid(target_scroll)
+				or target_items.is_empty()
 				or not turn_manager or not turn_manager.actions):
 			return
-		if turn_manager.actions.enchant_with_scroll(
-				enchant_entity, enchant_scroll, enchant_items):
+		if turn_manager.actions.apply_scroll_to_items(
+				target_entity, target_scroll, target_items):
 			turn_manager.on_player_action()
 		return
 	if kind == ConfirmationKind.ATTACK:
