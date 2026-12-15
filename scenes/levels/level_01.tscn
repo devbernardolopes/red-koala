@@ -92,6 +92,7 @@
 [ext_resource type="PackedScene" uid="uid://x0dtc4lfvs60" path="res://scenes/entities/echoes/ghost.tscn" id="85_nxmup"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="86_vookq"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
+[ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -710,3 +711,6 @@ known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResou
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
 walkable = false
+
+[node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
+position = Vector2(15072, 15008)

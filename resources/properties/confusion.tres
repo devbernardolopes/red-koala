@@ -1,12 +1,14 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://rqecftaus8b7"]
 
-[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_ffjpl"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_awg0m"]
+[ext_resource type="Texture2D" uid="uid://d0pahmq3kj7da" path="res://assets/properties/distraction.svg" id="2_tiph5"]
 
 [resource]
-script = ExtResource("1_ffjpl")
+script = ExtResource("1_awg0m")
+visual = ExtResource("2_tiph5")
+required_anatomy_flag = &"can_be_confused"
+missing_anatomy_label = "MINDLESS"
 id = &"confusion"
 name = "Confusion"
 description = "Serious impairment of judgment and concentration. You cannot cast spells or study books, may stumble or strike out when moving, and can still read scrolls."
-required_anatomy_flag = &"can_be_confused"
-missing_anatomy_label = "MINDLESS"
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

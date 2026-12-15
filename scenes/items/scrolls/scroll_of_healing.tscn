@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_lf56p"]
 [ext_resource type="Texture2D" uid="uid://dw7snsyff06ev" path="res://assets/items/scrolls/scroll-01.png" id="2_juhsk"]
-[ext_resource type="Resource" path="res://resources/items/scrolls/scroll_of_healing.tres" id="3_scrdata"]
+[ext_resource type="Resource" uid="uid://hmmn5uq0buif" path="res://resources/items/scrolls/scroll_of_healing.tres" id="3_scrdata"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)

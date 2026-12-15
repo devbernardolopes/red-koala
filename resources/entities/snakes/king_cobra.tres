@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_ss87o"]
 [ext_resource type="Resource" uid="uid://drqsh6emxocy1" path="res://resources/natural_attacks/king_cobra_bite.tres" id="5_gn6q7"]
 [ext_resource type="Resource" uid="uid://b2b8htst7gxdv" path="res://resources/natural_attacks/king_cobra_spit.tres" id="6_x3ywl"]
+[ext_resource type="Resource" uid="uid://doxn7nlvpbrvk" path="res://resources/natural_attacks/king_cobra_tail_sweep.tres" id="7_vmmu7"]
 [ext_resource type="Resource" uid="uid://by21vanqx1kat" path="res://resources/races/serpens.tres" id="11_uqa67"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
@@ -36,5 +37,5 @@ base_abilities = SubResource("Resource_m2qgp")
 hp_progression = SubResource("Resource_f8pna")
 weight = 10.0
 speed = 5.0
-natural_attacks = Array[ExtResource("1_2tybw")]([ExtResource("5_gn6q7"), ExtResource("6_x3ywl")])
+natural_attacks = Array[ExtResource("1_2tybw")]([ExtResource("5_gn6q7"), ExtResource("6_x3ywl"), ExtResource("7_vmmu7")])
 metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

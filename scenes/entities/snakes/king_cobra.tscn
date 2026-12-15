@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://cbq6xx0k7o2r7"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_dugiy"]
+[ext_resource type="Resource" uid="uid://bjyj3tcsohm6" path="res://resources/entities/snakes/king_cobra.tres" id="2_0ldhp"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_jyarl"]
+[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="5_sxtak"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_0ldhp"]
+size = Vector2(64, 64)
+
+[node name="KingCobra" type="Area2D" unique_id=1767659926]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_dugiy")
+skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
+data = ExtResource("2_0ldhp")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=554414980]
+shape = SubResource("RectangleShape2D_0ldhp")
+
+[node name="Main" type="Polygon2D" parent="." unique_id=639378569]
+color = Color(0.34509805, 0.8352941, 0.4117647, 1)
+polygon = PackedVector2Array(-11, -31, -4, -32, 5, -31, 12, -28, 18, -23, 20, -21, 20, -16, 16, -7, 12, -1, 7, 4, 4, 9, 3, 12, 2, 18, 4, 20, 6, 22, 11, 20, 11, 16, 13, 12, 13, 10, 15, 7, 17, 5, 21, 4, 21, 1, 20, -4, 19, -5, 18, -8, 18, -9, 20, -8, 20, -8, 24, -6, 26, -5, 27, -2, 27, -1, 27, 3, 25, 8, 23, 10, 20, 14, 22, 19, 18, 25, 12, 30, 9, 31, -1, 31, -9, 30, -13, 27, -15, 24, -16, 16, -14, 11, -10, 8, -13, 2, -17, -3, -19, -7, -24, -16, -24, -23, -20, -27)
+
+[node name="LeftEye" type="Polygon2D" parent="Main" unique_id=1989875376]
+color = Color(1, 1, 0.20784314, 1)
+polygon = PackedVector2Array(-4, -22, -4, -24, -1, -26, -2, -22)
+
+[node name="RightEye" type="Polygon2D" parent="Main" unique_id=895980351]
+color = Color(1, 1, 0.20784314, 1)
+polygon = PackedVector2Array(-6, -24, -6, -22, -8, -22, -9, -26)
+
+[node name="Polygon2D" type="Polygon2D" parent="Main" unique_id=769515410]
+color = Color(0.44313726, 0, 0.05882353, 1)
+polygon = PackedVector2Array(3, -25, 6, -26, 14, -23, 16, -18, 15, -10, 7, 0, 3, 4, 2, -14)
+
+[node name="Polygon2D2" type="Polygon2D" parent="Main" unique_id=1557542613]
+color = Color(0.44655526, 0, 0.061248034, 1)
+polygon = PackedVector2Array(-11, -25, -9, -16, -9, 3, -14, -4, -19, -13, -20, -19, -20, -22, -13, -26)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=100991705]
+script = ExtResource("4_jyarl")
+behavior_tree = ExtResource("5_sxtak")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

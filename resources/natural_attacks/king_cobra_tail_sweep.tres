@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="NaturalAttackData" format=3 uid="uid://doxn7nlvpbrvk"]
+
+[ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="1_f06jv"]
+[ext_resource type="Resource" uid="uid://dqyuuedr8rvuh" path="res://resources/damages/strike.tres" id="2_ldcce"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="3_vr0e5"]
+
+[resource]
+script = ExtResource("3_vr0e5")
+damage_sides = 2
+ability = "DEX"
+damage_type = ExtResource("2_ldcce")
+id = &"king_cobra_tail_sweep"
+name = "King Cobra Tail Sweep"
+metadata/_custom_type_script = "uid://dp5bab64eybjk"

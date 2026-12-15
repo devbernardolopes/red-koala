@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://jwoc2ms83qbp"]
+
+[ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_fmntj"]
+[ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="2_fmntj"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="PoisonProjectile" type="Area2D" unique_id=1171952532]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_fmntj")
+element = ExtResource("2_fmntj")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=287672333]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1089414054]
+color = Color(1, 0.6156863, 0.29411766, 1)
+polygon = PackedVector2Array(-27, -3, -16, -6, 2, -8, 9, -12, 15, -12, 20, -10, 23, -6, 24, 0, 22, 3, 18, 6, 15, 7, 12, 8, 6, 9, 0, 9, 5, 4, 0, 2)
+
+[node name="CPUParticles2D" type="CPUParticles2D" parent="." unique_id=1695136058]
+visible = false
+position = Vector2(0, 20)
+amount = 12
+lifetime = 1.75
+speed_scale = 1.2
+randomness = 0.5
+emission_shape = 3
+emission_rect_extents = Vector2(24, 6)
+gravity = Vector2(0, -8)
+scale_amount_max = 2.0
+color = Color(0.42745098, 1, 0.21176471, 1)
+hue_variation_max = 1.0

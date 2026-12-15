@@ -16,6 +16,7 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_vh2al")
 display_name = "Giant Louse"
+skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
 facing = 2
 team = 3
 data = ExtResource("2_up2v5")
