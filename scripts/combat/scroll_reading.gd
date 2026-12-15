@@ -47,8 +47,7 @@ static func confused_enchantment(entity: Entity,
 ## without committing).
 static func stub_refusal(entity: Entity, item: Item) -> void:
 	# TODO(scrolls): REMOVE_CURSE, CHARGING and DESTRUCTION behaviours end
-	# here until their reading paths land, as does the calm ENCHANTMENT
-	# scroll until its selection panel replaces this stub.
+	# here until their reading paths land.
 	if (is_instance_valid(entity) and entity.is_playable
 			and is_instance_valid(item)):
 		Journal.add("%s does nothing yet" % item.get_display_name())

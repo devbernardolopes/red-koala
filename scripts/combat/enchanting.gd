@@ -10,6 +10,9 @@ extends RefCounted
 
 const EXPLOSION_SIDES: int = 10
 
+## Where a candidate's items come from, in panel order.
+enum CandidateSource { EQUIPPED, INVENTORY, GROUND }
+
 
 class EnchantResult extends RefCounted:
 	## Items that survived at their new level (also the disenchanted ones).
@@ -104,14 +107,105 @@ static func apply(entity: Entity, items: Array[Item], delta: int,
 	return result
 
 
+## Whether [param item] can be enchanted at all: it exists and its data
+## allows enchantment. The Enchantment scroll itself fails this (scroll
+## data is never enchantable), so it never appears as a candidate.
+static func is_eligible(item: Item) -> bool:
+	if not is_instance_valid(item):
+		return false
+	var item_data: ItemData = item.get_item_data()
+	return item_data != null and item_data.can_be_enchanted
+
+
 static func _all_eligible(items: Array[Item]) -> bool:
 	for item: Item in items:
-		if not is_instance_valid(item):
-			return false
-		var item_data: ItemData = item.get_item_data()
-		if not item_data or not item_data.can_be_enchanted:
+		if not is_eligible(item):
 			return false
 	return true
+
+
+## Every enchantable entry [param entity] could pick from, in panel order:
+## equipped stacks by body slot, then unequipped inventory stacks, then
+## ground stacks on its tile (sorted by name like the Ground panel, only
+## when the ground is reachable and the item is not hidden under a block).
+## Each entry is `{items, source, slot}` with the whole stack in `items`;
+## `slot` is the equipped body part for EQUIPPED entries, else null.
+static func collect_candidates(entity: Entity,
+		board: Board) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
+	if not is_instance_valid(entity):
+		return candidates
+	var equipped_all: Array[Item] = []
+	var body: BodyData = entity.get_body()
+	var body_parts: Array[AnatomyData] = body.anatomy if body else []
+	for part: AnatomyData in body_parts:
+		for item: Item in entity.get_equipped_items_in_slot(part):
+			if (not item.is_equipped or equipped_all.has(item)
+					or not is_eligible(item)):
+				continue
+			var stack: Array[Item] = []
+			for candidate_item: Item in entity.get_equipped_items_in_slot(part):
+				if (not equipped_all.has(candidate_item)
+						and is_eligible(candidate_item)
+						and candidate_item.is_same_stack_as(item)):
+					stack.append(candidate_item)
+			candidates.append({
+				"items": stack,
+				"source": CandidateSource.EQUIPPED,
+				"slot": part,
+			})
+			equipped_all.append_array(stack)
+	for item: Item in entity.inventory:
+		if (item.is_equipped and not equipped_all.has(item)
+				and is_eligible(item)):
+			candidates.append({
+				"items": [item],
+				"source": CandidateSource.EQUIPPED,
+				"slot": null,
+			})
+			equipped_all.append(item)
+	for group: Dictionary in HudItemRows.group_items(
+			entity.inventory, equipped_all, true):
+		var representative: Item = group.get("item")
+		if not is_eligible(representative):
+			continue
+		candidates.append({
+			"items": group.get("items"),
+			"source": CandidateSource.INVENTORY,
+			"slot": null,
+		})
+	if board and entity.can_reach_ground():
+		var ground_items: Array[Item] = []
+		for element: Base in board.get_elements_at(
+				board.get_origin(entity)):
+			if (element is Item and is_eligible(element as Item)
+					and not _is_hidden_under_block(board, element as Item)):
+				ground_items.append(element as Item)
+		ground_items.sort_custom(HudItemRows.sort_items_by_name)
+		for group: Dictionary in HudItemRows.group_items(
+				ground_items, [], false):
+			candidates.append({
+				"items": group.get("items"),
+				"source": CandidateSource.GROUND,
+				"slot": null,
+			})
+	return candidates
+
+
+## Whether any block covering [param item]'s tile hides it (the same
+## footprint intersection the fog uses to hide items under blocks).
+static func _is_hidden_under_block(board: Board, item: Item) -> bool:
+	var item_cells: Array[Vector2i] = Board.footprint_cells(
+			board.get_origin(item), item.tile_size)
+	for element: Base in board.get_elements_at(board.get_origin(item)):
+		if element == item or not element.hides_items_beneath():
+			continue
+		var block_cells: Array[Vector2i] = Board.footprint_cells(
+				board.get_origin(element), element.tile_size)
+		for cell: Vector2i in item_cells:
+			if block_cells.has(cell):
+				return true
+	return false
 
 
 ## Removes [param item] from its holder and the world: unequipped first

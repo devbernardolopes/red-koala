@@ -544,6 +544,12 @@ func cant_speak(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't speak" % _actor_name(actor))
 
 
+func nothing_to_enchant(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s has nothing to enchant" % _actor_name(actor))
+
+
 func stumbled(actor: Entity = null) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable:
 		return

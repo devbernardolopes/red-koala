@@ -663,116 +663,39 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 	return body_parts
 
 
-## A body-part slot row: the body part is the muted title and the item name
-## sits below it in the prominent style (see "swap_label_styles").
+## A body-part slot row; see [HudItemRows.make_equipped_row].
 func _make_equipped_row(item: Item, body_part_name: String = "",
 		items: Array[Item] = []) -> Dictionary:
-	var subtitle: String = ""
-	var title: String = body_part_name
-	if title.is_empty():
-		title = item.get_panel_name()
-	else:
-		subtitle = item.get_panel_name()
-	var row_items: Array[Item] = []
-	if items.is_empty():
-		row_items.append(item)
-	else:
-		row_items.append_array(items)
-	var suffix: String = (
-			"×%d" % row_items.size() if row_items.size() > 1 else "")
-	var modifier: String = _modifier_suffix(item)
-	if not modifier.is_empty():
-		suffix = (suffix + " " + modifier).strip_edges()
-	var total_weight: float = 0.0
-	for row_item: Item in row_items:
-		total_weight += _get_weight(row_item)
-	return {
-		"text": title,
-		"subtitle": subtitle,
-		"swap_label_styles": true,
-		"suffix": suffix,
-		"meta": item,
-		"items": row_items,
-		"visual": item,
-		"weight": total_weight,
-		"label_color": item.get_label_color(),
-		"dim": false,
-	}
+	return HudItemRows.make_equipped_row(item, body_part_name, items)
 
 
 func _make_group_row(group: Dictionary) -> Dictionary:
-	var items: Array[Item] = group.get("items")
-	var representative: Item = group.get("item")
-	var suffix: String = ""
-	if items.size() > 1:
-		suffix = "×%d" % items.size()
-	var modifier: String = _modifier_suffix(representative)
-	if not modifier.is_empty():
-		suffix = (suffix + " " + modifier).strip_edges()
-	return {
-		"text": representative.get_panel_name(),
-		"suffix": suffix,
-		"meta": representative,
-		"items": items,
-		"visual": representative,
-		"weight": float(group.get("weight", 0.0)),
-		"label_color": representative.get_label_color(),
-		"dim": false,
-	}
+	return HudItemRows.make_group_row(group)
 
 
-## Groups items into stacks. Inventory excludes equipped items; ground items
-## include every item in the supplied list.
+## Groups items into stacks; see [HudItemRows.group_items].
 func _group_items(items: Array[Item], exclude: Array[Item],
 		skip_equipped: bool) -> Array[Dictionary]:
-	var groups: Array[Dictionary] = []
-	for item: Item in items:
-		if (skip_equipped and item.is_equipped) or exclude.has(item):
-			continue
-		var group: Dictionary = {}
-		for candidate: Dictionary in groups:
-			if _is_same_stack(candidate, item):
-				group = candidate
-				break
-		if group.is_empty():
-			var group_items: Array[Item] = [item]
-			groups.append({
-				"item": item,
-				"items": group_items,
-				"weight": _get_weight(item),
-			})
-			continue
-		var stack: Array[Item] = group.get("items")
-		stack.append(item)
-		group["weight"] = float(group.get("weight", 0.0)) + _get_weight(item)
-	return groups
+	return HudItemRows.group_items(items, exclude, skip_equipped)
 
 
 func _is_same_stack(group: Dictionary, item: Item) -> bool:
-	var representative: Item = group.get("item")
-	return representative.is_same_stack_as(item)
+	return HudItemRows.is_same_stack(group, item)
 
 
 func _get_weight(item: Item) -> float:
-	var item_data: ItemData = item.get_item_data()
-	return item_data.weight if item_data else 0.0
+	return HudItemRows.get_weight(item)
 
 
 ## Mystic modifiers are shown after the count, but only once the party has
-## learned them. Unknown items reveal nothing.
+## learned them. Unknown items reveal nothing; see
+## [HudItemRows.modifier_suffix].
 func _modifier_suffix(item: Item) -> String:
-	if not item.mystic_known:
-		return ""
-	match item.mystic_modifier:
-		Helper.MysticModifier.CURSED:
-			return "Cursed"
-		Helper.MysticModifier.BLESSED:
-			return "Blessed"
-	return ""
+	return HudItemRows.modifier_suffix(item)
 
 
 func _sort_items_by_name(a: Item, b: Item) -> bool:
-	return a.get_display_name().nocasecmp_to(b.get_display_name()) < 0
+	return HudItemRows.sort_items_by_name(a, b)
 
 
 func _refresh_journal() -> void:

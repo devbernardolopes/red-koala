@@ -344,14 +344,15 @@ func _test_stub_behaviors() -> void:
 	_begin_action(actor)
 	Journal.clear()
 	_expect(not _actions.read(actor, calm_enchantment),
-			"A calm Enchantment read should stub-refuse in this phase.")
+			"A calm Enchantment read with no candidates should refuse.")
 	_expect(
 			not _actions.has_acted() and actor.inventory.has(calm_enchantment)
 			and actor.get_skill_level(_literacy_skill)
 					== SkillProgression.min_value()
 			and Journal.entries.size() == 1
-			and Journal.entries[0].contains("does nothing yet"),
-			"The calm stub should keep the scroll, turn and XP.")
+			and Journal.entries[0].contains("has nothing to enchant"),
+			"The empty-candidate refusal should keep the scroll, turn "
+			+ "and XP.")
 	var curse_scroll: Item = _make_scroll_item(_remove_curse_data, actor)
 	_begin_action(actor)
 	Journal.clear()
