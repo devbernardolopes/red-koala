@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://nl4jy68btmm8"]
 
 [ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_c08c3"]
-[ext_resource type="Texture2D" uid="uid://dxmmpwocdya0" path="res://assets/blocks/clay-boulder.png" id="2_0nj16"]
+[ext_resource type="Texture2D" uid="uid://dxmmpwocdya0" path="res://assets/blocks/clay_boulder.png" id="2_0nj16"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(64, 64)

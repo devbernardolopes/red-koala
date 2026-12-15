@@ -285,6 +285,25 @@ func property_disabled(actor: Entity, property: PropertyData) -> void:
 			% [_actor_name(actor), _property_name(property)])
 
 
+func afflictions_cleared(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s's afflictions are cleared" % _actor_name(actor))
+
+
+func transients_cleared(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s's transient effects fade" % _actor_name(actor))
+
+
+func resistance_lost(actor: Entity, resistance: ResistanceData) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not resistance:
+		return
+	_add_for(actor, "%s lost resistance to %s"
+			% [_actor_name(actor), resistance.name])
+
+
 func affliction_added(actor: Entity, affliction: AfflictionData) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable or not affliction:
 		return
@@ -337,6 +356,12 @@ func skill_learned(actor: Entity, skill: SkillData) -> void:
 
 func cannot_read(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't read" % _actor_name(actor))
+
+
+func nothing_written(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s finds nothing written" % _actor_name(actor))
 
 
 func cannot_see(actor: Entity = null) -> void:

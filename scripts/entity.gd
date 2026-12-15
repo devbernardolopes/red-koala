@@ -30,6 +30,7 @@ enum AfflictResult {
 ## returns one of these with no side effects.
 enum ReadBlock {
 	NONE,
+	BLANK,
 	BLIND,
 	CONFUSED,
 	ILLITERATE,
@@ -91,6 +92,14 @@ var skills: Dictionary[SkillData, int] = {}
 		_update_properties()
 var added_resistances: Array[ResistanceEntry] = []
 var active_transient_effects: Array[Dictionary] = []
+## Innate property ids this entity has lost at runtime (see
+## [ScrollReading.confused_enchantment]). The shared EntityData/RaceData
+## resources are never edited; collection skips these ids for the
+## entity-data and race-talent sources only.
+var lost_innate_property_ids: Array[StringName] = []
+## Innate resistance entries lost the same way, held by entry identity
+## and skipped only for the entity-data and race resistance sources.
+var lost_innate_resistances: Array[ResistanceEntry] = []
 ## Afflictions currently carried by this entity, in the order they were added.
 ## Mutated only through [method add_affliction], [method remove_affliction]
 ## and [method clear_afflictions], which emit [signal afflictions_changed].
@@ -621,15 +630,16 @@ func remove_affliction(affliction: AfflictionData) -> bool:
 
 ## Removes every carried affliction as one change: a single
 ## [signal afflictions_changed] emission, with one journal line per affliction
-## removed (playable entities only). Does nothing when no affliction is
-## carried.
-func clear_afflictions() -> void:
+## removed (playable entities only), unless [param silent] asks for the
+## removal itself to say nothing (the caller journals the batch instead).
+## Does nothing when no affliction is carried.
+func clear_afflictions(silent: bool = false) -> void:
 	if afflictions.is_empty():
 		return
 	var removed_afflictions: Array[AfflictionData] = afflictions.duplicate()
 	afflictions.clear()
 	afflictions_changed.emit()
-	if is_playable:
+	if is_playable and not silent:
 		for removed_affliction: AfflictionData in removed_afflictions:
 			Journal.affliction_removed(self, removed_affliction)
 
@@ -988,13 +998,16 @@ func _refresh_hover() -> void:
 	animator.set_hover_channel(VisualAnimator.Hover.PHASING, _alive and is_phasing)
 
 
-## Appends the properties of [param source] that have not been seen yet.
+## Appends the properties of [param source] that have not been seen yet,
+## skipping any id in [param skip_ids] (lost innate properties; only the
+## innate sources pass a non-empty list).
 func _collect_properties(
 		source: Array[PropertyData],
 		result: Array[PropertyData],
-		seen: Dictionary[StringName, bool]) -> void:
+		seen: Dictionary[StringName, bool],
+		skip_ids: Array[StringName] = []) -> void:
 	for property: PropertyData in source:
-		if not property or seen.has(property.id):
+		if not property or seen.has(property.id) or skip_ids.has(property.id):
 			continue
 		seen[property.id] = true
 		result.append(property)
@@ -1009,8 +1022,11 @@ func has_property_id(property_id: StringName) -> bool:
 
 
 ## Whether this entity's authored data grants [param property_id] innately.
-## Innate sources are the entity data's own properties and its race talents.
+## Innate sources are the entity data's own properties and its race talents,
+## minus any this entity has lost at runtime ([member lost_innate_property_ids]).
 func has_innate_property_id(property_id: StringName) -> bool:
+	if lost_innate_property_ids.has(property_id):
+		return false
 	if not data is EntityData:
 		return false
 	var entity_data: EntityData = data as EntityData
@@ -1243,9 +1259,11 @@ func _update_resistances() -> void:
 	_resistances.clear()
 	if data is EntityData:
 		var entity_data: EntityData = data as EntityData
-		_collect_resistance_entries(entity_data.resistances)
+		_collect_resistance_entries(
+				entity_data.resistances, lost_innate_resistances)
 		if entity_data.race:
-			_collect_resistance_entries(entity_data.race.resistances)
+			_collect_resistance_entries(
+					entity_data.race.resistances, lost_innate_resistances)
 	for item: Item in get_equipped_items():
 		if item.data is ItemData:
 			_collect_resistance_entries((item.data as ItemData).resistances)
@@ -1260,9 +1278,10 @@ func _update_resistances() -> void:
 		_resistances[id] = clampi(_resistances[id], -200, 100)
 
 
-func _collect_resistance_entries(entries: Array[ResistanceEntry]) -> void:
+func _collect_resistance_entries(entries: Array[ResistanceEntry],
+		skip_entries: Array[ResistanceEntry] = []) -> void:
 	for entry: ResistanceEntry in entries:
-		if not entry or not entry.type:
+		if not entry or not entry.type or skip_entries.has(entry):
 			continue
 		var id: StringName = entry.type.id
 		if id == &"":
@@ -1498,9 +1517,13 @@ func get_properties() -> Array[PropertyData]:
 	var seen: Dictionary[StringName, bool] = {}
 	if data is EntityData:
 		var entity_data: EntityData = data as EntityData
-		_collect_properties(entity_data.properties, raw_result, seen)
+		_collect_properties(
+				entity_data.properties, raw_result, seen,
+				lost_innate_property_ids)
 		if entity_data.race:
-			_collect_properties(entity_data.race.talents, raw_result, seen)
+			_collect_properties(
+					entity_data.race.talents, raw_result, seen,
+					lost_innate_property_ids)
 	for item: Item in get_equipped_items():
 		_collect_properties(item.properties, raw_result, seen)
 		if item.data and item.data is ItemData:
@@ -1991,9 +2014,17 @@ func force_unequip(item: Item) -> bool:
 ## when it may be read. This check is pure: it changes no skills, journal
 ## lines, labels or turn state, so callers may probe it before resolving
 ## (for example before opening a panel that a dismissed read must not pay
-## Literacy XP for). Refusal order: blindness, confusion (books only),
-## missing Literacy, no body part that can see, then the scroll effect rule.
+## Literacy XP for). Refusal order: blank scroll (nothing written at
+## all), blindness, confusion (books only), missing Literacy, no body part
+## that can see, then the scroll effect rule. The scroll effect rule only
+## applies to MAGIC scrolls read unconfused: non-MAGIC scrolls have their
+## own reading paths, and a confused MAGIC read resolves (or fizzles)
+## through its confused effects instead.
 func check_read(item: Item) -> ReadBlock:
+	if (is_instance_valid(item) and item.data is ScrollData
+			and (item.data as ScrollData).behavior
+					== ScrollData.Behavior.BLANK):
+		return ReadBlock.BLANK
 	if has_property_id(&"blindness"):
 		return ReadBlock.BLIND
 	if (is_instance_valid(item) and item.data is BookData
@@ -2003,7 +2034,10 @@ func check_read(item: Item) -> ReadBlock:
 		return ReadBlock.ILLITERATE
 	if not can_see_with_body():
 		return ReadBlock.NO_EYES
-	if is_instance_valid(item) and item.data is ScrollData:
+	if (is_instance_valid(item) and item.data is ScrollData
+			and (item.data as ScrollData).behavior
+					== ScrollData.Behavior.MAGIC
+			and not has_property_id(&"confusion")):
 		var effect: MysticEffectData = _scroll_effect_for_read(item)
 		if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
 			return ReadBlock.NO_EFFECT
@@ -2032,32 +2066,45 @@ func read(item: Item) -> bool:
 	if (not is_instance_valid(item) or not item.data
 			or not (item.data is BookData or item.data is ScrollData)):
 		return false
-	var read_block: ReadBlock = check_read(item)
-	if read_block != ReadBlock.NONE:
-		match read_block:
-			ReadBlock.BLIND:
-				Journal.cannot_see(self)
-			ReadBlock.CONFUSED:
-				show_floating_label("CONFUSED")
-				Journal.confused(self)
-			ReadBlock.ILLITERATE:
-				Journal.cannot_read(self)
-			ReadBlock.NO_EYES:
-				show_floating_label("NO EYES")
-				Journal.no_eyes(self)
-			ReadBlock.NO_EFFECT:
-				var effect: MysticEffectData = _scroll_effect_for_read(item)
-				if (effect
-						and effect.get_kind() != MagicEffectData.Kind.NONE
-						and effect.get_target_kind()
-								!= Helper.SpellTarget.SELF):
-					Journal.add(
-							"The scroll's magic needs a target "
-							+ "and nothing happens yet")
-			_:
-				pass
+	if check_and_report_read_block(item):
 		return false
 	commit_read(item)
+	return true
+
+
+## Runs [method check_read] and, when the read is blocked, emits the
+## refusal feedback (journal line and any floating label) exactly as
+## [method read] does. Returns whether the read is blocked. Callers with
+## their own resolution paths (scroll behaviours) use this to gate on the
+## check without committing Literacy XP yet; see [method commit_read].
+func check_and_report_read_block(item: Item) -> bool:
+	var read_block: ReadBlock = check_read(item)
+	if read_block == ReadBlock.NONE:
+		return false
+	match read_block:
+		ReadBlock.BLANK:
+			Journal.nothing_written(self)
+		ReadBlock.BLIND:
+			Journal.cannot_see(self)
+		ReadBlock.CONFUSED:
+			show_floating_label("CONFUSED")
+			Journal.confused(self)
+		ReadBlock.ILLITERATE:
+			Journal.cannot_read(self)
+		ReadBlock.NO_EYES:
+			show_floating_label("NO EYES")
+			Journal.no_eyes(self)
+		ReadBlock.NO_EFFECT:
+			var effect: MysticEffectData = _scroll_effect_for_read(item)
+			if (effect
+					and effect.get_kind() != MagicEffectData.Kind.NONE
+					and effect.get_target_kind()
+							!= Helper.SpellTarget.SELF):
+				Journal.add(
+						"The scroll's magic needs a target "
+						+ "and nothing happens yet")
+		_:
+			pass
 	return true
 
 

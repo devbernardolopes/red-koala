@@ -12,6 +12,7 @@
 script = ExtResource("6_v3uj1")
 weight = 0.25
 material = ExtResource("4_uwn7i")
+behavior = 5
 id = &"scroll_of_blank_paper"
 name = "Scroll of Blank Paper"
 description = "A blank scroll with nothing written on it."

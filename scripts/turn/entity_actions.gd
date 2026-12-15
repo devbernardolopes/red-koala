@@ -454,53 +454,81 @@ func read(entity: Entity, item: Item) -> bool:
 		return _read_scroll(entity, item, resolved_board, in_inventory)
 	if not entity.read(item):
 		return false
-	if item.data is BookData:
-		AudioManager.play(Helper.BOOK_FLIP_1)
-	if in_inventory:
-		if not entity.drop(item, true):
-			return false
-	else:
-		resolved_board.unregister(item)
-	item.queue_free()
-	_acted = true
-	_after_item_change()
-	return true
+	return _finish_read(entity, item, resolved_board, in_inventory)
 
 
-## Reads [param item] as a scroll: [method Entity.read] gates eligibility
-## (blindness, literacy, a pickable SELF effect), then the effect resolves
-## through the shared magic resolver and the scroll is consumed, spending
-## the turn like a book read. Unresolvable effects (e.g. SELF damage) leave
-## the scroll untouched.
+## Reads [param item] as a scroll by behaviour. The standard read gates
+## (blank paper, blindness, literacy, eyes, and for calm MAGIC scrolls a
+## pickable SELF effect) run first with today's feedback and no XP; each
+## behaviour then resolves on its own path, and Literacy XP commits only
+## on a resolved read, together with consuming the scroll and spending
+## the turn. Refusals keep the scroll and spend nothing.
 func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 		in_inventory: bool) -> bool:
-	if not entity.read(item):
+	if entity.check_and_report_read_block(item):
 		return false
 	var scroll: ScrollData = item.data as ScrollData
-	var effect: MysticEffectData = MysticEffectData.pick(
-			scroll.effects, item.mystic_modifier)
-	if not effect:
-		return false
+	var confused: bool = entity.has_property_id(&"confusion")
+	match scroll.behavior:
+		ScrollData.Behavior.MAGIC:
+			var effect_list: Array[MysticEffectData] = (
+					scroll.confused_effects if confused else scroll.effects)
+			var effect: MysticEffectData = MysticEffectData.pick(
+					effect_list, item.mystic_modifier)
+			if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
+				if not confused:
+					return false
+				Journal.nothing_happened(entity)
+				entity.commit_read(item)
+				return _finish_read(
+						entity, item, resolved_board, in_inventory)
+			if not _resolve_scroll_effect(
+					entity, scroll, effect, resolved_board):
+				return false
+			entity.commit_read(item)
+			return _finish_read(
+					entity, item, resolved_board, in_inventory)
+		ScrollData.Behavior.ENCHANTMENT:
+			if not confused:
+				ScrollReading.stub_refusal(entity, item)
+				return false
+			ScrollReading.confused_enchantment(entity)
+			entity.commit_read(item)
+			return _finish_read(entity, item, resolved_board, in_inventory)
+		_:
+			ScrollReading.stub_refusal(entity, item)
+			return false
+
+
+## Resolves one scroll effect through the shared magic resolver.
+## Returns whether the effect resolved; unresolvable effects (for example
+## SELF damage) leave the scroll untouched.
+func _resolve_scroll_effect(entity: Entity, scroll: ScrollData,
+		effect: MysticEffectData, resolved_board: Board) -> bool:
 	var source: MagicSource = MagicSource.from_scroll(scroll, effect)
-	var resolved: bool = false
 	match effect.get_kind():
 		MagicEffectData.Kind.HEALING:
 			_resolve_magic_healing(entity, source)
-			resolved = true
+			return true
 		MagicEffectData.Kind.TELEPORT:
 			if _is_valid_magic_teleport(
 					entity, source, Vector2i.ZERO, resolved_board):
 				_resolve_magic_teleport(
 						entity, source, Vector2i.ZERO, resolved_board)
-				resolved = true
+				return true
 		MagicEffectData.Kind.DAMAGE:
 			if _is_valid_magic_damage(
 					entity, source, Vector2i.ZERO, resolved_board):
 				_resolve_magic_damage(
 						entity, source, Vector2i.ZERO, resolved_board)
-				resolved = true
-	if not resolved:
-		return false
+				return true
+	return false
+
+
+## The shared tail of a committed read (book or scroll): play the flip,
+## consume the item from inventory or the tile, spend the turn.
+func _finish_read(entity: Entity, item: Item, resolved_board: Board,
+		in_inventory: bool) -> bool:
 	AudioManager.play(Helper.BOOK_FLIP_1)
 	if in_inventory:
 		if not entity.drop(item, true):

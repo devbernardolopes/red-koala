@@ -12,6 +12,7 @@
 script = ExtResource("7_bayhe")
 weight = 0.25
 material = ExtResource("4_vi21f")
+behavior = 2
 id = &"scroll_of_remove_curse"
 name = "Scroll of Remove Curse"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

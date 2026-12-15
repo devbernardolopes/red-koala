@@ -76,7 +76,13 @@
 [ext_resource type="Resource" uid="uid://qxtewr6pwnhh" path="res://resources/items/potions/potion_of_confusion.tres" id="69_214s8"]
 [ext_resource type="PackedScene" uid="uid://nl4jy68btmm8" path="res://scenes/blocks/clay_boulder.tscn" id="69_501ou"]
 [ext_resource type="Resource" uid="uid://bpyyhh8gymt4y" path="res://resources/items/potions/potion_of_recovery.tres" id="70_vookq"]
+[ext_resource type="PackedScene" uid="uid://b4vt7sssim6sl" path="res://scenes/items/scrolls/scroll_tan.tscn" id="71_mg2bg"]
+[ext_resource type="Resource" uid="uid://d3sg48ue31tsd" path="res://resources/items/scrolls/scroll_of_confusion.tres" id="72_1c483"]
 [ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
+[ext_resource type="PackedScene" uid="uid://cukbr5mrdjur6" path="res://scenes/items/scrolls/scroll_teal.tscn" id="73_wvjwn"]
+[ext_resource type="Resource" uid="uid://cxkdevjeybisy" path="res://resources/items/scrolls/scroll_of_remove_curse.tres" id="74_7yedq"]
+[ext_resource type="PackedScene" uid="uid://b27fd235ylemw" path="res://scenes/items/scrolls/blank_scroll.tscn" id="75_wvjwn"]
+[ext_resource type="Resource" uid="uid://brukeu28legkx" path="res://resources/items/scrolls/scroll_of_blank_paper.tres" id="76_7yedq"]
 [ext_resource type="PackedScene" uid="uid://bgl8gg81khnyp" path="res://scenes/entities/humans/human_female_light.tscn" id="80_501ou"]
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
@@ -564,6 +570,18 @@ position = Vector2(15520, 15008)
 liquid_amount = 100
 liquid_color = Color(0.8593174, 0.3393189, 0.18248495, 0.8)
 data = ExtResource("70_vookq")
+
+[node name="ScrollTan" parent="Items" unique_id=774360563 instance=ExtResource("71_mg2bg")]
+position = Vector2(15392, 15200)
+data = ExtResource("72_1c483")
+
+[node name="ScrollTeal" parent="Items" unique_id=279694838 instance=ExtResource("73_wvjwn")]
+position = Vector2(15456, 15200)
+data = ExtResource("74_7yedq")
+
+[node name="BlankScroll" parent="Items" unique_id=523627250 instance=ExtResource("75_wvjwn")]
+position = Vector2(15520, 15200)
+data = ExtResource("76_7yedq")
 
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 

@@ -12,6 +12,7 @@
 script = ExtResource("6_pqq8f")
 weight = 0.25
 material = ExtResource("3_2718v")
+behavior = 3
 id = &"scroll_of_charging"
 name = "Scroll of Charging"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

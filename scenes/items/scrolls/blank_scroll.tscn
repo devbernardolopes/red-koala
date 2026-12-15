@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://b27fd235ylemw"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_k4q8c"]
+[ext_resource type="Texture2D" uid="uid://ba6g76pxdvwl1" path="res://assets/items/scrolls/scroll_blank.png" id="2_k4q8c"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="BlankScroll" type="Area2D" unique_id=1998986270]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_k4q8c")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1328872858]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1971872334]
+color = Color(1, 1, 0.83137256, 1)
+texture = ExtResource("2_k4q8c")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)

@@ -56,6 +56,11 @@ static func _is_drinkable(item: Item) -> bool:
 
 
 static func _is_readable(item: Item) -> bool:
+	# Blank paper has nothing written on it, so it offers no Read at all.
+	if (item.data is ScrollData
+			and (item.data as ScrollData).behavior
+					== ScrollData.Behavior.BLANK):
+		return false
 	return item.data is BookData or item.data is ScrollData
 
 

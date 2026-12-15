@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxmmpwocdya0"
-path="res://.godot/imported/clay-boulder.png-6ce4272320a6bb5860a6c3c5829b1481.ctex"
+uid="uid://dldnx4hqglad0"
+path="res://.godot/imported/scroll_tan.png-d09debbfd674aeb733761605210ec87d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/blocks/clay-boulder.png"
-dest_files=["res://.godot/imported/clay-boulder.png-6ce4272320a6bb5860a6c3c5829b1481.ctex"]
+source_file="res://assets/items/scrolls/scroll_tan.png"
+dest_files=["res://.godot/imported/scroll_tan.png-d09debbfd674aeb733761605210ec87d.ctex"]
 
 [params]
 

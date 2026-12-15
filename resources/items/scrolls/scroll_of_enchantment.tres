@@ -10,6 +10,7 @@
 
 [resource]
 script = ExtResource("1_y7dnu")
+behavior = 1
 weight = 0.25
 material = ExtResource("2_kxeiu")
 id = &"scroll_of_enchantment"

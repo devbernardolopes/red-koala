@@ -319,7 +319,9 @@ func _run() -> void:
 			"Confusion should win over missing Literacy in the Journal.")
 	actor.skills[literacy_skill] = SkillProgression.min_value() + 2
 
-	# But a confused actor can still read a scroll.
+	# But a confused actor can still read a scroll. With no confused
+	# effects authored (phase 7), it fizzles: consumed, turn spent, XP
+	# granted, and nothing happens.
 	actor.max_hit_points = 50
 	actor.hit_points = 30
 	var scroll_effect: MysticEffectData = MysticEffectData.new()
@@ -342,9 +344,11 @@ func _run() -> void:
 	_expect(actions.has_acted(),
 			"A confused scroll read should spend the turn.")
 	_expect(
-			actor.hit_points == 32
-			and not actor.inventory.has(confused_scroll),
-			"A confused scroll read should heal and consume the scroll.")
+			actor.hit_points == 30
+			and not actor.inventory.has(confused_scroll)
+			and Journal.entries.has("Nothing happened."),
+			"A confused read with no confused effects should consume the "
+			+ "scroll and do nothing.")
 	_expect(
 			actor.get_skill_level(literacy_skill)
 					== SkillProgression.min_value() + 3,

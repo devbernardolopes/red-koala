@@ -15,8 +15,6 @@
 script = ExtResource("8_ay47v")
 type = ExtResource("10_fte8s")
 percent = 100
-can_be_enchanted = true
-max_enchantment = 5
 metadata/_custom_type_script = "uid://bj5xnxfj5o4ru"
 
 [resource]
