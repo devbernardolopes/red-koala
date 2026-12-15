@@ -350,7 +350,7 @@ func _test_tail_sweep_transients() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.attack(attacker, target, profile)
-		if _journal_hit_count() == 1:
+		if target.has_property_id(&"stunned"):
 			hit_landed = true
 			break
 	_expect(hit_landed, "The tail sweep should land a hit within tries.")
@@ -375,7 +375,7 @@ func _test_tail_sweep_transients() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.attack(attacker, target, profile)
-		if _journal_hit_count() == 1:
+		if target.active_transient_effects.size() == 2:
 			stacked = true
 			break
 	_expect(stacked
@@ -432,7 +432,7 @@ func _test_transient_immune_shows_immune() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.attack(attacker, target, profile)
-		if _journal_hit_count() == 1:
+		if _label_texts().has("IMMUNE"):
 			hit_landed = true
 			break
 	_expect(hit_landed, "The sweep should land on the warded hero.")

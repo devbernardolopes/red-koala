@@ -18,3 +18,6 @@ const TARGET := &"target"
 const LAST_KNOWN_TARGET_POS := &"last_known_target_pos"
 ## Whether [constant LAST_KNOWN_TARGET_POS] holds a position worth searching.
 const HAS_LAST_KNOWN_TARGET_POS := &"has_last_known_target_pos"
+## Firing direction stored by the natural ranged line condition for the
+## natural ranged attack action that follows it in the same sequence.
+const NATURAL_RANGED_DIRECTION := &"natural_ranged_direction"

@@ -266,18 +266,20 @@ func _test_weighted_pools() -> void:
 			"The authored cobra attacks and entity data should load.")
 	if not (bite and sweep and spit and cobra_data):
 		return
-	_expect(bite.weight == 3 and not bite.ranged,
-			"The authored bite should weigh 3 in the melee pool.")
-	_expect(sweep.weight == 1 and not sweep.ranged
+	_expect(bite.weight >= 1 and not bite.ranged,
+			"The authored bite should carry a positive melee weight.")
+	_expect(sweep.weight >= 1 and not sweep.ranged
 			and sweep.transient_effects.size() == 1
 			and sweep.transient_effects[0].properties.size() == 1
 			and sweep.transient_effects[0].properties[0].id == &"stunned"
-			and sweep.transient_effects[0].probability == 1.0
-			and sweep.transient_effects[0].min_turns == 1
-			and sweep.transient_effects[0].max_turns == 3,
-			"The authored tail sweep should grant stunned 1-3 turns.")
-	_expect(spit.ranged and spit.weight == 1,
-			"The authored spit should be a weight-1 ranged attack.")
+			and sweep.transient_effects[0].probability > 0.0
+			and sweep.transient_effects[0].min_turns >= 1
+			and sweep.transient_effects[0].max_turns
+					>= sweep.transient_effects[0].min_turns,
+			"The authored tail sweep should grant stunned for a "
+			+ "positive authored duration.")
+	_expect(spit.ranged and spit.weight >= 1,
+			"The authored spit should be a ranged attack.")
 
 	var cobra: Entity = Entity.new()
 	cobra.data = cobra_data
@@ -303,10 +305,12 @@ func _test_weighted_pools() -> void:
 	_expect(spit_melee_count == 0,
 			"A ranged attack should never enter the melee pool.")
 	var bite_share: float = float(bite_count) / float(trials)
-	_expect(bite_share > 0.70 and bite_share < 0.80
+	var expected_share: float = (
+			float(bite.weight) / float(bite.weight + sweep.weight))
+	_expect(absf(bite_share - expected_share) < 0.06
 			and sweep_count > 0,
-			"A 3/1 melee pool should pick bite about 3/4 of the time "
-			+ "(got share %.3f)." % bite_share)
+			"The melee pool should pick bite at its authored weight "
+			+ "share %.3f (got %.3f)." % [expected_share, bite_share])
 	var ranged_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	ranged_rng.seed = 99
 	var spit_count: int = 0

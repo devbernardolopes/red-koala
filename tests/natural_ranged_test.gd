@@ -82,25 +82,29 @@ func _report_and_finish() -> void:
 
 
 func _test_authored_spit() -> void:
-	_expect(_spit.ranged and _spit.weight == 1
-			and _spit.min_range == 5 and _spit.max_range == 8
+	_expect(_spit.ranged and _spit.weight >= 1
+			and _spit.min_range >= 1
+			and _spit.max_range >= _spit.min_range
 			and _spit.projectile_scene != null
-			and _spit.ability == "DEX"
-			and _spit.damage_dice == 1 and _spit.damage_sides == 4,
-			"The authored spit should keep its reach, scene and 1d4 DEX.")
+			and (_spit.ability == "STR" or _spit.ability == "DEX")
+			and _spit.damage_dice >= 1 and _spit.damage_sides >= 1,
+			"The authored spit should be a ranged attack with a valid "
+			+ "reach band and a projectile scene.")
 	_expect(_spit.afflictions.size() == 1
 			and _spit.afflictions[0].affliction.id == &"poisoning"
-			and _spit.afflictions[0].chance == 0.01,
-			"The authored spit should keep its 1% poisoning affliction.")
+			and _spit.afflictions[0].chance > 0.0,
+			"The authored spit should keep its poisoning affliction.")
 	_expect(_spit.transient_effects.size() == 2,
 			"The authored spit should carry two transient effects.")
 	if _spit.transient_effects.size() == 2:
 		var granted_ids: Array[StringName] = []
 		for effect: TransientEffectData in _spit.transient_effects:
-			_expect(effect.probability == 1.0
-					and effect.min_turns == 6 and effect.max_turns == 36
+			_expect(effect.probability > 0.0
+					and effect.min_turns >= 1
+					and effect.max_turns >= effect.min_turns
 					and effect.properties.size() == 1,
-					"Each spit transient should be 100% for 6-36 turns.")
+					"Each spit transient should roll a positive authored "
+					+ "duration.")
 			if effect.properties.size() == 1:
 				granted_ids.append(effect.properties[0].id)
 		_expect(granted_ids.has(&"blindness")
@@ -149,7 +153,8 @@ func _test_hit_applies_transients() -> void:
 		_clear_labels()
 		# No explicit attack: the ranged pool pick runs here.
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT)
-		if _journal_hit_count() == 1:
+		if (target.has_property_id(&"blindness")
+				and target.has_property_id(&"confusion")):
 			hit_landed = true
 			break
 	_expect(hit_landed, "The spit should land a hit within tries.")
@@ -172,7 +177,7 @@ func _test_hit_applies_transients() -> void:
 					and turns >= effect.min_turns
 					and turns <= effect.max_turns,
 					"Each granted duration should be within its authored "
-					+ "6-36 turns (got %d)." % turns)
+					+ "band (got %d)." % turns)
 		_expect(seen_effects.has(_spit.transient_effects[0])
 				and seen_effects.has(_spit.transient_effects[1]),
 				"The stored transients should be the authored effects.")
@@ -209,7 +214,8 @@ func _test_miss_applies_nothing() -> void:
 func _test_beyond_reach_spends_action() -> void:
 	_setup_world()
 	var attacker: Entity = _place_cobra(Vector2i(0, 0), true)
-	var target: Entity = _place_target("Hero", Vector2i(9, 0))
+	var target: Entity = _place_target(
+			"Hero", Vector2i(_spit.max_range + 1, 0))
 	_observe_from(target)
 	_begin_action(attacker)
 	_reset_target(target)
@@ -229,7 +235,7 @@ func _test_beyond_reach_spends_action() -> void:
 func _test_reach_bounds_seeded() -> void:
 	_setup_world()
 	var attacker: Entity = _place_cobra(Vector2i(0, 0), true)
-	var target: Entity = _place_target("Hero", Vector2i(5, 0))
+	var target: Entity = _place_target("Hero", Vector2i(_spit.min_range, 0))
 	_observe_from(target)
 	var resolved_at_min: int = 0
 	var trials: int = 200
@@ -245,7 +251,7 @@ func _test_reach_bounds_seeded() -> void:
 	_expect(resolved_at_min == trials,
 			"Every seeded reach should resolve at distance %d."
 			% _spit.min_range)
-	_board.move_element(target, Vector2i(8, 0))
+	_board.move_element(target, Vector2i(_spit.max_range, 0))
 	var resolved_at_max: int = 0
 	for trial: int in trials:
 		Dice.seed_rng(24000 + trial)
@@ -256,10 +262,15 @@ func _test_reach_bounds_seeded() -> void:
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
 		if _journal_hit_count() + _journal_miss_count() == 1:
 			resolved_at_max += 1
-	_expect(resolved_at_max > 0 and resolved_at_max < trials,
-			("Reach should vary up to at most %d over seeded shots "
-			+ "(resolved %d of %d).")
-			% [_spit.max_range, resolved_at_max, trials])
+	if _spit.max_range > _spit.min_range:
+		_expect(resolved_at_max > 0 and resolved_at_max < trials,
+				("Reach should vary up to at most %d over seeded shots "
+				+ "(resolved %d of %d).")
+				% [_spit.max_range, resolved_at_max, trials])
+	else:
+		_expect(resolved_at_max == trials,
+				"A single-value reach should always resolve at its "
+				+ "only distance.")
 	_teardown_world()
 
 

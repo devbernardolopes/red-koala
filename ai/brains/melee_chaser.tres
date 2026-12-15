@@ -5,6 +5,8 @@
 [ext_resource type="Script" uid="uid://coryx4pkgxtcn" path="res://scripts/ai/tasks/step_toward_target.gd" id="4_step"]
 [ext_resource type="Script" uid="uid://cr7u0c76yxiis" path="res://scripts/ai/tasks/wait_turn.gd" id="5_wait"]
 [ext_resource type="Script" uid="uid://xud4gim0kha0" path="res://scripts/ai/tasks/select_nearest_hostile.gd" id="6_select"]
+[ext_resource type="Script" uid="uid://dig52em0npqha" path="res://scripts/ai/tasks/target_in_natural_ranged_line.gd" id="7_rline"]
+[ext_resource type="Script" uid="uid://d1ui3hcdv8ox4" path="res://scripts/ai/tasks/natural_ranged_attack.gd" id="8_rattack"]
 
 [sub_resource type="BlackboardPlan" id="BlackboardPlan_6v4jx"]
 
@@ -21,6 +23,16 @@ script = ExtResource("3_attack")
 custom_name = "Attack when ready"
 children = [SubResource("BTCondition_melee"), SubResource("BTAction_attack")]
 
+[sub_resource type="BTCondition" id="BTCondition_rangedline"]
+script = ExtResource("7_rline")
+
+[sub_resource type="BTAction" id="BTAction_natattack"]
+script = ExtResource("8_rattack")
+
+[sub_resource type="BTSequence" id="BTSequence_ranged"]
+custom_name = "Ranged attack when lined up"
+children = [SubResource("BTCondition_rangedline"), SubResource("BTAction_natattack")]
+
 [sub_resource type="BTAction" id="BTAction_step"]
 script = ExtResource("4_step")
 
@@ -28,7 +40,7 @@ script = ExtResource("4_step")
 script = ExtResource("5_wait")
 
 [sub_resource type="BTSelector" id="BTSelector_root"]
-children = [SubResource("BTSequence_attack"), SubResource("BTAction_step"), SubResource("BTAction_wait")]
+children = [SubResource("BTSequence_attack"), SubResource("BTSequence_ranged"), SubResource("BTAction_step"), SubResource("BTAction_wait")]
 
 [sub_resource type="BTSequence" id="BTSequence_root"]
 children = [SubResource("BTAction_select"), SubResource("BTSelector_root")]
