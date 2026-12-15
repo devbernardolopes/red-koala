@@ -22,12 +22,24 @@ texture = ExtResource("2_prvcs")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="EquippedVisual" type="Node2D" parent="." unique_id=1685216498]
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1740098673]
+visible = false
 
-[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=768528513]
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1837717448]
+color = Color(0.7764706, 0.3254902, 1, 1)
+polygon = PackedVector2Array(-15.356373, -67.67521, -13.352608, -68.552284, -10.7676735, -67.77082, 0.51287425, -61.365757, 9.30788, -67.38843, 11.94611, -68.390114, 14.948156, -67.57961, 26.236809, -30.772625, 35.720833, 0.38915277, 41.924385, 40.62963, 65.92657, 85.36096, 1.00233, 73.83519, -60.9031, 83.72444, -40.161587, 36.53823, -35.54275, -0.8743789, -27.99864, -31.666653)
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual/Polygon2D" unique_id=868082660]
+color = Color(0.12591085, 0.12591085, 0.12591082, 1)
+polygon = PackedVector2Array(-55.60697, 80.61016, -26.79482, 3.1613774, -13.223309, -33.08884, -3.0695949, -42.363075, -0.18496433, -46.753162, 2.969852, -42.65067, 11.7768345, -32.910267, 26.241205, 11.554287, 60.981674, 82.62263, -0.33133465, 72.02365)
+
+[node name="EquippedVisualBKP" type="Node2D" parent="." unique_id=1685216498]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisualBKP" unique_id=768528513]
 color = Color(0.7764706, 0.3254902, 1, 1)
 polygon = PackedVector2Array(-4.4866495, -16.367958, -3.926278, -16.613237, -3.2033768, -16.394693, -0.048666, -14.603458, 2.4109402, -16.287754, 3.1487455, -16.567884, 3.9882956, -16.341223, 7.145273, -6.047804, 9.797569, 2.6668797, 11.532452, 13.920507, 18.244884, 26.430042, 0.088214874, 23.206753, -17.22422, 25.972374, -11.423661, 12.776309, -10.13196, 2.3135214, -8.022179, -6.297827)
 
-[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual/Polygon2D" unique_id=840639189]
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisualBKP/Polygon2D" unique_id=840639189]
 color = Color(0.12591085, 0.12591085, 0.12591082, 1)
 polygon = PackedVector2Array(-16.378489, 26.164085, -7.9725246, 3.568348, -4.013027, -7.007677, -1.0506744, -9.713442, -0.20908165, -10.994253, 0.71133804, -9.797348, 3.2807808, -6.955579, 7.5007706, 6.016985, 17.636326, 26.751225, -0.25178528, 23.658966)

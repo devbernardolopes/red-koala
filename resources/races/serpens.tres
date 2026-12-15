@@ -26,6 +26,7 @@ body = ExtResource("2_7bpf5")
 corpse_visual = ExtResource("2_gpjpm")
 talents = Array[ExtResource("4_gpjpm")]([ExtResource("7_gpjpm")])
 ability_caps = SubResource("Resource_w6jt6")
+base_speed = 4.0
 id = &"serpens"
 name = "Serpens"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"

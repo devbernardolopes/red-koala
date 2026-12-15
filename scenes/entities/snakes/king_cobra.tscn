@@ -2,8 +2,8 @@
 
 [ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_dugiy"]
 [ext_resource type="Resource" uid="uid://bjyj3tcsohm6" path="res://resources/entities/snakes/king_cobra.tres" id="2_0ldhp"]
+[ext_resource type="BehaviorTree" uid="uid://duqe8y21y1i6n" path="res://ai/brains/neutral_or_foe.tres" id="4_ikf5a"]
 [ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_jyarl"]
-[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="5_sxtak"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_0ldhp"]
 size = Vector2(64, 64)
@@ -15,6 +15,9 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_dugiy")
 skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
+level = 4
+facing = 6
+team = 3
 data = ExtResource("2_0ldhp")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
@@ -44,5 +47,5 @@ polygon = PackedVector2Array(-11, -25, -9, -16, -9, 3, -14, -4, -19, -13, -20, -
 
 [node name="BrainComponent" type="Node" parent="." unique_id=100991705]
 script = ExtResource("4_jyarl")
-behavior_tree = ExtResource("5_sxtak")
+behavior_tree = ExtResource("4_ikf5a")
 metadata/_custom_type_script = "uid://cy4bk2kt8auke"
