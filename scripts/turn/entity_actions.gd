@@ -1438,21 +1438,36 @@ func attack(entity: Entity, target: Entity,
 		killed = _resolve_strike(entity, target, _profile)
 		if killed:
 			break
+	# The killing strike already journalled the slaying and awarded XP.
 	last_attack_killed = killed
-	if killed:
-		Journal.slain(entity, target)
-		award_kill_xp(entity, target)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
 
 
-## Resolves one strike of a melee attack: the roll, its journal line and
-## labels, damage on a hit (followed by the profile's on-hit afflictions
-## and transient effects while the target lives) or the target's evasion
-## reaction on a miss. Returns whether this strike killed the target.
+## Resolves one strike of a melee attack through the shared outcome
+## helper, with typed damage and on-hit effects (see
+## [method _resolve_attack_outcome]). Returns whether the strike killed
+## the target.
 func _resolve_strike(entity: Entity, target: Entity,
 		profile: AttackProfile) -> bool:
+	return _resolve_attack_outcome(entity, target, profile, true, true)
+
+
+## The shared "resolve an attack against a target and apply the outcome"
+## core used by melee strikes, item ranged shots and natural ranged
+## shots: the roll, its journal line and labels, damage on a hit, the
+## slain line and XP on a kill, or the target's evasion reaction on a
+## miss. Returns whether the attack killed the target.
+##
+## [param use_typed_damage] applies the profile's damage element when it
+## has one; item ranged shots pass false to keep their historical untyped
+## damage. [param apply_on_hit_effects] rolls the profile's afflictions
+## and transient effects on a hit while the target lives; item ranged
+## shots pass false because their profiles carry neither.
+func _resolve_attack_outcome(entity: Entity, target: Entity,
+		profile: AttackProfile, use_typed_damage: bool,
+		apply_on_hit_effects: bool) -> bool:
 	var result: AttackResult = Combat.resolve_attack(entity, target, profile)
 	# Journal filters entity events against the displayed speaker's level.
 	Journal.attack_result(result, profile)
@@ -1463,17 +1478,20 @@ func _resolve_strike(entity: Entity, target: Entity,
 	if result.hit:
 		if profile.skill and profile.grants_skill:
 			entity.exercise_skill(profile.skill)
-		if profile.damage_element:
+		if use_typed_damage and profile.damage_element:
 			target.take_typed_damage(
 					result.damage, profile.damage_element.id, entity)
 		else:
 			target.take_damage(result.damage, entity)
 		result.killed = target.is_dead
-		if not target.is_dead:
+		if not target.is_dead and apply_on_hit_effects:
 			_apply_attack_afflictions(target, profile)
 			target.apply_transient_effects(profile.transient_effects, true)
 	else:
 		target.on_attack_evaded()
+	if result.killed:
+		Journal.slain(entity, target)
+		award_kill_xp(entity, target)
 	return result.killed
 
 
@@ -1620,24 +1638,77 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 
 	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
 	if is_instance_valid(target):
-		var result: AttackResult = Combat.resolve_attack(entity, target, profile)
-		Journal.attack_result(result, profile)
-		if not result.hit:
-			entity.show_floating_label("MISSED")
-		elif result.critical:
-			entity.show_floating_label("CRITICAL")
-		if result.hit:
-			if profile.skill:
-				entity.exercise_skill(profile.skill)
-			target.take_damage(result.damage, entity)
-			result.killed = target.is_dead
-		else:
-			target.on_attack_evaded()
-		last_attack_killed = result.killed
-		if result.killed:
-			Journal.slain(entity, target)
-			award_kill_xp(entity, target)
+		# Item ranged keeps its historical untyped damage and no on-hit
+		# effects; its profile grants_skill, so skill exercise is unchanged.
+		last_attack_killed = _resolve_attack_outcome(
+				entity, target, profile, false, false)
 
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Fires one natural ranged attack of [param entity] in [param direction],
+## picking from its ranged pool by weight with [_rng] when
+## [param natural_attack] is not given (false when the pool is empty). The
+## reach is rolled per shot in the attack's range, so the shot may fall
+## short of a farther target; the action is spent either way. No item is
+## dropped and no ammo is used. Like [method fire_ranged], only
+## single-tile entities fire.
+func fire_natural_ranged(entity: Entity, direction: Vector2i,
+		natural_attack: NaturalAttackData = null) -> bool:
+	if not _can_act(entity):
+		return false
+	if not is_instance_valid(entity) or entity.tile_size != 1:
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var dir: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if dir == Vector2i.ZERO:
+		return false
+	if dir.x != 0 and dir.y != 0:
+		var _origin: Vector2i = resolved_board.get_origin(entity)
+		if (resolved_board.is_projectile_solid(_origin + Vector2i(dir.x, 0))
+				or resolved_board.is_projectile_solid(_origin + Vector2i(0, dir.y))):
+			return false
+	var chosen_attack: NaturalAttackData = natural_attack
+	if not chosen_attack:
+		chosen_attack = Combat.pick_natural_attack(entity, true, _rng)
+	if not chosen_attack:
+		return false
+	if _stun_blocks(entity):
+		return true
+	var reach_min: int = mini(chosen_attack.min_range, chosen_attack.max_range)
+	var reach_max: int = maxi(chosen_attack.min_range, chosen_attack.max_range)
+	var reach: int = _rng.randi_range(reach_min, reach_max)
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var trace: Dictionary = resolved_board.trace_projectile(
+			origin, dir, reach, entity)
+	var target: Entity = trace.get("hit") as Entity
+	var landing: Vector2i = trace.get("landing") as Vector2i
+	entity.face(dir)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(dir))
+	var entity_level: Level = Level.of(entity)
+	if (chosen_attack.projectile_scene and entity_level and universe
+			and entity_level == Level.of(universe.current_player_entity)):
+		var attack_name: String = chosen_attack.name
+		if attack_name.is_empty():
+			attack_name = String(chosen_attack.id).replace("_", " ")
+		_spawn_projectile_visual(entity, chosen_attack.projectile_scene,
+				origin, landing, dir, chosen_attack.damage_element,
+				attack_name)
+	var profile: AttackProfile = Combat.natural_ranged_profile(
+			entity, chosen_attack)
+	last_attack_killed = false
+	if is_instance_valid(target):
+		last_attack_killed = _resolve_attack_outcome(
+				entity, target, profile, true, true)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
@@ -2127,21 +2198,36 @@ func _resolve_magic_teleport(entity: Entity, source: MagicSource,
 
 func _spawn_magic_projectile(entity: Entity, source: MagicSource,
 		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i) -> void:
-	if source.projectile_scene == null:
-		push_warning("%s: the effect has no projectile scene"
-				% source.get_display_name())
+	var effect: MagicEffectData = source.effect
+	_spawn_projectile_visual(entity, source.projectile_scene, origin_tile,
+			landing_tile, dir,
+			effect.damage_element if effect else null,
+			source.get_display_name())
+
+
+## Spawns one visual-only [Projectile] from [param scene] flying from
+## [param origin_tile] to [param landing_tile] under the entity level's
+## projectiles node. It only actually flies on the player's current
+## level; anywhere else it is freed immediately, since callers resolve
+## hits themselves. [param display_name] names warnings about a missing
+## scene or a scene whose root is not a [Projectile].
+func _spawn_projectile_visual(entity: Entity, scene: PackedScene,
+		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i,
+		element: ResistanceData = null,
+		display_name: String = "projectile") -> void:
+	if scene == null:
+		push_warning("%s: no projectile scene" % display_name)
 		return
-	var instance: Node = source.projectile_scene.instantiate()
+	var instance: Node = scene.instantiate()
 	var projectile: Projectile = instance as Projectile
 	if not projectile:
 		instance.free()
 		push_warning("%s: projectile scene root is not a Projectile"
-				% source.get_display_name())
+				% display_name)
 		return
 	projectile.in_board = false
-	var effect: MagicEffectData = source.effect
-	if effect and effect.damage_element:
-		projectile.element = effect.damage_element
+	if element:
+		projectile.element = element
 	var entity_level: Level = Level.of(entity)
 	var parent_node: Node = self
 	if entity_level:

@@ -25,9 +25,28 @@ extends BaseData
 ## strike of that action uses it. See [method Combat.pick_natural_attack].
 @export_range(1, 100) var weight: int = 1
 ## Whether this is a ranged attack. Ranged attacks form their own pool and
-## never enter melee selection; their reach and projectile scene arrive
-## with the natural ranged execution.
+## never enter melee selection.
 @export var ranged: bool = false
+## Shortest reach of a ranged attack, rolled per shot like a wand's. The
+## shot falls short when the roll is below the target's distance. Setting
+## either bound keeps [member min_range] at or below [member max_range].
+## Only meaningful when [member ranged] is true.
+@export_range(1, 20) var min_range: int = 1:
+	set(value):
+		min_range = clampi(value, 1, 20)
+		if min_range > max_range:
+			max_range = min_range
+## Longest reach of a ranged attack, rolled per shot like a wand's. Only
+## meaningful when [member ranged] is true.
+@export_range(1, 20) var max_range: int = 8:
+	set(value):
+		max_range = clampi(value, 1, 20)
+		if max_range < min_range:
+			min_range = max_range
+## Visual-only projectile flown from the attacker to the landing tile on
+## the player's level. Null means no visual is spawned. Only meaningful
+## when [member ranged] is true.
+@export var projectile_scene: PackedScene = null
 ## Afflictions each landed strike may inflict on the target, rolled
 ## independently per strike. See [class AttackAffliction].
 @export var afflictions: Array[AttackAffliction] = []

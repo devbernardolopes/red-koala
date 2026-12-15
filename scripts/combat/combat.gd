@@ -163,20 +163,45 @@ static func attack_profile(entity: Entity,
 		chosen_attack = pick_natural_attack(
 				entity, false, rng if rng else Dice.rng)
 	if chosen_attack:
-		profile.natural_attack = chosen_attack
-		profile.attack_bonus = chosen_attack.attack_bonus
-		profile.damage_dice = chosen_attack.damage_dice
-		profile.damage_sides = chosen_attack.damage_sides
-		profile.damage_bonus = chosen_attack.damage_bonus
-		profile.ability = StringName(chosen_attack.ability)
-		profile.is_ranged = chosen_attack.ranged
-		profile.grants_skill = false
-		profile.strikes = chosen_attack.strikes
-		profile.afflictions = chosen_attack.afflictions.duplicate()
-		profile.transient_effects = chosen_attack.transient_effects.duplicate()
-		if chosen_attack.damage_type:
-			profile.damage_type = chosen_attack.damage_type.id
-		profile.damage_element = chosen_attack.damage_element
+		profile = _natural_profile(chosen_attack)
+	return profile
+
+
+## The profile of one natural ranged shot by [param entity] with
+## [param natural_attack]: a single strike (one shot per action) with the
+## attack's ability, dice, bonuses, damage type and element, afflictions
+## and transient effects, granting no weapon skill.
+static func natural_ranged_profile(entity: Entity,
+		natural_attack: NaturalAttackData) -> AttackProfile:
+	var profile: AttackProfile = AttackProfile.new()
+	profile.damage_sides = 1
+	if not is_instance_valid(entity) or not natural_attack:
+		return profile
+	profile = _natural_profile(natural_attack)
+	profile.is_ranged = true
+	profile.strikes = 1
+	return profile
+
+
+## A profile built purely from [param natural_attack]'s authored fields.
+static func _natural_profile(
+		natural_attack: NaturalAttackData) -> AttackProfile:
+	var profile: AttackProfile = AttackProfile.new()
+	profile.damage_sides = 1
+	profile.natural_attack = natural_attack
+	profile.attack_bonus = natural_attack.attack_bonus
+	profile.damage_dice = natural_attack.damage_dice
+	profile.damage_sides = natural_attack.damage_sides
+	profile.damage_bonus = natural_attack.damage_bonus
+	profile.ability = StringName(natural_attack.ability)
+	profile.is_ranged = natural_attack.ranged
+	profile.grants_skill = false
+	profile.strikes = natural_attack.strikes
+	profile.afflictions = natural_attack.afflictions.duplicate()
+	profile.transient_effects = natural_attack.transient_effects.duplicate()
+	if natural_attack.damage_type:
+		profile.damage_type = natural_attack.damage_type.id
+	profile.damage_element = natural_attack.damage_element
 	return profile
 
 

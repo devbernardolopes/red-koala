@@ -6,6 +6,11 @@
 [ext_resource type="Resource" uid="uid://dqyuuedr8rvuh" path="res://resources/damages/strike.tres" id="4_sq28l"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="5_gmn23"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_odxg6"]
+[ext_resource type="PackedScene" uid="uid://jwoc2ms83qbp" path="res://scenes/projectiles/poison_projectile.tscn" id="6_prj01"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="8_bli01"]
+[ext_resource type="Resource" uid="uid://rqecftaus8b7" path="res://resources/properties/confusion.tres" id="9_con01"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="10_8nk4x"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="10_prp01"]
 
 [sub_resource type="Resource" id="Resource_slo3k"]
 script = ExtResource("1_x7g5j")
@@ -13,13 +18,32 @@ affliction = ExtResource("2_odxg6")
 chance = 0.01
 metadata/_custom_type_script = "uid://dym6vx76xldc4"
 
+[sub_resource type="Resource" id="Resource_bli01"]
+script = ExtResource("6_odxg6")
+min_turns = 6
+max_turns = 36
+properties = Array[ExtResource("10_prp01")]([ExtResource("8_bli01")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_con01"]
+script = ExtResource("6_odxg6")
+min_turns = 6
+max_turns = 36
+properties = Array[ExtResource("10_prp01")]([ExtResource("9_con01")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
 [resource]
 script = ExtResource("5_gmn23")
 ability = "DEX"
 damage_type = ExtResource("4_sq28l")
 damage_element = ExtResource("3_kw486")
+weight = 4
 ranged = true
+min_range = 5
+max_range = 12
+projectile_scene = ExtResource("6_prj01")
 afflictions = Array[ExtResource("1_x7g5j")]([SubResource("Resource_slo3k")])
+transient_effects = Array[ExtResource("6_odxg6")]([SubResource("Resource_bli01"), SubResource("Resource_con01")])
 id = &"king_cobra_spit"
 name = "King Cobra Spit"
 metadata/_custom_type_script = "uid://dp5bab64eybjk"
