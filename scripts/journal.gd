@@ -481,6 +481,12 @@ func cant_speak(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't speak" % _actor_name(actor))
 
 
+func stumbled(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s stumbles" % _actor_name(actor))
+
+
 func threw(actor: Entity, item: Item) -> void:
 	_add_for(actor, "%s threw %s" % [_actor_name(actor), _item_name(item)],
 			"%s threw %s" % [

@@ -451,8 +451,9 @@ func _process_held_move(delta: float) -> void:
 		_cancel_held_move()
 		return
 	var killed: bool = turn_manager.actions.last_attack_killed
+	var redirected: bool = turn_manager.actions.last_move_redirected
 	turn_manager.on_player_action()
-	if killed:
+	if killed or redirected:
 		_cancel_held_move()
 		return
 	held_move.cooldown = HeldMove.REPEAT_INTERVAL
@@ -659,8 +660,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not turn_manager.actions.has_acted():
 		return
 	var killed: bool = turn_manager.actions.last_attack_killed
+	var redirected: bool = turn_manager.actions.last_move_redirected
 	turn_manager.on_player_action()
-	if not killed:
+	if not killed and not redirected:
 		held_move.start(move_action, actor)
 	get_viewport().set_input_as_handled()
 
@@ -1055,8 +1057,9 @@ func _process_path_move(delta: float) -> void:
 		_use_path_stairs(actor, _path_move_target as Stairs)
 		return
 	var attacked: bool = turn_manager.actions.last_attack_killed or not moved
+	var redirected: bool = turn_manager.actions.last_move_redirected
 	turn_manager.on_player_action()
-	if finish_action or attacked or moved_to_unexpected_origin:
+	if finish_action or attacked or moved_to_unexpected_origin or redirected:
 		_cancel_path_move()
 		return
 	_path_move_cooldown = HeldMove.REPEAT_INTERVAL

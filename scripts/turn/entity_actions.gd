@@ -21,6 +21,20 @@ var board: Board = null
 ## Kept untyped to avoid a dependency cycle with the universe script.
 var universe = null
 var perception: Perception = null
+## Chance (0..1) that a confused entity's movement attempt is replaced by
+## a random alternative. A member so tests can force 0.0 / 1.0.
+var confusion_chance: float = 0.25
+## Randomness for the confusion chance roll and the alternative pick.
+## A member so tests can seed it or count rolls through it.
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Set only while [method bump] (or a confused redirect) drives its inner
+## [method move] call, so that call does not roll for confusion again.
+var _move_from_bump: bool = false
+## Whether the most recent move/bump attempt was replaced by a confused
+## redirect. Reset in [method begin_turn]; the universe reads it before
+## resolving the turn so held-key and click-to-move routes cancel after
+## a redirect instead of continuing along a stale direction.
+var last_move_redirected: bool = false
 
 ## Energy spent by the most recent action. Actions may override this when
 ## variable costs are introduced.
@@ -53,8 +67,10 @@ func begin_turn(actor: Entity) -> void:
 	var actor_level: Level = Level.of(actor)
 	board = actor_level.board if actor_level else null
 	_acted = false
+	_move_from_bump = false
 	last_cost = TurnManager.ACTION_COST
 	last_attack_killed = false
+	last_move_redirected = false
 	last_throw = {}
 
 
@@ -226,6 +242,12 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
+	# Confusion rolls once per attempt: here for direct move() callers (CPU
+	# tasks), in bump() for player-facing attempts (which then drive their
+	# inner move flagged, so it cannot roll twice).
+	if not _move_from_bump and _attempt_confused_redirect(
+			entity, resolved_board, dir):
+		return _acted
 	if Encumbrance.blocks_movement(entity.encumbrance_level):
 		if entity.is_playable:
 			Journal.too_heavy(entity)
@@ -265,6 +287,124 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	_auto_take(entity)
 	_acted = true
 	return true
+
+
+## Rolls once for a confused movement attempt in direction [param dir] and,
+## on a hit with at least one alternative, replaces the attempt: a random
+## step candidate is stepped (through [method bump]'s flagged inner move,
+## so no prompts fire and no second roll happens) or a random attack
+## candidate is attacked, any team. Returns whether the attempt was
+## replaced, regardless of whether the replacement then spent the action;
+## callers return [member _acted] in that case. With no candidates the
+## original attempt proceeds untouched and unlabelled.
+func _attempt_confused_redirect(entity: Entity, resolved_board: Board,
+		dir: Vector2i) -> bool:
+	if not entity.has_property_id(&"confusion"):
+		return false
+	if _rng.randf() >= confusion_chance:
+		return false
+	var step_candidates: Array[Vector2i] = _confused_step_candidates(
+			entity, resolved_board, dir)
+	var attack_candidates: Array[Entity] = _confused_attack_candidates(
+			entity, resolved_board, dir)
+	var total: int = step_candidates.size() + attack_candidates.size()
+	if total == 0:
+		return false
+	var pick: int = _rng.randi_range(0, total - 1)
+	last_move_redirected = true
+	entity.show_floating_label("CONFUSED")
+	Journal.stumbled(entity)
+	if entity.is_playable and universe:
+		universe._cancel_held_move()
+	if pick < step_candidates.size():
+		_move_from_bump_flagged(entity, step_candidates[pick])
+	else:
+		attack(entity, attack_candidates[pick - step_candidates.size()])
+	return true
+
+
+## Every direction other than the attempted one whose step would physically
+## succeed under [method move]'s rules, including teleport pads, hazards,
+## holes and pushable blocks.
+func _confused_step_candidates(entity: Entity, resolved_board: Board,
+		dir: Vector2i) -> Array[Vector2i]:
+	var result: Array[Vector2i] = []
+	for candidate_dir: Vector2i in Board.NEIGHBOURS:
+		if candidate_dir == dir:
+			continue
+		if _can_confused_step(entity, resolved_board, candidate_dir):
+			result.append(candidate_dir)
+	return result
+
+
+## Whether one step in [param dir] would physically succeed, mirroring
+## [method move]: diagonal corner checks, then a pushable non-walkable
+## element only when the push itself is not blocked, otherwise occupancy
+## under the entity's move mode.
+func _can_confused_step(entity: Entity, resolved_board: Board,
+		dir: Vector2i) -> bool:
+	var mode: Helper.MoveMode = entity.get_move_mode()
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var move_to: Vector2i = origin + dir
+	if dir.x != 0 and dir.y != 0:
+		if (not resolved_board.can_occupy(
+					entity, origin + Vector2i(dir.x, 0), mode)
+				or not resolved_board.can_occupy(
+					entity, origin + Vector2i(0, dir.y), mode)):
+			return false
+	if entity.tile_size == 1:
+		for element: Base in resolved_board.get_elements_at(move_to):
+			if element.walkable:
+				continue
+			if element.pushable:
+				return not _is_push_blocked(
+						resolved_board, element, dir, move_to)
+			if mode != Helper.MoveMode.PHASE:
+				return false
+			break
+	return resolved_board.can_occupy(entity, move_to, mode)
+
+
+## Every distinct living entity in an adjacent tile (never the one in the
+## attempted direction) that [param entity] can currently see and can reach
+## with an adjacent attack, any team. Sight alone decides: invisibility,
+## see-invisible and blindness are all perception's business; touch-sense
+## is not consulted here.
+func _confused_attack_candidates(entity: Entity, resolved_board: Board,
+		dir: Vector2i) -> Array[Entity]:
+	var result: Array[Entity] = []
+	if not perception:
+		return result
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var attempted_tile: Vector2i = origin + dir
+	for step_dir: Vector2i in Board.NEIGHBOURS:
+		for element: Base in resolved_board.get_elements_at(origin + step_dir):
+			if not element is Entity:
+				continue
+			var target: Entity = element as Entity
+			if (not is_instance_valid(target) or target == entity
+					or target.is_dead or result.has(target)):
+				continue
+			if Board.footprint_cells(
+					resolved_board.get_origin(target),
+					target.tile_size).has(attempted_tile):
+				continue
+			if not perception.can_see(entity, target):
+				continue
+			if not resolved_board.can_reach_adjacent_attack(entity, target):
+				continue
+			result.append(target)
+	return result
+
+
+## [method move] with the bump flag set for exactly that call, so a
+## confused redirect's step (and bump's own step) cannot roll twice. The
+## flag is cleared here on the way out, whichever path move() took.
+func _move_from_bump_flagged(entity: Entity, dir: Vector2i) -> bool:
+	_move_from_bump = true
+	var result: bool = move(entity, dir)
+	_move_from_bump = false
+	return result
 
 
 ## Takes an item or selected stack from the tile the entity is standing on.
@@ -1503,6 +1643,10 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
+	# Confusion rolls once, here, before any prompt: a redirect replaces
+	# the whole attempt (no interaction, hazard, hole or stairs prompts).
+	if _attempt_confused_redirect(entity, resolved_board, dir):
+		return _acted
 	var target_tile: Vector2i = resolved_board.get_origin(entity) + dir
 	var bumped_unseen_entity: bool = false
 	for element: Base in resolved_board.get_elements_at(target_tile):
@@ -1589,7 +1733,7 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		if universe:
 			universe._cancel_held_move()
 		return false
-	var moved: bool = move(entity, dir)
+	var moved: bool = _move_from_bump_flagged(entity, dir)
 	if moved and prompt_stairs and entity.is_playable:
 		for element: Base in resolved_board.get_elements_at(
 				resolved_board.get_origin(entity)):
