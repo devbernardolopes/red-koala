@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_ahwi5"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="6_d1i2i"]
 [ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="7_bayhe"]
-[ext_resource type="Script" path="res://resources/scroll_outcome_data.gd" id="8_outcome"]
+[ext_resource type="Script" uid="uid://dm5l3esbnpy07" path="res://resources/scroll_outcome_data.gd" id="8_outcome"]
 
 [sub_resource type="Resource" id="Resource_rc_confused_cursed"]
 script = ExtResource("8_outcome")
@@ -44,11 +44,11 @@ result_modifier = 1
 
 [resource]
 script = ExtResource("7_bayhe")
-weight = 0.25
-material = ExtResource("4_vi21f")
 behavior = 2
-id = &"scroll_of_remove_curse"
-name = "Scroll of Remove Curse"
 outcomes = Array[ExtResource("8_outcome")]([SubResource("Resource_rc_calm_cursed"), SubResource("Resource_rc_calm_none"), SubResource("Resource_rc_calm_blessed")])
 confused_outcomes = Array[ExtResource("8_outcome")]([SubResource("Resource_rc_confused_cursed"), SubResource("Resource_rc_confused_none"), SubResource("Resource_rc_confused_blessed")])
+weight = 0.25
+material = ExtResource("4_vi21f")
+id = &"scroll_of_remove_curse"
+name = "Scroll of Remove Curse"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

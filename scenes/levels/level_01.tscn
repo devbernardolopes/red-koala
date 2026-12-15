@@ -704,7 +704,6 @@ skin_color = Color(0, 0, 0, 1)
 position = Vector2(15328, 14944)
 entity_class = ExtResource("73_66qyd")
 display_name = "Neela"
-skin_color = Color(0.5890956, 0.5890956, 0.5890956, 1)
 ability_adjust = SubResource("Resource_m2qgp")
 fov = 6
 known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
