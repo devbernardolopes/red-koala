@@ -378,10 +378,11 @@ func _test_stub_behaviors() -> void:
 	var charging_scroll: Item = _make_scroll_item(_charging_data, actor)
 	_begin_action(actor)
 	Journal.clear()
-	_expect(not _actions.read(actor, charging_scroll)
-			and actor.inventory.has(charging_scroll)
-			and not _actions.has_acted(),
-			"Charging should stub-refuse even while confused.")
+	_expect(_actions.read(actor, charging_scroll)
+			and not actor.inventory.has(charging_scroll)
+			and _actions.has_acted(),
+			"A confused Charging read should resolve and consume the "
+			+ "scroll (its full paths are covered by the charging tests).")
 
 
 func _make_entity_data() -> EntityData:

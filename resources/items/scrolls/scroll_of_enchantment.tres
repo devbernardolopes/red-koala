@@ -7,7 +7,7 @@
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="2_kxeiu"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_kwkjj"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="4_nn602"]
-[ext_resource type="Script" path="res://resources/scroll_outcome_data.gd" id="5_outcome"]
+[ext_resource type="Script" uid="uid://dm5l3esbnpy07" path="res://resources/scroll_outcome_data.gd" id="5_outcome"]
 
 [sub_resource type="Resource" id="Resource_ench_cursed"]
 script = ExtResource("5_outcome")
@@ -19,22 +19,19 @@ max_amount = -1
 [sub_resource type="Resource" id="Resource_ench_none"]
 script = ExtResource("5_outcome")
 target_mode = 2
-min_amount = 1
-max_amount = 1
 
 [sub_resource type="Resource" id="Resource_ench_blessed"]
 script = ExtResource("5_outcome")
 mystic_modifier = 1
 target_mode = 2
-min_amount = 1
 max_amount = 3
 
 [resource]
 script = ExtResource("1_y7dnu")
 behavior = 1
+outcomes = Array[ExtResource("5_outcome")]([SubResource("Resource_ench_cursed"), SubResource("Resource_ench_none"), SubResource("Resource_ench_blessed")])
 weight = 0.25
 material = ExtResource("2_kxeiu")
 id = &"scroll_of_enchantment"
 name = "Scroll of Enchantment"
-outcomes = Array[ExtResource("5_outcome")]([SubResource("Resource_ench_cursed"), SubResource("Resource_ench_none"), SubResource("Resource_ench_blessed")])
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"

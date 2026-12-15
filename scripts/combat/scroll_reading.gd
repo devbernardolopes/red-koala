@@ -56,12 +56,32 @@ static func panel_title(scroll_data: ScrollData) -> String:
 	return "Which item?"
 
 
+## Whether [param item] is a Charging candidate right now: chargeable and
+## below its maximum.
+static func is_charge_candidate(item: Item) -> bool:
+	return (is_instance_valid(item) and item.is_chargeable()
+			and item.get_charges() < item.get_max_charges())
+
+
+## The amount one read rolls from [param outcome]: a single roll over its
+## range, or the fixed minimum when the range is a single value.
+static func roll_outcome_amount(outcome: ScrollOutcomeData,
+		rng: RandomNumberGenerator = null) -> int:
+	if not outcome:
+		return 0
+	if outcome.max_amount <= outcome.min_amount:
+		return outcome.min_amount
+	var roller: RandomNumberGenerator = (
+			rng if rng else RandomNumberGenerator.new())
+	return roller.randi_range(outcome.min_amount, outcome.max_amount)
+
+
 ## Refusal for a scroll behaviour with no reading logic yet: one Journal
 ## line, no turn spent and the scroll kept (the caller returns false
 ## without committing).
 static func stub_refusal(entity: Entity, item: Item) -> void:
-	# TODO(scrolls): REMOVE_CURSE, CHARGING and DESTRUCTION behaviours end
-	# here until their reading paths land.
+	# TODO(scrolls): REMOVE_CURSE and DESTRUCTION behaviours end here
+	# until their reading paths land.
 	if (is_instance_valid(entity) and entity.is_playable
 			and is_instance_valid(item)):
 		Journal.add("%s does nothing yet" % item.get_display_name())

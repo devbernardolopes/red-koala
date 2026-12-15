@@ -514,9 +514,98 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 				return false
 			scroll_target_requested.emit(entity, item, candidates)
 			return false
+		ScrollData.Behavior.CHARGING:
+			if confused:
+				return _read_confused_charging(
+						entity, item, scroll, resolved_board, in_inventory)
+			var outcome: ScrollOutcomeData = scroll.get_outcome(
+					item.mystic_modifier, false)
+			if not outcome:
+				Journal.nothing_happened(entity)
+				return false
+			match outcome.target_mode:
+				ScrollOutcomeData.TargetMode.RANDOM:
+					return _read_random_charging(
+							entity, item, resolved_board, in_inventory,
+							outcome)
+				ScrollOutcomeData.TargetMode.PANEL:
+					if not entity.is_playable:
+						return false
+					var candidates: Array[Dictionary] = (
+							ItemCandidates.collect(
+									entity, resolved_board,
+									Callable(ScrollReading,
+											&"is_charge_candidate")))
+					if candidates.is_empty():
+						Journal.nothing_to_charge(entity)
+						return false
+					scroll_target_requested.emit(entity, item, candidates)
+					return false
+				_:
+					Journal.nothing_happened(entity)
+					return false
 		_:
 			ScrollReading.stub_refusal(entity, item)
 			return false
+
+
+## The confused Charging read: restores the rolled mana (the amount actually
+## restored is journalled, zero when already full) and consumes the scroll.
+## Commits first, so the read line precedes the result.
+func _read_confused_charging(entity: Entity, item: Item,
+		scroll: ScrollData, resolved_board: Board,
+		in_inventory: bool) -> bool:
+	var outcome: ScrollOutcomeData = scroll.get_outcome(
+			item.mystic_modifier, true)
+	if not outcome:
+		Journal.nothing_happened(entity)
+		return false
+	var amount: int = ScrollReading.roll_outcome_amount(outcome, _rng)
+	entity.commit_read(item)
+	var restored: int = entity.restore_mana(amount)
+	Journal.restored_mana(entity, restored)
+	return _finish_read(entity, item, resolved_board, in_inventory)
+
+
+## The calm RANDOM Charging read (cursed): charges one uniformly picked
+## candidate entry below its maximum and consumes the scroll. No candidate
+## journals and refuses without committing.
+func _read_random_charging(entity: Entity, item: Item,
+		resolved_board: Board, in_inventory: bool,
+		outcome: ScrollOutcomeData) -> bool:
+	var candidates: Array[Dictionary] = ItemCandidates.collect(
+			entity, resolved_board,
+			Callable(ScrollReading, &"is_charge_candidate"))
+	if candidates.is_empty():
+		Journal.nothing_to_charge(entity)
+		return false
+	var entry: Dictionary = ItemCandidates.pick_random(candidates, _rng)
+	var charged_items: Array[Item] = []
+	for entry_item: Variant in entry.get("items", []):
+		if entry_item is Item:
+			charged_items.append(entry_item)
+	if charged_items.is_empty():
+		Journal.nothing_to_charge(entity)
+		return false
+	var amount: int = ScrollReading.roll_outcome_amount(outcome, _rng)
+	entity.commit_read(item)
+	var added: int = _charge_items(
+			charged_items, amount, outcome.fill_to_max)
+	Journal.charged(entity, charged_items[0], added)
+	return _finish_read(entity, item, resolved_board, in_inventory)
+
+
+## Adds [param amount] charges to every item in [param items] (or fills each
+## to its maximum when [param fill_to_max] is set). Returns the total added.
+func _charge_items(items: Array[Item], amount: int,
+		fill_to_max: bool) -> int:
+	var total_added: int = 0
+	for item: Item in items:
+		var wanted: int = amount
+		if fill_to_max:
+			wanted = item.get_max_charges() - item.get_charges()
+		total_added += item.add_charges(wanted)
+	return total_added
 
 
 ## Whether [param effect] can resolve for a scroll read, which has no aim
@@ -598,6 +687,10 @@ func apply_scroll_to_items(entity: Entity, scroll_item: Item,
 			return _apply_enchantment_to_items(
 					entity, scroll_item, scroll_data, items,
 					resolved_board, in_inventory)
+		ScrollData.Behavior.CHARGING:
+			return _apply_charging_to_items(
+					entity, scroll_item, scroll_data, items,
+					resolved_board, in_inventory)
 	return false
 
 
@@ -621,11 +714,36 @@ func _apply_enchantment_to_items(entity: Entity, scroll_item: Item,
 			valid_items.append(item)
 	if valid_items.is_empty():
 		return false
-	var delta: int = outcome.min_amount
-	if outcome.max_amount > outcome.min_amount:
-		delta = _rng.randi_range(outcome.min_amount, outcome.max_amount)
+	var delta: int = ScrollReading.roll_outcome_amount(outcome, _rng)
 	entity.commit_read(scroll_item)
 	Enchanting.apply(entity, valid_items, delta, _rng)
+	return _finish_read(entity, scroll_item, resolved_board, in_inventory)
+
+
+## The Charging resolver for [method apply_scroll_to_items]: rolls the
+## authored outcome's amount once (or fills to the maximum), charges the
+## whole entry and consumes the scroll. A scroll with no matching PANEL
+## outcome journals and refuses before committing.
+func _apply_charging_to_items(entity: Entity, scroll_item: Item,
+		scroll_data: ScrollData, items: Array[Item], resolved_board: Board,
+		in_inventory: bool) -> bool:
+	var outcome: ScrollOutcomeData = scroll_data.get_outcome(
+			scroll_item.mystic_modifier, false)
+	if (not outcome
+			or outcome.target_mode != ScrollOutcomeData.TargetMode.PANEL):
+		Journal.nothing_happened(entity)
+		return false
+	var valid_items: Array[Item] = []
+	for item: Item in items:
+		if ScrollReading.is_charge_candidate(item):
+			valid_items.append(item)
+	if valid_items.is_empty():
+		return false
+	var amount: int = ScrollReading.roll_outcome_amount(outcome, _rng)
+	entity.commit_read(scroll_item)
+	var added: int = _charge_items(
+			valid_items, amount, outcome.fill_to_max)
+	Journal.charged(entity, valid_items[0], added)
 	return _finish_read(entity, scroll_item, resolved_board, in_inventory)
 
 

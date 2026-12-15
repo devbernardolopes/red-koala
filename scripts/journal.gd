@@ -62,6 +62,15 @@ func drank(actor: Entity, item: Item) -> void:
 				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
+## [param added] charges were added to [param item] by [param actor].
+func charged(actor: Entity, item: Item, added: int) -> void:
+	_add_for(actor,
+			"%s charged %s by %d" % [_actor_name(actor), _item_name(item), added],
+			"%s charged %s by %d" % [
+				_rich_actor_name(actor),
+				_item_name(item, true, true, true), added])
+
+
 func ranged_shot(actor: Entity, projectile: Item, launcher: Item = null) -> void:
 	var projectile_name: String = _item_name(projectile)
 	var rich_projectile_name: String = _item_name(projectile, true, true, true)
@@ -269,6 +278,15 @@ func gained_mana_points(actor: Entity, amount: int) -> void:
 	if amount <= 0:
 		return
 	_add_for(actor, "%s gained +%d mana points" % [_actor_name(actor), amount])
+
+
+## Mana actually restored by an effect, zero when the pool was already full.
+func restored_mana(actor: Entity, amount: int) -> void:
+	if amount <= 0:
+		_add_for(actor, "%s restored no mana" % _actor_name(actor))
+	else:
+		_add_for(actor,
+				"%s restored %d mana points" % [_actor_name(actor), amount])
 
 
 func leveled_up(actor: Entity, level: int) -> void:
@@ -560,6 +578,12 @@ func nothing_to_enchant(actor: Entity = null) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable:
 		return
 	_add_for(actor, "%s has nothing to enchant" % _actor_name(actor))
+
+
+func nothing_to_charge(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s has nothing to charge" % _actor_name(actor))
 
 
 func stumbled(actor: Entity = null) -> void:

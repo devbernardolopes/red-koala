@@ -180,6 +180,27 @@ func reveal_mystic_modifier() -> void:
 	mystic_changed.emit()
 
 
+## Whether this item can hold charges (wands do). Non-chargeable items
+## report no charges and refuse additions.
+func is_chargeable() -> bool:
+	return false
+
+
+## Current charge count; see [method is_chargeable].
+func get_charges() -> int:
+	return 0
+
+
+## Maximum charges this item can hold; see [method is_chargeable].
+func get_max_charges() -> int:
+	return 0
+
+
+## Adds charges up to the maximum and returns how many were actually added.
+func add_charges(_amount: int) -> int:
+	return 0
+
+
 ## Plays a visual-only flight. Logic placement and board registration are owned
 ## by the action layer, so this method never changes board state.
 func play_flight(from_world: Vector2, to_world: Vector2,

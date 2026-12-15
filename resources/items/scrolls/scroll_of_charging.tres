@@ -7,12 +7,48 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_0gkjx"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_0y21n"]
 [ext_resource type="Script" uid="uid://dpr8pri0oyef6" path="res://resources/scroll_data.gd" id="6_pqq8f"]
+[ext_resource type="Script" uid="uid://dm5l3esbnpy07" path="res://resources/scroll_outcome_data.gd" id="7_outcome"]
+
+[sub_resource type="Resource" id="Resource_charge_confused_cursed"]
+script = ExtResource("7_outcome")
+mystic_modifier = -1
+max_amount = 4
+
+[sub_resource type="Resource" id="Resource_charge_confused_none"]
+script = ExtResource("7_outcome")
+min_amount = 2
+max_amount = 6
+
+[sub_resource type="Resource" id="Resource_charge_confused_blessed"]
+script = ExtResource("7_outcome")
+mystic_modifier = 1
+min_amount = 4
+max_amount = 8
+
+[sub_resource type="Resource" id="Resource_charge_calm_cursed"]
+script = ExtResource("7_outcome")
+mystic_modifier = -1
+target_mode = 1
+max_amount = 2
+
+[sub_resource type="Resource" id="Resource_charge_calm_none"]
+script = ExtResource("7_outcome")
+target_mode = 2
+max_amount = 3
+
+[sub_resource type="Resource" id="Resource_charge_calm_blessed"]
+script = ExtResource("7_outcome")
+mystic_modifier = 1
+target_mode = 2
+fill_to_max = true
 
 [resource]
 script = ExtResource("6_pqq8f")
+behavior = 3
+outcomes = Array[ExtResource("7_outcome")]([SubResource("Resource_charge_calm_cursed"), SubResource("Resource_charge_calm_none"), SubResource("Resource_charge_calm_blessed")])
+confused_outcomes = Array[ExtResource("7_outcome")]([SubResource("Resource_charge_confused_cursed"), SubResource("Resource_charge_confused_none"), SubResource("Resource_charge_confused_blessed")])
 weight = 0.25
 material = ExtResource("3_2718v")
-behavior = 3
 id = &"scroll_of_charging"
 name = "Scroll of Charging"
 metadata/_custom_type_script = "uid://dpr8pri0oyef6"
