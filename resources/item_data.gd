@@ -29,6 +29,9 @@ extends BaseData
 @export_range(0.0, 1.0, 0.01) var durability: float = 1.0
 ## Whether this item can be enchanted (see [Enchanting]).
 @export var can_be_enchanted: bool = false
+## Whether this item may carry a mystic modifier (cursed or blessed) at all.
+## Currency and similar items set this false so scrolls never target them.
+@export var can_have_mystic_modifier: bool = true
 ## Enchantment level above which each further level risks destroying the
 ## item (see [Enchanting.failure_chance]).
 @export var max_enchantment: int = 5

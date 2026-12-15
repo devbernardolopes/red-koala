@@ -586,6 +586,34 @@ func nothing_to_charge(actor: Entity = null) -> void:
 	_add_for(actor, "%s has nothing to charge" % _actor_name(actor))
 
 
+func nothing_to_target(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s has nothing to target" % _actor_name(actor))
+
+
+## A malevolent aura from a confused Remove Curse read: deliberately generic,
+## naming neither the affected item nor its new modifier.
+func malevolent_aura(actor: Entity = null) -> void:
+	_add_for(actor, "A malevolent aura washes over the area")
+
+
+## [param actor] applied [param modifier] to [param item] by reading a scroll.
+## The item is named without its modifier word, which the verb already says.
+func modifier_applied(actor: Entity, item: Item,
+		modifier: Helper.MysticModifier) -> void:
+	var verb: String = "uncursed"
+	if modifier == Helper.MysticModifier.CURSED:
+		verb = "cursed"
+	elif modifier == Helper.MysticModifier.BLESSED:
+		verb = "blessed"
+	_add_for(actor,
+			"%s %s %s" % [_actor_name(actor), verb, _item_name(item, true, false)],
+			"%s %s %s" % [
+				_rich_actor_name(actor), verb,
+				_item_name(item, true, false, true)])
+
+
 func stumbled(actor: Entity = null) -> void:
 	if not is_instance_valid(actor) or not actor.is_playable:
 		return

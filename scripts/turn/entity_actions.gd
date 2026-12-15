@@ -544,9 +544,61 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 				_:
 					Journal.nothing_happened(entity)
 					return false
+		ScrollData.Behavior.REMOVE_CURSE:
+			if confused:
+				return _read_confused_remove_curse(
+						entity, item, scroll, resolved_board, in_inventory)
+			var outcome: ScrollOutcomeData = scroll.get_outcome(
+					item.mystic_modifier, false)
+			if (not outcome
+					or outcome.target_mode
+							!= ScrollOutcomeData.TargetMode.PANEL):
+				Journal.nothing_happened(entity)
+				return false
+			if not entity.is_playable:
+				return false
+			var candidates: Array[Dictionary] = ItemCandidates.collect(
+					entity, resolved_board,
+					ScrollReading.modifier_candidate_filter(
+							outcome.result_modifier, item))
+			if candidates.is_empty():
+				Journal.nothing_to_target(entity)
+				return false
+			scroll_target_requested.emit(entity, item, candidates)
+			return false
 		_:
 			ScrollReading.stub_refusal(entity, item)
 			return false
+
+
+## The confused Remove Curse read: commits first, then curses one uniformly
+## picked candidate entry (the item stays unknown; the Journal line is
+## generic). With no candidates it still consumes the scroll for one action.
+func _read_confused_remove_curse(entity: Entity, item: Item,
+		scroll: ScrollData, resolved_board: Board,
+		in_inventory: bool) -> bool:
+	var outcome: ScrollOutcomeData = scroll.get_outcome(
+			item.mystic_modifier, true)
+	if not outcome:
+		Journal.nothing_happened(entity)
+		return false
+	var candidates: Array[Dictionary] = ItemCandidates.collect(
+			entity, resolved_board,
+			ScrollReading.modifier_candidate_filter(
+					outcome.result_modifier, item))
+	entity.commit_read(item)
+	if candidates.is_empty():
+		Journal.nothing_happened(entity)
+	else:
+		var entry: Dictionary = ItemCandidates.pick_random(candidates, _rng)
+		var affected_items: Array[Item] = []
+		for entry_item: Variant in entry.get("items", []):
+			if entry_item is Item:
+				affected_items.append(entry_item)
+		ScrollReading.set_items_mystic_modifier(
+				entity, affected_items, outcome.result_modifier, false)
+		Journal.malevolent_aura(entity)
+	return _finish_read(entity, item, resolved_board, in_inventory)
 
 
 ## The confused Charging read: restores the rolled mana (the amount actually
@@ -691,6 +743,10 @@ func apply_scroll_to_items(entity: Entity, scroll_item: Item,
 			return _apply_charging_to_items(
 					entity, scroll_item, scroll_data, items,
 					resolved_board, in_inventory)
+		ScrollData.Behavior.REMOVE_CURSE:
+			return _apply_remove_curse_to_items(
+					entity, scroll_item, scroll_data, items,
+					resolved_board, in_inventory)
 	return false
 
 
@@ -744,6 +800,35 @@ func _apply_charging_to_items(entity: Entity, scroll_item: Item,
 	var added: int = _charge_items(
 			valid_items, amount, outcome.fill_to_max)
 	Journal.charged(entity, valid_items[0], added)
+	return _finish_read(entity, scroll_item, resolved_board, in_inventory)
+
+
+## The Remove Curse resolver for [method apply_scroll_to_items]: applies the
+## authored outcome's result modifier to the whole chosen entry (which
+## becomes known) and consumes the scroll. A scroll with no matching PANEL
+## outcome journals and refuses before committing.
+func _apply_remove_curse_to_items(entity: Entity, scroll_item: Item,
+		scroll_data: ScrollData, items: Array[Item], resolved_board: Board,
+		in_inventory: bool) -> bool:
+	var outcome: ScrollOutcomeData = scroll_data.get_outcome(
+			scroll_item.mystic_modifier, false)
+	if (not outcome
+			or outcome.target_mode != ScrollOutcomeData.TargetMode.PANEL):
+		Journal.nothing_happened(entity)
+		return false
+	var filter: Callable = ScrollReading.modifier_candidate_filter(
+			outcome.result_modifier, scroll_item)
+	var valid_items: Array[Item] = []
+	for item: Item in items:
+		if bool(filter.call(item)):
+			valid_items.append(item)
+	if valid_items.is_empty():
+		return false
+	entity.commit_read(scroll_item)
+	ScrollReading.set_items_mystic_modifier(
+			entity, valid_items, outcome.result_modifier, true)
+	Journal.modifier_applied(
+			entity, valid_items[0], outcome.result_modifier)
 	return _finish_read(entity, scroll_item, resolved_board, in_inventory)
 
 

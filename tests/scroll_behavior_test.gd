@@ -109,7 +109,7 @@ func _run() -> void:
 	_test_confused_enchantment_full()
 	_test_confused_enchantment_clears_transient_confusion()
 	_test_confused_enchantment_nothing_to_remove()
-	_test_stub_behaviors()
+	_test_empty_candidate_refusals()
 
 	for item: Item in _created_items:
 		if is_instance_valid(item):
@@ -352,7 +352,7 @@ func _test_confused_enchantment_nothing_to_remove() -> void:
 			+ "with only the read line and no category lines.")
 
 
-func _test_stub_behaviors() -> void:
+func _test_empty_candidate_refusals() -> void:
 	var actor: Entity = _make_actor("Aria", Vector2i(70, 0), _make_entity_data())
 	var calm_enchantment: Item = _make_scroll_item(_enchantment_data, actor)
 	_begin_action(actor)
@@ -372,8 +372,11 @@ func _test_stub_behaviors() -> void:
 	Journal.clear()
 	_expect(not _actions.read(actor, curse_scroll)
 			and actor.inventory.has(curse_scroll)
-			and not _actions.has_acted(),
-			"Remove Curse should stub-refuse calmly.")
+			and not _actions.has_acted()
+			and Journal.entries.size() == 1
+			and Journal.entries[0].contains("has nothing to target"),
+			"A calm Remove Curse read with no known cursed items should "
+			+ "refuse and keep the scroll.")
 	actor.add_property(_confusion)
 	var charging_scroll: Item = _make_scroll_item(_charging_data, actor)
 	_begin_action(actor)

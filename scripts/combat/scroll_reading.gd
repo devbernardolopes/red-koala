@@ -76,12 +76,76 @@ static func roll_outcome_amount(outcome: ScrollOutcomeData,
 	return roller.randi_range(outcome.min_amount, outcome.max_amount)
 
 
+## Whether [param item] may carry a mystic modifier at all.
+static func can_have_mystic_modifier(item: Item) -> bool:
+	if not is_instance_valid(item):
+		return false
+	var item_data: ItemData = item.get_item_data()
+	return item_data != null and item_data.can_have_mystic_modifier
+
+
+## Remove Curse candidate for a CURSED [param result_modifier]: may carry a
+## modifier and is not already cursed. The scroll being read never targets
+## itself.
+static func is_curse_candidate(item: Item, scroll_item: Item) -> bool:
+	return (is_instance_valid(item) and item != scroll_item
+			and can_have_mystic_modifier(item)
+			and item.mystic_modifier != Helper.MysticModifier.CURSED)
+
+
+## Remove Curse candidate for a BLESSED [param result_modifier]: may carry a
+## modifier and is not already blessed.
+static func is_bless_candidate(item: Item, scroll_item: Item) -> bool:
+	return (is_instance_valid(item) and item != scroll_item
+			and can_have_mystic_modifier(item)
+			and item.mystic_modifier != Helper.MysticModifier.BLESSED)
+
+
+## Remove Curse candidate for a NONE [param result_modifier]: only cursed
+## items the party already knows about are offered. Unknown cursed items
+## stay hidden by design.
+static func is_uncurse_candidate(item: Item, scroll_item: Item) -> bool:
+	return (is_instance_valid(item) and item != scroll_item
+			and can_have_mystic_modifier(item)
+			and item.mystic_known
+			and item.mystic_modifier == Helper.MysticModifier.CURSED)
+
+
+## The [ItemCandidates.collect] filter for a Remove Curse outcome with
+## [param result_modifier], always excluding [param scroll_item] itself.
+static func modifier_candidate_filter(
+		result_modifier: Helper.MysticModifier,
+		scroll_item: Item) -> Callable:
+	match result_modifier:
+		Helper.MysticModifier.CURSED:
+			return Callable(ScrollReading, &"is_curse_candidate").bind(
+					scroll_item)
+		Helper.MysticModifier.BLESSED:
+			return Callable(ScrollReading, &"is_bless_candidate").bind(
+					scroll_item)
+	return Callable(ScrollReading, &"is_uncurse_candidate").bind(scroll_item)
+
+
+## Applies [param modifier] to every item in [param items]. When
+## [param reveal_known] is set, [param entity] first learns each item's
+## modifier by use (playable readers only, with no sense line); confused
+## reads leave knowledge untouched, so a surprise curse stays unknown.
+static func set_items_mystic_modifier(entity: Entity, items: Array[Item],
+		modifier: Helper.MysticModifier, reveal_known: bool) -> void:
+	for item: Item in items:
+		if not is_instance_valid(item):
+			continue
+		if reveal_known and is_instance_valid(entity):
+			entity.reveal_mystic_on_use(item)
+		item.set_mystic_modifier(modifier)
+
+
 ## Refusal for a scroll behaviour with no reading logic yet: one Journal
 ## line, no turn spent and the scroll kept (the caller returns false
 ## without committing).
 static func stub_refusal(entity: Entity, item: Item) -> void:
-	# TODO(scrolls): REMOVE_CURSE and DESTRUCTION behaviours end here
-	# until their reading paths land.
+	# TODO(scrolls): DESTRUCTION behaviours end here until their reading
+	# paths land.
 	if (is_instance_valid(entity) and entity.is_playable
 			and is_instance_valid(item)):
 		Journal.add("%s does nothing yet" % item.get_display_name())

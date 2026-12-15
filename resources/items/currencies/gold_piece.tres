@@ -12,6 +12,7 @@ script = ExtResource("3_6xbxq")
 weight = 0.0
 material = ExtResource("2_65msy")
 can_be_enchanted = false
+can_have_mystic_modifier = false
 id = &"gold_piece"
 name = "Gold Piece"
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"
