@@ -51,6 +51,10 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 @export var entity_class: ClassData = null
 ## Optional name used by the journal; falls back to the node name when empty.
 @export var display_name: String = ""
+@export var skin_color: Color = Color.from_string("eec099", Color.WHEAT):
+	set(v):
+		skin_color = v
+		_set_skin_color()
 @export_category("Abilities")
 #@export_range(1, 30) var strength: int = 10
 #@export_range(1, 30) var dexterity: int = 10
@@ -207,8 +211,18 @@ signal effective_properties_changed(
 		current_property_ids: Array[StringName])
 
 
+func _set_skin_color() -> void:
+	var _polygon_core: Polygon2D = Helper.find_control(self, "Polygon2D", &"Core")
+	if _polygon_core:
+		_polygon_core.color = skin_color
+	var _polygon_chest: Polygon2D = Helper.find_control(self, "Polygon2D", &"Chest")
+	if _polygon_chest:
+		_polygon_chest.color = skin_color
+
+
 func _ready() -> void:
 	super._ready()
+	_set_skin_color()
 	if not Engine.is_editor_hint():
 		damaged.connect(_on_damaged)
 	inventory_changed.connect(_update_encumbrance)

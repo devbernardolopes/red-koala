@@ -643,53 +643,68 @@ tile_set = ExtResource("fog_tiles")
 
 [node name="BabyRedDragon" parent="Entities" unique_id=175289423 instance=ExtResource("24_esvp2")]
 position = Vector2(1120, 1248)
+skin_color = Color(0, 0, 0, 1)
 team = 3
 
 [node name="Beholder" parent="Entities" unique_id=1207476563 instance=ExtResource("57_xwjd6")]
 position = Vector2(928, 928)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="AdultRedDragon" parent="Entities" unique_id=1609378603 instance=ExtResource("66_bfhwr")]
 position = Vector2(832, 1280)
+skin_color = Color(0, 0, 0, 1)
 team = 3
 
 [node name="BabyRedDragon2" parent="Entities" unique_id=2059599123 instance=ExtResource("24_esvp2")]
 position = Vector2(928, 1055.9734)
+skin_color = Color(0, 0, 0, 1)
 team = 3
 
 [node name="YellowMold" parent="Entities" unique_id=1446963010 instance=ExtResource("82_501ou")]
 position = Vector2(480, 1248)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold2" parent="Entities" unique_id=687740053 instance=ExtResource("82_501ou")]
 position = Vector2(-32, 1056.1058)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold3" parent="Entities" unique_id=767290541 instance=ExtResource("82_501ou")]
 position = Vector2(-224, 1056.1058)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold4" parent="Entities" unique_id=873918558 instance=ExtResource("82_501ou")]
 position = Vector2(-160, 1056.1058)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold5" parent="Entities" unique_id=752412654 instance=ExtResource("82_501ou")]
 position = Vector2(-160, 991.8958)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold6" parent="Entities" unique_id=533977778 instance=ExtResource("82_501ou")]
 position = Vector2(-224, 992.06805)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold7" parent="Entities" unique_id=1635903252 instance=ExtResource("82_501ou")]
 position = Vector2(-32, 1119.8698)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="Ghost" parent="Entities" unique_id=1207792453 instance=ExtResource("85_nxmup")]
 position = Vector2(224, 992)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="Beholder2" parent="Entities" unique_id=1143855665 instance=ExtResource("57_xwjd6")]
 position = Vector2(6176, 2016)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="GiantLouse" parent="Entities" unique_id=1466572014 instance=ExtResource("81_7oxed")]
 position = Vector2(288.1977, 1055.9734)
+skin_color = Color(0, 0, 0, 1)
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=1843592582 instance=ExtResource("80_501ou")]
 position = Vector2(15328, 14944)
 entity_class = ExtResource("73_66qyd")
 display_name = "Neela"
+skin_color = Color(0.5890956, 0.5890956, 0.5890956, 1)
 ability_adjust = SubResource("Resource_m2qgp")
 fov = 6
 known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
