@@ -480,20 +480,22 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 			if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
 				if not confused:
 					return false
-				Journal.nothing_happened(entity)
 				entity.commit_read(item)
+				Journal.nothing_happened(entity)
 				return _finish_read(
 						entity, item, resolved_board, in_inventory)
-			if not _resolve_scroll_effect(
+			if not _is_resolvable_scroll_effect(
 					entity, scroll, effect, resolved_board):
+				Journal.nothing_happened(entity)
 				return false
 			entity.commit_read(item)
+			_resolve_scroll_effect(entity, scroll, effect, resolved_board)
 			return _finish_read(
 					entity, item, resolved_board, in_inventory)
 		ScrollData.Behavior.ENCHANTMENT:
 			if confused:
-				ScrollReading.confused_enchantment(entity)
 				entity.commit_read(item)
+				ScrollReading.confused_enchantment(entity)
 				return _finish_read(
 						entity, item, resolved_board, in_inventory)
 			if not entity.is_playable:
@@ -510,29 +512,40 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 			return false
 
 
-## Resolves one scroll effect through the shared magic resolver.
-## Returns whether the effect resolved; unresolvable effects (for example
-## SELF damage) leave the scroll untouched.
-func _resolve_scroll_effect(entity: Entity, scroll: ScrollData,
+## Whether [param effect] can resolve for a scroll read, which has no aim
+## direction. Validation only: nothing resolves or commits here, and a
+## failure writes no Journal line (the caller reports it), so a refused
+## read neither announces nor reveals nor exercises Literacy.
+func _is_resolvable_scroll_effect(entity: Entity, scroll: ScrollData,
 		effect: MysticEffectData, resolved_board: Board) -> bool:
 	var source: MagicSource = MagicSource.from_scroll(scroll, effect)
 	match effect.get_kind():
 		MagicEffectData.Kind.HEALING:
-			_resolve_magic_healing(entity, source)
 			return true
 		MagicEffectData.Kind.TELEPORT:
-			if _is_valid_magic_teleport(
-					entity, source, Vector2i.ZERO, resolved_board):
-				_resolve_magic_teleport(
-						entity, source, Vector2i.ZERO, resolved_board)
-				return true
+			return _is_valid_magic_teleport(
+					entity, source, Vector2i.ZERO, resolved_board, false)
 		MagicEffectData.Kind.DAMAGE:
-			if _is_valid_magic_damage(
-					entity, source, Vector2i.ZERO, resolved_board):
-				_resolve_magic_damage(
-						entity, source, Vector2i.ZERO, resolved_board)
-				return true
+			return _is_valid_magic_damage(
+					entity, source, Vector2i.ZERO, resolved_board, false)
 	return false
+
+
+## Resolves one validated scroll effect through the shared magic resolver.
+## Callers commit the read (announce and Literacy) before calling this, so
+## the read line precedes these result lines.
+func _resolve_scroll_effect(entity: Entity, scroll: ScrollData,
+		effect: MysticEffectData, resolved_board: Board) -> void:
+	var source: MagicSource = MagicSource.from_scroll(scroll, effect)
+	match effect.get_kind():
+		MagicEffectData.Kind.HEALING:
+			_resolve_magic_healing(entity, source)
+		MagicEffectData.Kind.TELEPORT:
+			_resolve_magic_teleport(
+					entity, source, Vector2i.ZERO, resolved_board)
+		MagicEffectData.Kind.DAMAGE:
+			_resolve_magic_damage(
+					entity, source, Vector2i.ZERO, resolved_board)
 
 
 ## The shared tail of a committed read (book or scroll): play the flip,
@@ -555,8 +568,9 @@ func _finish_read(entity: Entity, item: Item, resolved_board: Board,
 ## made: revalidates the scroll (still carried, or on the tile and
 ## reachable) and the chosen items (still valid and enchantable), rolls
 ## the delta from the scroll's mystic modifier (Blessed 1..3 with one roll
-## for the whole entry, Cursed -1, otherwise +1), enchants the whole entry
-## through [Enchanting.apply], then commits Literacy XP and consumes the
+## for the whole entry, Cursed -1, otherwise +1), commits the read
+## (announce and Literacy XP, so the read line precedes the result),
+## enchants the whole entry through [Enchanting.apply] and consumes the
 ## scroll. The holder may die from an explosion; the scroll is still
 ## consumed and the action still spent.
 func enchant_with_scroll(entity: Entity, scroll: Item,
@@ -586,8 +600,8 @@ func enchant_with_scroll(entity: Entity, scroll: Item,
 			delta = _rng.randi_range(1, 3)
 		Helper.MysticModifier.CURSED:
 			delta = -1
-	Enchanting.apply(entity, valid_items, delta, _rng)
 	entity.commit_read(scroll)
+	Enchanting.apply(entity, valid_items, delta, _rng)
 	return _finish_read(entity, scroll, resolved_board, in_inventory)
 
 
@@ -654,7 +668,8 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if (not eligible_items.is_empty()
 			and Encumbrance.is_too_heavy(entity, representative)):
 		return _refuse_too_heavy(entity, representative)
-	var transferred: Array[Item] = entity.take_items(eligible_items)
+	# Mystic learning is deferred so the "took" line precedes any sense line.
+	var transferred: Array[Item] = entity.take_items(eligible_items, true)
 	if transferred.is_empty():
 		return false
 	for item: Item in transferred:
@@ -664,6 +679,7 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	else:
 		AudioManager.play(Helper.DRAW_KNIFE_3)
 	Journal.took(representative, entity, transferred.size())
+	entity.refresh_mystic_knowledge()
 	_acted = true
 	_after_item_change()
 	return true
@@ -811,7 +827,8 @@ func _auto_take(entity: Entity) -> void:
 			stack_items.append(item)
 		if Encumbrance.is_too_heavy(entity, representative):
 			continue
-		var transferred: Array[Item] = entity.take_items(stack_items)
+		# Mystic learning is deferred so the "took" line precedes any sense line.
+		var transferred: Array[Item] = entity.take_items(stack_items, true)
 		if transferred.is_empty():
 			continue
 		for item: Item in transferred:
@@ -821,6 +838,7 @@ func _auto_take(entity: Entity) -> void:
 		else:
 			AudioManager.play(Helper.DRAW_KNIFE_3)
 		Journal.took(representative, entity, transferred.size())
+		entity.refresh_mystic_knowledge()
 		taken = true
 	if taken:
 		_after_item_change()
@@ -1495,7 +1513,8 @@ func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:
 
 
 func _is_valid_magic_damage(entity: Entity, source: MagicSource,
-		direction: Vector2i, resolved_board: Board) -> bool:
+		direction: Vector2i, resolved_board: Board,
+		report_failure: bool = true) -> bool:
 	var effect: MagicEffectData = source.effect
 	var failure_reason: String = ""
 	var dir: Vector2i = Vector2i(
@@ -1516,8 +1535,10 @@ func _is_valid_magic_damage(entity: Entity, source: MagicSource,
 			if source.projectile_scene == null:
 				failure_reason = "the effect has no projectile scene"
 	if not failure_reason.is_empty():
-		push_warning("%s: %s" % [source.get_display_name(), failure_reason])
-		Journal.nothing_happened(entity)
+		if report_failure:
+			push_warning(
+					"%s: %s" % [source.get_display_name(), failure_reason])
+			Journal.nothing_happened(entity)
 		return false
 	return true
 
@@ -1562,7 +1583,8 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 
 
 func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
-		direction: Vector2i, resolved_board: Board) -> bool:
+		direction: Vector2i, resolved_board: Board,
+		report_failure: bool = true) -> bool:
 	var effect: MagicEffectData = source.effect
 	var failure_reason: String = ""
 	var effect_target: Helper.SpellTarget = effect.get_target_kind()
@@ -1581,8 +1603,10 @@ func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
 	elif effect_target != Helper.SpellTarget.SELF:
 		failure_reason = "teleport effects must target a direction or self"
 	if not failure_reason.is_empty():
-		push_warning("%s: %s" % [source.get_display_name(), failure_reason])
-		Journal.nothing_happened(entity)
+		if report_failure:
+			push_warning(
+					"%s: %s" % [source.get_display_name(), failure_reason])
+			Journal.nothing_happened(entity)
 		return false
 	return true
 

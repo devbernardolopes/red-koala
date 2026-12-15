@@ -187,6 +187,11 @@ func _test_confused_magic_empty_fizzles() -> void:
 			actor.get_skill_level(_literacy_skill)
 					== SkillProgression.min_value() + 1,
 			"The fizzle should still exercise Literacy.")
+	_expect(
+			_index_of_containing("read the") >= 0
+			and _index_of_containing("read the")
+					< _index_of_containing("Nothing happened"),
+			"The read line should precede the fizzle line.")
 
 
 func _test_confused_magic_uses_confused_effects() -> void:
@@ -204,6 +209,11 @@ func _test_confused_magic_uses_confused_effects() -> void:
 	_expect(
 			actor.hit_points == 33 and not actor.inventory.has(scroll),
 			"The confused effect (3) should resolve, not the normal one (2).")
+	_expect(
+			_index_of_containing("read the") >= 0
+			and _index_of_containing("read the")
+					< _index_of_containing("healed 3"),
+			"The read line should precede the confused healing result.")
 
 
 func _test_confused_enchantment_full() -> void:
@@ -283,17 +293,20 @@ func _test_confused_enchantment_full() -> void:
 					and entity_data.race.resistances.size() == 1),
 			"The shared authored resources should be unedited.")
 	_expect(
-			Journal.entries.size() == 4,
-			"The full confused Enchantment should journal one line per "
-			+ "category that removed something (got %d: %s)."
+			Journal.entries.size() == 5,
+			"The full confused Enchantment should journal the read line "
+			+ "plus one line per category that removed something "
+			+ "(got %d: %s)."
 			% [Journal.entries.size(), str(Journal.entries)])
-	if Journal.entries.size() == 4:
+	if Journal.entries.size() == 5:
 		_expect(
-				Journal.entries[0].contains("afflictions are cleared")
-				and Journal.entries[1].contains("transient effects fade")
-				and Journal.entries[2].contains("lost the talent of")
-				and Journal.entries[3].contains("lost resistance to"),
-				"The four category lines should arrive in order.")
+				Journal.entries[0].contains("read the Scroll of Enchantment")
+				and Journal.entries[1].contains("afflictions are cleared")
+				and Journal.entries[2].contains("transient effects fade")
+				and Journal.entries[3].contains("lost the talent of")
+				and Journal.entries[4].contains("lost resistance to"),
+				"The read line should precede the four category lines, "
+				+ "which should arrive in order.")
 
 
 func _test_confused_enchantment_clears_transient_confusion() -> void:
@@ -333,9 +346,10 @@ func _test_confused_enchantment_nothing_to_remove() -> void:
 			_actions.has_acted() and not actor.inventory.has(scroll)
 			and actor.get_skill_level(_literacy_skill)
 					== SkillProgression.min_value() + 1
-			and Journal.entries.is_empty(),
+			and Journal.entries.size() == 1
+			and Journal.entries[0].contains("read the Scroll of Enchantment"),
 			"It should consume, spend one action and exercise Literacy, "
-			+ "with no category lines.")
+			+ "with only the read line and no category lines.")
 
 
 func _test_stub_behaviors() -> void:
@@ -457,6 +471,13 @@ func _equip(entity: Entity, item: Item) -> void:
 func _begin_action(actor: Entity) -> void:
 	_actions.begin_turn(actor)
 	_actions.board = _board
+
+
+func _index_of_containing(text: String) -> int:
+	for index: int in Journal.entries.size():
+		if Journal.entries[index].contains(text):
+			return index
+	return -1
 
 
 func _expect(condition: bool, failure: String) -> void:

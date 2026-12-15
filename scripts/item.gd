@@ -170,6 +170,16 @@ func set_mystic_modifier(value: Helper.MysticModifier) -> void:
 	mystic_changed.emit()
 
 
+## Marks the modifier as learned by use (drinking or reading), so holders
+## refreshing on [signal mystic_changed] can show it. Knowledge is sticky:
+## an already known item emits nothing.
+func reveal_mystic_modifier() -> void:
+	if mystic_known:
+		return
+	mystic_known = true
+	mystic_changed.emit()
+
+
 ## Plays a visual-only flight. Logic placement and board registration are owned
 ## by the action layer, so this method never changes board state.
 func play_flight(from_world: Vector2, to_world: Vector2,

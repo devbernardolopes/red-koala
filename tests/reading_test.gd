@@ -109,6 +109,14 @@ func _run() -> void:
 	_expect(
 			Journal.entries.has("Aria gained +3 mana points."),
 			"An increase to maximum mana should be reported to the Journal.")
+	_expect(
+			_index_of_containing(" read the ") >= 0
+			and _index_of_containing(" read the ")
+					< _index_of_containing("learned Healing")
+			and _index_of_containing("learned Healing")
+					< _index_of_containing("gained +3 mana"),
+			"The read line should precede the spell and mana results (got %s)."
+			% str(Journal.entries))
 
 	var duplicate_book_data: BookData = _make_book(spell, 0, 0, 0, 0)
 	var inventory_book: Item = _make_item(duplicate_book_data)
@@ -192,6 +200,10 @@ func _run() -> void:
 	_expect(
 			Journal.entries.has("Aria can't read without eyes."),
 			"A NO EYES refusal should be reported to the Journal.")
+	_expect(
+			not eyeless_book.mystic_known
+			and _index_of_containing(" read the ") == -1,
+			"A NO EYES refusal should neither announce nor reveal.")
 	_expect(
 			board.get_elements_at(board.get_origin(actor)).has(eyeless_book),
 			"A NO EYES refusal should leave the book on the floor.")
@@ -285,6 +297,10 @@ func _run() -> void:
 			Journal.entries.has("Aria is too confused to concentrate."),
 			"A CONFUSED refusal should be reported to the Journal.")
 	_expect(
+			not confused_book.mystic_known
+			and _index_of_containing(" read the ") == -1,
+			"A CONFUSED refusal should neither announce nor reveal.")
+	_expect(
 			board.get_elements_at(board.get_origin(actor)).has(confused_book),
 			"A CONFUSED refusal should leave the book on the floor.")
 
@@ -353,6 +369,11 @@ func _run() -> void:
 			actor.get_skill_level(literacy_skill)
 					== SkillProgression.min_value() + 3,
 			"A confused scroll read should exercise Literacy.")
+	_expect(
+			_index_of_containing(" read the ") >= 0
+			and _index_of_containing(" read the ")
+					< _index_of_containing("Nothing happened"),
+			"A confused scroll read should announce before its fizzle.")
 	_expect(actor.has_property_id(&"confusion"),
 			"Reading a scroll should not clear confusion in this phase.")
 
@@ -478,6 +499,7 @@ func _make_book(
 		min_increase: int,
 		max_increase: int) -> BookData:
 	var book: BookData = BookData.new()
+	book.name = "Book of Healing"
 	book.grants = spell
 	book.min_mana_points_recovery = min_recovery
 	book.max_mana_points_recovery = max_recovery
@@ -503,6 +525,13 @@ func _floating_label_texts(the_level: Level) -> Array[String]:
 func _begin_action(actions: EntityActions, actor: Entity, board: Board) -> void:
 	actions.begin_turn(actor)
 	actions.board = board
+
+
+func _index_of_containing(text: String) -> int:
+	for index: int in Journal.entries.size():
+		if Journal.entries[index].contains(text):
+			return index
+	return -1
 
 
 func _expect(condition: bool, failure: String) -> void:

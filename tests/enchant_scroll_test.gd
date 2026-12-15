@@ -257,8 +257,10 @@ func _test_dismiss_keeps_everything() -> void:
 			and sword.enchantment_level == 0
 			and actor.get_skill_level(_literacy_skill)
 					== SkillProgression.min_value()
-			and Journal.entries.is_empty(),
-			"A dismissed selection should keep scroll, turn, XP and levels.")
+			and Journal.entries.is_empty()
+			and not scroll.mystic_known,
+			"A dismissed selection should keep scroll, turn, XP and levels, "
+			+ "and neither announce nor reveal.")
 
 
 func _test_empty_candidates_refused() -> void:
@@ -297,9 +299,11 @@ func _test_uncursed_commit() -> void:
 			"Uncursed should give exactly +1, consume the scroll, spend "
 			+ "one action and exercise Literacy.")
 	_expect(
-			Journal.entries.size() == 1
-			and Journal.entries[0].contains("enchants"),
-			"The commit should produce exactly one Journal entry.")
+			Journal.entries.size() == 2
+			and Journal.entries[0].contains("read the Scroll of Enchantment")
+			and Journal.entries[1].contains("enchants"),
+			"The commit should journal the read line, then exactly one "
+			+ "enchantment entry.")
 
 
 func _test_whole_stack_commit() -> void:
@@ -319,9 +323,10 @@ func _test_whole_stack_commit() -> void:
 	for sword: Item in swords:
 		all_one = all_one and sword.enchantment_level == 1
 	_expect(
-			all_one and Journal.entries.size() == 1
-			and Journal.entries[0].contains("x 3"),
-			"Every stack member should change under one Journal entry.")
+			all_one and Journal.entries.size() == 2
+			and Journal.entries[1].contains("x 3"),
+			"Every stack member should change under one Journal entry "
+			+ "after the read line.")
 
 
 func _test_blessed_delta_seeded() -> void:
@@ -337,12 +342,21 @@ func _test_blessed_delta_seeded() -> void:
 	var expected_delta: int = reference.randi_range(1, 3)
 	_actions._rng.seed = 777
 	_begin_action(actor)
+	Journal.clear()
 	_expect(_actions.enchant_with_scroll(actor, scroll, [sword]),
 			"A blessed commit should succeed.")
 	_expect(
 			sword.enchantment_level == expected_delta,
 			"Blessed should apply the seeded 1..3 delta (%d, got %d)."
 			% [expected_delta, sword.enchantment_level])
+	_expect(
+			Journal.entries.size() == 2
+			and Journal.entries[0].contains(
+					"read the blessed Scroll of Enchantment")
+			and Journal.entries[1].contains("enchants")
+			and scroll.mystic_known,
+			"The blessed read line should reveal its modifier before the "
+			+ "enchantment result.")
 
 
 func _test_cursed_disenchant_clamps() -> void:
@@ -360,10 +374,14 @@ func _test_cursed_disenchant_clamps() -> void:
 	_expect(
 			sword.enchantment_level == 0 and not actor.inventory.has(scroll)
 			and _actions.has_acted()
-			and Journal.entries.size() == 1
-			and Journal.entries[0].contains("Nothing happens"),
-			"Cursed disenchant at 0 should clamp, consume and journal "
-			+ "nothing changing.")
+			and Journal.entries.size() == 2
+			and Journal.entries[0].contains(
+					"read the cursed Scroll of Enchantment")
+			and Journal.entries[1].contains("Nothing happens")
+			and scroll.mystic_known,
+			"Cursed disenchant at 0 should clamp, consume, reveal the "
+			+ "cursed modifier on the read line and journal nothing "
+			+ "changing after it.")
 
 
 func _test_batch_failure_through_commit() -> void:
@@ -397,9 +415,11 @@ func _test_batch_failure_through_commit() -> void:
 			and not actor.inventory.has(scroll)
 			and actor.hit_points == 500 - expected_damage
 			and _actions.has_acted()
-			and Journal.entries.size() == 1,
+			and Journal.entries.size() == 2
+			and Journal.entries[0].contains("read the Scroll of Enchantment"),
 			"The failed arrow and scroll should be consumed, damage "
-			+ "summed once, and exactly one Journal entry written.")
+			+ "summed once, and exactly one enchantment entry written "
+			+ "after the read line.")
 
 
 func _test_panel_flow_boots() -> void:
@@ -507,9 +527,11 @@ func _test_panel_flow_boots() -> void:
 			Combat.armor_class(actor) == ac_before + 1,
 			"Armor class should rise by one right after the pick.")
 	_expect(
-			Journal.entries.size() == 1
-			and Journal.entries[0].contains("enchants"),
-			"The picked commit should journal exactly one enchantment line.")
+			Journal.entries.size() == 2
+			and Journal.entries[0].contains("read the Scroll of Enchantment")
+			and Journal.entries[1].contains("enchants"),
+			"The picked commit should journal the read line, then exactly "
+			+ "one enchantment line.")
 	universe.free()
 	turn_manager.free()
 	hud.free()

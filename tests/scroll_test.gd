@@ -79,6 +79,12 @@ func _test_healing_scroll() -> void:
 			"Reading should journal the scroll by name.")
 	_expect(Journal.entries.has("Aria healed 2 hit points with Scroll of Healing."),
 			"Healing should journal the amount and scroll.")
+	_expect(
+			Journal.entries.find("Aria read the Scroll of Healing.") >= 0
+			and Journal.entries.find("Aria read the Scroll of Healing.")
+					< Journal.entries.find(
+							"Aria healed 2 hit points with Scroll of Healing."),
+			"The read announcement should precede the healing result.")
 
 
 func _test_modifier_selection() -> void:
@@ -134,6 +140,10 @@ func _test_no_fallback_scroll() -> void:
 			"A scroll with no pickable effect should not be consumed.")
 	_expect(_actor.get_skill_level(_literacy_skill) == literacy_before,
 			"A refused scroll read should not exercise Literacy.")
+	_expect(
+			not scroll_item.mystic_known
+			and _index_of_containing(" read the ") == -1,
+			"A refused scroll read should neither announce nor reveal.")
 	_actor.inventory.erase(scroll_item)
 	scroll_item.free()
 
@@ -156,6 +166,10 @@ func _test_blind_reader() -> void:
 			"A blind refusal should neither heal nor consume.")
 	_expect(Journal.entries.has("Aria can't see."),
 			"Blindness refusal should be reported to the Journal.")
+	_expect(
+			not scroll_item.mystic_known
+			and _index_of_containing(" read the ") == -1,
+			"A blind refusal should neither announce nor reveal.")
 	_actor.added_properties = []
 	_actor.inventory.erase(scroll_item)
 	scroll_item.free()
@@ -295,6 +309,13 @@ func _make_scroll_item(effects: Array[MysticEffectData],
 func _begin_action() -> void:
 	_actions.begin_turn(_actor)
 	_actions.board = _board
+
+
+func _index_of_containing(text: String) -> int:
+	for index: int in Journal.entries.size():
+		if Journal.entries[index].contains(text):
+			return index
+	return -1
 
 
 func _expect(condition: bool, failure: String) -> void:

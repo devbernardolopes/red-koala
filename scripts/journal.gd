@@ -56,6 +56,12 @@ func dropped(item: Item, actor: Entity = null) -> void:
 				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
+func drank(actor: Entity, item: Item) -> void:
+	_add_for(actor, "%s drank %s" % [_actor_name(actor), _item_name(item)],
+			"%s drank %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
+
+
 func ranged_shot(actor: Entity, projectile: Item, launcher: Item = null) -> void:
 	var projectile_name: String = _item_name(projectile)
 	var rich_projectile_name: String = _item_name(projectile, true, true, true)
@@ -356,6 +362,12 @@ func skill_learned(actor: Entity, skill: SkillData) -> void:
 
 func cannot_read(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't read" % _actor_name(actor))
+
+
+func read_item(actor: Entity, item: Item) -> void:
+	_add_for(actor, "%s read %s" % [_actor_name(actor), _item_name(item)],
+			"%s read %s" % [
+				_rich_actor_name(actor), _item_name(item, true, true, true)])
 
 
 func nothing_written(actor: Entity = null) -> void:

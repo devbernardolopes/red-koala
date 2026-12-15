@@ -241,11 +241,16 @@ func _test_break_on_entity() -> void:
 			"The hit creature should gain the flask's contents.")
 	_expect(_journal_has("broke on") and _journal_has("was affected"),
 			"An entity break should journal the break and the effect.")
+	_expect(not _journal_has("drank") and not flask.mystic_known,
+			"A thrown flask impact should neither journal a drink nor "
+			+ "reveal the modifier.")
 	# Twin comparison: a direct drink applies the same contents.
 	var twin: Entity = _make_entity("Twin", Vector2i(0, 140), 10)
 	var twin_flask: GlassFlask = _make_flask(_potion_data)
 	twin.inventory = [twin_flask]
+	twin.is_playable = true
 	_begin(twin)
+	Journal.clear()
 	var twin_drunk: bool = _actions.drink(twin, twin_flask)
 	var target_effect: Variant = (
 			target.active_transient_effects[0].get("effect")
@@ -258,6 +263,13 @@ func _test_break_on_entity() -> void:
 			and twin.active_transient_effects.size() == 1
 			and target_effect != null and target_effect == twin_effect,
 			"Impact application should match a direct drink on a twin.")
+	_expect(
+			not Journal.entries.is_empty()
+			and Journal.entries[0].contains(
+					"drank the %s" % _potion_data.name)
+			and twin_flask.mystic_known,
+			"A direct drink should journal the drink (naming the liquid "
+			+ "still inside) and reveal the modifier.")
 	# Empty flask on an entity: just breaks, nothing applies.
 	Dice.seed_rng(99)
 	var actor_two: Entity = _make_entity("ThrowerTwo", Vector2i(0, 160), 40)

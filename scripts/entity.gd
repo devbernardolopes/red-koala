@@ -1109,29 +1109,56 @@ func get_property_sources() -> Array[Dictionary]:
 
 ## Reveals the mystic modifier of every item this entity can currently perceive:
 ## with Beatitude every carried item, otherwise only the equipped ones. Only
-## playable entities learn, and a known item is never forgotten.
-func _update_mystic_knowledge() -> void:
+## playable entities learn, and a known item is never forgotten. Returns
+## whether anything was newly learned.
+func _update_mystic_knowledge() -> bool:
 	if Engine.is_editor_hint() or not is_playable:
-		return
+		return false
+	var learned_any: bool = false
 	var has_beatitude: bool = has_property_id(&"beatitude")
 	for item: Item in inventory:
 		if not item:
 			continue
 		_connect_item(item)
-		_learn_mystic_modifier(item, has_beatitude or item.is_equipped)
+		if _learn_mystic_modifier(
+				item, has_beatitude or item.is_equipped):
+			learned_any = true
 	for item: Item in get_equipped_items():
 		_connect_item(item)
-		_learn_mystic_modifier(item, true)
+		if _learn_mystic_modifier(item, true):
+			learned_any = true
+	return learned_any
+
+
+## Learns mystic modifiers now (see [_update_mystic_knowledge]) and emits
+## [signal inventory_changed] when anything was newly learned, so HUD rows
+## pick up the revealed modifier. Callers that log their own line before
+## the sense line (taking an item) defer learning to here, after that line.
+func refresh_mystic_knowledge() -> void:
+	if _update_mystic_knowledge():
+		inventory_changed.emit()
 
 
 ## Marks [param item] as known when [param can_learn] is true and logs the
 ## reveal once. Knowledge is sticky, so this is safe to call repeatedly.
-func _learn_mystic_modifier(item: Item, can_learn: bool) -> void:
+## Returns whether the item was newly learned.
+func _learn_mystic_modifier(item: Item, can_learn: bool) -> bool:
 	if not can_learn or not item or item.mystic_known:
-		return
+		return false
 	item.mystic_known = true
 	if item.mystic_modifier != Helper.MysticModifier.NONE:
 		Journal.sensed_mystic_modifier(item, self)
+	return true
+
+
+## Reveals [param item]'s modifier as learned by use (drinking or reading):
+## the drank/read Journal line announces it, so no "You sense" line is
+## logged. Only playable entities learn; the flag is the party's knowledge.
+func reveal_mystic_on_use(item: Item) -> void:
+	if not is_playable or not is_instance_valid(item):
+		return
+	_connect_item(item)
+	item.reveal_mystic_modifier()
 
 
 ## Watches [param item] so later modifier or enchantment changes rebuild
@@ -1633,7 +1660,11 @@ func take(item: Item) -> bool:
 
 
 ## Transfers multiple items into the inventory and emits one change notification.
-func take_items(items: Array[Item]) -> Array[Item]:
+## With [param defer_mystic_learning] the mystic reveal (and its sense line)
+## is skipped here; the caller logs its own line first and then calls
+## [method refresh_mystic_knowledge].
+func take_items(items: Array[Item],
+		defer_mystic_learning: bool = false) -> Array[Item]:
 	var transferred: Array[Item] = []
 	for item: Item in items:
 		if not is_instance_valid(item) or inventory.has(item):
@@ -1646,7 +1677,8 @@ func take_items(items: Array[Item]) -> Array[Item]:
 		transferred.append(item)
 	if transferred.is_empty():
 		return transferred
-	_update_mystic_knowledge()
+	if not defer_mystic_learning:
+		_update_mystic_knowledge()
 	inventory_changed.emit()
 	return transferred
 
@@ -1763,6 +1795,10 @@ func _show_property_block_label_delayed(block_text: String,
 		show_floating_label(block_text)
 
 
+## Drinks a full flask: reveals its modifier on use and journals the drink
+## (naming the liquid still inside) before its effects apply. Thrown-flask
+## impacts share [method apply_consumable_effects] and neither reveal nor
+## journal a drink.
 func drink(item: Item) -> bool:
 	if (not item is GlassFlask or not item.data is ConsumableData
 			or (item as GlassFlask).liquid_amount != 100):
@@ -1770,6 +1806,8 @@ func drink(item: Item) -> bool:
 	var flask: GlassFlask = item as GlassFlask
 	var liquid_data: ConsumableData = flask.data as ConsumableData
 	var modifier: Helper.MysticModifier = flask.mystic_modifier
+	reveal_mystic_on_use(flask)
+	Journal.drank(self, flask)
 	flask.set_liquid(null)
 	apply_consumable_effects(liquid_data, modifier)
 	return true
@@ -2122,14 +2160,26 @@ func check_and_report_read_block(item: Item) -> bool:
 	return true
 
 
-## Commits a read that [method check_read] cleared: exercises Literacy and,
-## for a book, learns its spell and applies its mana changes. Scrolls only
-## exercise Literacy here; [EntityActions] resolves and consumes them.
-## Callers that only probe eligibility must call [method check_read] alone
-## so no Literacy XP is granted until the read actually commits.
+## Announces a committed read: reveals the modifier on use (playable only,
+## without a "You sense" line) and writes the read Journal line, so it
+## precedes every result line of the read.
+func announce_read(item: Item) -> void:
+	if not is_instance_valid(item):
+		return
+	reveal_mystic_on_use(item)
+	Journal.read_item(self, item)
+
+
+## Commits a read that [method check_read] cleared: announces it, exercises
+## Literacy and, for a book, learns its spell and applies its mana changes.
+## Scrolls only announce and exercise Literacy here; [EntityActions]
+## resolves and consumes them, after this commit. Callers that only probe
+## eligibility must call [method check_read] alone so no Literacy XP is
+## granted until the read actually commits.
 func commit_read(item: Item) -> void:
 	if not is_instance_valid(item) or not item.data:
 		return
+	announce_read(item)
 	exercise_skill(LITERACY_SKILL)
 	if item.data is BookData:
 		var book: BookData = item.data as BookData
