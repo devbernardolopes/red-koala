@@ -22,4 +22,6 @@ requires_all_slots = true
 abilities = Array[ExtResource("1_sqtts")]([ExtResource("2_kt4as")])
 id = &"gauntlets_of_power"
 name = "Gauntlets of Power"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://c41diincm70lm"

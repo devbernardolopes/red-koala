@@ -21,4 +21,6 @@ material = ExtResource("4_ysktd")
 equipped_on = Array[ExtResource("1_57dxn")]([ExtResource("3_0lslm")])
 id = &"chakram"
 name = "Chakram"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

@@ -19,4 +19,6 @@ material = ExtResource("3_iq77e")
 equipped_on = Array[ExtResource("1_v2uim")]([ExtResource("2_d8f6c")])
 id = &"wooden_shield"
 name = "Wooden Shield"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://c41diincm70lm"

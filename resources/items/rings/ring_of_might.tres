@@ -19,4 +19,6 @@ abilities = Array[ExtResource("1_ovjal")]([ExtResource("2_3u5aq")])
 id = &"ring_of_might"
 name = "Ring of Might"
 description = "Augments STRENGTH by enchantment."
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

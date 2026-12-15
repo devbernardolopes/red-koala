@@ -20,4 +20,6 @@ equipped_on = Array[ExtResource("1_ipa8w")]([ExtResource("3_ipa8w")])
 rarity = 0.02
 id = &"dagger"
 name = "Dagger"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

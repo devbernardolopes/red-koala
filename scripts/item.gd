@@ -3,6 +3,7 @@ class_name Item
 extends Base
 
 signal mystic_changed
+signal enchantment_changed
 
 @export var mystic_modifier: Helper.MysticModifier = Helper.MysticModifier.NONE
 ## Whether the party has learned this item's [member mystic_modifier]. Once
@@ -16,7 +17,16 @@ signal mystic_changed
 		is_equipped = value
 		_refresh_visual_mode()
 @export var equipped_offset_override: Vector2 = Vector2.ZERO
-@export var enchantment_level: int = 0
+## Enchantment level, clamped to 0 or more (also for scene-authored
+## values). Emits [signal enchantment_changed] when it actually changes so
+## a holder can refresh the bonuses and HUD rows that depend on it.
+@export var enchantment_level: int = 0:
+	set(value):
+		var clamped_level: int = maxi(0, value)
+		if clamped_level == enchantment_level:
+			return
+		enchantment_level = clamped_level
+		enchantment_changed.emit()
 @export var damage_element_override: ResistanceData = null
 
 var _flight_hidden_nodes: Dictionary = {}

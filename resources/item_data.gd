@@ -27,7 +27,10 @@ extends BaseData
 ## Not implemented yet. The value must be between 0.00 (destroyed) and 1.00
 ## (pristine, mint condition).
 @export_range(0.0, 1.0, 0.01) var durability: float = 1.0
-## Not implemented yet.
-@export var can_be_enchanted: bool = true
-## Not implemented yet.
+## Whether this item can be enchanted (see [Enchanting]).
+@export var can_be_enchanted: bool = false
+## Enchantment level above which each further level risks destroying the
+## item (see [Enchanting.failure_chance]).
 @export var max_enchantment: int = 5
+## Speed gained per enchantment level while equipped.
+@export var speed_per_enchantment: float = 0.0

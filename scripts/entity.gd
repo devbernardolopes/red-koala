@@ -310,6 +310,11 @@ func _get_total_speed() -> float:
 			else entity_race_data.base_speed)
 	if has_property_id(&"quickness"):
 		result += 2.5
+	for item: Item in get_equipped_items():
+		var item_data: ItemData = item.get_item_data()
+		if item_data and item_data.speed_per_enchantment != 0.0:
+			result += (item_data.speed_per_enchantment
+					* float(item.enchantment_level))
 	return result
 
 
@@ -1099,14 +1104,24 @@ func _learn_mystic_modifier(item: Item, can_learn: bool) -> void:
 		Journal.sensed_mystic_modifier(item, self)
 
 
-## Watches [param item] so a later modifier change rebuilds the HUD rows.
+## Watches [param item] so later modifier or enchantment changes rebuild
+## the HUD rows and derived bonuses.
 func _connect_item(item: Item) -> void:
-	if not item or item.mystic_changed.is_connected(_on_item_mystic_changed):
+	if not item:
 		return
-	item.mystic_changed.connect(_on_item_mystic_changed)
+	if not item.mystic_changed.is_connected(_on_item_mystic_changed):
+		item.mystic_changed.connect(_on_item_mystic_changed)
+	if not item.enchantment_changed.is_connected(_on_item_enchantment_changed):
+		item.enchantment_changed.connect(_on_item_enchantment_changed)
 
 
 func _on_item_mystic_changed() -> void:
+	inventory_changed.emit()
+
+
+func _on_item_enchantment_changed() -> void:
+	_update_properties()
+	stats_changed.emit()
 	inventory_changed.emit()
 
 
@@ -1851,6 +1866,15 @@ func equip(
 					if (slot.auto_take_and_equip_last_equipped
 							and get_equipped_items_in_slot(slot).is_empty()):
 						last_equipped_item_identities.erase(slot)
+			else:
+				# Refresh the remembered identity at unequip time, so a
+				# stack enchanted while equipped is remembered at its
+				# current level rather than its equip-time level.
+				for slot: AnatomyData in previously_equipped_slots:
+					if (slot.auto_take_and_equip_last_equipped
+							and get_equipped_items_in_slot(slot).is_empty()):
+						last_equipped_item_identities[slot] = (
+								make_item_stack_identity(item))
 			result = EquipResult.UNEQUIPPED
 	else:
 		if not item.data is ItemData:

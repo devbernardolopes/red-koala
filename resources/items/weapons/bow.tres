@@ -27,4 +27,6 @@ requires_all_slots = true
 id = &"bow"
 name = "Bow"
 description = "A semi-rigid weapon made up of a notched wooden shaft with a drawstring attached to both ends, used to launch arrows."
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

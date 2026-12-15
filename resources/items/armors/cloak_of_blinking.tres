@@ -20,4 +20,6 @@ equipped_on = Array[ExtResource("3_2s5gn")]([ExtResource("4_0xvvw")])
 properties = Array[ExtResource("6_ew7w0")]([ExtResource("7_28bwk")])
 id = &"cloak_of_blinking"
 name = "Cloak of Blinking"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://c41diincm70lm"

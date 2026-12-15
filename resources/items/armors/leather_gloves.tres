@@ -20,4 +20,6 @@ equipped_on = Array[ExtResource("1_kixq3")]([ExtResource("2_pnr3l"), ExtResource
 requires_all_slots = true
 id = &"leather_gloves"
 name = "Leather Gloves"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://c41diincm70lm"

@@ -22,4 +22,7 @@ properties = Array[ExtResource("7_3ui42")]([ExtResource("8_eju8d")])
 id = &"speed_boots"
 name = "Speed Boots"
 description = "Boosts speed by enchantment."
+can_be_enchanted = true
+max_enchantment = 5
+speed_per_enchantment = 0.2
 metadata/_custom_type_script = "uid://c41diincm70lm"

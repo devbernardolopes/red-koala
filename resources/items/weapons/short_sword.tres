@@ -21,4 +21,6 @@ equipped_on = Array[ExtResource("1_d5g5k")]([ExtResource("3_d5g5k")])
 id = &"short_sword"
 name = "Short Sword"
 description = "A short and light double-edged blade."
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

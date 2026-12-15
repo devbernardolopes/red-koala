@@ -55,7 +55,7 @@ static func armor_class(entity: Entity) -> int:
 		if not (item.data is ArmorData):
 			continue
 		var armor: ArmorData = item.data as ArmorData
-		defense += armor.defense
+		defense += armor.defense + item.enchantment_level
 		if armor.category:
 			armor_skill_total += entity.get_skill_level(armor.category)
 			armor_skill_count += 1
@@ -92,7 +92,8 @@ static func attack_profile(entity: Entity) -> AttackProfile:
 		profile.attack_bonus = weapon_data.attack_bonus
 		profile.damage_dice = weapon_data.damage_dice
 		profile.damage_sides = weapon_data.damage_sides
-		profile.damage_bonus = weapon_data.damage_bonus
+		profile.damage_bonus = (
+				weapon_data.damage_bonus + weapon.enchantment_level)
 		profile.skill = weapon_data.category
 		profile.is_ranged = weapon_data.ranged
 		profile.grants_skill = (

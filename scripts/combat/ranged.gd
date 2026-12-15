@@ -70,10 +70,12 @@ static func build_profile(entity: Entity, loadout: Dictionary) -> AttackProfile:
 	profile.damage_dice = projectile_weapon.damage_dice
 	profile.damage_sides = projectile_weapon.damage_sides
 	profile.attack_bonus = projectile_weapon.attack_bonus
-	profile.damage_bonus = projectile_weapon.damage_bonus
+	profile.damage_bonus = (
+			projectile_weapon.damage_bonus + projectile.enchantment_level)
 	if launcher_weapon:
 		profile.attack_bonus += launcher_weapon.attack_bonus
-		profile.damage_bonus += launcher_weapon.damage_bonus
+		profile.damage_bonus += (
+				launcher_weapon.damage_bonus + launcher.enchantment_level)
 	return profile
 
 

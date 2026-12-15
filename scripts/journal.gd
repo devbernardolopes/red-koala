@@ -355,6 +355,44 @@ func confused(actor: Entity = null) -> void:
 	_add_for(actor, "%s is too confused to concentrate" % _actor_name(actor))
 
 
+## One summary line for an [Enchanting.apply] call: what was enchanted or
+## disenchanted (with its final level), what was destroyed, and the
+## explosion damage taken, if any. A no-change disenchant reads as such.
+func enchanted(actor: Entity = null,
+		result: Enchanting.EnchantResult = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable or not result:
+		return
+	var representative: Item = null
+	if not result.enchanted.is_empty():
+		representative = result.enchanted[0]
+	elif not result.destroyed.is_empty():
+		representative = result.destroyed[0]
+	if not is_instance_valid(representative):
+		return
+	var item_text: String = _item_name(representative)
+	var total: int = result.enchanted.size() + result.destroyed.size()
+	if total > 1:
+		item_text += " x %d" % total
+	var actor_name: String = _actor_name(actor)
+	var final_level: int = int(result.final_levels.get(
+			representative, representative.enchantment_level))
+	var line: String = ""
+	if not result.changed:
+		line = "Nothing happens to %s" % item_text
+	elif result.delta < 0:
+		line = "%s disenchants %s to +%d" % [actor_name, item_text, final_level]
+	elif result.enchanted.is_empty():
+		line = "%s destroys %s" % [actor_name, item_text]
+	elif result.destroyed.is_empty():
+		line = "%s enchants %s to +%d" % [actor_name, item_text, final_level]
+	else:
+		line = "%s enchants %s to +%d, but %d destroyed" % [
+			actor_name, item_text, final_level, result.destroyed.size()]
+	if result.damage > 0:
+		line += " and %s takes %d damage" % [actor_name, result.damage]
+	_add_for(actor, line)
+
+
 func spell_learned(actor: Entity, spell: SpellData) -> void:
 	if not is_instance_valid(actor) or not spell:
 		return

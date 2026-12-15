@@ -18,4 +18,6 @@ material = ExtResource("5_8s4ch")
 equipped_on = Array[ExtResource("3_fodfy")]([ExtResource("4_qtjj2")])
 id = &"helmet"
 name = "Helmet"
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://c41diincm70lm"

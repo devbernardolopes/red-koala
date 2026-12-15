@@ -15,6 +15,8 @@
 script = ExtResource("8_ay47v")
 type = ExtResource("10_fte8s")
 percent = 100
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://bj5xnxfj5o4ru"
 
 [resource]
@@ -24,7 +26,6 @@ material = ExtResource("5_hxds4")
 equipped_on = Array[ExtResource("3_3qsei")]([ExtResource("4_fte8s"), ExtResource("5_4vx6n")])
 properties = Array[ExtResource("7_7wd4u")]([ExtResource("7_hxds4")])
 weaknesses = Array[ExtResource("8_ay47v")]([SubResource("Resource_4og6q")])
-can_be_enchanted = false
 id = &"ring_of_invisibility"
 name = "Ring of Invisibility"
 description = "Makes the wearer invisible."

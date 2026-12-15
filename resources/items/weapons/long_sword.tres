@@ -21,4 +21,6 @@ equipped_on = Array[ExtResource("3_h76jp")]([ExtResource("4_qtmbp")])
 id = &"long_sword"
 name = "Long Sword"
 description = "A straight, double-edged, and often cruciform blade."
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://dtsnprxxyisjd"

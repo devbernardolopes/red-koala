@@ -27,4 +27,6 @@ equipped_on = Array[ExtResource("5_o40n0")]([ExtResource("6_84jct")])
 id = &"mega_explosive_arrow"
 name = "Mega Explosive Arrow"
 description = "A projectile consisting of a wooden shaft with an explosive payload tip at its front and stabilizing fins at its rear."
+can_be_enchanted = true
+max_enchantment = 5
 metadata/_custom_type_script = "uid://b2lt5yl2f5k6"
