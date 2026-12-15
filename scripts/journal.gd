@@ -349,6 +349,12 @@ func no_eyes(actor: Entity = null) -> void:
 	_add_for(actor, "%s can't read without eyes" % _actor_name(actor))
 
 
+func confused(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s is too confused to concentrate" % _actor_name(actor))
+
+
 func spell_learned(actor: Entity, spell: SpellData) -> void:
 	if not is_instance_valid(actor) or not spell:
 		return

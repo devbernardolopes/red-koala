@@ -18,7 +18,6 @@ script = ExtResource("6_63j3o")
 transient_effects = Array[ExtResource("7_uql4h")]([SubResource("Resource_xl7ch")])
 weight = 0.0
 material = ExtResource("3_20eir")
-can_be_enchanted = false
 id = &"potion_of_recovery"
 name = "Potion of Recovery"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

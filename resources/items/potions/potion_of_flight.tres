@@ -38,7 +38,6 @@ script = ExtResource("6_jxq7o")
 transient_effects = Array[ExtResource("7_oy0dk")]([SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd")])
 weight = 0.0
 material = ExtResource("2_x6fqa")
-can_be_enchanted = false
 id = &"potion_of_flight"
 name = "Potion of Flight"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

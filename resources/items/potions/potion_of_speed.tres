@@ -38,7 +38,6 @@ script = ExtResource("5_n07j1")
 transient_effects = Array[ExtResource("7_rye76")]([SubResource("Resource_hoe0h"), SubResource("Resource_f8pna"), SubResource("Resource_evimd")])
 weight = 0.0
 material = ExtResource("2_ddwd6")
-can_be_enchanted = false
 id = &"potion_of_speed"
 name = "Potion of Speed"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

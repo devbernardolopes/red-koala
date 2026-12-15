@@ -16,8 +16,13 @@ func _run() -> void:
 			"res://resources/bodies/human_flesh.tres") as BodyData
 	var tyrant_body: BodyData = load(
 			"res://resources/bodies/tyrant_flesh.tres") as BodyData
-	_expect(human_body != null and tyrant_body != null,
-			"Human and tyrant body data should load.")
+	var confusion_property: PropertyData = load(
+			"res://resources/properties/confusion.tres") as PropertyData
+	var clarity_property: PropertyData = load(
+			"res://resources/properties/clarity.tres") as PropertyData
+	_expect(human_body != null and tyrant_body != null
+			and confusion_property != null and clarity_property != null,
+			"Human and tyrant bodies and confusion/clarity should load.")
 	var school: SkillData = SkillData.new()
 	school.id = &"clerical"
 	school.name = "Clerical"
@@ -249,6 +254,147 @@ func _run() -> void:
 	Journal.speaker = null
 	label_level.free()
 	label_book.free()
+
+	# Confusion blocks books (label and journal in the level case below);
+	# the main actor has no level, so this case asserts the pure check,
+	# the journal line, and that no XP or turn is spent.
+	var confused_book: Item = _make_item(_make_book(spell, 0, 0, 0, 0))
+	board.register(confused_book)
+	actor.add_property(confusion_property)
+	_expect(actor.has_property_id(&"confusion"),
+			"The human-bodied actor should be able to be confused.")
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(confused_book) == Entity.ReadBlock.CONFUSED,
+			"A confused actor should report CONFUSED for a book.")
+	_expect(
+			Journal.entries.is_empty()
+			and actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 2,
+			"check_read should stay pure for a confused book.")
+	_expect(not actions.read(actor, confused_book),
+			"A confused actor should not read a book.")
+	_expect(not actions.has_acted(),
+			"A CONFUSED refusal should not spend the turn.")
+	_expect(
+			actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 2,
+			"A CONFUSED refusal should not exercise Literacy.")
+	_expect(
+			Journal.entries.has("Aria is too confused to concentrate."),
+			"A CONFUSED refusal should be reported to the Journal.")
+	_expect(
+			board.get_elements_at(board.get_origin(actor)).has(confused_book),
+			"A CONFUSED refusal should leave the book on the floor.")
+
+	# Blind beats confused for books.
+	actor.add_property(blindness)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(confused_book) == Entity.ReadBlock.BLIND,
+			"A blind confused actor should report BLIND first.")
+	_expect(not actions.read(actor, confused_book),
+			"A blind confused actor should not read a book.")
+	_expect(
+			Journal.entries.has("Aria can't see.")
+			and not Journal.entries.has(
+					"Aria is too confused to concentrate."),
+			"Blindness should win over CONFUSED in the Journal.")
+	actor.remove_property(blindness)
+
+	# Confused beats illiterate for books.
+	actor.skills.erase(literacy_skill)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(confused_book) == Entity.ReadBlock.CONFUSED,
+			"A confused illiterate actor should report CONFUSED first.")
+	_expect(not actions.read(actor, confused_book),
+			"A confused illiterate actor should not read a book.")
+	_expect(
+			Journal.entries.has("Aria is too confused to concentrate.")
+			and not Journal.entries.has("Aria can't read."),
+			"Confusion should win over missing Literacy in the Journal.")
+	actor.skills[literacy_skill] = SkillProgression.min_value() + 2
+
+	# But a confused actor can still read a scroll.
+	actor.max_hit_points = 50
+	actor.hit_points = 30
+	var scroll_effect: MysticEffectData = MysticEffectData.new()
+	scroll_effect.kind = MagicEffectData.Kind.HEALING
+	scroll_effect.mystic_modifier = Helper.MysticModifier.NONE
+	scroll_effect.dice = 2
+	scroll_effect.sides = 1
+	var healing_scroll_data: ScrollData = ScrollData.new()
+	healing_scroll_data.name = "Scroll of Healing"
+	healing_scroll_data.effects = [scroll_effect]
+	var confused_scroll: Item = _make_item(healing_scroll_data)
+	actor.inventory.append(confused_scroll)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(
+			actor.check_read(confused_scroll) == Entity.ReadBlock.NONE,
+			"Confusion should not block a scroll at the pure check.")
+	_expect(actions.read(actor, confused_scroll),
+			"A confused actor should still read a scroll.")
+	_expect(actions.has_acted(),
+			"A confused scroll read should spend the turn.")
+	_expect(
+			actor.hit_points == 32
+			and not actor.inventory.has(confused_scroll),
+			"A confused scroll read should heal and consume the scroll.")
+	_expect(
+			actor.get_skill_level(literacy_skill)
+					== SkillProgression.min_value() + 3,
+			"A confused scroll read should exercise Literacy.")
+	_expect(actor.has_property_id(&"confusion"),
+			"Reading a scroll should not clear confusion in this phase.")
+
+	# A clarity holder is never confused, so reads normally.
+	actor.remove_property(confusion_property)
+	actor.add_property(clarity_property)
+	actor.add_property(confusion_property)
+	_expect(
+			actor.has_property_id(&"clarity")
+			and not actor.has_property_id(&"confusion"),
+			"Clarity should keep the actor from becoming confused.")
+	var clarity_book: Item = _make_item(_make_book(spell, 0, 0, 0, 0))
+	board.register(clarity_book)
+	_begin_action(actions, actor, board)
+	Journal.clear()
+	_expect(actions.read(actor, clarity_book),
+			"A clarity holder should read a book normally.")
+	_expect(actions.has_acted(),
+			"A clarity holder's read should spend the turn.")
+
+	# The CONFUSED refusal also shows its floating label.
+	var confused_level: Level = Level.new()
+	add_child(confused_level)
+	var confused_actor: Entity = Entity.new()
+	confused_actor.is_playable = true
+	confused_actor.display_name = "Bryn"
+	var confused_data: EntityData = EntityData.new()
+	confused_data.body = human_body
+	confused_actor.data = confused_data
+	confused_actor.skills[literacy_skill] = SkillProgression.min_value()
+	confused_actor.add_property(confusion_property)
+	confused_level.add_child(confused_actor)
+	var confused_label_book: Item = _make_item(_make_book(spell, 0, 0, 0, 0))
+	Journal.speaker = null
+	Journal.clear()
+	_expect(not confused_actor.read(confused_label_book),
+			"A confused actor's direct book read should be refused.")
+	_expect(
+			_floating_label_texts(confused_level) == ["CONFUSED"],
+			"A CONFUSED refusal should label the actor.")
+	_expect(
+			Journal.entries.has("Bryn is too confused to concentrate."),
+			"A playable confused actor's refusal should reach the Journal.")
+	Journal.speaker = null
+	confused_level.free()
+	confused_label_book.free()
 
 	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn")
 	var hud: Hud = hud_scene.instantiate() as Hud

@@ -73,7 +73,9 @@
 [ext_resource type="PackedScene" uid="uid://b6n8trupsclwg" path="res://scenes/entities/dragons/adult_red_dragon.tscn" id="66_bfhwr"]
 [ext_resource type="PackedScene" uid="uid://kyst01p7gkp7" path="res://scenes/items/weapons/vorpal_sword.tscn" id="67_x1e68"]
 [ext_resource type="PackedScene" uid="uid://b76qd8q5jbhyc" path="res://scenes/items/weapons/titan_sword.tscn" id="68_1xd6r"]
+[ext_resource type="Resource" uid="uid://qxtewr6pwnhh" path="res://resources/items/potions/potion_of_confusion.tres" id="69_214s8"]
 [ext_resource type="PackedScene" uid="uid://nl4jy68btmm8" path="res://scenes/blocks/clay_boulder.tscn" id="69_501ou"]
+[ext_resource type="Resource" uid="uid://bpyyhh8gymt4y" path="res://resources/items/potions/potion_of_recovery.tres" id="70_vookq"]
 [ext_resource type="Resource" uid="uid://c00jtj6a4k20s" path="res://resources/classes/wizard.tres" id="73_66qyd"]
 [ext_resource type="PackedScene" uid="uid://bgl8gg81khnyp" path="res://scenes/entities/humans/human_female_light.tscn" id="80_501ou"]
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
@@ -551,6 +553,18 @@ position = Vector2(15328, 14816.026)
 [node name="TitanSword" parent="Items" unique_id=1137634169 instance=ExtResource("68_1xd6r")]
 position = Vector2(15264, 14816)
 
+[node name="GlassFlask3" parent="Items" unique_id=2003563156 instance=ExtResource("24_cag23")]
+position = Vector2(15456, 15008)
+liquid_amount = 100
+liquid_color = Color(0.18661192, 0.00036367596, 0.4842695, 0.8)
+data = ExtResource("69_214s8")
+
+[node name="GlassFlask4" parent="Items" unique_id=758064319 instance=ExtResource("24_cag23")]
+position = Vector2(15520, 15008)
+liquid_amount = 100
+liquid_color = Color(0.8593174, 0.3393189, 0.18248495, 0.8)
+data = ExtResource("70_vookq")
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -634,4 +648,5 @@ ability_adjust = SubResource("Resource_m2qgp")
 fov = 6
 known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
+added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
 walkable = false

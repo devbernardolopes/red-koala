@@ -18,12 +18,26 @@ max_turns = 200
 properties = Array[ExtResource("4_iptkh")]([ExtResource("8_2n433")])
 metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 
+[sub_resource type="Resource" id="Resource_2n433"]
+script = ExtResource("7_g5gv8")
+min_turns = 151
+max_turns = 250
+properties = Array[ExtResource("4_iptkh")]([ExtResource("8_2n433")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("7_g5gv8")
+mystic_modifier = 1
+min_turns = 201
+max_turns = 300
+properties = Array[ExtResource("4_iptkh")]([ExtResource("8_2n433")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
 [resource]
 script = ExtResource("6_txo3e")
-transient_effects = Array[ExtResource("7_g5gv8")]([SubResource("Resource_m2qgp"), null, null])
+transient_effects = Array[ExtResource("7_g5gv8")]([SubResource("Resource_m2qgp"), SubResource("Resource_2n433"), SubResource("Resource_f8pna")])
 weight = 0.0
 material = ExtResource("3_ch82p")
-can_be_enchanted = false
 id = &"potion_of_confusion"
 name = "Potion of Confusion"
 metadata/_custom_type_script = "uid://uyhbi88n7yht"

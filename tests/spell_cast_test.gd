@@ -6,6 +6,8 @@ var _offhand: AnatomyData = null
 var _quiver: AnatomyData = null
 var _mouth: AnatomyData = null
 var _enlightened_mind: AnatomyData = null
+var _mind: AnatomyData = null
+var _confusion: PropertyData = null
 var _acid_element: ResistanceData = null
 var _acid_projectile_scene: PackedScene = null
 var _healing_spell: SpellData = null
@@ -35,6 +37,10 @@ func _run() -> void:
 			"res://resources/bodyparts/flesh/mouth.tres") as AnatomyData
 	_enlightened_mind = load(
 			"res://resources/bodyparts/shared/enlightened_mind.tres") as AnatomyData
+	_mind = load(
+			"res://resources/bodyparts/shared/mind.tres") as AnatomyData
+	_confusion = load(
+			"res://resources/properties/confusion.tres") as PropertyData
 	_acid_element = load(
 			"res://resources/resistances/acid.tres") as ResistanceData
 	_acid_projectile_scene = load(
@@ -44,8 +50,9 @@ func _run() -> void:
 	_acid_spell = load(
 			"res://resources/spells/acid_stream.tres") as SpellData
 	_expect(_main_hand != null and _offhand != null and _quiver != null
-			and _mouth != null and _enlightened_mind != null,
-			"Body part data should load.")
+			and _mouth != null and _enlightened_mind != null
+			and _mind != null and _confusion != null,
+			"Body part and confusion data should load.")
 	_expect(_acid_element != null and _acid_projectile_scene != null,
 			"Acid element and projectile scene should load.")
 	_expect(_healing_spell != null and _acid_spell != null,
@@ -53,7 +60,8 @@ func _run() -> void:
 	_test_spend_mana()
 	_test_starter_content()
 	if (_main_hand and _offhand and _quiver and _mouth
-			and _enlightened_mind and _acid_element
+			and _enlightened_mind and _mind and _confusion
+			and _acid_element
 			and _acid_projectile_scene and _healing_spell and _acid_spell):
 		_race_data = RaceData.new()
 		_race_data.body = BodyData.new()
@@ -78,6 +86,8 @@ func _run() -> void:
 		_test_unknown_spell()
 		_test_mouthless_cannot_cast()
 		_test_enlightened_mind_can_cast()
+		_test_confused_cannot_cast()
+		_test_speech_checked_before_confusion()
 		await _test_acid_hits()
 		_test_acid_wall_stops_trace()
 		_test_acid_falls_short()
@@ -331,6 +341,76 @@ func _test_enlightened_mind_can_cast() -> void:
 			"An enlightened-mind cast should spend the turn.")
 	_expect(caster.mana_points == 20 - _healing_spell.mana_cost,
 			"An enlightened-mind cast should spend mana.")
+
+
+func _test_confused_cannot_cast() -> void:
+	_expect(_mind.can_be_confused
+			and _confusion.required_anatomy_flag == &"can_be_confused",
+			"The mind and confusion fixtures should pair up.")
+	var confused_data: EntityData = EntityData.new()
+	var confused_body: BodyData = BodyData.new()
+	confused_body.anatomy = [_mind, _mouth]
+	confused_data.body = confused_body
+	var caster: Entity = _make_entity("Aria", confused_data, Vector2i(0, 130))
+	caster.is_playable = true
+	caster.known_spells = [_healing_spell]
+	caster.max_mana_points = 200
+	caster.mana_points = 20
+	caster.add_property(_confusion)
+	_expect(caster.has_property_id(&"confusion"),
+			"The confused fixture should actually be confused.")
+	var labels_before: Array[String] = _floating_label_texts(_level)
+	_begin_action(caster)
+	Journal.clear()
+	_expect(not _actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A confused caster should not cast.")
+	_expect(not _actions.has_acted(),
+			"A CONFUSED refusal should not spend the turn.")
+	_expect(caster.mana_points == 20,
+			"A CONFUSED refusal should spend no mana.")
+	_expect(Journal.entries == ["Aria is too confused to concentrate."],
+			"A CONFUSED refusal should journal only the confusion line.")
+	var labels_after: Array[String] = _floating_label_texts(_level)
+	_expect(labels_after.size() == labels_before.size() + 1
+			and not labels_after.is_empty()
+			and labels_after[labels_after.size() - 1] == "CONFUSED",
+			"A CONFUSED refusal should label the caster.")
+
+	# Confusion is checked before mana, so a confused caster with no mana
+	# still gets the confusion refusal, not the mana one.
+	caster.mana_points = 0
+	_begin_action(caster)
+	Journal.clear()
+	_expect(not _actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A confused caster should not cast even without mana.")
+	_expect(Journal.entries == ["Aria is too confused to concentrate."],
+			"The confusion refusal should win over the mana refusal.")
+	_expect(caster.mana_points == 0 and not _actions.has_acted(),
+			"A confused, mana-less cast should spend nothing.")
+
+
+func _test_speech_checked_before_confusion() -> void:
+	var silent_data: EntityData = EntityData.new()
+	var silent_body: BodyData = BodyData.new()
+	silent_body.anatomy = [_mind]
+	silent_data.body = silent_body
+	var caster: Entity = _make_entity("Aria", silent_data, Vector2i(0, 140))
+	caster.is_playable = true
+	caster.known_spells = [_healing_spell]
+	caster.max_mana_points = 200
+	caster.mana_points = 20
+	caster.add_property(_confusion)
+	_expect(caster.has_property_id(&"confusion")
+			and not caster.can_speak_with_body(),
+			"The fixture should be confused and speechless.")
+	_begin_action(caster)
+	Journal.clear()
+	_expect(not _actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
+			"A speechless confused caster should not cast.")
+	_expect(Journal.entries == ["Aria can't speak."],
+			"The speech refusal should win over confusion.")
+	_expect(caster.mana_points == 20 and not _actions.has_acted(),
+			"A speech-first refusal should spend nothing.")
 
 
 func _floating_label_texts(the_level: Level) -> Array[String]:

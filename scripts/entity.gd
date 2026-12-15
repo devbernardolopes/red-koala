@@ -27,11 +27,11 @@ enum AfflictResult {
 }
 
 ## Why [method read] refuses an item, in refusal order. [method check_read]
-## returns one of these with no side effects; later refusal kinds are added
-## to the end of the order they are checked in.
+## returns one of these with no side effects.
 enum ReadBlock {
 	NONE,
 	BLIND,
+	CONFUSED,
 	ILLITERATE,
 	NO_EYES,
 	NO_EFFECT,
@@ -1967,11 +1967,14 @@ func force_unequip(item: Item) -> bool:
 ## when it may be read. This check is pure: it changes no skills, journal
 ## lines, labels or turn state, so callers may probe it before resolving
 ## (for example before opening a panel that a dismissed read must not pay
-## Literacy XP for). Refusal order: blindness, missing Literacy, no body
-## part that can see, then the scroll effect rule.
+## Literacy XP for). Refusal order: blindness, confusion (books only),
+## missing Literacy, no body part that can see, then the scroll effect rule.
 func check_read(item: Item) -> ReadBlock:
 	if has_property_id(&"blindness"):
 		return ReadBlock.BLIND
+	if (is_instance_valid(item) and item.data is BookData
+			and has_property_id(&"confusion")):
+		return ReadBlock.CONFUSED
 	if not skills.has(LITERACY_SKILL):
 		return ReadBlock.ILLITERATE
 	if not can_see_with_body():
@@ -2010,6 +2013,9 @@ func read(item: Item) -> bool:
 		match read_block:
 			ReadBlock.BLIND:
 				Journal.cannot_see(self)
+			ReadBlock.CONFUSED:
+				show_floating_label("CONFUSED")
+				Journal.confused(self)
 			ReadBlock.ILLITERATE:
 				Journal.cannot_read(self)
 			ReadBlock.NO_EYES:
