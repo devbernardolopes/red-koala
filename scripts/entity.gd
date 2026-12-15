@@ -17,6 +17,7 @@ enum EquipResult {
 	REFUSED_CURSED,
 	NO_BODY_PART,
 	INVALID,
+	REFUSED_STUNNED,
 }
 
 enum AfflictResult {

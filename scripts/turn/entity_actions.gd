@@ -24,16 +24,29 @@ var perception: Perception = null
 ## Chance (0..1) that a confused entity's movement attempt is replaced by
 ## a random alternative. A member so tests can force 0.0 / 1.0.
 var confusion_chance: float = 0.25
-## Randomness for the confusion chance roll and the alternative pick.
-## A member so tests can seed it or count rolls through it.
+## Chance (0..1) that a stunned entity's action attempt is lost (the action
+## is spent and nothing happens). A member so tests can force 0.0 / 1.0.
+var stun_chance: float = 0.25
+## Randomness for the stun and confusion chance rolls and the alternative
+## pick. A member so tests can seed it or count rolls through it.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Set only while [method bump] (or a confused redirect) drives its inner
 ## [method move] call, so that call does not roll for confusion again.
 var _move_from_bump: bool = false
+## Whether the stun roll already happened this turn. Continuations of the
+## attempt that rolled — [method bump]'s inner move/attack, a confused
+## redirect's inner move/attack, and the universe's confirmation callbacks
+## re-entering the action layer — see this set and never roll again.
+## Reset in [method begin_turn].
+var _stun_rolled: bool = false
+## Depth counter suppressing the stun roll for excluded follow-ups that
+## call covered entry points without a preceding primary roll: the queued
+## auto-take/auto-equip actions in [method perform_pending_auto_slot_action].
+var _stun_roll_suppressed: int = 0
 ## Whether the most recent move/bump attempt was replaced by a confused
-## redirect. Reset in [method begin_turn]; the universe reads it before
-## resolving the turn so held-key and click-to-move routes cancel after
-## a redirect instead of continuing along a stale direction.
+## redirect or lost to a stun. Reset in [method begin_turn]; the universe
+## reads it before resolving the turn so held-key and click-to-move routes
+## cancel after a redirect instead of continuing along a stale direction.
 var last_move_redirected: bool = false
 
 ## Energy spent by the most recent action. Actions may override this when
@@ -70,6 +83,8 @@ func begin_turn(actor: Entity) -> void:
 	board = actor_level.board if actor_level else null
 	_acted = false
 	_move_from_bump = false
+	_stun_rolled = false
+	_stun_roll_suppressed = 0
 	last_cost = TurnManager.ACTION_COST
 	last_attack_killed = false
 	last_move_redirected = false
@@ -101,6 +116,8 @@ func unlock_object(entity: Entity, target: Base) -> bool:
 		return false
 	if not target.is_locked():
 		return false
+	if _stun_blocks(entity):
+		return true
 	if not target.attempt_unlock(entity):
 		_acted = true
 		return false
@@ -124,6 +141,8 @@ func interact_with_object(
 	for choice: Dictionary in target.get_interaction_choices(entity):
 		if choice.get("meta") != action_id:
 			continue
+		if _stun_blocks(entity):
+			return true
 		if not target.perform_interaction(entity, action_id):
 			return false
 		_acted = true
@@ -161,6 +180,8 @@ func blink(entity: Entity, door: Door) -> bool:
 		Vector2i.UP:
 			dest_origin.y = door_origin.y - entity.tile_size
 	entity.face(direction)
+	if _stun_blocks(entity):
+		return true
 	if not resolved_board.can_occupy(
 			entity, dest_origin, entity.get_move_mode()):
 		entity.show_floating_label("BLOCKED")
@@ -179,6 +200,8 @@ func break_object(entity: Entity, target: Base) -> bool:
 		return false
 	if not target.is_breakable():
 		return false
+	if _stun_blocks(entity):
+		return true
 	target.attempt_break(entity)
 	_acted = true
 	return true
@@ -193,6 +216,8 @@ func break_terrain(entity: Entity, cell: Vector2i) -> bool:
 	var terrain: TerrainData = resolved_board.get_terrain(cell)
 	if not terrain or not terrain.breakable:
 		return false
+	if _stun_blocks(entity):
+		return true
 	var roll: Dictionary = Dice.roll_d20(
 			entity.get_ability_modifier(&"STR"))
 	if resolved_board.damage_terrain(cell, roll["total"]):
@@ -244,6 +269,11 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
+	# Stun rolls first, once per attempt: a trigger spends the action and
+	# confusion never rolls. Flagged inner moves (from bump or a confused
+	# redirect) already rolled for this attempt and skip both rolls.
+	if not _move_from_bump and _stun_blocks(entity):
+		return true
 	# Confusion rolls once per attempt: here for direct move() callers (CPU
 	# tasks), in bump() for player-facing attempts (which then drive their
 	# inner move flagged, so it cannot roll twice).
@@ -288,6 +318,32 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	_schedule_auto_slot_actions(entity)
 	_auto_take(entity)
 	_acted = true
+	return true
+
+
+## Rolls once per attempt for a stunned [param entity]: on the
+## [member stun_chance] hit the attempt is lost — STUNNED label, journal line
+## for playable entities, held-key/click-to-move cancelled like a confused
+## redirect — but still spends the action. Returns whether the attempt was
+## lost, so callers return as a spent action without side effects. No-op
+## (no roll consumed) without the `stunned` property, when the roll is
+## suppressed for excluded follow-ups, or when this turn already rolled
+## (continuations of the same attempt never roll again).
+func _stun_blocks(entity: Entity) -> bool:
+	if _stun_roll_suppressed > 0 or _stun_rolled:
+		return false
+	if not entity.has_property_id(&"stunned"):
+		return false
+	_stun_rolled = true
+	if _rng.randf() >= stun_chance:
+		return false
+	last_move_redirected = true
+	entity.show_floating_label("STUNNED")
+	Journal.stunned(entity)
+	if entity.is_playable and universe:
+		universe._cancel_held_move()
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
 	return true
 
 
@@ -427,6 +483,11 @@ func drink(entity: Entity, item: Item) -> bool:
 	if (on_ground and not entity.inventory.has(item)
 			and not entity.can_reach_ground()):
 		return _refuse_ground_reach(entity)
+	if (not item.data is ConsumableData
+			or (item as GlassFlask).liquid_amount != 100):
+		return false
+	if _stun_blocks(entity):
+		return true
 	if not entity.drink(item):
 		return false
 	AudioManager.play(Helper.SLIME_000)
@@ -454,6 +515,12 @@ func read(entity: Entity, item: Item) -> bool:
 		return _refuse_ground_reach(entity)
 	if item.data is ScrollData:
 		return _read_scroll(entity, item, resolved_board, in_inventory)
+	# Book refusals (blindness, confusion, literacy, eyes) report and refuse
+	# before the stun roll; [method Entity.read] rechecks purely on commit.
+	if entity.check_and_report_read_block(item):
+		return false
+	if _stun_blocks(entity):
+		return true
 	if not entity.read(item):
 		return false
 	return _finish_read(entity, item, resolved_board, in_inventory)
@@ -480,6 +547,8 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 			if not effect or effect.get_kind() == MagicEffectData.Kind.NONE:
 				if not confused:
 					return false
+				if _stun_blocks(entity):
+					return true
 				entity.commit_read(item)
 				Journal.nothing_happened(entity)
 				return _finish_read(
@@ -488,12 +557,16 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 					entity, scroll, effect, resolved_board):
 				Journal.nothing_happened(entity)
 				return false
+			if _stun_blocks(entity):
+				return true
 			entity.commit_read(item)
 			_resolve_scroll_effect(entity, scroll, effect, resolved_board)
 			return _finish_read(
 					entity, item, resolved_board, in_inventory)
 		ScrollData.Behavior.ENCHANTMENT:
 			if confused:
+				if _stun_blocks(entity):
+					return true
 				entity.commit_read(item)
 				ScrollReading.confused_enchantment(entity)
 				return _finish_read(
@@ -512,6 +585,8 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 			if candidates.is_empty():
 				Journal.nothing_to_enchant(entity)
 				return false
+			if _stun_blocks(entity):
+				return true
 			scroll_target_requested.emit(entity, item, candidates)
 			return false
 		ScrollData.Behavior.CHARGING:
@@ -539,6 +614,8 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 					if candidates.is_empty():
 						Journal.nothing_to_charge(entity)
 						return false
+					if _stun_blocks(entity):
+						return true
 					scroll_target_requested.emit(entity, item, candidates)
 					return false
 				_:
@@ -564,6 +641,8 @@ func _read_scroll(entity: Entity, item: Item, resolved_board: Board,
 			if candidates.is_empty():
 				Journal.nothing_to_target(entity)
 				return false
+			if _stun_blocks(entity):
+				return true
 			scroll_target_requested.emit(entity, item, candidates)
 			return false
 		_:
@@ -586,6 +665,8 @@ func _read_confused_remove_curse(entity: Entity, item: Item,
 			entity, resolved_board,
 			ScrollReading.modifier_candidate_filter(
 					outcome.result_modifier, item))
+	if _stun_blocks(entity):
+		return true
 	entity.commit_read(item)
 	if candidates.is_empty():
 		Journal.nothing_happened(entity)
@@ -612,6 +693,8 @@ func _read_confused_charging(entity: Entity, item: Item,
 	if not outcome:
 		Journal.nothing_happened(entity)
 		return false
+	if _stun_blocks(entity):
+		return true
 	var amount: int = ScrollReading.roll_outcome_amount(outcome, _rng)
 	entity.commit_read(item)
 	var restored: int = entity.restore_mana(amount)
@@ -639,6 +722,8 @@ func _read_random_charging(entity: Entity, item: Item,
 	if charged_items.is_empty():
 		Journal.nothing_to_charge(entity)
 		return false
+	if _stun_blocks(entity):
+		return true
 	var amount: int = ScrollReading.roll_outcome_amount(outcome, _rng)
 	entity.commit_read(item)
 	var added: int = _charge_items(
@@ -895,6 +980,10 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 	if (not eligible_items.is_empty()
 			and Encumbrance.is_too_heavy(entity, representative)):
 		return _refuse_too_heavy(entity, representative)
+	if eligible_items.is_empty():
+		return false
+	if _stun_blocks(entity):
+		return true
 	# Mystic learning is deferred so the "took" line precedes any sense line.
 	var transferred: Array[Item] = entity.take_items(eligible_items, true)
 	if transferred.is_empty():
@@ -953,7 +1042,11 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 				continue
 			if not slot.allow_multiple_of_the_same and ground_stack.size() > 1:
 				ground_stack.resize(1)
-			if not take_stack(entity, ground_stack):
+			# Auto-slot follow-ups are excluded from the stun roll.
+			_stun_roll_suppressed += 1
+			var took_stack: bool = take_stack(entity, ground_stack)
+			_stun_roll_suppressed -= 1
+			if not took_stack:
 				entity.pending_auto_slot_actions.pop_front()
 				continue
 			request["phase"] = &"equip"
@@ -969,8 +1062,10 @@ func perform_pending_auto_slot_action(entity: Entity) -> bool:
 			if not inventory_item:
 				entity.pending_auto_slot_actions.pop_front()
 				continue
+			_stun_roll_suppressed += 1
 			var equip_result: Entity.EquipResult = equip(
 					entity, inventory_item, slot, true)
+			_stun_roll_suppressed -= 1
 			if equip_result == Entity.EquipResult.EQUIPPED or has_acted():
 				entity.pending_auto_slot_actions.pop_front()
 				return has_acted()
@@ -1091,6 +1186,13 @@ func _matches_last_equipped_auto_slot(entity: Entity, item: Item) -> bool:
 func drop(entity: Entity, item: Item) -> bool:
 	if not _can_act(entity) or not item:
 		return false
+	if not entity.inventory.has(item):
+		return false
+	if (item.is_equipped
+			and item.mystic_modifier == Helper.MysticModifier.CURSED):
+		return false
+	if _stun_blocks(entity):
+		return true
 	if not _drop_item(entity, item, false):
 		return false
 	_acted = true
@@ -1152,6 +1254,11 @@ func _place_item(item: Item, level: Level, origin: Vector2i) -> bool:
 
 
 ## Equips or unequips an item. A refused cursed item does not spend the turn.
+## Every refusal that costs no turn (invalid item, no body part, a cursed
+## block) is checked before the stun roll, mirroring [method Entity.equip]'s
+## own refusal logic, so a stunned entity is only refused by stun when the
+## equip would otherwise have succeeded; a stun then returns
+## [constant Entity.EquipResult.REFUSED_STUNNED] with the turn spent.
 func equip(
 		entity: Entity,
 		item: Item,
@@ -1159,6 +1266,59 @@ func equip(
 		merge_matching_equipped_stack: bool = false) -> Entity.EquipResult:
 	if not _can_act(entity) or not item:
 		return Entity.EquipResult.INVALID
+	if (not item.data or not entity.polygon or not entity.inventory.has(item)
+			or not entity.data is EntityData
+			or not (entity.data as EntityData).race
+			or not entity.get_body()):
+		return Entity.EquipResult.INVALID
+	if item.is_equipped:
+		if item.mystic_modifier == Helper.MysticModifier.CURSED:
+			Journal.refused_removal(item, entity)
+			return Entity.EquipResult.REFUSED_CURSED
+	else:
+		if not item.data is ItemData:
+			return Entity.EquipResult.INVALID
+		var equip_item_data: ItemData = item.data as ItemData
+		if equip_item_data.equipped_on.is_empty():
+			return Entity.EquipResult.INVALID
+		var candidate_slots: Array[AnatomyData] = _equip_candidate_slots(
+				entity, equip_item_data)
+		if candidate_slots.is_empty():
+			return Entity.EquipResult.NO_BODY_PART
+		var target_slots: Array[AnatomyData] = []
+		if equip_item_data.requires_all_slots:
+			target_slots.append_array(candidate_slots)
+		elif preferred_slot and candidate_slots.has(preferred_slot):
+			target_slots.append(preferred_slot)
+		else:
+			var chosen_slot: AnatomyData = _choose_equip_slot(
+					entity, candidate_slots)
+			if chosen_slot:
+				target_slots.append(chosen_slot)
+		if target_slots.is_empty():
+			Journal.refused_equip(item, entity)
+			return Entity.EquipResult.REFUSED_CURSED
+		var can_merge_stack: bool = merge_matching_equipped_stack
+		if can_merge_stack:
+			for merge_slot: AnatomyData in target_slots:
+				if not merge_slot.allow_multiple_of_the_same:
+					can_merge_stack = false
+					break
+				for merge_item: Item in entity.get_equipped_items_in_slot(merge_slot):
+					if not merge_item.is_same_stack_as(item):
+						can_merge_stack = false
+						break
+				if not can_merge_stack:
+					break
+		if not can_merge_stack:
+			for target_slot: AnatomyData in target_slots:
+				for equipped_item: Item in entity.get_equipped_items_in_slot(
+						target_slot):
+					if equipped_item.mystic_modifier == Helper.MysticModifier.CURSED:
+						Journal.refused_equip(item, entity)
+						return Entity.EquipResult.REFUSED_CURSED
+	if _stun_blocks(entity):
+		return Entity.EquipResult.REFUSED_STUNNED
 	var equipped_before: Array[Item] = entity.get_equipped_items()
 	var result: Entity.EquipResult = entity.equip(
 			item, false, preferred_slot, merge_matching_equipped_stack)
@@ -1194,6 +1354,50 @@ func equip(
 	return result
 
 
+## Every slot [param item_data] could equip into for [param entity],
+## mirroring the candidate-slot rule in [method Entity.equip].
+func _equip_candidate_slots(entity: Entity,
+		item_data: ItemData) -> Array[AnatomyData]:
+	var slots: Array[AnatomyData] = []
+	var body: BodyData = entity.get_body()
+	if not body:
+		return slots
+	for bodypart: AnatomyData in body.anatomy:
+		if item_data.equipped_on.has(bodypart):
+			slots.append(bodypart)
+	if item_data.requires_all_slots and slots.size() != item_data.equipped_on.size():
+		slots.clear()
+	return slots
+
+
+## The slot [method Entity.equip] would choose for [param entity] without a
+## preferred slot, mirroring its choice rule: the first empty slot, else the
+## first slot holding multiple items, else the first slot it may displace.
+## Returns null when a cursed item blocks every compatible slot.
+func _choose_equip_slot(entity: Entity,
+		candidate_slots: Array[AnatomyData]) -> AnatomyData:
+	var multi_slot: AnatomyData = null
+	var fallback_slot: AnatomyData = null
+	for equip_slot: AnatomyData in candidate_slots:
+		var slot_items: Array[Item] = entity.get_equipped_items_in_slot(equip_slot)
+		if slot_items.is_empty():
+			return equip_slot
+		if equip_slot.allow_multiple_of_the_same:
+			if not multi_slot:
+				multi_slot = equip_slot
+			continue
+		if fallback_slot:
+			continue
+		var holds_cursed: bool = false
+		for slot_item: Item in slot_items:
+			if slot_item.mystic_modifier == Helper.MysticModifier.CURSED:
+				holds_cursed = true
+				break
+		if not holds_cursed:
+			fallback_slot = equip_slot
+	return multi_slot if multi_slot else fallback_slot
+
+
 ## Makes a melee attack against [param target]. Hostility is the caller's
 ## policy: AI tasks and [method bump] decide who is worth attacking, while this
 ## method only checks that the target is alive and within reach. A natural
@@ -1212,6 +1416,8 @@ func attack(entity: Entity, target: Entity,
 	var _profile: AttackProfile = profile if profile else Combat.attack_profile(entity)
 	if not resolved_board.can_reach_adjacent_attack(entity, target):
 		return false
+	if _stun_blocks(entity):
+		return true
 	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
 	# Visual only and non-blocking: the lunge must never delay the turn.
 	var animator: VisualAnimator = entity.get_visual()
@@ -1356,6 +1562,12 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	var target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
 
+	if (projectile.is_equipped
+			and projectile.mystic_modifier == Helper.MysticModifier.CURSED):
+		Journal.refused_removal(projectile, entity)
+		return false
+	if _stun_blocks(entity):
+		return true
 	if not entity.drop(projectile):
 		Journal.refused_removal(projectile, entity)
 		return false
@@ -1492,6 +1704,12 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 	var landing: Vector2i = trace.get("landing") as Vector2i
 
 	var from_inventory: bool = entity.inventory.has(item)
+	if (from_inventory and item.is_equipped
+			and item.mystic_modifier == Helper.MysticModifier.CURSED):
+		Journal.refused_removal(item, entity)
+		return false
+	if _stun_blocks(entity):
+		return true
 	if from_inventory and not entity.drop(item):
 		# Cursed equipped items land here: journal only, no label, no turn.
 		Journal.refused_removal(item, entity)
@@ -1613,6 +1831,8 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		return false
 	if entity.tile_size != 1:
 		return false
+	if _stun_blocks(entity):
+		return true
 	if not wand.has_charges():
 		wand.mark_used()
 		Journal.wand_empty(entity, wand)
@@ -1696,6 +1916,8 @@ func cast_spell(entity: Entity, spell: SpellData,
 		push_warning("cast_spell: area spell effects are not implemented")
 		Journal.nothing_happened(entity)
 		return false
+	if _stun_blocks(entity):
+		return true
 	var source: MagicSource = MagicSource.from_spell(spell, effect)
 	var resolved: bool = false
 	match source.get_kind():
@@ -1972,6 +2194,10 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
+	# Stun rolls first, once per attempt, before any prompt: a trigger
+	# spends the action and neither confusion nor a prompt happens.
+	if _stun_blocks(entity):
+		return true
 	# Confusion rolls once, here, before any prompt: a redirect replaces
 	# the whole attempt (no interaction, hazard, hole or stairs prompts).
 	if _attempt_confused_redirect(entity, resolved_board, dir):
@@ -2094,6 +2320,8 @@ func use_stairs(entity: Entity, stairs: Stairs) -> bool:
 				% [target_level.name, stairs.target_stairs_id])
 	if entity != _actor:
 		return _stairs_failure("the confirmed entity is not the active turn actor.")
+	if _stun_blocks(entity):
+		return true
 	if not universe.transfer_entity(entity, target_level, arrival):
 		return false
 	_acted = true

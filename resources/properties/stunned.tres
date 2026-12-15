@@ -8,5 +8,5 @@ script = ExtResource("1_weeel")
 visual = ExtResource("2_weeel")
 id = &"stunned"
 name = "Stunned"
-description = "Severe disorientation leaves you staggering unpredictably and unable to perform even simple tasks."
+description = "Severe disorientation: each action you attempt has a 25% chance to be lost while you stagger, doing nothing but spending the turn."
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"
