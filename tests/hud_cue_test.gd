@@ -7,7 +7,7 @@ class InventoryActionRecorder:
 	var equip_slots: Array[AnatomyData] = []
 	var succeeds: bool = true
 
-	func drop(_actor: Entity, _item: Item) -> bool:
+	func drop(_actor: Entity, _item: Item, _amount: int = -1) -> bool:
 		calls.append(&"drop")
 		return succeeds
 

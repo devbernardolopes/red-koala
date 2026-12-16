@@ -1033,17 +1033,62 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 		return false
 	if _stun_blocks(entity):
 		return true
+	# Copies are counted before the transfer merges stack nodes away.
+	var transferred_copies: int = 0
+	for item: Item in eligible_items:
+		transferred_copies += item.quantity
 	# Mystic learning is deferred so the "took" line precedes any sense line.
 	var transferred: Array[Item] = entity.take_items(eligible_items, true)
 	if transferred.is_empty():
 		return false
+	# Sources merged into a carried stack are already queued for freeing;
+	# unregistering them here (same frame) still removes them from the board.
 	for item: Item in transferred:
 		resolved_board.unregister(item)
 	if representative.data and representative.data.id == &"gold_piece":
 		AudioManager.play(Helper.HANDLE_COINS)
 	else:
 		AudioManager.play(Helper.DRAW_KNIFE_3)
-	Journal.took(representative, entity, transferred.size())
+	Journal.took(representative, entity, transferred_copies)
+	entity.refresh_mystic_knowledge()
+	_acted = true
+	_after_item_change()
+	return true
+
+
+## Takes [param amount] copies of ground [param item], capped at its stack
+## quantity; the remainder stays on the tile. Gates and refusal order match
+## [method take_stack] (per-unit weight decides, as stacks share data).
+func take_amount(entity: Entity, item: Item, amount: int) -> bool:
+	if amount < 1 or not _can_act(entity) or not is_instance_valid(item):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	if not resolved_board.get_elements_at(origin).has(item):
+		return false
+	if not entity.can_take():
+		return _refuse_cant_take(entity)
+	if not entity.can_reach_ground():
+		return _refuse_ground_reach(entity)
+	if Encumbrance.is_too_heavy(entity, item):
+		return _refuse_too_heavy(entity, item)
+	if _stun_blocks(entity):
+		return true
+	var source_quantity: int = item.quantity
+	var transferred_amount: int = entity.take_quantity(
+			item, mini(amount, source_quantity))
+	if transferred_amount < 1:
+		return false
+	entity.inventory_changed.emit()
+	if transferred_amount >= source_quantity:
+		resolved_board.unregister(item)
+	if item.data and item.data.id == &"gold_piece":
+		AudioManager.play(Helper.HANDLE_COINS)
+	else:
+		AudioManager.play(Helper.DRAW_KNIFE_3)
+	Journal.took(item, entity, transferred_amount)
 	entity.refresh_mystic_knowledge()
 	_acted = true
 	_after_item_change()
@@ -1198,6 +1243,9 @@ func _auto_take(entity: Entity) -> void:
 			stack_items.append(item)
 		if Encumbrance.is_too_heavy(entity, representative):
 			continue
+		var transferred_copies: int = 0
+		for item: Item in stack_items:
+			transferred_copies += item.quantity
 		# Mystic learning is deferred so the "took" line precedes any sense line.
 		var transferred: Array[Item] = entity.take_items(stack_items, true)
 		if transferred.is_empty():
@@ -1208,7 +1256,7 @@ func _auto_take(entity: Entity) -> void:
 			AudioManager.play(Helper.HANDLE_COINS)
 		else:
 			AudioManager.play(Helper.DRAW_KNIFE_3)
-		Journal.took(representative, entity, transferred.size())
+		Journal.took(representative, entity, transferred_copies)
 		entity.refresh_mystic_knowledge()
 		taken = true
 	if taken:
@@ -1231,9 +1279,12 @@ func _matches_last_equipped_auto_slot(entity: Entity, item: Item) -> bool:
 	return false
 
 
-## Drops an item onto the entity's tile.
-func drop(entity: Entity, item: Item) -> bool:
-	if not _can_act(entity) or not item:
+## Drops an item onto the entity's tile. [param amount] below 0 (the
+## default) or at/past the stack quantity drops the whole stack; a smaller
+## positive amount splits that many copies onto the tile and keeps the
+## remainder carried. Zero is refused.
+func drop(entity: Entity, item: Item, amount: int = -1) -> bool:
+	if amount == 0 or not _can_act(entity) or not item:
 		return false
 	if not entity.inventory.has(item):
 		return false
@@ -1242,9 +1293,34 @@ func drop(entity: Entity, item: Item) -> bool:
 		return false
 	if _stun_blocks(entity):
 		return true
-	if not _drop_item(entity, item, false):
-		return false
+	var is_partial: bool = amount >= 1 and amount < item.quantity
+	if is_partial:
+		if not _drop_partial(entity, item, amount):
+			return false
+	else:
+		if not _drop_item(entity, item, false):
+			return false
 	_acted = true
+	return true
+
+
+## Partial-drop path: split [param amount] copies off the carried stack and
+## place them on the entity's tile (merging into any matching ground stack
+## there via [method _place_item]); the remainder stays carried.
+func _drop_partial(entity: Entity, item: Item, amount: int) -> bool:
+	var entity_level: Level = Level.of(entity)
+	var entity_board: Board = _board_for(entity)
+	if not entity_level or not entity_board:
+		return false
+	var origin: Vector2i = entity_board.get_origin(entity)
+	var piece: Item = item.split(amount)
+	if piece == null:
+		return false
+	if not _place_item(piece, entity_level, origin):
+		piece.queue_free()
+		return false
+	Journal.dropped(piece, entity, amount)
+	_after_item_change()
 	return true
 
 
@@ -1274,13 +1350,19 @@ func _drop_item(entity: Entity, item: Item, _ignore_cursed: bool) -> bool:
 			if _board_for(entity) else Vector2i.ZERO)
 	if not _place_item(item, entity_level, origin):
 		return false
-	Journal.dropped(item, entity)
+	Journal.dropped(item, entity, item.quantity)
 	_after_item_change()
 	return true
 
 
 ## Shared ground-placement path for normal drops and landed projectiles.
-func _place_item(item: Item, level: Level, origin: Vector2i) -> bool:
+## A landed stackable item merges into a matching stack already on its
+## final tile (identity includes mystic modifier and enchantment level) and
+## is freed; flight callers pass [param merge_into_stack] false so their
+## just-landed projectile node survives its flight animation, landing as
+## its own pile instead.
+func _place_item(item: Item, level: Level, origin: Vector2i,
+		merge_into_stack: bool = true) -> bool:
 	if not is_instance_valid(item) or not level:
 		return false
 	var items_parent: Node2D = level.items_node
@@ -1299,7 +1381,30 @@ func _place_item(item: Item, level: Level, origin: Vector2i) -> bool:
 		if element is TeleportPad:
 			(element as TeleportPad).teleport(item)
 	resolved_board.sync_from_position(item)
+	if merge_into_stack and item.is_stackable():
+		_merge_into_ground_stack(item, resolved_board)
 	return true
+
+
+## Merges stackable [param item] into the first matching stack on its tile,
+## unregistering and freeing [param item]; a no-op without a match. Runs
+## after any teleport-pad relocation, so the pile it joins is the landing
+## tile's.
+func _merge_into_ground_stack(item: Item, resolved_board: Board) -> void:
+	for element: Base in resolved_board.get_elements_at(
+			resolved_board.get_origin(item)):
+		if not element is Item:
+			continue
+		var ground_item: Item = element as Item
+		if ground_item == item or not item.is_same_stack_as(ground_item):
+			continue
+		if ground_item.merge_from(item) < 1:
+			continue
+		resolved_board.unregister(item)
+		if item.get_parent():
+			item.get_parent().remove_child(item)
+		item.queue_free()
+		return
 
 
 ## Equips or unequips an item. A refused cursed item does not spend the turn.
@@ -1674,7 +1779,7 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 			add_child(projectile)
 		projectile.position = Board.tile_to_world(landing)
 	else:
-		_place_item(projectile, entity_level, landing)
+		_place_item(projectile, entity_level, landing, false)
 
 	var should_play_flight: bool = (
 			entity_level
@@ -1839,7 +1944,7 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 		# Cursed equipped items land here: journal only, no label, no turn.
 		Journal.refused_removal(item, entity)
 		return false
-	if not _place_item(item, entity_level, landing):
+	if not _place_item(item, entity_level, landing, false):
 		return false
 	if from_inventory:
 		_after_item_change()

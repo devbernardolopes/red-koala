@@ -102,8 +102,10 @@ func _test_materialize_overrides() -> void:
 		mail_entry]
 	var created: Array[Item] = entity.materialize_loadout()
 
-	_expect(created.size() == 8 and entity.inventory.size() == 8,
-			"Materializing should instantiate every copy into inventory.")
+	# Stackable gold materializes as one node carrying its rolled quantity;
+	# every other entry still instantiates one node per copy.
+	_expect(created.size() == 6 and entity.inventory.size() == 6,
+			"Materializing should grant every entry (gold as one stack).")
 
 	var ax_items: Array[Item] = _items_with_data_id(entity, &"ax")
 	_expect(ax_items.size() == 1 and ax_items[0].is_equipped
@@ -124,9 +126,9 @@ func _test_materialize_overrides() -> void:
 			"An identified carried item should start revealed.")
 
 	var gold_items: Array[Item] = _items_with_data_id(entity, &"gold_piece")
-	_expect(gold_items.size() == 3
-			and entity.get_equipped_items_in_slot(_purse).size() == 3,
-			"Equipped gold copies should all equip into the purse.")
+	_expect(gold_items.size() == 1 and gold_items[0].quantity == 3
+			and entity.get_equipped_items_in_slot(_purse).size() == 1,
+			"Stackable gold should equip into the purse as one stack node.")
 	_expect(gold_items.all(func(gold_item: Item) -> bool:
 			return gold_item.is_equipped and gold_item.mystic_known),
 			"Every equipped gold copy should be equipped and revealed.")
@@ -155,7 +157,7 @@ func _test_materialize_overrides() -> void:
 			"The equipped ring mail should land on the front torso.")
 
 	_expect(entity.materialize_loadout().is_empty()
-			and entity.inventory.size() == 8,
+			and entity.inventory.size() == 6,
 			"Materializing twice should not duplicate the loadout.")
 
 	entity.free()
@@ -205,12 +207,12 @@ func _test_choice_and_quantity_range() -> void:
 			"A picked equipped alternative should land in its slot.")
 	var first_gold: Array[Item] = _items_with_data_id(
 			first_entity, &"gold_piece")
-	_expect(first_gold.size() == expected_gold
-			and first_gold.size() >= 2 and first_gold.size() <= 4,
+	_expect(first_gold.size() == 1 and first_gold[0].quantity == expected_gold
+			and first_gold[0].quantity >= 2 and first_gold[0].quantity <= 4,
 			"The ranged quantity should follow the seeded roll.")
 	_expect(first_entity.get_equipped_items_in_slot(
-			_purse).size() == expected_gold,
-			"Equipped ranged copies should all equip into the purse.")
+			_purse).size() == 1,
+			"Equipped ranged gold should equip as one stack in the purse.")
 	_expect(choice_entry.alternatives.size() == 2
 			and gold_entry.min_quantity == 2
 			and gold_entry.max_quantity == 4,
@@ -231,7 +233,9 @@ func _test_choice_and_quantity_range() -> void:
 			and _items_with_data_id(second_entity,
 					"two_handed_sword").size() == first_sword.size()
 			and _items_with_data_id(second_entity,
-					&"gold_piece").size() == expected_gold,
+					&"gold_piece").size() == 1
+			and _items_with_data_id(second_entity,
+					&"gold_piece")[0].quantity == expected_gold,
 			"A second entity should roll the same seeded outcome from "
 			+ "the shared entries.")
 
@@ -271,8 +275,10 @@ func _test_choice_and_quantity_range() -> void:
 	var fourth_created: Array[Item] = fourth_entity.materialize_loadout(
 			fourth_rng)
 	_expect(_items_with_data_id(fourth_entity,
-					&"gold_piece").size() == 3,
-			"A fixed quantity should grant exactly its copies.")
+					&"gold_piece").size() == 1
+			and _items_with_data_id(fourth_entity,
+					&"gold_piece")[0].quantity == 3,
+			"A fixed quantity should grant exactly its copies in one stack.")
 	var fourth_reference: RandomNumberGenerator = RandomNumberGenerator.new()
 	fourth_reference.seed = 999
 	_expect(fourth_rng.randi_range(0, 1000000)
@@ -353,9 +359,10 @@ func _test_class_loadout_and_spells() -> void:
 			"The class entry should still be granted, losing only the "
 			+ "contested slot.")
 	var gold_items: Array[Item] = _items_with_data_id(entity, &"gold_piece")
-	_expect(gold_items.size() == expected_gold
+	_expect(gold_items.size() == 1
+			and gold_items[0].quantity == expected_gold
 			and entity.get_equipped_items_in_slot(
-					_purse).size() == expected_gold,
+					_purse).size() == 1,
 			"The class gold quantity should roll inside its range.")
 	_expect(class_gold_entry.min_quantity == 2
 			and class_gold_entry.max_quantity == 4,

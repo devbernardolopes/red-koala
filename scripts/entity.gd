@@ -980,9 +980,7 @@ func get_carried_weight() -> float:
 		if not item or counted.has(item):
 			continue
 		counted[item] = true
-		var item_data: ItemData = item.get_item_data()
-		if item_data:
-			total += item_data.weight
+		total += item.get_total_weight()
 	return total
 
 
@@ -1764,18 +1762,72 @@ func take_items(items: Array[Item],
 	for item: Item in items:
 		if not is_instance_valid(item) or inventory.has(item):
 			continue
-		var item_parent: Node = item.get_parent()
-		if not item_parent:
-			continue
-		item_parent.remove_child(item)
-		inventory.append(item)
-		transferred.append(item)
+		if take_quantity(item, item.quantity) > 0:
+			transferred.append(item)
 	if transferred.is_empty():
 		return transferred
 	if not defer_mystic_learning:
 		_update_mystic_knowledge()
 	inventory_changed.emit()
 	return transferred
+
+
+## Transfers up to [param amount] copies of [param source] into the
+## inventory, returning how many actually moved. Stackable sources merge
+## into the first matching stack already carried (a carried equipped stack
+## only when no unequipped match exists), freeing the source node when its
+## whole amount merges; without a match, a partial amount splits into a new
+## carried node and a whole amount moves the source node itself.
+## Non-stackable sources always move whole. Like [method take_items] this
+## is ungated and emits nothing: callers refresh mystic knowledge and emit
+## [signal inventory_changed] (whole-stack callers unregister merged-away
+## sources from the board in the same frame, before their deferred free).
+func take_quantity(source: Item, amount: int) -> int:
+	if not is_instance_valid(source) or inventory.has(source) or amount < 1:
+		return 0
+	var source_parent: Node = source.get_parent()
+	if source_parent == null:
+		return 0
+	var transferred_amount: int = mini(amount, source.quantity)
+	if transferred_amount < 1:
+		return 0
+	var target: Item = _find_inventory_stack(source)
+	if target != null and source.is_stackable():
+		if transferred_amount >= source.quantity:
+			transferred_amount = target.merge_from(source)
+		else:
+			target.quantity += transferred_amount
+			source.quantity -= transferred_amount
+			return transferred_amount
+		if transferred_amount < 1:
+			return 0
+		source_parent.remove_child(source)
+		source.queue_free()
+		return transferred_amount
+	if transferred_amount < source.quantity:
+		var piece: Item = source.split(transferred_amount)
+		if piece == null:
+			return 0
+		inventory.append(piece)
+		return transferred_amount
+	source_parent.remove_child(source)
+	inventory.append(source)
+	return transferred_amount
+
+
+## The carried stack [param source] would merge into: the first unequipped
+## match, else the first equipped match (so topping up a purse pile grows
+## the equipped stack), else null.
+func _find_inventory_stack(source: Item) -> Item:
+	var equipped_match: Item = null
+	for item: Item in inventory:
+		if not is_instance_valid(item) or not source.is_same_stack_as(item):
+			continue
+		if not item.is_equipped:
+			return item
+		if equipped_match == null:
+			equipped_match = item
+	return equipped_match
 
 
 ## Removes [param item] from the inventory. An equipped item is unequipped
@@ -2614,6 +2666,11 @@ func _materialize_loadout_entry(entry: LoadoutEntry,
 		var item: Item = instance_node as Item
 		_apply_loadout_entry(item, entry)
 		instances.append(item)
+		if item.is_stackable():
+			# One node carrying the whole rolled amount replaces one node
+			# per copy; non-stackable entries keep instantiating per copy.
+			item.quantity = quantity
+			break
 	for item: Item in instances:
 		if not inventory.has(item):
 			inventory.append(item)

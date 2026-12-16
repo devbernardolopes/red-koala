@@ -31,7 +31,7 @@ class MenuActionRecorder:
 		acted = succeeds
 		return succeeds
 
-	func drop(_actor: Entity, _item: Item) -> bool:
+	func drop(_actor: Entity, _item: Item, _amount: int = -1) -> bool:
 		calls.append(&"drop")
 		acted = succeeds
 		return succeeds

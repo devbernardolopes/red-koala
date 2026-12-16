@@ -27,7 +27,7 @@ static func make_equipped_row(item: Item, body_part_name: String = "",
 	else:
 		row_items.append_array(items)
 	var suffix: String = (
-			"×%d" % row_items.size() if row_items.size() > 1 else "")
+			"×%d" % total_quantity(row_items) if total_quantity(row_items) > 1 else "")
 	var modifier: String = modifier_suffix(item)
 	if not modifier.is_empty():
 		suffix = (suffix + " " + modifier).strip_edges()
@@ -53,8 +53,8 @@ static func make_group_row(group: Dictionary,
 	var items: Array[Item] = group.get("items")
 	var representative: Item = group.get("item")
 	var suffix: String = ""
-	if items.size() > 1:
-		suffix = "×%d" % items.size()
+	if total_quantity(items) > 1:
+		suffix = "×%d" % total_quantity(items)
 	var modifier: String = modifier_suffix(representative)
 	if not modifier.is_empty():
 		suffix = (suffix + " " + modifier).strip_edges()
@@ -107,9 +107,19 @@ static func is_same_stack(group: Dictionary, item: Item) -> bool:
 	return representative.is_same_stack_as(item)
 
 
+## Copies represented by [param items]: each node's quantity (1 for
+## non-stackable items), so rows over a single stack node read the same as
+## rows over one node per copy did.
+static func total_quantity(items: Array[Item]) -> int:
+	var total: int = 0
+	for item: Item in items:
+		if is_instance_valid(item):
+			total += item.quantity
+	return total
+
+
 static func get_weight(item: Item) -> float:
-	var item_data: ItemData = item.get_item_data()
-	return item_data.weight if item_data else 0.0
+	return item.get_total_weight()
 
 
 ## " (unskilled)" when [param viewer] exists and cannot use [param item]'s

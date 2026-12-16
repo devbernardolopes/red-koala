@@ -50,10 +50,14 @@ func took(item: Item, actor: Entity = null, quantity: int = 1) -> void:
 			"%s took %s" % [_rich_actor_name(actor), rich_item_text])
 
 
-func dropped(item: Item, actor: Entity = null) -> void:
-	_add_for(actor, "%s dropped %s" % [_actor_name(actor), _item_name(item)],
-			"%s dropped %s" % [
-				_rich_actor_name(actor), _item_name(item, true, true, true)])
+func dropped(item: Item, actor: Entity = null, quantity: int = 1) -> void:
+	var item_text: String = _item_name(item)
+	var rich_item_text: String = _item_name(item, true, true, true)
+	if quantity > 1:
+		item_text += " x %d" % quantity
+		rich_item_text += " x %d" % quantity
+	_add_for(actor, "%s dropped %s" % [_actor_name(actor), item_text],
+			"%s dropped %s" % [_actor_name(actor), rich_item_text])
 
 
 func drank(actor: Entity, item: Item) -> void:

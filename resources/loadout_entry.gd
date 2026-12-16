@@ -2,7 +2,8 @@ class_name LoadoutEntry
 extends Resource
 
 ## One editor-authored starting item for an entity's [member Entity.loadout]:
-## a scene to instantiate (once per copy in the rolled quantity range) with
+## a scene to instantiate (once per copy in the rolled quantity range, or
+## once with that quantity on the item when it is stackable) with
 ## per-instance overrides applied by [method Entity.materialize_loadout].
 ## The overrides are only written onto the fresh instance; the entry
 ## resource itself is never mutated at runtime, so entries shared through
@@ -25,8 +26,9 @@ extends Resource
 ## only one of the authored items is granted. Alternatives with no scene
 ## (directly or through their own alternatives) are skipped.
 @export var alternatives: Array[LoadoutEntry] = []
-## Lowest number of individual (stackable) items to instantiate, rolled
-## uniformly against [member max_quantity] per materialized entity.
+## Lowest number of copies to grant, rolled uniformly against
+## [member max_quantity] per materialized entity: one node per copy, or a
+## single stack node with this quantity when the item is stackable.
 ## Setting either bound keeps [member min_quantity] at or below
 ## [member max_quantity].
 @export_range(1, 1000, 1) var min_quantity: int = 1:
@@ -34,8 +36,8 @@ extends Resource
 		min_quantity = clampi(value, 1, 1000)
 		if min_quantity > max_quantity:
 			max_quantity = min_quantity
-## Highest number of individual (stackable) items to instantiate. Equal
-## to [member min_quantity] for a fixed quantity.
+## Highest number of copies to grant. Equal to [member min_quantity] for a
+## fixed quantity.
 @export_range(1, 1000, 1) var max_quantity: int = 1:
 	set(value):
 		max_quantity = clampi(value, 1, 1000)

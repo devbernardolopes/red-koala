@@ -254,55 +254,7 @@ data = ExtResource("20_01ysu")
 
 [node name="Gold" parent="Items" unique_id=481641018 instance=ExtResource("14_hf2e2")]
 position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold2" parent="Items" unique_id=976038508 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold3" parent="Items" unique_id=715203064 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold4" parent="Items" unique_id=752745225 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold5" parent="Items" unique_id=14895056 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold6" parent="Items" unique_id=38134797 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold7" parent="Items" unique_id=21448957 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold8" parent="Items" unique_id=1711898609 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold9" parent="Items" unique_id=2101622824 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold10" parent="Items" unique_id=1254662658 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold11" parent="Items" unique_id=926198141 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold12" parent="Items" unique_id=143695085 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
-
-[node name="Gold13" parent="Items" unique_id=964921898 instance=ExtResource("14_hf2e2")]
-position = Vector2(14688, 14624)
-quantity = 0
+quantity = 13
 
 [node name="Gold14" parent="Items" unique_id=2097163560 instance=ExtResource("14_hf2e2")]
 position = Vector2(14816, 14624)
