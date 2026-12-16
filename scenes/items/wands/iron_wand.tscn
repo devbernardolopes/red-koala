@@ -23,6 +23,5 @@ visible = false
 
 [node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=860368861]
 texture = ExtResource("2_3eos4")
-texture_offset = Vector2(16, 16)
-texture_scale = Vector2(1.75, 1.75)
-polygon = PackedVector2Array(-16, 16, 16, 16, 16, -16, -16, -16)
+polygon = PackedVector2Array(32.501404, -71.01671, 105.41698, -71.01671, 105.41698, 1.898859, 32.501404, 1.898859)
+uv = PackedVector2Array(-6.7801247, 0.93286705, 57.21988, 0.93286705, 57.21988, 64.93286, -6.7801247, 64.93286)
