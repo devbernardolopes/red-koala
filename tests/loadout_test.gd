@@ -58,6 +58,7 @@ func _run() -> void:
 			and _sword_scene and _gold_scene and _flask_scene):
 		await _test_materialize_overrides()
 		await _test_choice_and_quantity_range()
+		await _test_class_loadout_and_spells()
 		await _test_level01_player_kit()
 
 	if failures.is_empty():
@@ -290,6 +291,139 @@ func _cleanup_entity(entity: Entity, created: Array[Item]) -> void:
 	for item: Item in created:
 		if is_instance_valid(item) and item.get_parent() == null:
 			item.free()
+
+
+func _test_class_loadout_and_spells() -> void:
+	var healing_spell: SpellData = load(
+			"res://resources/spells/healing.tres") as SpellData
+	var acid_spell: SpellData = load(
+			"res://resources/spells/acid_stream.tres") as SpellData
+	var missile_spell: SpellData = load(
+			"res://resources/spells/magic_missile.tres") as SpellData
+	_expect(healing_spell != null and acid_spell != null
+			and missile_spell != null
+			and healing_spell.school != null,
+			"Class-kit spell fixtures should load with their schools.")
+	if not (healing_spell and acid_spell and missile_spell):
+		return
+
+	# The class kit: an ax competing for the main hand (auto-slotted; the
+	# class kit materializes first, so the entity's later sword entry
+	# takes the slot), a ranged gold grant, one spell also authored on
+	# the entity, one class-only spell.
+	var class_ax_entry: LoadoutEntry = _make_entry(_ax_scene)
+	class_ax_entry.equipped = true
+	var class_gold_entry: LoadoutEntry = _make_range_entry(
+			_gold_scene, 2, 4)
+	class_gold_entry.equipped = true
+	class_gold_entry.slots = [_purse]
+	var class_data: ClassData = ClassData.new()
+	class_data.loadout = [class_ax_entry, class_gold_entry]
+	class_data.known_spells = [acid_spell, healing_spell]
+
+	var sword_entry: LoadoutEntry = _make_entry(_sword_scene)
+	sword_entry.equipped = true
+	sword_entry.slots = [_main_hand]
+
+	var entity: Entity = _make_entity()
+	entity.entity_class = class_data
+	entity.loadout = [sword_entry]
+	entity.known_spells = [missile_spell, acid_spell]
+	add_child(entity)
+	await get_tree().process_frame
+
+	# Entity entries are fixed, so the class gold roll is the first draw.
+	var reference: RandomNumberGenerator = RandomNumberGenerator.new()
+	reference.seed = 4242
+	var expected_gold: int = reference.randi_range(2, 4)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 4242
+	var created: Array[Item] = entity.materialize_loadout(rng)
+
+	var sword_items: Array[Item] = _items_with_data_id(
+			entity, &"two_handed_sword")
+	var ax_items: Array[Item] = _items_with_data_id(entity, &"ax")
+	_expect(sword_items.size() == 1 and sword_items[0].is_equipped
+			and entity.get_equipped_items_in_slot(
+					_main_hand).has(sword_items[0]),
+			"The entity's own entry should win the contested main hand.")
+	_expect(ax_items.size() == 1
+			and not entity.get_equipped_items_in_slot(
+					_main_hand).has(ax_items[0]),
+			"The class entry should still be granted, losing only the "
+			+ "contested slot.")
+	var gold_items: Array[Item] = _items_with_data_id(entity, &"gold_piece")
+	_expect(gold_items.size() == expected_gold
+			and entity.get_equipped_items_in_slot(
+					_purse).size() == expected_gold,
+			"The class gold quantity should roll inside its range.")
+	_expect(class_gold_entry.min_quantity == 2
+			and class_gold_entry.max_quantity == 4,
+			"Materializing a class kit should not mutate its entries.")
+
+	# Effective spells: the entity's own first, then class-only additions,
+	# with the shared spell appearing exactly once.
+	var effective: Array[SpellData] = entity.get_effective_known_spells()
+	_expect(effective.size() == 3 and effective[0] == missile_spell
+			and effective[1] == acid_spell
+			and effective[2] == healing_spell,
+			"Effective spells should union entity and class spells "
+			+ "without duplicates.")
+	_expect(entity.knows_spell(healing_spell)
+			and entity.knows_spell(acid_spell)
+			and entity.knows_spell(missile_spell)
+			and Spells.knows(healing_spell, entity)
+			and not entity.knows_spell(null),
+			"Class-only spells should count as known everywhere.")
+	_expect(not entity.known_spells.has(healing_spell),
+			"Class spells should stay out of the entity's base list.")
+
+	# Reading a book for a class-known spell exercises the school instead
+	# of appending a duplicate to the base list.
+	var school_level_before: int = entity.get_skill_level(
+			healing_spell.school)
+	var book_data: BookData = BookData.new()
+	book_data.name = "Healing Tome"
+	book_data.grants = healing_spell
+	book_data.min_mana_points_increase = 0
+	book_data.max_mana_points_increase = 0
+	book_data.min_mana_points_recovery = 0
+	book_data.max_mana_points_recovery = 0
+	var book_item: Item = Item.new()
+	book_item.data = book_data
+	entity.commit_read(book_item)
+	book_item.free()
+	_expect(not entity.known_spells.has(healing_spell),
+			"Reading a class-known spell's book should not append it.")
+	_expect(entity.get_skill_level(healing_spell.school)
+			== mini(school_level_before + 200,
+					SkillProgression.max_value()),
+			"Reading a class-known spell's book should exercise its "
+			+ "school by 200.")
+	_expect(entity.get_effective_known_spells().size() == 3,
+			"The class-known spell should still appear exactly once.")
+
+	# Even if the base list later gains the same spell, the effective
+	# list keeps it once.
+	entity.known_spells.append(healing_spell)
+	_expect(entity.get_effective_known_spells().size() == 3,
+			"Effective spells should dedupe a spell held by both lists.")
+
+	# Classless entities see only their own spells and loadout.
+	var classless: Entity = _make_entity()
+	classless.known_spells = [missile_spell]
+	add_child(classless)
+	await get_tree().process_frame
+	var classless_effective: Array[SpellData] = (
+			classless.get_effective_known_spells())
+	_expect(classless_effective.size() == 1
+			and classless_effective[0] == missile_spell
+			and not classless.knows_spell(acid_spell),
+			"A classless entity's effective spells should be its own.")
+
+	var no_items: Array[Item] = []
+	await _cleanup_entity(classless, no_items)
+	await _cleanup_entity(entity, created)
 
 
 func _test_level01_player_kit() -> void:

@@ -59,4 +59,4 @@ static func can_afford(spell: SpellData, caster: Entity) -> bool:
 static func knows(spell: SpellData, caster: Entity) -> bool:
 	if not spell or not is_instance_valid(caster):
 		return false
-	return caster.known_spells.has(spell)
+	return caster.knows_spell(spell)

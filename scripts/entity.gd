@@ -89,6 +89,10 @@ var equipment: Dictionary[AnatomyData, Array] = {}
 var last_equipped_item_identities: Dictionary[AnatomyData, Dictionary] = {}
 var pending_auto_slot_actions: Array[Dictionary] = []
 var skills: Dictionary[SkillData, int] = {}
+## Spells this entity has authored or learned (books append here). The
+## full list it can cast also includes the spells granted by
+## [member entity_class]; read [method get_effective_known_spells]
+## instead of this array outside book-learning.
 @export var known_spells: Array[SpellData] = []
 ## Items that this entity will auto-take when entering the same tile.
 @export var auto_take: Array[ItemData] = []
@@ -2484,14 +2488,25 @@ func force_unequip(item: Item) -> bool:
 ## independently. Returns the created items; later calls return an empty
 ## array. Intended callers are level setup for manually authored scenes,
 ## [class EntitySpawner] for spawned entities, and future generators.
-## [param rng] defaults to the shared [member Dice.rng].
+## [param rng] defaults to the shared [member Dice.rng]. Entries authored
+## on [member entity_class] materialize before this entity's own entries,
+## so the entity's entries win contested equip slots.
 func materialize_loadout(rng: RandomNumberGenerator = null) -> Array[Item]:
 	var created: Array[Item] = []
 	if _loadout_materialized:
 		return created
 	_loadout_materialized = true
 	var roller: RandomNumberGenerator = rng if rng else Dice.rng
-	for entry: LoadoutEntry in loadout:
+	# The class kit (when the entity has a class) materializes first and
+	# the entity's own entries afterwards, so the entity's entries win
+	# contested equip slots: [method equip] displaces the occupant when
+	# every compatible slot is taken, making the later entry the final
+	# authority in a slot.
+	var authored_entries: Array[LoadoutEntry] = []
+	if entity_class:
+		authored_entries.append_array(entity_class.loadout)
+	authored_entries.append_array(loadout)
+	for entry: LoadoutEntry in authored_entries:
 		if not entry:
 			continue
 		var concrete_entry: LoadoutEntry = _resolve_loadout_entry(
@@ -2746,6 +2761,33 @@ func announce_read(item: Item) -> void:
 	Journal.read_item(self, item)
 
 
+## Every spell this entity can cast: its own authored and learned
+## [member known_spells] first, then the spells granted by
+## [member entity_class] that are not already present, in authored
+## order. Deduplication is by spell resource identity, nulls are
+## skipped, and a fresh array is returned: the authored lists (this
+## entity's and the shared class's) are never rewritten, so granting a
+## class never has to copy spells into the entity. Classless entities
+## simply get their own list.
+func get_effective_known_spells() -> Array[SpellData]:
+	var result: Array[SpellData] = []
+	for spell: SpellData in known_spells:
+		if spell and not result.has(spell):
+			result.append(spell)
+	if entity_class:
+		for spell: SpellData in entity_class.known_spells:
+			if spell and not result.has(spell):
+				result.append(spell)
+	return result
+
+
+## Whether [param spell] is among this entity's
+## [method get_effective_known_spells], including spells known only
+## through its class.
+func knows_spell(spell: SpellData) -> bool:
+	return spell != null and get_effective_known_spells().has(spell)
+
+
 ## Commits a read that [method check_read] cleared: announces it, exercises
 ## Literacy and, for a book, learns its spell and applies its mana changes.
 ## Scrolls only announce and exercise Literacy here; [EntityActions]
@@ -2761,7 +2803,7 @@ func commit_read(item: Item) -> void:
 		var book: BookData = item.data as BookData
 		var spell: SpellData = book.grants
 		if spell:
-			if known_spells.has(spell):
+			if knows_spell(spell):
 				exercise_skill(spell.school, 200)
 			else:
 				known_spells.append(spell)

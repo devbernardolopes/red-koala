@@ -92,80 +92,15 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
 [ext_resource type="Resource" uid="uid://j02raptiiqpa" path="res://resources/classes/bard.tres" id="92_4tq4f"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
-[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="anat_script"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
-[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="lo_front_torso"]
-[ext_resource type="Resource" uid="uid://vt1wwer6ecu6" path="res://resources/items/potions/potion_of_healing.tres" id="lo_healing"]
-[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="lo_main_hand"]
-[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="lo_purse"]
-[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="lo_script"]
 [ext_resource type="TileSet" uid="uid://c8np3um033bg7" path="res://resources/tilesets/terrain.tres" id="walls_tiles"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("64_4kiut")
 strength = 10
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
-
-[sub_resource type="Resource" id="Loadout_ring_mail"]
-script = ExtResource("lo_script")
-scene = ExtResource("77_uaxf7")
-equipped = true
-slots = Array[ExtResource("anat_script")]([ExtResource("lo_front_torso")])
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Loadout_ax"]
-script = ExtResource("lo_script")
-scene = ExtResource("22_stkom")
-equipped = true
-slots = Array[ExtResource("anat_script")]([ExtResource("lo_main_hand")])
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Loadout_gold"]
-script = ExtResource("lo_script")
-scene = ExtResource("14_hf2e2")
-min_quantity = 100
-max_quantity = 100
-equipped = true
-slots = Array[ExtResource("anat_script")]([ExtResource("lo_purse")])
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Loadout_two_handed_sword"]
-script = ExtResource("lo_script")
-scene = ExtResource("21_iqf6e")
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Loadout_healing_potions"]
-script = ExtResource("lo_script")
-scene = ExtResource("24_cag23")
-item_data = ExtResource("lo_healing")
-min_quantity = 2
-max_quantity = 2
-mystic_modifier = 1
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Resource_jubwx"]
-script = ExtResource("lo_script")
-scene = ExtResource("77_4tq4f")
-identified = true
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Resource_4tq4f"]
-script = ExtResource("lo_script")
-scene = ExtResource("78_i88pp")
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Resource_5l4ya"]
-script = ExtResource("lo_script")
-alternatives = Array[ExtResource("lo_script")]([SubResource("Resource_4tq4f")])
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
-
-[sub_resource type="Resource" id="Resource_i88pp"]
-script = ExtResource("lo_script")
-alternatives = Array[ExtResource("lo_script")]([SubResource("Resource_jubwx"), SubResource("Resource_5l4ya")])
-identified = true
-metadata/_custom_type_script = "uid://kf2wbtxeguw"
 
 [node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("level_script")
@@ -783,8 +718,6 @@ position = Vector2(15328, 14944)
 entity_class = ExtResource("92_4tq4f")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
-level = 6
-loadout = Array[ExtResource("lo_script")]([SubResource("Loadout_ring_mail"), SubResource("Loadout_ax"), SubResource("Loadout_gold"), SubResource("Loadout_two_handed_sword"), SubResource("Loadout_healing_potions"), SubResource("Resource_i88pp")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 walkable = false
 

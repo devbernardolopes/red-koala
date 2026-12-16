@@ -11,6 +11,30 @@
 [ext_resource type="Resource" uid="uid://bhxm6k6akoric" path="res://resources/properties/free_action.tres" id="6_aqdue"]
 [ext_resource type="Resource" uid="uid://cphf4yc7i8ylg" path="res://resources/properties/appraisal.tres" id="7_i43vd"]
 [ext_resource type="Resource" uid="uid://dpac7j6oilm4r" path="res://resources/properties/clarity.tres" id="8_jxrif"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="10_0yqrp"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="11_oxsyp"]
+[ext_resource type="PackedScene" uid="uid://cuhul42esy8we" path="res://scenes/items/tools/magic_flute.tscn" id="12_4fld3"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="13_e23bf"]
+[ext_resource type="PackedScene" uid="uid://dtwnih1u0u304" path="res://scenes/items/tools/frost_horn.tscn" id="14_27iwn"]
+[ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="15_t76sw"]
+[ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="18_mwecy"]
+[ext_resource type="Resource" uid="uid://cqfkep3hjwc1q" path="res://resources/skills/bartering.tres" id="19_iovfm"]
+[ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="20_ra42c"]
+[ext_resource type="Resource" uid="uid://cwsktmhhbff15" path="res://resources/skills/crafting.tres" id="21_m368j"]
+[ext_resource type="Resource" uid="uid://bg0wip2x25h5w" path="res://resources/skills/crossbow.tres" id="22_qmvy8"]
+[ext_resource type="Resource" uid="uid://bttek7ie02s6x" path="res://resources/skills/divination.tres" id="23_gkbt7"]
+[ext_resource type="Resource" uid="uid://nqyf1k2ctklq" path="res://resources/skills/dual_wielding.tres" id="24_3mdr7"]
+[ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="25_w7oi6"]
+[ext_resource type="Resource" uid="uid://bhym46nj5uns1" path="res://resources/skills/light_armor.tres" id="26_3l43d"]
+[ext_resource type="Resource" uid="uid://c4ix1d1j7tolg" path="res://resources/skills/light_blade.tres" id="27_f13c4"]
+[ext_resource type="Resource" uid="uid://u6phsry7eviq" path="res://resources/skills/literacy.tres" id="28_ra42c"]
+[ext_resource type="Resource" uid="uid://dagaep178squ5" path="res://resources/skills/locks.tres" id="29_m368j"]
+[ext_resource type="Resource" uid="uid://bcp2mkh57js88" path="res://resources/skills/medium_armor.tres" id="30_3l43d"]
+[ext_resource type="Resource" uid="uid://dosr0yik83snb" path="res://resources/skills/medium_blade.tres" id="31_f13c4"]
+[ext_resource type="Resource" uid="uid://drn3tx8xk7yw7" path="res://resources/skills/music.tres" id="32_kqg45"]
+[ext_resource type="Resource" uid="uid://dfhr157nt13uq" path="res://resources/skills/riding.tres" id="33_1e31y"]
+[ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="34_i04yl"]
+[ext_resource type="Resource" uid="uid://tjeknujwwm4" path="res://resources/skills/whip.tres" id="35_kgpjr"]
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
 script = ExtResource("2_ci23g")
@@ -36,11 +60,143 @@ base = 10
 dice_sides = 7
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
+[sub_resource type="Resource" id="Resource_oktga"]
+script = ExtResource("11_oxsyp")
+scene = ExtResource("12_4fld3")
+identified = true
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_tvg26"]
+script = ExtResource("11_oxsyp")
+scene = ExtResource("14_27iwn")
+identified = true
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_lg6cs"]
+script = ExtResource("11_oxsyp")
+alternatives = Array[ExtResource("11_oxsyp")]([SubResource("Resource_oktga"), SubResource("Resource_tvg26")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_41hub"]
+script = ExtResource("11_oxsyp")
+scene = ExtResource("15_t76sw")
+min_quantity = 201
+max_quantity = 500
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
 [sub_resource type="Resource" id="Resource_aqdue"]
 script = ExtResource("3_ci23g")
 base = 4
 dice_sides = 2
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_kqg45"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("18_mwecy")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_1e31y"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("19_iovfm")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_i04yl"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("20_ra42c")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_kgpjr"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("21_m368j")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_3qdl0"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("22_qmvy8")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_14303"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("23_gkbt7")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_v3jw5"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("24_3mdr7")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_0btv2"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("25_w7oi6")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_30ea0"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("26_3l43d")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_1mjnp"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("27_f13c4")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_mcjj3"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("28_ra42c")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_6a8ug"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("29_m368j")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_otwg8"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("30_3l43d")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_c7p7v"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("31_f13c4")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_3wmcn"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("32_kqg45")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_kh1ux"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("33_1e31y")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_u20cs"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("34_i04yl")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_xql5p"]
+script = ExtResource("4_cikjp")
+skill = ExtResource("35_kgpjr")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 
 [resource]
 script = ExtResource("3_lyan5")
@@ -48,6 +204,8 @@ distribution = Array[ExtResource("1_e4y3l")]([ExtResource("2_58fpr"), ExtResourc
 hp_progression = SubResource("Resource_58fpr")
 mana_progression = SubResource("Resource_aqdue")
 feats = Array[ExtResource("2_ci23g")]([SubResource("Resource_5l4ya"), SubResource("Resource_pj7eu"), SubResource("Resource_jubwx")])
+skills = Array[ExtResource("4_cikjp")]([SubResource("Resource_kqg45"), SubResource("Resource_1e31y"), SubResource("Resource_i04yl"), SubResource("Resource_kgpjr"), SubResource("Resource_3qdl0"), SubResource("Resource_14303"), SubResource("Resource_v3jw5"), SubResource("Resource_0btv2"), SubResource("Resource_30ea0"), SubResource("Resource_30ea0"), SubResource("Resource_1mjnp"), SubResource("Resource_mcjj3"), SubResource("Resource_6a8ug"), SubResource("Resource_otwg8"), SubResource("Resource_c7p7v"), SubResource("Resource_3wmcn"), SubResource("Resource_kh1ux"), SubResource("Resource_u20cs"), SubResource("Resource_xql5p")])
+loadout = Array[ExtResource("11_oxsyp")]([SubResource("Resource_lg6cs"), SubResource("Resource_41hub")])
 id = &"bard"
 name = "Bard"
 description = "Charming minstrels, making their way through the world with their songs and stories. They are jacks-of-all-trades; alongside their troubadour talents, they dabble in both martial skills and spellcraft."

@@ -315,7 +315,7 @@ func set_grimoire(entity: Entity) -> void:
 	var selected_spell: SpellData = get_selected_spell()
 	var rows: Array[Dictionary] = []
 	if is_instance_valid(entity):
-		for spell: SpellData in entity.known_spells:
+		for spell: SpellData in entity.get_effective_known_spells():
 			if not spell:
 				continue
 			var accent_color: Color = (
