@@ -48,6 +48,12 @@ var _stun_roll_suppressed: int = 0
 ## reads it before resolving the turn so held-key and click-to-move routes
 ## cancel after a redirect instead of continuing along a stale direction.
 var last_move_redirected: bool = false
+## Whether the most recent refused step taught a blind playable mover a new
+## terrain/static blocker by touch. Reset in [method begin_turn] and at the
+## start of each [method bump]; click-to-move reads it to tell a learnable
+## wall (replan around it) from a dynamic refusal such as an entity, which
+## replanning from memory cannot route around and cancels as before.
+var last_move_learned_blocker: bool = false
 
 ## Energy spent by the most recent action. Actions may override this when
 ## variable costs are introduced.
@@ -88,6 +94,7 @@ func begin_turn(actor: Entity) -> void:
 	last_cost = TurnManager.ACTION_COST
 	last_attack_killed = false
 	last_move_redirected = false
+	last_move_learned_blocker = false
 	last_throw = {}
 
 
@@ -292,6 +299,11 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 		var origin: Vector2i = resolved_board.get_origin(entity)
 		if (not resolved_board.can_occupy(entity, origin + Vector2i(dir.x, 0), mode)
 				or not resolved_board.can_occupy(entity, origin + Vector2i(0, dir.y), mode)):
+			var learned_horizontal: bool = _remember_touched_blockers_for_blind(
+					entity, origin + Vector2i(dir.x, 0))
+			var learned_vertical: bool = _remember_touched_blockers_for_blind(
+					entity, origin + Vector2i(0, dir.y))
+			last_move_learned_blocker = learned_horizontal or learned_vertical
 			return false
 	# Only single-tile movers push for now; multi-tile pushing needs its own
 	# rules and there are no multi-tile player characters.
@@ -303,14 +315,20 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 				# A direction blocked for the push itself is no attempt at
 				# all; only a push that can happen needs the escape roll.
 				if _is_push_blocked(resolved_board, element, dir, move_to):
+					last_move_learned_blocker = (
+							_remember_touched_blockers_for_blind(entity, move_to))
 					return false
 				if _hole_escape_failed(entity):
 					return true
 				return _push(entity, element, dir, move_to)
 			if mode != Helper.MoveMode.PHASE:
+				last_move_learned_blocker = (
+						_remember_touched_blockers_for_blind(entity, move_to))
 				return false
 			break
 	if not resolved_board.can_occupy(entity, move_to, mode):
+		last_move_learned_blocker = (
+				_remember_touched_blockers_for_blind(entity, move_to))
 		return false
 	if _hole_escape_failed(entity):
 		return true
@@ -319,6 +337,37 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	_auto_take(entity)
 	_acted = true
 	return true
+
+
+## Learns the blockers on [param destination_origin] by touch for a blind
+## playable [param entity], recording them in its level's fog memory only.
+## This is the shared hook for every refused step: keyboard bumps, held-key
+## repeats and click-to-move steps all reach [method move] through
+## [method bump], so both input methods end up with the same knowledge.
+func _remember_touched_blockers_for_blind(entity: Entity,
+		destination_origin: Vector2i) -> bool:
+	if not entity.is_playable or not entity.has_property_id(&"blindness"):
+		return false
+	var learned: bool = false
+	for cell: Vector2i in Board.footprint_cells(destination_origin, entity.tile_size):
+		if _remember_touched_blocker_for_blind(entity, cell):
+			learned = true
+	return learned
+
+
+## Returns whether [param tile]'s remembered modes now block [param entity]'s
+## own move mode. A tile blocked only by a dynamic entity records no such bit
+## (entities are never remembered), so it reports false.
+func _remember_touched_blocker_for_blind(entity: Entity, tile: Vector2i) -> bool:
+	var entity_level: Level = Level.of(entity)
+	if not entity_level or not entity_level.fog_of_war:
+		return false
+	var fog_of_war: FogOfWar = entity_level.fog_of_war
+	if fog_of_war.is_tile_visible(tile):
+		return false
+	fog_of_war.remember_touched_blocker(tile)
+	var modes: int = fog_of_war.get_known_blocked_modes().get(tile, 0)
+	return (modes & (1 << int(entity.get_move_mode()))) != 0
 
 
 ## Rolls once per attempt for a stunned [param entity]: on the
@@ -2285,6 +2334,7 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
+	last_move_learned_blocker = false
 	# Stun rolls first, once per attempt, before any prompt: a trigger
 	# spends the action and neither confusion nor a prompt happens.
 	if _stun_blocks(entity):

@@ -684,7 +684,10 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 				continue
 			var base_step_cost: float = (
 					1.4142135 if dir.x != 0 and dir.y != 0 else 1.0)
-			var step_cost: float = get_step_cost(mover, next) * base_step_cost
+			var terrain_cost: float = 1.0
+			if not (options.memory_only and not options.visible_tiles.has(next)):
+				terrain_cost = get_step_cost(mover, next)
+			var step_cost: float = terrain_cost * base_step_cost
 			var tentative: float = g_score.get(current, INF) + step_cost
 			if tentative >= g_score.get(next, INF):
 				continue
@@ -785,13 +788,19 @@ func _can_occupy_for_path(mover: Base, origin: Vector2i,
 			return false
 		if _is_tile_blocked_for_path(cell, mover, mode, options):
 			return false
+		# Memory-only planning assumes unseen cells open, so the real board's
+		# avoided elements and harmful terrain must not leak into the route.
+		var memory_planned: bool = (
+				options.memory_only and not options.visible_tiles.has(cell))
 		# check_harmful marks the cell being entered rather than a
 		# corner-cutting neighbour, so it also guards path avoidance.
 		if (options.avoid_path_elements and mover is Entity and check_harmful
+				and not memory_planned
 				and not (exempt_destination and origin == exempt_origin)
 				and _is_path_avoided(mover as Entity, cell)):
 			return false
-		if not options.avoid_harmful or not check_harmful or not mover is Entity:
+		if (not options.avoid_harmful or not check_harmful
+				or not mover is Entity or memory_planned):
 			continue
 		var terrain: TerrainData = get_terrain(cell)
 		if not terrain:
@@ -804,7 +813,7 @@ func _can_occupy_for_path(mover: Base, origin: Vector2i,
 
 func _is_tile_blocked_for_path(tile: Vector2i, mover: Base,
 		mode: Helper.MoveMode, options: PathOptions) -> bool:
-	if (not options.known_blocked_modes.is_empty()
+	if ((options.memory_only or not options.known_blocked_modes.is_empty())
 			and not options.visible_tiles.has(tile)):
 		var blocked_modes: int = options.known_blocked_modes.get(tile, 0)
 		return (blocked_modes & (1 << int(mode))) != 0

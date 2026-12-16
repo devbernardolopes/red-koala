@@ -84,7 +84,7 @@ func refresh() -> void:
 	for tile: Vector2i in new_visible:
 		if not _visible.has(tile):
 			changed_tiles[tile] = true
-		_remember_blockers(tile, observers)
+		_remember_blockers(tile)
 	for tile: Vector2i in changed_tiles:
 		_update_memory_tile(tile, new_visible)
 	_visible = new_visible
@@ -119,6 +119,16 @@ func get_known_blocked_modes() -> Dictionary[Vector2i, int]:
 	for tile: Vector2i in _known_blocked_modes:
 		result[tile] = _known_blocked_modes[tile]
 	return result
+
+
+## Records [param tile]'s current blocked modes as known by touch, without
+## marking the tile explored or drawing it in memory. Called when a blind
+## party member bumps into a tile it cannot see, so later planning can route
+## around the blocker it felt.
+func remember_touched_blocker(tile: Vector2i) -> void:
+	if not _board:
+		return
+	_remember_blockers(tile)
 
 
 func set_explored_tiles(tiles: Array[Vector2i]) -> void:
@@ -443,43 +453,31 @@ func _update_memory_tile(tile: Vector2i, visible_tiles: Dictionary[Vector2i, boo
 		_fog_memory.erase_cell(tile)
 
 
-func _remember_blockers(tile: Vector2i, observers: Array[Entity]) -> void:
+func _remember_blockers(tile: Vector2i) -> void:
 	var blocked_modes: int = 0
 	for mode: Helper.MoveMode in [
 			Helper.MoveMode.WALK, Helper.MoveMode.FLY, Helper.MoveMode.PHASE]:
-		if _is_tile_blocked_for_observers(tile, mode, observers):
+		if _is_tile_blocked_for_memory(tile, mode):
 			blocked_modes |= 1 << int(mode)
 	_known_blocked_modes[tile] = blocked_modes
 
 
-func _is_tile_blocked_for_observers(tile: Vector2i, mode: Helper.MoveMode,
-		observers: Array[Entity]) -> bool:
+func _is_tile_blocked_for_memory(tile: Vector2i, mode: Helper.MoveMode) -> bool:
 	var terrain: TerrainData = _board.get_terrain(tile)
 	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
 		return true
 	for element: Base in _board.get_elements_at(tile):
 		if element.walkable:
 			continue
+		# Entities are dynamic and are never remembered as blockers: visible
+		# tiles use the real board, and a bump into a hidden one is learned
+		# by touch-sense instead. Remembering them would leave the tile a
+		# party member (or a monster) stood on blocked after it left,
+		# permanently for a blind mover that never re-lights the tile.
 		if element is Entity:
-			var entity: Entity = element as Entity
-			var seen: bool = (
-					entity.is_playable
-					or (_universe and _universe.party.has(entity)
-							and Level.of(entity) == _level))
-			for observer: Entity in observers:
-				if seen:
-					break
-				if (_perception.can_see(observer, entity)
-						or _perception.can_touch_sense(observer, entity)):
-					seen = true
-					break
-			if not seen:
-				continue
-		if mode == Helper.MoveMode.PHASE:
-			if element is Entity:
-				return true
-			if not element.pushable:
-				continue
+			continue
+		if mode == Helper.MoveMode.PHASE and not element.pushable:
+			continue
 		return true
 	return false
 

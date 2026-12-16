@@ -10,6 +10,11 @@ var known_tiles: Dictionary[Vector2i, bool] = {}
 var known_blocked_modes: Dictionary[Vector2i, int] = {}
 ## Tiles whose current board occupancy is known (they bypass known_blocked_modes).
 var visible_tiles: Dictionary[Vector2i, bool] = {}
+## When true, tiles outside [member visible_tiles] are planned from
+## [member known_blocked_modes] alone, even when that dictionary is empty: a
+## tile with no remembered blocker is assumed open instead of consulting the
+## real board. Used for blind movers, so planning cannot leak unseen tiles.
+var memory_only: bool = false
 ## Instance IDs of invisible entities the mover cannot perceive. They do not
 ## block pathfinding, so planning a route cannot reveal their positions.
 var unseen_invisible_blockers: Dictionary[int, bool] = {}

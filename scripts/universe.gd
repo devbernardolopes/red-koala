@@ -16,6 +16,9 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"use_stairs",
 ]
 const LEVELS_DIR: String = "res://resources/levels/"
+## Refused steps a blind click-to-move may learn from and replan around
+## before giving up, so a route that keeps failing can never loop forever.
+const PATH_MOVE_TOUCH_RETRY_LIMIT: int = 16
 
 @export var current_player_entity: Entity = null:
 	set(v):
@@ -82,6 +85,7 @@ var _path_move_target_origin: Vector2i = Vector2i.ZERO
 var _path_move_direction: Vector2i = Vector2i.ZERO
 var _path_move_cooldown: float = 0.0
 var _path_move_finishing_action: bool = false
+var _path_move_touch_retries: int = 0
 var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
 var _path_prompt_stairs_at_destination: bool = false
@@ -728,6 +732,7 @@ func _cancel_path_move() -> void:
 	_path_move_direction = Vector2i.ZERO
 	_path_move_cooldown = 0.0
 	_path_move_finishing_action = false
+	_path_move_touch_retries = 0
 	_path_visible_hostiles.clear()
 	_path_move_take_stacks.clear()
 	_path_prompt_stairs_at_destination = false
@@ -787,6 +792,7 @@ func _start_path_move(
 			board.get_origin(target) if target else destination)
 	_path_move_direction = Vector2i.ZERO
 	_path_move_kind = PathMoveKind.TILE
+	_path_move_touch_retries = 0
 	_path_prompt_stairs_at_destination = (
 			_visible_stairs_at(destination) != null)
 	_path_visible_hostiles.clear()
@@ -1050,6 +1056,19 @@ func _process_path_move(delta: float) -> void:
 		_cancel_path_move()
 		return
 	if not turn_manager.actions.has_acted():
+		# A blind TILE move that bumped into an unseen blocker has already
+		# learned it by touch in EntityActions.move, without spending the
+		# turn. Replan around it on the next step instead of cancelling,
+		# bounded so a route that keeps failing still ends.
+		if (_path_move_kind == PathMoveKind.TILE
+				and _is_blind_actor(actor)
+				and turn_manager.actions.last_move_learned_blocker
+				and not turn_manager.actions.last_move_redirected
+				and _path_move_touch_retries
+						< PATH_MOVE_TOUCH_RETRY_LIMIT):
+			_path_move_touch_retries += 1
+			_path_move_cooldown = HeldMove.REPEAT_INTERVAL
+			return
 		_cancel_path_move()
 		return
 	var moved: bool = board.get_origin(actor) != from_origin
@@ -1228,13 +1247,32 @@ func _find_known_path_to_adjacent(
 			actor, target, actor.get_move_mode(), _path_options_for(actor))
 
 
+## Whether [param actor] is blind: its effective field of view has collapsed
+## to its own footprint.
+func _is_blind_actor(actor: Entity) -> bool:
+	if not is_instance_valid(actor):
+		return false
+	if actor.has_property_id(&"blindness"):
+		return true
+	return (turn_manager != null and turn_manager.perception != null
+			and turn_manager.perception.effective_fov_radius(actor) == 0)
+
+
 ## Path options for an actor's known and visible board state. Harmful terrain is
 ## avoided, and unreachable destinations fall back to the closest reachable
 ## tile. Playable actors also route around avoided elements such as teleport
-## pads.
+## pads. A blind actor instead plans from memory alone: no known-tile limit,
+## unseen tiles are assumed open unless a remembered blocker says otherwise,
+## so a click-to-move can target any tile without leaking the real board.
 func _path_options_for(actor: Entity) -> PathOptions:
 	var options: PathOptions = PathOptions.new()
-	options.known_tiles = _known_tiles_for(actor)
+	var blind: bool = _is_blind_actor(actor)
+	if blind:
+		var empty_known: Dictionary[Vector2i, bool] = {}
+		options.known_tiles = empty_known
+	else:
+		options.known_tiles = _known_tiles_for(actor)
+	options.memory_only = blind
 	options.known_blocked_modes = _known_blocked_modes_for()
 	options.visible_tiles = _visible_tiles_for(actor)
 	options.avoid_harmful = true
