@@ -25,6 +25,7 @@ static func get_choices(_entity: Entity, item: Item,
 	match source:
 		Source.GROUND:
 			result.append(_choice("Take", &"take"))
+			_append_partial_choices(result, item, "Take")
 			if _is_drinkable(item):
 				result.append(_choice("Drink", &"drink"))
 			if _is_readable(item):
@@ -41,8 +42,42 @@ static func get_choices(_entity: Entity, item: Item,
 				if _is_readable(item):
 					result.append(_choice("Read", &"read"))
 				result.append(_choice("Drop", &"drop"))
+				_append_partial_choices(result, item, "Drop")
 			result.append(_choice("Throw", &"throw"))
 	return result
+
+
+## Copies a partial-stack choice moves for [param item], or -1 when the
+## choice does not apply: `take_one`/`drop_one` move 1 copy, the half
+## variants move half the stack (floor) and only apply when that is at
+## least 2 copies, so quantities 2-3 offer no distinct half. Amounts apply
+## to the representative stack node; whole-stack choices still cover
+## groups spread over several nodes.
+static func stack_amount(item: Item, choice_id: StringName) -> int:
+	if not is_instance_valid(item) or not item.is_stackable() or item.quantity < 2:
+		return -1
+	match choice_id:
+		&"take_one", &"drop_one":
+			return 1
+		&"take_half", &"drop_half":
+			var half_amount: int = item.quantity / 2
+			return half_amount if half_amount >= 2 else -1
+	return -1
+
+
+## Appends the Half/One variants of [param verb] ("Take"/"Drop") offered for
+## a stackable [param item] holding more than one copy.
+static func _append_partial_choices(result: Array[Dictionary], item: Item,
+		verb: String) -> void:
+	var verb_id: String = verb.to_lower()
+	var half_amount: int = stack_amount(item, StringName(verb_id + "_half"))
+	if half_amount >= 2:
+		result.append(_choice(
+				"%s Half (%d)" % [verb, half_amount],
+				StringName(verb_id + "_half")))
+	if stack_amount(item, StringName(verb_id + "_one")) >= 1:
+		result.append(_choice(
+				"%s 1" % verb, StringName(verb_id + "_one")))
 
 
 static func _choice(text: String, meta: StringName) -> Dictionary:

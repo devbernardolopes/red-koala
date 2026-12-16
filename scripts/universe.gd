@@ -1992,6 +1992,13 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 			&"take":
 				if turn_manager.actions.take_stack(item_entity, item_items):
 					turn_manager.on_player_action()
+			&"take_one", &"take_half":
+				var take_amount: int = ItemActions.stack_amount(
+						representative, item_action_id)
+				if (take_amount >= 1
+						and turn_manager.actions.take_amount(
+								item_entity, representative, take_amount)):
+					turn_manager.on_player_action()
 			&"drink":
 				if turn_manager.actions.drink(item_entity, representative):
 					turn_manager.on_player_action()
@@ -2006,6 +2013,13 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 					turn_manager.on_player_action()
 			&"drop":
 				if turn_manager.actions.drop(item_entity, representative):
+					turn_manager.on_player_action()
+			&"drop_one", &"drop_half":
+				var drop_amount: int = ItemActions.stack_amount(
+						representative, item_action_id)
+				if (drop_amount >= 1
+						and turn_manager.actions.drop(
+								item_entity, representative, drop_amount)):
 					turn_manager.on_player_action()
 			&"throw":
 				var throw_source: StringName = payload.get("source", &"inventory")

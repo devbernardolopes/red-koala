@@ -12,12 +12,22 @@ class MenuActionRecorder:
 	var equip_items: Array[Item] = []
 	var equip_slots: Array[AnatomyData] = []
 	var take_item_lists: Array[Array] = []
+	var take_amount_items: Array[Item] = []
+	var take_amounts: Array[int] = []
+	var drop_amounts: Array[int] = []
 	var succeeds: bool = true
 	var acted: bool = false
 
 	func take_stack(_actor: Entity, items: Array[Item]) -> bool:
 		calls.append(&"take")
 		take_item_lists.append(items.duplicate())
+		acted = succeeds
+		return succeeds
+
+	func take_amount(_actor: Entity, item: Item, amount: int) -> bool:
+		calls.append(&"take_amount")
+		take_amount_items.append(item)
+		take_amounts.append(amount)
 		acted = succeeds
 		return succeeds
 
@@ -33,6 +43,7 @@ class MenuActionRecorder:
 
 	func drop(_actor: Entity, _item: Item, _amount: int = -1) -> bool:
 		calls.append(&"drop")
+		drop_amounts.append(_amount)
 		acted = succeeds
 		return succeeds
 
@@ -182,6 +193,8 @@ func _test_item_menu() -> void:
 	_resolve_outside_right_click(universe, hud, turn_manager, actions, actor,
 			sword)
 	_test_menu_turn_guard(universe, hud, turn_manager, actions, actor, sword)
+	var stack_item: Item = await _resolve_stack_amounts(
+			universe, hud, turn_manager, actions, actor, gold_data)
 
 	if Journal.speaker == actor:
 		Journal.speaker = null
@@ -200,6 +213,7 @@ func _test_item_menu() -> void:
 	ring.free()
 	gold_a.free()
 	gold_b.free()
+	stack_item.free()
 
 
 func _test_choices(actor: Entity, flask_full: GlassFlask,
@@ -389,6 +403,70 @@ func _resolve_outside_right_click(universe: Universe, hud: Hud,
 			+ "nothing.")
 
 
+func _resolve_stack_amounts(universe: Universe, hud: Hud,
+		turn_manager: CountingTurnManager, actions: MenuActionRecorder,
+		actor: Entity, gold_data: ItemData) -> Item:
+	var stack: Item = _make_item(gold_data)
+	stack.quantity = 100
+	actor.inventory.append(stack)
+	_expect(ItemActions.stack_amount(stack, &"take_half") == 50
+			and ItemActions.stack_amount(stack, &"drop_half") == 50
+			and ItemActions.stack_amount(stack, &"take_one") == 1,
+			"Half of 100 should be 50 and One should be 1.")
+	stack.quantity = 13
+	_expect(ItemActions.stack_amount(stack, &"take_half") == 6,
+			"Half of an odd stack should floor.")
+	stack.quantity = 3
+	_expect(ItemActions.stack_amount(stack, &"take_half") == -1
+			and ItemActions.stack_amount(stack, &"take_one") == 1,
+			"A stack of 3 should offer One but no distinct Half.")
+	stack.quantity = 100
+
+	hud.set_ground([stack])
+	await _wait_for_layout()
+	_reset_recorder(actions)
+	_begin_turn(turn_manager, actions, actor)
+	_right_click(hud, _row_center(hud.ground_panel, stack))
+	_expect(hud.has_confirmation()
+			and _panel_metas(hud.action_panel)
+			== [&"take", &"take_half", &"take_one", &"throw", &"cancel"],
+			"A big ground stack should offer Take Half and Take 1.")
+	_expect(String(hud.action_panel.get_rows()[1].get("text", ""))
+			== "Take Half (50)",
+			"The half choice should name its amount.")
+	var spent_before: int = turn_manager.spent_actions
+	universe._on_choice_activated(&"take_half")
+	_expect(actions.calls == [&"take_amount"]
+			and actions.take_amount_items == [stack]
+			and actions.take_amounts == [50]
+			and turn_manager.spent_actions == spent_before + 1
+			and not hud.has_confirmation(),
+			"Take Half should take that amount and spend the turn.")
+
+	hud.set_inventory([stack], stack, actor)
+	await _wait_for_layout()
+	_reset_recorder(actions)
+	_begin_turn(turn_manager, actions, actor)
+	_right_click(hud, _row_center(hud.inventory_panel, stack))
+	_expect(hud.has_confirmation()
+			and _panel_metas(hud.action_panel)
+			== [&"equip", &"drop", &"drop_half", &"drop_one", &"throw",
+					&"cancel"],
+			"A big carried stack should offer Drop Half and Drop 1.")
+	spent_before = turn_manager.spent_actions
+	universe._on_choice_activated(&"drop_one")
+	_expect(actions.calls == [&"drop"] and actions.drop_amounts == [1]
+			and turn_manager.spent_actions == spent_before + 1,
+			"Drop 1 should drop one copy and spend the turn.")
+	_reset_recorder(actions)
+	_begin_turn(turn_manager, actions, actor)
+	_right_click(hud, _row_center(hud.inventory_panel, stack))
+	universe._on_choice_activated(&"drop_half")
+	_expect(actions.calls == [&"drop"] and actions.drop_amounts == [50],
+			"Drop Half should drop half the stack.")
+	return stack
+
+
 func _test_menu_turn_guard(universe: Universe, hud: Hud,
 		turn_manager: CountingTurnManager, actions: MenuActionRecorder,
 		actor: Entity, sword: Item) -> void:
@@ -414,6 +492,9 @@ func _reset_recorder(actions: MenuActionRecorder) -> void:
 	actions.equip_items.clear()
 	actions.equip_slots.clear()
 	actions.take_item_lists.clear()
+	actions.take_amount_items.clear()
+	actions.take_amounts.clear()
+	actions.drop_amounts.clear()
 	actions.acted = false
 	actions.succeeds = true
 
