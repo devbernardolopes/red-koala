@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://6eanga4skiua"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_vjl80"]
+[ext_resource type="Texture2D" uid="uid://csm4exq62qehu" path="res://assets/properties/colombian-statue.svg" id="2_fdegv"]
+
+[resource]
+script = ExtResource("1_vjl80")
+power_bonus = 0.15
+visual = ExtResource("2_fdegv")
+id = &"petrifying"
+name = "Petrifying"
+description = "Growing stiff and rigid, almost like turning to stone. Movement becomes difficult and you feel brittle, as though the next blow could shatter you into a thousand pieces."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

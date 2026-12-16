@@ -45,6 +45,7 @@ polygon = PackedVector2Array(-7.295204, 6.233524, -6.3065033, 9.086887, 0.001295
 
 [node name="Liquid" type="Polygon2D" parent="Polygon2D2" unique_id=1307194187]
 unique_name_in_owner = true
+visible = false
 material = SubResource("ShaderMaterial_weo1o")
 texture = ExtResource("3_etf4l")
 texture_offset = Vector2(16, 8)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_408xl"]
 [ext_resource type="Resource" uid="uid://cjmqp667r5knm" path="res://resources/items/weapons/two_handed_sword.tres" id="2_408xl"]
+[ext_resource type="Texture2D" uid="uid://b8da3on0gwilh" path="res://assets/items/weapons/two-handed-sword.png" id="3_6cr7e"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
 size = Vector2(64, 64)
@@ -20,8 +21,13 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_sword")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
-color = Color(0.64705884, 0.7411765, 0.78431374, 1)
-polygon = PackedVector2Array(21.046772, -27.707905, 12.417103, -22.123999, -0.37511826, -2.326517, -4.145565, -5.0744667, -4.5376663, -8.3165245, -8, 0, -2.4056282, -0.80363464, 1.8584442, 1.6329784, 3.7874298, 6.5062046, 10.386589, -0.3975315, 6.71751, -0.032352448, 2.467598, -1.0066853, 17.087276, -17.656876)
+texture = ExtResource("3_6cr7e")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
-polygon = PackedVector2Array(-1.0884256, -1.6080847, -2.275342, 0.14489985, -1.9649181, 0.8935709, -3.533699, 3.4408088, -4.3070936, 3.9518118, -4.1081667, 4.678124, -3.3569403, 5.2525916, -2.4567213, 4.9125824, -2.4952383, 4.0152764, -0.8145218, 1.7700624, 0.06197071, 1.6057205, 1.358448, -0.09248304)
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1040654460]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1011282723]
+color = Color(0.2509804, 0.2509804, 0.2509804, 1)
+polygon = PackedVector2Array(-66.257, -23.97517, -61.180733, -16.05618, -61.282257, -12.604309, -57.221233, -11.995159, -54.58157, -13.010414, -52.348007, -15.853127, -56.104454, -17.782112, -63.71887, -30.37128, -56.612083, -35.34603, -58.23649, -38.59485, -65.14023, -33.112473, -101.765495, -110.81219, -118.33429, -119.41522, -115.46661, -99.978745, -73.72598, -35.29669, -71.16491, -31.850834, -79.3403, -25.161873, -76.516075, -22.04036, -69.82711, -27.837456)

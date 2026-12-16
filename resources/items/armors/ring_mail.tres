@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://ccnhcv2tvs4ym"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_8on3n"]
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="2_mfrkk"]
+[ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_dtx7e"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="3_l2ixy"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_6yfr4"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="4_d137t"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_ioooo"]
+[ext_resource type="Resource" uid="uid://bcp2mkh57js88" path="res://resources/skills/medium_armor.tres" id="5_vo6c5"]
+[ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="6_dtx7e"]
+[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="7_8xf2c"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="8_x2s5h"]
+
+[resource]
+script = ExtResource("6_dtx7e")
+defense = 3
+category = ExtResource("5_vo6c5")
+bonus_against = Array[ExtResource("2_mfrkk")]([ExtResource("3_dtx7e"), ExtResource("4_d137t")])
+weight = 12.5
+material = ExtResource("8_x2s5h")
+equipped_on = Array[ExtResource("3_l2ixy")]([ExtResource("7_8xf2c")])
+can_be_enchanted = true
+id = &"ring_mail"
+name = "Ring Mail"
+metadata/_custom_type_script = "uid://c41diincm70lm"

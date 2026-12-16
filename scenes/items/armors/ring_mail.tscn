@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cdwbbhmecyp24"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_lvwtq"]
+[ext_resource type="Texture2D" uid="uid://vqjae7kfa1sb" path="res://assets/items/armors/ring-mail.png" id="2_521yt"]
+[ext_resource type="Resource" uid="uid://ccnhcv2tvs4ym" path="res://resources/items/armors/ring_mail.tres" id="2_fjkwq"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fjkwq"]
+size = Vector2(64, 64)
+
+[node name="RingMail" type="Area2D" unique_id=1698197090]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_lvwtq")
+data = ExtResource("2_fjkwq")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1492026816]
+shape = SubResource("RectangleShape2D_fjkwq")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1581382111]
+texture = ExtResource("2_521yt")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1916641505]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1718288354]
+color = Color(0.2509804, 0.2509804, 0.2509804, 1)
+polygon = PackedVector2Array(-5.3046055, -66.99586, -2.75177, -65.2766, -0.14683914, -64.234634, 2.8748817, -65.485, 5.219322, -67.10006, 9.9603, -65.2245, 18.764973, -64.44302, 21.995087, -60.84822, 14.753376, -49.386517, 16.101433, -41.65898, 12.974049, -34.870274, 15.081383, -20.642824, 18.228668, -11.302475, 2.2891617, -7.444504, 0.055603027, -7.3429794, -4.4115257, -7.850605, -22.48307, -12.419254, -17.203743, -23.48554, -15.680859, -37.19149, -18.929676, -43.28302, -15.680832, -52.42032, -21.36626, -63.99423, -15.376255, -66.02474, -9.589298, -65.31406)

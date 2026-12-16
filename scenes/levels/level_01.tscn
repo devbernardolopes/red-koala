@@ -28,7 +28,6 @@
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="20_e5bmj"]
 [ext_resource type="PackedScene" uid="uid://bgiasnqmdktoo" path="res://scenes/items/weapons/two_handed_sword.tscn" id="21_iqf6e"]
 [ext_resource type="PackedScene" uid="uid://bydx4yc7lbs4j" path="res://scenes/items/weapons/ax.tscn" id="22_stkom"]
-[ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="23_5t8rk"]
 [ext_resource type="PackedScene" uid="uid://b5fqrg5abc1qt" path="res://scenes/items/tools/glass_flask.tscn" id="24_cag23"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="24_esvp2"]
 [ext_resource type="PackedScene" uid="uid://bxs6lfd4drsnn" path="res://scenes/items/scrolls/regular_scroll.tscn" id="26_1uvka"]
@@ -82,6 +81,7 @@
 [ext_resource type="Resource" uid="uid://cxkdevjeybisy" path="res://resources/items/scrolls/scroll_of_remove_curse.tres" id="74_7yedq"]
 [ext_resource type="PackedScene" uid="uid://b27fd235ylemw" path="res://scenes/items/scrolls/blank_scroll.tscn" id="75_wvjwn"]
 [ext_resource type="Resource" uid="uid://brukeu28legkx" path="res://resources/items/scrolls/scroll_of_blank_paper.tres" id="76_7yedq"]
+[ext_resource type="PackedScene" uid="uid://cdwbbhmecyp24" path="res://scenes/items/armors/ring_mail.tscn" id="77_uaxf7"]
 [ext_resource type="PackedScene" uid="uid://bgl8gg81khnyp" path="res://scenes/entities/humans/human_female_light.tscn" id="80_501ou"]
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
@@ -311,8 +311,6 @@ position = Vector2(15392, 14816)
 
 [node name="Ax" parent="Items" unique_id=894843905 instance=ExtResource("22_stkom")]
 position = Vector2(15328, 15264)
-enchantment_level = 2
-damage_element_override = ExtResource("23_5t8rk")
 
 [node name="RegularScroll" parent="Items" unique_id=1998986270 instance=ExtResource("26_1uvka")]
 position = Vector2(15328, 15200)
@@ -615,6 +613,9 @@ data = ExtResource("74_7yedq")
 position = Vector2(15520, 15200)
 data = ExtResource("76_7yedq")
 
+[node name="RingMail" parent="Items" unique_id=1698197090 instance=ExtResource("77_uaxf7")]
+position = Vector2(15392, 14880)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -668,7 +669,7 @@ skin_color = Color(0, 0, 0, 1)
 team = 3
 
 [node name="YellowMold" parent="Entities" unique_id=1446963010 instance=ExtResource("82_501ou")]
-position = Vector2(480, 1248)
+position = Vector2(15136, 15008)
 skin_color = Color(0, 0, 0, 1)
 
 [node name="YellowMold2" parent="Entities" unique_id=687740053 instance=ExtResource("82_501ou")]

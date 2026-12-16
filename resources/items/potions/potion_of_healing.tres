@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://vt1wwer6ecu6"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_j5mqn"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_3fd06"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="3_4gykk"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_63qww"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_jraw1"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_m26ko"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_f0ip3"]
+
+[resource]
+script = ExtResource("6_m26ko")
+weight = 0.0
+material = ExtResource("3_4gykk")
+id = &"potion_of_healing"
+name = "Potion of Healing"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

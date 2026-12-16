@@ -16,7 +16,7 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_p0cvt")
 display_name = "Yellow Mold"
-team = 3
+skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
 data = ExtResource("2_ngyov")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
@@ -29,12 +29,17 @@ script = ExtResource("3_rkpts")
 behavior_tree = ExtResource("4_bwof8")
 metadata/_custom_type_script = "uid://cy4bk2kt8auke"
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1992105967]
-color = Color(0.6082418, 0.60129434, 3.85046e-07, 1)
-texture_offset = Vector2(32, 32)
-polygon = PackedVector2Array(-31, 30, -30, 23, -24, 16, -19, 10, -13, 7, -6, 6, 0, 8, 9, 6, 15, 6, 19, 11, 20, 17, 25, 18, 29, 25, 31, 28, 30, 31, 23.843628, 31.999998, 0, 32, -25, 32)
-
 [node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1939046302]
+visible = false
 texture = ExtResource("5_bwof8")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1992105967]
+color = Color(0.60784316, 0.6, 0, 1)
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-30, 21, -27, 5, -25, 4, -26, -6, -22, -14, -16, -23, -13, -23, -11, -26, -3, -28, 1, -26, 12, -19, 17, -7, 19, 4, 19, 11, 20, 17, 25, 18, 24, 23, 10, 28, 0, 30, -6, 29, -13, 28, -22, 27, -28, 25)
+
+[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1807363211]
+color = Color(0.11764706, 0.11764706, 0.11764706, 0.7137255)
+polygon = PackedVector2Array(-4, -5, -8, -1, -8, 2, -6, 5, -1, 6, 3, 5, 4, 1, 2, -3, -2, -4)
