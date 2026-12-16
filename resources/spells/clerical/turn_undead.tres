@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://evka084i4v7l"]
+
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="1_r7tin"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="2_d6r5d"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_twsug"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="4_uxc4a"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="5_cteht"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="6_0ed1b"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="7_8ffv2"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="8_dr1gd"]
+[ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="9_r34yc"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="10_jgsum"]
+[ext_resource type="Texture2D" uid="uid://cva0fik5i1kpj" path="res://assets/spells/death-skull.svg" id="11_r7tin"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("2_d6r5d")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_q4wxq"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("4_uxc4a")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("5_cteht")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("6_0ed1b")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("7_8ffv2")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_62dvd"]
+script = ExtResource("1_r7tin")
+skill_level = ExtResource("8_dr1gd")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("10_jgsum")
+school = ExtResource("9_r34yc")
+effects = Array[ExtResource("1_r7tin")]([SubResource("Resource_m2qgp"), SubResource("Resource_q4wxq"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd")])
+visual = ExtResource("11_r7tin")
+mana_cost = 15
+level = 3
+id = &"turn_undead"
+name = "Turn Undead"
+metadata/_custom_type_script = "uid://cubeh12efn10j"

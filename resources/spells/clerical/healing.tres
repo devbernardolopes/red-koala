@@ -1,0 +1,72 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://byujt6n4lpj05"]
+
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="1_6rlfr"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="2_yrtjv"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_trxqi"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="4_gjx04"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="5_fnut3"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="6_mfwie"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="7_y6ai7"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="8_85b0i"]
+[ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="9_5osqu"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="10_557f6"]
+[ext_resource type="Texture2D" uid="uid://chw6edfd56csp" path="res://assets/spells/health-normal.svg" id="11_vfnyw"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("2_yrtjv")
+kind = 1
+dice = 1
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_q4wxq"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("4_gjx04")
+kind = 1
+dice = 5
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("5_fnut3")
+kind = 1
+target_kind = 2
+dice = 10
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("6_mfwie")
+kind = 1
+dice = 15
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("7_y6ai7")
+kind = 1
+dice = 20
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_62dvd"]
+script = ExtResource("1_6rlfr")
+skill_level = ExtResource("8_85b0i")
+kind = 1
+dice = 25
+sides = 2
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("10_557f6")
+school = ExtResource("9_5osqu")
+effects = Array[ExtResource("1_6rlfr")]([SubResource("Resource_m2qgp"), SubResource("Resource_q4wxq"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd")])
+visual = ExtResource("11_vfnyw")
+mana_cost = 5
+id = &"healing"
+name = "Healing"
+metadata/_custom_type_script = "uid://cubeh12efn10j"

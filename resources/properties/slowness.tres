@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://byrve822emkfu"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_tfv34"]
+[ext_resource type="Texture2D" uid="uid://bae1now1twjot" path="res://assets/properties/tortoise.svg" id="2_tfv34"]
+
+[resource]
+script = ExtResource("1_tfv34")
+visual = ExtResource("2_tfv34")
+id = &"slowness"
+name = "Slowness"
+description = "This reduction to your speed causes you to move and attack less often."
+metadata/_custom_type_script = "uid://bja1b0sh8xer7"

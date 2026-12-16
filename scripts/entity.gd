@@ -135,6 +135,9 @@ var afflictions: Array[AfflictionData] = []
 	set(v):
 		is_levitating = v
 		_toggle_levitating(v)
+## If it is not undead and it is alive then it is living. It is used for spells
+## or other stuff that need to make a distinction between living and undead.
+@export var is_undead: bool = false
 @export_category("Mechanics")
 ## Logical eight-way facing. Vertical facing preserves the latest visual side.
 @export var facing: Helper.Facing = Helper.Facing.SOUTH

@@ -78,7 +78,7 @@ tile_set = ExtResource("4_48a3o")
 script = ExtResource("85_asfb6")
 
 [node name="FogFull" type="TileMapLayer" parent="FogOfWar" unique_id=1972793825]
-tile_map_data = PackedByteArray("AAAAAAAAAAAAAAAAAAA=")
+tile_map_data = PackedByteArray("AAD/////AAAAAAAAAAA=")
 tile_set = ExtResource("86_b0ln4")
 
 [node name="Entities" type="Node2D" parent="." unique_id=199588511]

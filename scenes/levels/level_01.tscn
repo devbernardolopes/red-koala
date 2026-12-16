@@ -423,6 +423,7 @@ tile_set = ExtResource("walls_tiles")
 script = ExtResource("fog_of_war")
 
 [node name="FogFull" type="TileMapLayer" parent="FogOfWar" unique_id=1972793825]
+tile_map_data = PackedByteArray("AAD/////AAAAAAAAAAA=")
 tile_set = ExtResource("fog_tiles")
 
 [node name="Entities" type="Node2D" parent="." unique_id=199588511]

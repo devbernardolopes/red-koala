@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="BookData" format=3 uid="uid://c4k7a1gw3g8me"]
 
 [ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="1_4bbrk"]
-[ext_resource type="Resource" uid="uid://byujt6n4lpj05" path="res://resources/spells/healing.tres" id="1_13b4e"]
+[ext_resource type="Resource" uid="uid://byujt6n4lpj05" path="res://resources/spells/clerical/healing.tres" id="1_13b4e"]
 [ext_resource type="Script" uid="uid://1bfvw8x40ch" path="res://resources/book_data.gd" id="1_bfvin"]
 [ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_o168n"]
 [ext_resource type="Resource" uid="uid://bmy2ex5u3wam7" path="res://resources/materials/paper.tres" id="3_o168n"]

@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://det5sp3ajebts"]
+
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="1_e3q7q"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="2_7qp8g"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="3_amnc7"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="4_4ook7"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="5_3vqdr"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="6_l6wf1"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="7_c68x7"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="8_eeocs"]
+[ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="9_4q1us"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="10_ipfth"]
+[ext_resource type="Texture2D" uid="uid://0bfyfdce2jq4" path="res://assets/spells/cursed-star.svg" id="11_e3q7q"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("2_7qp8g")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_q4wxq"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("4_4ook7")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_f8pna"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("5_3vqdr")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_hoe0h"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("6_l6wf1")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_evimd"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("7_c68x7")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_62dvd"]
+script = ExtResource("1_e3q7q")
+skill_level = ExtResource("8_eeocs")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("10_ipfth")
+school = ExtResource("9_4q1us")
+effects = Array[ExtResource("1_e3q7q")]([SubResource("Resource_m2qgp"), SubResource("Resource_q4wxq"), SubResource("Resource_f8pna"), SubResource("Resource_hoe0h"), SubResource("Resource_evimd"), SubResource("Resource_62dvd")])
+visual = ExtResource("11_e3q7q")
+mana_cost = 25
+level = 5
+id = &"remove_curse"
+name = "Remove Curse"
+metadata/_custom_type_script = "uid://cubeh12efn10j"
