@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://dvpl7khr7kv8v"]
+
+[ext_resource type="Script" uid="uid://dqpice27871kj" path="res://resources/level_data.gd" id="1_d8j1j"]
+
+[resource]
+script = ExtResource("1_d8j1j")
+scene_path = "uid://dyjhnyth3jwdd"
+id = &"red_dungeon"
+name = "Red Dungeon"

@@ -25,6 +25,8 @@ shader_parameter/bubble_scale = 30.000001425
 shader_parameter/bubble_speed = 1.50000007125
 
 [node name="GlassFlask" type="Area2D" unique_id=615328827]
+collision_layer = 0
+collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_4u3w3")

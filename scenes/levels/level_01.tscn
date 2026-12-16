@@ -14,6 +14,7 @@
 [ext_resource type="PackedScene" uid="uid://bf08ht43aa8bw" path="res://scenes/items/weapons/chakram.tscn" id="11_y3mqg"]
 [ext_resource type="PackedScene" uid="uid://3p5um7c4hwac" path="res://scenes/decals/stone_altar.tscn" id="12_fs8dh"]
 [ext_resource type="PackedScene" uid="uid://cub2bnerb05qq" path="res://scenes/items/amulets/jade_amulet.tscn" id="12_neukn"]
+[ext_resource type="PackedScene" uid="uid://7ew8g4dhncui" path="res://scenes/decals/spike_pit.tscn" id="13_7yedq"]
 [ext_resource type="PackedScene" uid="uid://cbgtwy4sbanka" path="res://scenes/decals/deep_hole.tscn" id="13_501ou"]
 [ext_resource type="PackedScene" uid="uid://c6gnp6dy86ea" path="res://scenes/items/rings/iron_ring.tscn" id="13_pxtfa"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="13_qy4h0"]
@@ -21,7 +22,9 @@
 [ext_resource type="Script" uid="uid://2fpq55evhl33" path="res://scripts/board.gd" id="14_board"]
 [ext_resource type="Resource" uid="uid://uvscf4jugu68" path="res://resources/properties/flight.tres" id="14_e5bmj"]
 [ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="14_hf2e2"]
+[ext_resource type="PackedScene" uid="uid://celgkpbtstaby" path="res://scenes/decals/red_stairs_down.tscn" id="14_uaxf7"]
 [ext_resource type="Script" uid="uid://dwgj8n4pla4e0" path="res://scripts/board_debug_overlay.gd" id="15_overlay"]
+[ext_resource type="Resource" uid="uid://dvpl7khr7kv8v" path="res://resources/levels/red_dungeon.tres" id="15_sk8kv"]
 [ext_resource type="PackedScene" uid="uid://bi6huwjj0sd7j" path="res://scenes/items/weapons/morning_star.tscn" id="16_lswbx"]
 [ext_resource type="Resource" uid="uid://do3n4w8b85btv" path="res://resources/locks/door_skeleton_key.tres" id="17_w4kkx"]
 [ext_resource type="Resource" uid="uid://baigxj5g2dns1" path="res://resources/items/rings/ring_of_invisibility.tres" id="20_01ysu"]
@@ -217,6 +220,15 @@ destination = NodePath("../TeleportPad")
 
 [node name="DeepHole3" parent="Decals" unique_id=426290350 instance=ExtResource("13_501ou")]
 position = Vector2(14688, 14752)
+
+[node name="SpikePit" parent="Decals" unique_id=1174657684 instance=ExtResource("13_7yedq")]
+position = Vector2(14816, 14752)
+
+[node name="RedStairsDown" parent="Decals" unique_id=815809360 instance=ExtResource("14_uaxf7")]
+position = Vector2(15072, 14752)
+stairs_id = &"level_01_down_02"
+target_level = ExtResource("15_sk8kv")
+target_stairs_id = &"red_dungeon_up_01"
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
