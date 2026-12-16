@@ -246,14 +246,21 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 	_inventory_items.append_array(items)
 	var rows: Array[Dictionary] = []
 	var equipped: Array[Item] = []
+	# Membership checks go through dictionaries: with a hundred-item
+	# stack in one slot, Array.has scans would make every rebuild
+	# quadratic in the stack size.
+	var inventory_set: Dictionary[Item, bool] = {}
+	for inventory_item: Item in _inventory_items:
+		inventory_set[inventory_item] = true
+	var equipped_set: Dictionary[Item, bool] = {}
 	for body_part: AnatomyData in _get_body_parts(entity):
 		for item: Item in entity.get_equipped_items_in_slot(body_part):
-			if (not item.is_equipped or not _inventory_items.has(item)
-					or equipped.has(item)):
+			if (not item.is_equipped or not inventory_set.has(item)
+					or equipped_set.has(item)):
 				continue
 			var stack: Array[Item] = []
 			for candidate: Item in entity.get_equipped_items_in_slot(body_part):
-				if (not equipped.has(candidate)
+				if (not equipped_set.has(candidate)
 						and candidate.is_same_stack_as(item)):
 					stack.append(candidate)
 			var slot_names: Array[String] = []
@@ -262,12 +269,15 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 			rows.append(_make_equipped_row(
 					item, " + ".join(slot_names), stack, entity))
 			equipped.append_array(stack)
+			for stack_item: Item in stack:
+				equipped_set[stack_item] = true
 	# An equipped item missing from the anatomy still deserves a row, even if
 	# that state should not happen.
 	for item: Item in _inventory_items:
-		if item.is_equipped and not equipped.has(item):
+		if item.is_equipped and not equipped_set.has(item):
 			rows.append(_make_equipped_row(item, "", [], entity))
 			equipped.append(item)
+			equipped_set[item] = true
 	for group: Dictionary in _group_items(_inventory_items, equipped, true):
 		rows.append(_make_group_row(group, entity))
 	inventory_panel.set_rows(rows, current_item)

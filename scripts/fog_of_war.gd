@@ -26,6 +26,9 @@ var _explored: Dictionary[Vector2i, bool] = {}
 var _visible: Dictionary[Vector2i, bool] = {}
 ## Tile blocker modes last observed by the party; mode values are bit flags.
 var _known_blocked_modes: Dictionary[Vector2i, int] = {}
+## Tiles covered by a [method Base.hides_items_beneath] block, rebuilt once
+## per item-visibility sweep instead of rescanning every element per item.
+var _blocked_under_tiles: Dictionary[Vector2i, bool] = {}
 var _fog_source_id: int = -1
 var _fog_atlas_coords: Vector2i = Vector2i.ZERO
 var _fog_alternative: int = 0
@@ -324,6 +327,7 @@ func _on_board_element_registered(element: Base) -> void:
 			entity.visible = false
 	elif element is Item or element is Corpse:
 		_connect_concealment_signals(element)
+		_refresh_blocked_under_tiles()
 		_update_board_element_visibility(element)
 	mark_dirty()
 
@@ -386,6 +390,7 @@ func _is_within_party_fov(entity: Entity, observers: Array[Entity], largest_fov:
 func _update_item_visibility() -> void:
 	if not _board:
 		return
+	_refresh_blocked_under_tiles()
 	for element: Base in _board.get_all_elements():
 		if not is_instance_valid(element) or element.is_queued_for_deletion():
 			continue
@@ -427,22 +432,33 @@ func _is_element_in_sight(element: Base) -> bool:
 
 
 ## Whether any block ([method Base.hides_items_beneath]) covers any cell of
-## [param element]'s footprint.
+## [param element]'s footprint. Answered from [_blocked_under_tiles],
+## rebuilt once per sweep by [_refresh_blocked_under_tiles]; the hiding
+## blocks (crates, holes) are never items themselves, so a tile in the
+## set always means another element covers this one.
 func _is_beneath_block(element: Base) -> bool:
 	if not _board or not is_instance_valid(element):
 		return false
-	var item_cells: Array[Vector2i] = Board.footprint_cells(
-			_board.get_origin(element), element.tile_size)
-	for block: Base in _board.get_all_elements():
-		if (not is_instance_valid(block) or block == element
-				or block.is_queued_for_deletion()
-				or not block.hides_items_beneath()):
-			continue
-		var block_origin: Vector2i = _board.get_origin(block)
-		for cell: Vector2i in Board.footprint_cells(block_origin, block.tile_size):
-			if item_cells.has(cell):
-				return true
+	for cell: Vector2i in Board.footprint_cells(
+			_board.get_origin(element), element.tile_size):
+		if _blocked_under_tiles.has(cell):
+			return true
 	return false
+
+
+## Rebuilds [_blocked_under_tiles] from the board's current elements.
+func _refresh_blocked_under_tiles() -> void:
+	_blocked_under_tiles.clear()
+	if not _board:
+		return
+	for element: Base in _board.get_all_elements():
+		if (not is_instance_valid(element)
+				or element.is_queued_for_deletion()
+				or not element.hides_items_beneath()):
+			continue
+		for cell: Vector2i in Board.footprint_cells(
+				_board.get_origin(element), element.tile_size):
+			_blocked_under_tiles[cell] = true
 
 
 func _update_memory_tile(tile: Vector2i, visible_tiles: Dictionary[Vector2i, bool]) -> void:

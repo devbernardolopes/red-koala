@@ -120,8 +120,10 @@ func can_see(observer: Entity, target: Entity) -> bool:
 	# the target's footprint is visible. Single-tile entities behave as before.
 	var observer_center: Vector2i = Board.footprint_center(
 			resolved_board.get_origin(observer), observer.tile_size)
+	var fov_size: int = effective_fov_radius(observer)
 	for cell: Vector2i in target_cells:
-		if (is_tile_in_fov(observer, cell)
+		var delta: Vector2i = cell - observer_center
+		if ((absi(delta.x) <= fov_size and absi(delta.y) <= fov_size)
 				and resolved_board.has_line_of_sight(observer_center, cell)):
 			return true
 	return false
@@ -137,10 +139,17 @@ func visible_tiles(observer: Entity) -> Array[Vector2i]:
 		return _footprint_tiles(observer, resolved_board)
 	var center: Vector2i = resolved_board.get_origin(observer)
 	var size: int = effective_fov_radius(observer)
+	var footprint_center: Vector2i = Board.footprint_center(
+			center, observer.tile_size)
+	# The loop bounds already walk the square around the origin; the
+	# in-FOV delta is checked inline (blindness was settled above) so no
+	# per-tile helper call re-resolves the board or the observer's
+	# properties.
 	for x: int in range(center.x - size, center.x + size + 1):
 		for y: int in range(center.y - size, center.y + size + 1):
 			var tile: Vector2i = Vector2i(x, y)
-			if (is_tile_in_fov(observer, tile)
+			var delta: Vector2i = tile - footprint_center
+			if ((absi(delta.x) <= size and absi(delta.y) <= size)
 					and resolved_board.has_line_of_sight(center, tile)
 					and not resolved_board.blocks_sight(tile)):
 				result.append(tile)
@@ -176,11 +185,13 @@ func lit_tiles(observer: Entity) -> Array[Vector2i]:
 	var origin: Vector2i = resolved_board.get_origin(observer)
 	var center: Vector2i = Board.footprint_center(origin, observer.tile_size)
 	var size: int = effective_fov_radius(observer)
+	# Loop bounds are exactly the FOV square around the centre and
+	# blindness returned above, so the per-tile in-FOV check is inlined
+	# away: only line of sight decides each tile.
 	for x: int in range(center.x - size, center.x + size + 1):
 		for y: int in range(center.y - size, center.y + size + 1):
 			var tile: Vector2i = Vector2i(x, y)
-			if (is_tile_in_fov(observer, tile)
-					and resolved_board.has_line_of_sight(center, tile)):
+			if resolved_board.has_line_of_sight(center, tile):
 				result.append(tile)
 	return result
 

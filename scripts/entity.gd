@@ -1071,7 +1071,15 @@ func _collect_properties(
 
 
 ## Whether any of this entity's properties has [param property_id].
+## Answered from the effective-property cache maintained by
+## [_update_properties] (every equipment, transient and added-property
+## mutation path in game code ends there), falling back to a fresh
+## [method get_properties] scan before the first update. This is called
+## per tile by perception, so it must stay O(properties), not
+## O(equipped items).
 func has_property_id(property_id: StringName) -> bool:
+	if _properties_initialized:
+		return _effective_property_ids.has(property_id)
 	for property: PropertyData in get_properties():
 		if property.id == property_id:
 			return true
@@ -1234,6 +1242,11 @@ func _update_properties() -> void:
 	var current_property_ids: Array[StringName] = []
 	for property: PropertyData in current_properties:
 		current_property_ids.append(property.id)
+	# Publish the cache before anything below consults has_property_id
+	# (speed computation reads the quickness bonus from it), so this
+	# update is answered from the new property set, not the previous one.
+	_effective_property_ids = current_property_ids
+	_effective_properties = current_properties.duplicate()
 
 	var was_invisible: bool = is_invisible
 	is_flying = false
@@ -1257,8 +1270,6 @@ func _update_properties() -> void:
 	is_levitating = has_levitation and not is_flying
 	if is_invisible != was_invisible:
 		clear_touch_sense()
-	_effective_property_ids = current_property_ids
-	_effective_properties = current_properties.duplicate()
 	_update_mystic_knowledge()
 	if previous_property_ids != current_property_ids:
 		effective_properties_changed.emit(
@@ -1400,9 +1411,37 @@ func _update_encumbrance() -> void:
 func _sort_equipped_items() -> void:
 	if not polygon or equipment.is_empty():
 		return
+	# Item-to-slots and slot-to-rank maps built in one pass over the
+	# equipment dictionary, instead of rescanning every body slot (with
+	# an array copy per slot) for every equipped item.
+	var slots_by_item: Dictionary[Item, Array] = {}
+	var slot_ranks: Dictionary[AnatomyData, int] = {}
+	var has_body_ranks: bool = false
+	var ordered_slots: Array[AnatomyData] = []
+	var body: BodyData = get_body()
+	if data is EntityData and (data as EntityData).race and body:
+		has_body_ranks = true
+		for rank_index: int in range(body.anatomy.size()):
+			var body_part: AnatomyData = body.anatomy[rank_index]
+			slot_ranks[body_part] = rank_index
+			ordered_slots.append(body_part)
+	var seen_slots: Dictionary[AnatomyData, bool] = {}
+	for part: AnatomyData in ordered_slots:
+		seen_slots[part] = true
+	for slot_value: Variant in equipment.keys():
+		var extra_part: AnatomyData = slot_value as AnatomyData
+		if not seen_slots.has(extra_part):
+			ordered_slots.append(extra_part)
+	for part: AnatomyData in ordered_slots:
+		for value: Variant in equipment.get(part, []):
+			if value is Item and is_instance_valid(value):
+				var item_slots: Array = slots_by_item.get(value, [])
+				if not item_slots.has(part):
+					item_slots.append(part)
+					slots_by_item[value] = item_slots
 	var entries: Array[Dictionary] = []
 	for item: Item in get_equipped_items():
-		var slots: Array[AnatomyData] = get_item_slots(item)
+		var slots: Array = slots_by_item.get(item, [])
 		var draw_visual: bool = false
 		var order: int = slots[0].draw_order if not slots.is_empty() else 0
 		for slot: AnatomyData in slots:
@@ -1411,10 +1450,8 @@ func _sort_equipped_items() -> void:
 		item.show_behind_parent = order < 0
 		item.set_equipped_visual_visible(draw_visual)
 		var slot_rank: int = 0
-		if data is EntityData and (data as EntityData).race and not slots.is_empty():
-			var body: BodyData = get_body()
-			if body:
-				slot_rank = (body.anatomy as Array[AnatomyData]).find(slots[0])
+		if has_body_ranks and not slots.is_empty():
+			slot_rank = slot_ranks.get(slots[0], -1)
 		entries.append({"item": item, "order": order, "slot_rank": slot_rank})
 	entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a["order"]) != int(b["order"]):
@@ -1490,10 +1527,13 @@ func get_equipped_items_in_slot(part: AnatomyData) -> Array[Item]:
 	return result
 
 
-## Every item currently equipped by this entity, in no particular order.
+## Every item currently equipped by this entity, in body order (slots
+## outside the body follow in equipment order). De-duplication uses a
+## dictionary seen-set: this runs inside property recomputation, which
+## perception drives per tile, so it must stay linear in equipped items
+## instead of rescanning the result array for every item.
 func get_equipped_items() -> Array[Item]:
 	var result: Array[Item] = []
-	var body_parts: Array[AnatomyData] = []
 	if not data:
 		return result
 	if not (data as EntityData).race:
@@ -1501,16 +1541,24 @@ func get_equipped_items() -> Array[Item]:
 	var body: BodyData = get_body()
 	if not body:
 		return result
-	body_parts = body.anatomy
-	for part: AnatomyData in body_parts:
-		for item: Item in get_equipped_items_in_slot(part):
-			if not result.has(item):
-				result.append(item)
+	var seen_items: Dictionary[Item, bool] = {}
+	var seen_slots: Dictionary[AnatomyData, bool] = {}
+	for part: AnatomyData in body.anatomy:
+		seen_slots[part] = true
+		for value: Variant in equipment.get(part, []):
+			if (value is Item and is_instance_valid(value)
+					and not seen_items.has(value)):
+				seen_items[value] = true
+				result.append(value as Item)
 	for slot_value: Variant in equipment.keys():
 		var part: AnatomyData = slot_value as AnatomyData
-		for item: Item in get_equipped_items_in_slot(part):
-			if not result.has(item):
-				result.append(item)
+		if seen_slots.has(part):
+			continue
+		for value: Variant in equipment.get(part, []):
+			if (value is Item and is_instance_valid(value)
+					and not seen_items.has(value)):
+				seen_items[value] = true
+				result.append(value as Item)
 	return result
 
 

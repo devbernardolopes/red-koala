@@ -223,21 +223,34 @@ func _rebuild(selected_meta: Variant) -> void:
 	var previous_scroll: int = (
 			_pending_scroll_vertical if _scroll_restore_pending
 			else _body.scroll_vertical)
+	# Reuse surviving row nodes (their setup fully resets labels, styles
+	# and previews): rebuilding frees and re-instantiates every row,
+	# which dominates set_inventory cost when panels refresh on stats
+	# changes. Only surplus rows and stray children (the "(empty)" label)
+	# are freed; missing rows are instantiated and appended in order.
+	while _row_nodes.size() > _rows.size():
+		var surplus_row: Control = _row_nodes.pop_back()
+		_rows_container.remove_child(surplus_row)
+		surplus_row.queue_free()
 	for child: Node in _rows_container.get_children():
-		_rows_container.remove_child(child)
-		child.queue_free()
-	_row_nodes.clear()
+		if not _row_nodes.has(child):
+			_rows_container.remove_child(child)
+			child.queue_free()
 	if _rows.is_empty():
 		_selected_index = -1
 		_add_empty_label()
 		_update_header()
 		_schedule_scroll_restore(previous_scroll)
 		return
-	for row_data: Dictionary in _rows:
-		var row: Control = ROW_SCENE.instantiate()
-		_rows_container.add_child(row)
-		row.setup(row_data)
-		_row_nodes.append(row)
+	for row_index: int in range(_rows.size()):
+		var row: Control = null
+		if row_index < _row_nodes.size():
+			row = _row_nodes[row_index]
+		else:
+			row = ROW_SCENE.instantiate()
+			_rows_container.add_child(row)
+			_row_nodes.append(row)
+		row.setup(_rows[row_index])
 	_selected_index = _find_index(selected_meta)
 	if _selected_index < 0:
 		_selected_index = 0

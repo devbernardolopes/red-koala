@@ -76,8 +76,12 @@ static func make_group_row(group: Dictionary,
 static func group_items(items: Array[Item], exclude: Array[Item],
 		skip_equipped: bool) -> Array[Dictionary]:
 	var groups: Array[Dictionary] = []
+	var exclude_set: Dictionary[Item, bool] = {}
+	for excluded_item: Item in exclude:
+		exclude_set[excluded_item] = true
 	for item: Item in items:
-		if (skip_equipped and item.is_equipped) or exclude.has(item):
+		if ((skip_equipped and item.is_equipped)
+				or exclude_set.has(item)):
 			continue
 		var group: Dictionary = {}
 		for candidate: Dictionary in groups:
