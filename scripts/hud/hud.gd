@@ -260,16 +260,16 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 			for slot: AnatomyData in entity.get_item_slots(item):
 				slot_names.append(slot.name)
 			rows.append(_make_equipped_row(
-					item, " + ".join(slot_names), stack))
+					item, " + ".join(slot_names), stack, entity))
 			equipped.append_array(stack)
 	# An equipped item missing from the anatomy still deserves a row, even if
 	# that state should not happen.
 	for item: Item in _inventory_items:
 		if item.is_equipped and not equipped.has(item):
-			rows.append(_make_equipped_row(item))
+			rows.append(_make_equipped_row(item, "", [], entity))
 			equipped.append(item)
 	for group: Dictionary in _group_items(_inventory_items, equipped, true):
-		rows.append(_make_group_row(group))
+		rows.append(_make_group_row(group, entity))
 	inventory_panel.set_rows(rows, current_item)
 	var footer: String = ""
 	if is_instance_valid(entity):
@@ -279,8 +279,9 @@ func set_inventory(items: Array[Item], current_item: Item = null,
 
 
 ## Replaces the ground rows, keeping the current selection when that item is
-## still on the ground.
-func set_ground(items: Array[Item]) -> void:
+## still on the ground. [param viewer] is the entity whose skill use the row
+## labels judge; without one, no "(unskilled)" suffixes appear.
+func set_ground(items: Array[Item], viewer: Entity = null) -> void:
 	var previous: Item = get_selected_ground_item()
 	_ground_items.clear()
 	_ground_items.append_array(items)
@@ -288,7 +289,7 @@ func set_ground(items: Array[Item]) -> void:
 	var rows: Array[Dictionary] = []
 	var no_exclusions: Array[Item] = []
 	for group: Dictionary in _group_items(_ground_items, no_exclusions, false):
-		rows.append(_make_group_row(group))
+		rows.append(_make_group_row(group, viewer))
 	ground_panel.set_rows(rows, previous)
 	_update_ground_halo()
 
@@ -665,12 +666,13 @@ func _get_body_parts(entity: Entity) -> Array[AnatomyData]:
 
 ## A body-part slot row; see [HudItemRows.make_equipped_row].
 func _make_equipped_row(item: Item, body_part_name: String = "",
-		items: Array[Item] = []) -> Dictionary:
-	return HudItemRows.make_equipped_row(item, body_part_name, items)
+		items: Array[Item] = [], viewer: Entity = null) -> Dictionary:
+	return HudItemRows.make_equipped_row(item, body_part_name, items, viewer)
 
 
-func _make_group_row(group: Dictionary) -> Dictionary:
-	return HudItemRows.make_group_row(group)
+func _make_group_row(group: Dictionary,
+		viewer: Entity = null) -> Dictionary:
+	return HudItemRows.make_group_row(group, viewer)
 
 
 ## Groups items into stacks; see [HudItemRows.group_items].

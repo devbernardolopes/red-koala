@@ -205,6 +205,96 @@ static func _natural_profile(
 	return profile
 
 
+## The unarmed strike profile: one 1-sided die driven by Strength, as
+## [method attack_profile] falls back to when nothing else applies.
+static func _unarmed_profile() -> AttackProfile:
+	var profile: AttackProfile = AttackProfile.new()
+	profile.damage_sides = 1
+	return profile
+
+
+## Final damage bounds of one strike of [param profile] for [param entity]:
+## the dice bounds plus the same modifiers [method resolve_attack] adds
+## (ability, skill competency and the profile's damage bonus, enchantment
+## included), with the minimum-zero rule applied to each bound. Critical
+## hits (double dice) and multiple strikes are not folded in: this is the
+## range of a single landed strike.
+static func damage_range(entity: Entity,
+		profile: AttackProfile) -> Vector2i:
+	if not is_instance_valid(entity) or not profile:
+		return Vector2i.ZERO
+	var modifier: int = (entity.get_ability_modifier(profile.ability)
+			+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
+	return Vector2i(
+			maxi(0, profile.damage_dice + modifier),
+			maxi(0, profile.damage_dice * profile.damage_sides + modifier))
+
+
+## [method damage_range] as "low-high" text.
+static func format_damage_range(entity: Entity,
+		profile: AttackProfile) -> String:
+	var bounds: Vector2i = damage_range(entity, profile)
+	return "%d-%d" % [bounds.x, bounds.y]
+
+
+## The attack profiles a preview should show, split by category: one
+## entry per profile under "melee" and "ranged". Melee is the first
+## equipped melee weapon when there is one, otherwise every melee natural
+## attack, otherwise the unarmed strike. Ranged is the item loadout from
+## [method Ranged.get_loadout] when usable (launcher plus ammo, or a
+## standalone thrown weapon), otherwise every natural ranged attack.
+## Natural attacks therefore appear only in a category no weapon covers,
+## matching how combat itself picks profiles. Wand and spell damage are
+## not attack profiles and never appear here.
+static func preview_profiles(entity: Entity) -> Dictionary:
+	var melee_profiles: Array[AttackProfile] = []
+	var ranged_profiles: Array[AttackProfile] = []
+	if is_instance_valid(entity):
+		var first_weapon: Item = first_equipped_weapon(entity)
+		var first_weapon_data: WeaponData = (
+				first_weapon.data as WeaponData if first_weapon else null)
+		# Launchers (projectiles non-empty) count only through the ranged
+		# loadout below, never as a melee weapon.
+		if (first_weapon_data and not first_weapon_data.ranged
+				and first_weapon_data.projectiles.is_empty()):
+			melee_profiles.append(attack_profile(entity))
+		if melee_profiles.is_empty():
+			var melee_naturals: Array[NaturalAttackData] = (
+					natural_attacks_for(entity, false))
+			if not melee_naturals.is_empty():
+				for natural_attack: NaturalAttackData in melee_naturals:
+					melee_profiles.append(_natural_profile(natural_attack))
+			else:
+				melee_profiles.append(_unarmed_profile())
+		if Ranged.can_use(entity):
+			ranged_profiles.append(Ranged.build_profile(
+					entity, Ranged.get_loadout(entity)))
+		else:
+			for natural_attack: NaturalAttackData in natural_attacks_for(
+					entity, true):
+				ranged_profiles.append(natural_ranged_profile(
+						entity, natural_attack))
+	return {"melee": melee_profiles, "ranged": ranged_profiles}
+
+
+## [method preview_profiles] formatted for display: melee entries joined
+## with "/", then " | ", then ranged entries. Empty categories are
+## omitted entirely. Empty string for an invalid entity.
+static func format_attack_preview(entity: Entity) -> String:
+	if not is_instance_valid(entity):
+		return ""
+	var profiles: Dictionary = preview_profiles(entity)
+	var categories: Array[String] = []
+	for category: String in ["melee", "ranged"]:
+		var entries: Array[String] = []
+		for profile_value: Variant in profiles.get(category, []):
+			entries.append(format_damage_range(
+					entity, profile_value as AttackProfile))
+		if not entries.is_empty():
+			categories.append("/".join(entries))
+	return " | ".join(categories)
+
+
 ## Total attack modifier: ability modifier, level proficiency, skill
 ## competency and the weapon's own bonus, reduced by encumbrance.
 static func attack_bonus(entity: Entity, profile: AttackProfile) -> int:

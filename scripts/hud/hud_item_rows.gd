@@ -9,15 +9,18 @@ extends RefCounted
 
 
 ## A body-part slot row: the body part is the muted title and the item name
-## sits below it in the prominent style (see "swap_label_styles").
+## sits below it in the prominent style (see "swap_label_styles"). When
+## [param viewer] is given and cannot use the item's required skill, the
+## item name (title or subtitle) gains an " (unskilled)" suffix; panels
+## outside Ground/Inventory pass no viewer and stay unadorned.
 static func make_equipped_row(item: Item, body_part_name: String = "",
-		items: Array[Item] = []) -> Dictionary:
+		items: Array[Item] = [], viewer: Entity = null) -> Dictionary:
 	var subtitle: String = ""
 	var title: String = body_part_name
 	if title.is_empty():
-		title = item.get_panel_name()
+		title = item.get_panel_name() + unskilled_suffix(item, viewer)
 	else:
-		subtitle = item.get_panel_name()
+		subtitle = item.get_panel_name() + unskilled_suffix(item, viewer)
 	var row_items: Array[Item] = []
 	if items.is_empty():
 		row_items.append(item)
@@ -45,7 +48,8 @@ static func make_equipped_row(item: Item, body_part_name: String = "",
 	}
 
 
-static func make_group_row(group: Dictionary) -> Dictionary:
+static func make_group_row(group: Dictionary,
+		viewer: Entity = null) -> Dictionary:
 	var items: Array[Item] = group.get("items")
 	var representative: Item = group.get("item")
 	var suffix: String = ""
@@ -55,7 +59,8 @@ static func make_group_row(group: Dictionary) -> Dictionary:
 	if not modifier.is_empty():
 		suffix = (suffix + " " + modifier).strip_edges()
 	return {
-		"text": representative.get_panel_name(),
+		"text": representative.get_panel_name()
+			+ unskilled_suffix(representative, viewer),
 		"suffix": suffix,
 		"meta": representative,
 		"items": items,
@@ -101,6 +106,16 @@ static func is_same_stack(group: Dictionary, item: Item) -> bool:
 static func get_weight(item: Item) -> float:
 	var item_data: ItemData = item.get_item_data()
 	return item_data.weight if item_data else 0.0
+
+
+## " (unskilled)" when [param viewer] exists and cannot use [param item]'s
+## required weapon/armor skill (see [method Entity.can_use_item_skill]).
+## The suffix lives only in the row label: it never alters the item's
+## display name, sorting, identity, or stack grouping.
+static func unskilled_suffix(item: Item, viewer: Entity = null) -> String:
+	if is_instance_valid(viewer) and not viewer.can_use_item_skill(item):
+		return " (unskilled)"
+	return ""
 
 
 ## Mystic modifiers are shown after the count, but only once the party has

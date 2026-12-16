@@ -882,6 +882,29 @@ func get_skill_bonus(skill: SkillData) -> int:
 	return SkillProgression.competency_bonus(get_skill_level(skill))
 
 
+## Whether this entity can use [param item]'s required weapon or armor
+## skill without the unskilled penalty: the item's category skill must be
+## known at a level of 0 or more. Absent skills and negative levels are
+## unskilled. Items whose data requires no skill category (or carries no
+## data) can always be used. Pure check; combat still applies the actual
+## penalty through [method get_skill_bonus].
+func can_use_item_skill(item: Item) -> bool:
+	if not is_instance_valid(item) or not item.data:
+		return true
+	var required_skill: SkillData = null
+	if item.data is WeaponData:
+		required_skill = (item.data as WeaponData).category
+	elif item.data is ArmorData:
+		required_skill = (item.data as ArmorData).category
+	else:
+		return true
+	if not required_skill:
+		return true
+	if not skills.has(required_skill):
+		return false
+	return get_skill_level(required_skill) >= 0
+
+
 func exercise_skill(skill: SkillData, amount: int = 1) -> void:
 	if not skill:
 		return

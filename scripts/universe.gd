@@ -2162,7 +2162,7 @@ func _update_ground() -> void:
 			items.append(item)
 			if not item.mystic_changed.is_connected(after_item_change):
 				item.mystic_changed.connect(after_item_change)
-	hud.set_ground(items)
+	hud.set_ground(items, current_player_entity)
 
 
 func _on_inventory_changed(entity: Entity) -> void:
@@ -2218,6 +2218,9 @@ func _on_active_afflictions_changed() -> void:
 
 func _on_active_stats_changed() -> void:
 	_update_inventory()
+	# Ground row labels judge the viewer's skills too ("(unskilled)"), so a
+	# skill change must refresh them alongside the inventory rows.
+	_update_ground()
 	hud.set_grimoire(_stats_entity)
 	_refresh_pending_interaction_choices(_stats_entity)
 
