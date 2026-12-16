@@ -4,6 +4,7 @@ extends Base
 
 signal mystic_changed
 signal enchantment_changed
+signal quantity_changed
 
 @export var mystic_modifier: Helper.MysticModifier = Helper.MysticModifier.NONE
 ## Whether the party has learned this item's [member mystic_modifier]. Once
@@ -28,6 +29,25 @@ signal enchantment_changed
 		enchantment_level = clamped_level
 		enchantment_changed.emit()
 @export var damage_element_override: ResistanceData = null
+## How many identical copies this node represents, clamped to 1 or more.
+## Only meaningful for stackable items ([member ItemData.stackable]): other
+## items always report 1 through the getter, whatever value was assigned, so
+## assigning before [member Base.data] is set cannot lose the amount.
+## Assigning refreshes the quantity-tier visual and emits
+## [signal quantity_changed] when the effective amount actually changes;
+## safe to assign before entering the tree.
+@export var quantity: int = 1:
+	get:
+		return _quantity if is_stackable() else 1
+	set(value):
+		var clamped_quantity: int = maxi(1, value)
+		if clamped_quantity == _quantity:
+			return
+		var previous_quantity: int = quantity
+		_quantity = clamped_quantity
+		_refresh_quantity_visual()
+		if is_stackable() and clamped_quantity != previous_quantity:
+			quantity_changed.emit()
 
 var _flight_hidden_nodes: Dictionary = {}
 ## Regular visual nodes offset by [method play_thrown_flight], mapped to the
@@ -39,12 +59,21 @@ var _equipped_visual: Node2D = null
 ## [method set_equipped_visual_visible]. Only read while equipped.
 var _slot_draws_equipped_visual: bool = true
 var _visual_state_allows_regular: bool = true
+## Backing field for [member quantity]; see its getter for the masking rule.
+var _quantity: int = 1
+## Cached [code]QuantityVisuals[/code] root whose tier children were parsed
+## into [member _quantity_tiers]; null until the first successful resolve.
+var _quantity_root: Node2D = null
+var _quantity_tiers_ready: bool = false
+## Minimum quantity -> tier node under [code]QuantityVisuals[/code].
+var _quantity_tiers: Dictionary[int, Node2D] = {}
+var _quantity_thresholds: Array[int] = []
 
 
 func _ready() -> void:
 	super._ready()
 	_equipped_visual = get_node_or_null("EquippedVisual") as Node2D
-	_refresh_visual_mode()
+	_refresh_quantity_visual()
 	if damage_element_override:
 		var resistance_particles: ResistanceParticles = ResistanceParticles.new()
 		resistance_particles.color = damage_element_override.label_color
@@ -102,7 +131,10 @@ func set_equipped_visual_visible(slot_draws_visual: bool) -> void:
 ## item is equipped, while an `EquippedVisual` child (when authored) shows
 ## only while equipped in a slot that draws visuals. Items without an
 ## `EquippedVisual` keep the regular polygons whenever the slot draws them.
-## `EquippedVisual` visibility does not depend on visual states.
+## `EquippedVisual` visibility does not depend on visual states. When the
+## item authors quantity tiers, the `QuantityVisuals` root follows the same
+## regular decision (its active tier is picked by [method
+## _refresh_quantity_visual]), so tiers never compete with the equipped set.
 func _refresh_visual_mode() -> void:
 	var equipped_visual: Node2D = _get_equipped_visual()
 	var show_equipped_visual: bool = (
@@ -114,6 +146,9 @@ func _refresh_visual_mode() -> void:
 			or (equipped_visual == null and _slot_draws_equipped_visual))
 	if polygon and polygon.visible != show_regular_visual:
 		polygon.visible = show_regular_visual
+	var quantity_root: Node2D = _get_quantity_root()
+	if quantity_root and quantity_root.visible != show_regular_visual:
+		quantity_root.visible = show_regular_visual
 	if equipped_visual and equipped_visual.visible != show_equipped_visual:
 		equipped_visual.visible = show_equipped_visual
 
@@ -124,6 +159,199 @@ func _get_equipped_visual() -> Node2D:
 	if not is_instance_valid(_equipped_visual):
 		_equipped_visual = get_node_or_null("EquippedVisual") as Node2D
 	return _equipped_visual
+
+
+## Whether copies of this item can stack into one node; see
+## [member quantity].
+func is_stackable() -> bool:
+	var item_data: ItemData = get_item_data()
+	return item_data != null and item_data.stackable
+
+
+## Total weight of every copy this node represents.
+func get_total_weight() -> float:
+	var item_data: ItemData = get_item_data()
+	if item_data == null:
+		return 0.0
+	return item_data.weight * float(quantity)
+
+
+func _on_data_changed() -> void:
+	# Stackability follows the data, so the effective quantity and its tier
+	# can change when the data does.
+	_refresh_quantity_visual()
+
+
+## The optional `QuantityVisuals` direct child holding one Node2D per
+## quantity tier, named by its minimum quantity ("1", "2", "10", ...).
+func _get_quantity_root() -> Node2D:
+	return get_node_or_null("QuantityVisuals") as Node2D
+
+
+## Parses the tier children once per `QuantityVisuals` root, warning (once)
+## on names that are not positive integers or thresholds already claimed.
+func _ensure_quantity_tiers() -> void:
+	var root: Node2D = _get_quantity_root()
+	if _quantity_tiers_ready and root == _quantity_root:
+		return
+	_quantity_root = root
+	_quantity_tiers_ready = true
+	_quantity_tiers.clear()
+	_quantity_thresholds.clear()
+	if root == null:
+		return
+	for child: Node in root.get_children():
+		if not child is Node2D:
+			continue
+		var tier_name: String = String(child.name)
+		if not tier_name.is_valid_int():
+			push_warning(
+					"%s QuantityVisuals child %s is not a minimum quantity; "
+					+ "skipping." % [name, tier_name])
+			continue
+		var threshold: int = tier_name.to_int()
+		if threshold < 1 or _quantity_tiers.has(threshold):
+			push_warning(
+					"%s QuantityVisuals threshold %d is invalid or "
+					+ "duplicated; skipping." % [name, threshold])
+			continue
+		_quantity_tiers[threshold] = child as Node2D
+		_quantity_thresholds.append(threshold)
+	_quantity_thresholds.sort()
+
+
+## The tier for the current [member quantity]: the highest authored
+## threshold not above it, or null when the item authors no tiers (or none
+## low enough, in which case the default polygon shows as before).
+func _get_quantity_tier() -> Node2D:
+	_ensure_quantity_tiers()
+	var selected: Node2D = null
+	for threshold: int in _quantity_thresholds:
+		if threshold > quantity:
+			break
+		selected = _quantity_tiers[threshold]
+	return selected
+
+
+## Shows the tier matching [member quantity] (hiding the rest) and points
+## [member Base.polygon] at that tier's first polygon, so [VisualAnimator],
+## colour and flight code keep acting on the visible art. No-op on the
+## polygon side for items without tiers. Safe before entering the tree.
+func _refresh_quantity_visual() -> void:
+	_ensure_quantity_tiers()
+	var tier: Node2D = _get_quantity_tier()
+	for threshold: int in _quantity_thresholds:
+		var tier_node: Node2D = _quantity_tiers[threshold]
+		var tier_visible: bool = tier_node == tier
+		if tier_node.visible != tier_visible:
+			tier_node.visible = tier_visible
+	if tier:
+		var tier_polygon: Polygon2D = _find_first_polygon(tier)
+		if tier_polygon and tier_polygon != polygon:
+			polygon = tier_polygon
+	_refresh_visual_mode()
+
+
+func _find_first_polygon(node: Node) -> Polygon2D:
+	if node is Polygon2D:
+		return node as Polygon2D
+	for child: Node in node.get_children():
+		var found: Polygon2D = _find_first_polygon(child)
+		if found:
+			return found
+	return null
+
+
+func _collect_polygons(node: Node, result: Array[Polygon2D]) -> void:
+	if node is Polygon2D:
+		result.append(node as Polygon2D)
+	for child: Node in node.get_children():
+		_collect_polygons(child, result)
+
+
+## The regular polygons representing this item right now, for panel
+## previews: the quantity tier's polygons when tiers are authored, else the
+## direct polygon children (the set the HUD used before tiers existed). The
+## `EquippedVisual` set is never included, mirroring the HUD's rule that
+## previews always use the regular visuals, equipped or not.
+func get_active_polygons() -> Array[Polygon2D]:
+	var result: Array[Polygon2D] = []
+	var tier: Node2D = _get_quantity_tier()
+	if tier:
+		_collect_polygons(tier, result)
+		return result
+	for child: Node in get_children():
+		if child.name == &"EquippedVisual":
+			continue
+		if child is Polygon2D:
+			result.append(child as Polygon2D)
+	return result
+
+
+## Splits [param amount] copies into a new, unequipped [Item] (not yet in
+## the tree) sharing this stack's identity, reducing this stack by the same
+## amount. Only partial splits are valid: moving the whole stack is the
+## caller's job with the node itself. Returns null, changing nothing, when
+## the split is invalid.
+func split(amount: int) -> Item:
+	if not is_stackable() or amount < 1 or amount >= quantity:
+		return null
+	var copy_item: Item = _make_split_copy(amount)
+	if copy_item == null:
+		return null
+	quantity -= amount
+	return copy_item
+
+
+func _make_split_copy(amount: int) -> Item:
+	var copy_item: Item = null
+	var scene_path: String = scene_file_path
+	if not scene_path.is_empty():
+		var packed_scene: PackedScene = load(scene_path) as PackedScene
+		if packed_scene:
+			var instance_node: Node = packed_scene.instantiate()
+			if instance_node is Item:
+				copy_item = instance_node as Item
+			else:
+				instance_node.free()
+	if copy_item == null:
+		copy_item = duplicate() as Item
+		if copy_item:
+			# Duplicated script caches still point at the original's
+			# children; reset the lazy resolves so they rebind to the copy.
+			copy_item._equipped_visual = null
+			copy_item._quantity_root = null
+			copy_item._quantity_tiers_ready = false
+			copy_item._quantity_tiers.clear()
+			copy_item._quantity_thresholds.clear()
+			copy_item._flight_hidden_nodes.clear()
+			copy_item._thrown_flight_offsets.clear()
+			copy_item.polygon = copy_item._find_first_polygon(copy_item)
+	if copy_item == null:
+		return null
+	copy_item.data = data
+	copy_item.mystic_modifier = mystic_modifier
+	copy_item.mystic_known = mystic_known
+	copy_item.enchantment_level = enchantment_level
+	copy_item.damage_element_override = damage_element_override
+	copy_item.properties = properties.duplicate()
+	copy_item.is_equipped = false
+	copy_item.position = position
+	copy_item.quantity = amount
+	return copy_item
+
+
+## Adds [param other]'s quantity to this stack and returns how many copies
+## were added. [param other] is left unchanged; the caller disposes of it.
+## Returns 0 unless both items can share a stack ([method
+## is_same_stack_as]), so mystic modifier and enchantment level must match.
+func merge_from(other: Item) -> int:
+	if (not is_instance_valid(other) or other == self or not is_stackable()
+			or not is_same_stack_as(other)):
+		return 0
+	var amount: int = other.quantity
+	quantity += amount
+	return amount
 
 
 ## [FogOfWar] owns board-item visibility, concealment included, so

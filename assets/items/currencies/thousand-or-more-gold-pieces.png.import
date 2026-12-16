@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsoeqy20icrtj"
-path="res://.godot/imported/gold-piece-01.png-dd1aee5174568ecab735deba1f9f3a99.ctex"
+uid="uid://5xo6l0ktv33r"
+path="res://.godot/imported/thousand-or-more-gold-pieces.png-7f5b0c19d248510fec562abf05e7fe9a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/items/currencies/gold-piece-01.png"
-dest_files=["res://.godot/imported/gold-piece-01.png-dd1aee5174568ecab735deba1f9f3a99.ctex"]
+source_file="res://assets/items/currencies/thousand-or-more-gold-pieces.png"
+dest_files=["res://.godot/imported/thousand-or-more-gold-pieces.png-7f5b0c19d248510fec562abf05e7fe9a.ctex"]
 
 [params]
 

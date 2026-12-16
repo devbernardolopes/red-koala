@@ -1,10 +1,11 @@
 class_name HudItemVisual
 extends Control
 
-## Draws a scaled-down preview of an [Item] by duplicating its [Polygon2D]
-## children. Items author their looks as polygons (sometimes several, sometimes
-## nested), so a copy is the most faithful and cheapest way to render them in
-## the HUD.
+## Draws a scaled-down preview of an [Item] by duplicating its active
+## regular polygons (see [method Item.get_active_polygons]). Items author
+## their looks as polygons (sometimes several, sometimes nested, sometimes
+## in quantity tiers), so a copy is the most faithful and cheapest way to
+## render them in the HUD.
 
 const CELL_SIZE: float = 24.0
 const PREVIEW_MARGIN: float = 3.0
@@ -19,19 +20,18 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-## Replaces the current preview with the polygons of [param item], independent
-## of their world visibility. Passing [code]null[/code] only clears it.
+## Replaces the current preview with the active regular polygons of
+## [param item] (see [method Item.get_active_polygons]), independent of their
+## world visibility: quantity tiers preview at the item's current quantity,
+## and the equipped-only set is never previewed. Passing [code]null[/code]
+## only clears it.
 func setup(item: Item) -> void:
 	clear()
 	if not item:
 		return
+	var source_polygons: Array[Polygon2D] = item.get_active_polygons()
 	var polygons: Array[Polygon2D] = []
-	for child: Node in item.get_children():
-		if child.name == &"EquippedVisual":
-			continue
-		if not child is Polygon2D:
-			continue
-		var polygon: Polygon2D = child as Polygon2D
+	for polygon: Polygon2D in source_polygons:
 		var _duplicate: Polygon2D = polygon.duplicate() as Polygon2D
 		_duplicate.visible = true
 		polygons.append(_duplicate)
@@ -42,8 +42,15 @@ func setup(item: Item) -> void:
 		"max": -Vector2.INF,
 		"has_points": false,
 	}
-	for child: Node in item.get_children():
-		_collect_preview_geometry(child, Transform2D.IDENTITY, geometry)
+	for polygon: Polygon2D in source_polygons:
+		var polygon_transform: Transform2D = _relative_transform(item, polygon)
+		for point: Vector2 in polygon.polygon:
+			var _point: Vector2 = polygon_transform * (point + polygon.offset)
+			var _min_point: Vector2 = geometry["min"]
+			var _max_point: Vector2 = geometry["max"]
+			geometry["min"] = _min_point.min(_point)
+			geometry["max"] = _max_point.max(_point)
+			geometry["has_points"] = true
 	if not bool(geometry["has_points"]):
 		return
 	var min_point: Vector2 = geometry["min"]
@@ -80,28 +87,20 @@ func setup_texture(texture: Texture2D, accent_color: Color) -> void:
 	add_child(_icon)
 
 
-func _collect_preview_geometry(
-		node: Node,
-		parent_transform: Transform2D,
-		geometry: Dictionary) -> void:
-	# Panel previews always use the regular visual set, never the
-	# equipped-only one.
-	if node.name == &"EquippedVisual":
-		return
-	var _node_transform: Transform2D = parent_transform
-	if node is Node2D:
-		_node_transform = parent_transform * (node as Node2D).transform
-	if node is Polygon2D:
-		var polygon: Polygon2D = node as Polygon2D
-		for point: Vector2 in polygon.polygon:
-			var _point: Vector2 = _node_transform * (point + polygon.offset)
-			var _min_point: Vector2 = geometry["min"]
-			var _max_point: Vector2 = geometry["max"]
-			geometry["min"] = _min_point.min(_point)
-			geometry["max"] = _max_point.max(_point)
-			geometry["has_points"] = true
-	for child: Node in node.get_children():
-		_collect_preview_geometry(child, _node_transform, geometry)
+## [param node]'s transform relative to [param root], accumulated down the
+## ancestor chain between them (both exclusive of [param root] itself).
+func _relative_transform(root: Node, node: Node) -> Transform2D:
+	var chain: Array[Node] = []
+	var cursor: Node = node
+	while cursor != null and cursor != root:
+		chain.append(cursor)
+		cursor = cursor.get_parent()
+	var relative: Transform2D = Transform2D.IDENTITY
+	for index: int in range(chain.size() - 1, -1, -1):
+		var ancestor: Node = chain[index]
+		if ancestor is Node2D:
+			relative = relative * (ancestor as Node2D).transform
+	return relative
 
 
 ## Removes the current preview, if any.

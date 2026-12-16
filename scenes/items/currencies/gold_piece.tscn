@@ -3,7 +3,16 @@
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_4ahxd"]
 [ext_resource type="Shader" uid="uid://lhhe0vpnmjkj" path="res://shaders/shine_sweep.gdshader" id="2_0usjv"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="2_mxqjo"]
-[ext_resource type="Texture2D" uid="uid://dsoeqy20icrtj" path="res://assets/items/currencies/gold-piece-01.png" id="4_lqvut"]
+[ext_resource type="Texture2D" uid="uid://dsoeqy20icrtj" path="res://assets/items/currencies/one-gold-piece.png" id="4_lqvut"]
+[ext_resource type="Texture2D" uid="uid://b148um16ieh5d" path="res://assets/items/currencies/two-gold-pieces.png" id="5_byqah"]
+[ext_resource type="Texture2D" uid="uid://ru0gd2vr7ye6" path="res://assets/items/currencies/three-gold-pieces.png" id="6_knp3n"]
+[ext_resource type="Texture2D" uid="uid://dagt1oiv5i16n" path="res://assets/items/currencies/four-gold-pieces.png" id="7_m7pot"]
+[ext_resource type="Texture2D" uid="uid://dm8kw72wvl2hk" path="res://assets/items/currencies/five-or-more-gold-pieces.png" id="8_qjc5a"]
+[ext_resource type="Texture2D" uid="uid://ccesx8c0h00ui" path="res://assets/items/currencies/ten-or-more-gold-pieces.png" id="9_7tatx"]
+[ext_resource type="Texture2D" uid="uid://bpcfyhvatoipc" path="res://assets/items/currencies/hundred-or-more-gold-pieces.png" id="10_dwylc"]
+[ext_resource type="Texture2D" uid="uid://5xo6l0ktv33r" path="res://assets/items/currencies/thousand-or-more-gold-pieces.png" id="13_mq100"]
+[ext_resource type="Texture2D" uid="uid://csbyoxygotcst" path="res://assets/items/currencies/hundred-thousand-or-more-gold-pieces.png" id="11_udifh"]
+[ext_resource type="Texture2D" uid="uid://dhsufj5hg1jsp" path="res://assets/items/currencies/million-or-more-gold-pieces.png" id="12_ypa55"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_gold_piece"]
 size = Vector2(64, 64)
@@ -35,8 +44,93 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1563509397]
 shape = SubResource("RectangleShape2D_gold_piece")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=249218210]
+[node name="QuantityVisuals" type="Node2D" parent="."]
+
+[node name="1" type="Node2D" parent="QuantityVisuals"]
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/1"]
 material = SubResource("ShaderMaterial_o54n4")
 texture = ExtResource("4_lqvut")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="2" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/2"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("5_byqah")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="3" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/3"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("6_knp3n")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="4" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/4"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("7_m7pot")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="5" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/5"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("8_qjc5a")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="10" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/10"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("9_7tatx")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="100" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/100"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("10_dwylc")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="1000" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/1000"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("13_mq100")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="100000" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/100000"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("11_udifh")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)
+
+[node name="1000000" type="Node2D" parent="QuantityVisuals"]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="QuantityVisuals/1000000"]
+material = SubResource("ShaderMaterial_o54n4")
+texture = ExtResource("12_ypa55")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, 32, -32, -32, 32, -32, 32, 32)

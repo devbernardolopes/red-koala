@@ -11,6 +11,7 @@
 [resource]
 script = ExtResource("3_6xbxq")
 weight = 0.0
+stackable = true
 material = ExtResource("2_65msy")
 equipped_on = Array[ExtResource("1_nbm8l")]([ExtResource("6_purse")])
 can_have_mystic_modifier = false

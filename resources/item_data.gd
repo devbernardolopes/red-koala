@@ -3,6 +3,10 @@ extends BaseData
 
 ## Weight always in kilograms (Kg).
 @export var weight: float = 1.0
+## Whether identical copies can be represented by one [Item] node carrying a
+## [member Item.quantity] greater than 1 (gold pieces, and later other bulk
+## goods). Non-stackable items always report a quantity of 1.
+@export var stackable: bool = false
 @export var material: MaterialData = null
 ## Exactly where (bodypart) this item can be equipped.
 @export var equipped_on: Array[AnatomyData] = []

@@ -74,3 +74,8 @@ func get_panel_name() -> String:
 
 func is_same_stack_as(other: Item) -> bool:
 	return other == self
+
+
+## Wands are unique, charged objects: they never stack into one node.
+func is_stackable() -> bool:
+	return false
