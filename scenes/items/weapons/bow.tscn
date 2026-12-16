@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_4p377"]
 [ext_resource type="Resource" uid="uid://ib4nc1av2oys" path="res://resources/items/weapons/bow.tres" id="2_4p377"]
+[ext_resource type="Texture2D" uid="uid://ojbg3trascqq" path="res://assets/items/weapons/wooden-bow.png" id="3_gloqc"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
 size = Vector2(64, 64)
@@ -19,13 +20,31 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
 shape = SubResource("RectangleShape2D_sword")
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+[node name="Marker2D" type="Marker2D" parent="." unique_id=486512319]
+position = Vector2(4.1243114, -3.2091599)
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=724828982]
+texture = ExtResource("3_gloqc")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="Polygon2D3" type="Polygon2D" parent="." unique_id=821230171]
+visible = false
+color = Color(0.5019608, 0.5019608, 0.3764706, 1)
+polygon = PackedVector2Array(-30.573265, 26.700024, 27.164322, -31.283258, 28.638474, -30.177645, -29.83619, 27.928482)
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=582893758]
+visible = false
+color = Color(0.2901961, 0.1882353, 0.02745098, 1)
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(26.817463, -18.024675, 26.901363, -29.351906, 26.397938, -31.113918, 29.502438, -31.030014, 31.180546, -28.932379, 31.348354, -19.534973, 29.670242, -10.976624, -6.0094376, 27.173248, -15.303043, 31.311705, -29.147436, 30.89218, -31.496788, 29.969217, -31.328976, 26.529097, -12.7666855, 23.457016)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=541078315]
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1401478495]
 color = Color(0.64705884, 0.7411765, 0.78431374, 1)
 polygon = PackedVector2Array(-18.97204, -6.511162, 3.5330124, 18.641544, 3.1589203, 19.226759, -19.250515, -6.3788204)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1971810502]
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual/Polygon2D" unique_id=1971810502]
 color = Color(0.21176471, 0.24313726, 0.21568628, 1)
 polygon = PackedVector2Array(3.4699745, -4.935178, 0.88536453, -6.2590065, -7.531561, -9.276258, -19.556385, -6.407806, -20.304665, -5.573719, -8.759117, -8.022808, 0.88536453, -4.1156673, 2.8096075, -2.0383263, 4.6046867, 0.3601284, 6.0411224, 6.976798, 2.7894, 19.054731, 2.906826, 20.972712, 7.2523384, 8.050933, 6.8740997, 0.044932365, 5.613312, -3.4852724)
-
-[node name="Marker2D" type="Marker2D" parent="." unique_id=486512319]
-position = Vector2(4.1243114, -3.2091599)
