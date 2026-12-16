@@ -363,6 +363,7 @@ data = ExtResource("48_uvhx5")
 
 [node name="Arrow" parent="Items" unique_id=1134074925 instance=ExtResource("49_uvhx5")]
 position = Vector2(15968, 14752)
+quantity = 100
 
 [node name="Bow" parent="Items" unique_id=1978127924 instance=ExtResource("50_3jppf")]
 position = Vector2(15328, 14560)
@@ -372,6 +373,7 @@ position = Vector2(16032, 14752.238)
 
 [node name="MegaExplosiveArrow" parent="Items" unique_id=1903163766 instance=ExtResource("52_uyhfn")]
 position = Vector2(16096, 14752)
+quantity = 2
 
 [node name="Torch" parent="Items" unique_id=1543020104 instance=ExtResource("54_bfhwr")]
 position = Vector2(15456, 15328)

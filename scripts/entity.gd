@@ -1774,14 +1774,15 @@ func take_items(items: Array[Item],
 
 ## Transfers up to [param amount] copies of [param source] into the
 ## inventory, returning how many actually moved. Stackable sources merge
-## into the first matching stack already carried (a carried equipped stack
-## only when no unequipped match exists), freeing the source node when its
-## whole amount merges; without a match, a partial amount splits into a new
-## carried node and a whole amount moves the source node itself.
-## Non-stackable sources always move whole. Like [method take_items] this
-## is ungated and emits nothing: callers refresh mystic knowledge and emit
-## [signal inventory_changed] (whole-stack callers unregister merged-away
-## sources from the board in the same frame, before their deferred free).
+## into the first matching unequipped stack already carried, freeing the
+## source node when its whole amount merges; equipped stacks are never
+## merged into here, so equipping (or auto-equipping) stays its own action.
+## Without a match, a partial amount splits into a new carried node and a
+## whole amount moves the source node itself. Non-stackable sources always
+## move whole. Like [method take_items] this is ungated and emits nothing:
+## callers refresh mystic knowledge and emit [signal inventory_changed]
+## (whole-stack callers unregister merged-away sources from the board in
+## the same frame, before their deferred free).
 func take_quantity(source: Item, amount: int) -> int:
 	if not is_instance_valid(source) or inventory.has(source) or amount < 1:
 		return 0
@@ -1815,19 +1816,16 @@ func take_quantity(source: Item, amount: int) -> int:
 	return transferred_amount
 
 
-## The carried stack [param source] would merge into: the first unequipped
-## match, else the first equipped match (so topping up a purse pile grows
-## the equipped stack), else null.
+## The carried stack [param source] would merge into: the first matching
+## stack that is not equipped, else null. Equipped stacks are left alone so
+## that equipping recovered copies remains the separate action it was
+## before stacks could merge.
 func _find_inventory_stack(source: Item) -> Item:
-	var equipped_match: Item = null
 	for item: Item in inventory:
-		if not is_instance_valid(item) or not source.is_same_stack_as(item):
-			continue
-		if not item.is_equipped:
+		if (is_instance_valid(item) and not item.is_equipped
+				and source.is_same_stack_as(item)):
 			return item
-		if equipped_match == null:
-			equipped_match = item
-	return equipped_match
+	return null
 
 
 ## Removes [param item] from the inventory. An equipped item is unequipped
@@ -1998,7 +1996,11 @@ func drink(item: Item) -> bool:
 	var modifier: Helper.MysticModifier = flask.mystic_modifier
 	reveal_mystic_on_use(flask)
 	Journal.drank(self, flask)
-	flask.set_liquid(null)
+	if flask.quantity > 1:
+		# One stacked potion drunk; the remaining copies stay full.
+		flask.quantity -= 1
+	else:
+		flask.set_liquid(null)
 	apply_consumable_effects(liquid_data, modifier)
 	return true
 
@@ -2524,11 +2526,12 @@ func force_unequip(item: Item) -> bool:
 
 ## Instantiates every authored [member loadout] entry once: each copy
 ## becomes an individual item in [member inventory] with the entry's
-## overrides applied, and copies of entries marked equipped are equipped
-## into their selected slot(s) (the first slot when several are authored,
-## or every candidate slot for items that require all of theirs). All
-## copies of an entry are appended before any equipping, so an equipped
-## stackable entry equips its whole matching stack. Carried copies start
+## overrides applied (a stackable entry becomes one node carrying the
+## rolled quantity instead), and copies of entries marked equipped are
+## equipped into their selected slot(s) (the first slot when several are
+## authored, or every candidate slot for items that require all of theirs).
+## All copies of an entry are appended before any equipping, so an equipped
+## entry equips its whole matching stack. Carried copies start
 ## unrevealed unless marked identified (the usual beatitude rule still
 ## applies through [method _update_mystic_knowledge]); equipped copies
 ## are revealed. Choice groups ([member LoadoutEntry.alternatives])

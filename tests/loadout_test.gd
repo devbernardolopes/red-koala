@@ -102,10 +102,10 @@ func _test_materialize_overrides() -> void:
 		mail_entry]
 	var created: Array[Item] = entity.materialize_loadout()
 
-	# Stackable gold materializes as one node carrying its rolled quantity;
-	# every other entry still instantiates one node per copy.
-	_expect(created.size() == 6 and entity.inventory.size() == 6,
-			"Materializing should grant every entry (gold as one stack).")
+	# Now that every item stacks (wands excepted), each entry materializes
+	# as one node carrying its rolled quantity.
+	_expect(created.size() == 5 and entity.inventory.size() == 5,
+			"Materializing should grant every entry as one stack node.")
 
 	var ax_items: Array[Item] = _items_with_data_id(entity, &"ax")
 	_expect(ax_items.size() == 1 and ax_items[0].is_equipped
@@ -137,9 +137,9 @@ func _test_materialize_overrides() -> void:
 	for item: Item in entity.inventory:
 		if item is GlassFlask:
 			potions.append(item)
-	_expect(potions.size() == 2,
-			"The potion entry should instantiate its full quantity.")
-	var potions_ok: bool = potions.size() == 2
+	_expect(potions.size() == 1 and potions[0].quantity == 2,
+			"The potion entry should grant its full quantity as one stack.")
+	var potions_ok: bool = potions.size() == 1
 	for potion_item: Item in potions:
 		var flask: GlassFlask = potion_item as GlassFlask
 		potions_ok = potions_ok and (flask.data == _healing_data
@@ -157,7 +157,7 @@ func _test_materialize_overrides() -> void:
 			"The equipped ring mail should land on the front torso.")
 
 	_expect(entity.materialize_loadout().is_empty()
-			and entity.inventory.size() == 6,
+			and entity.inventory.size() == 5,
 			"Materializing twice should not duplicate the loadout.")
 
 	entity.free()

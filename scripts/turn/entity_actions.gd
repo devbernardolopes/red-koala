@@ -835,6 +835,12 @@ func _resolve_scroll_effect(entity: Entity, scroll: ScrollData,
 func _finish_read(entity: Entity, item: Item, resolved_board: Board,
 		in_inventory: bool) -> bool:
 	AudioManager.play(Helper.BOOK_FLIP_1)
+	if item.quantity > 1:
+		# One stacked copy read; the rest stay carried (or on the tile).
+		item.quantity -= 1
+		_acted = true
+		_after_item_change()
+		return true
 	if in_inventory:
 		if not entity.drop(item, true):
 			return false
@@ -1494,7 +1500,10 @@ func equip(
 						stack.append(candidate)
 						processed.append(candidate)
 				AudioManager.play(Helper.CLOTH_3)
-				Journal.equipped(equipped_item, entity, stack.size())
+				var stack_copies: int = 0
+				for stack_item: Item in stack:
+					stack_copies += stack_item.quantity
+				Journal.equipped(equipped_item, entity, stack_copies)
 			_acted = true
 		Entity.EquipResult.UNEQUIPPED:
 			AudioManager.play(Helper.HANDLE_SMALL_LEATHER_2)
@@ -1745,7 +1754,16 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 		return false
 	if _stun_blocks(entity):
 		return true
-	if not entity.drop(projectile):
+	# Fire one copy: a stackable projectile (ammo, or a stackable thrown
+	# weapon) splits a single-copy piece that flies and lands (or is
+	# destroyed) on its own, leaving the equipped stack in place.
+	var projectile_stack: Item = projectile
+	if projectile.is_stackable() and projectile.quantity > 1:
+		var fired_piece: Item = projectile.split(1)
+		if fired_piece != null:
+			projectile = fired_piece
+			entity.inventory_changed.emit()
+	if projectile == projectile_stack and not entity.drop(projectile):
 		Journal.refused_removal(projectile, entity)
 		return false
 	_after_item_change()
@@ -1940,11 +1958,19 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 		return false
 	if _stun_blocks(entity):
 		return true
-	if from_inventory and not entity.drop(item):
+	# Throw one unit: a stackable item splits a single-copy piece that
+	# flies and lands (or breaks) on its own.
+	var thrown_item: Item = item
+	if item.is_stackable() and item.quantity > 1:
+		var thrown_piece: Item = item.split(1)
+		if thrown_piece != null:
+			thrown_item = thrown_piece
+			entity.inventory_changed.emit()
+	if from_inventory and thrown_item == item and not entity.drop(item):
 		# Cursed equipped items land here: journal only, no label, no turn.
 		Journal.refused_removal(item, entity)
 		return false
-	if not _place_item(item, entity_level, landing, false):
+	if not _place_item(thrown_item, entity_level, landing, false):
 		return false
 	if from_inventory:
 		_after_item_change()
@@ -1954,7 +1980,7 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 	if (animator and universe
 			and Level.of(entity) == Level.of(universe.current_player_entity)):
 		animator.play_attack(Vector2(dir))
-	Journal.threw(entity, item)
+	Journal.threw(entity, thrown_item)
 	AudioManager.play(Helper.CHOP)
 
 	var from_world: Vector2 = entity_level.to_global(Board.tile_to_world(origin))
@@ -1964,15 +1990,15 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 			and entity_level == Level.of(universe.current_player_entity))
 	var flight_tween: Tween = null
 	if should_play_flight:
-		flight_tween = item.play_thrown_flight(from_world, to_world)
+		flight_tween = thrown_item.play_thrown_flight(from_world, to_world)
 
 	last_throw = {
-		"item": item,
+		"item": thrown_item,
 		"hit": hit_target,
 		"landing": landing,
 		"direction": dir,
 	}
-	_resolve_flask_break(entity, item, entity_level, hit_target, landing,
+	_resolve_flask_break(entity, thrown_item, entity_level, hit_target, landing,
 			flight_tween)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST

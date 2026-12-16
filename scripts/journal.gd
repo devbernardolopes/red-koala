@@ -497,7 +497,10 @@ func enchanted(actor: Entity = null,
 	if not is_instance_valid(representative):
 		return
 	var item_text: String = _item_name(representative)
-	var total: int = result.enchanted.size() + result.destroyed.size()
+	var total_copies: int = result.enchanted_copies + result.destroyed_copies
+	var total: int = (
+			total_copies if total_copies > 0
+			else result.enchanted.size() + result.destroyed.size())
 	if total > 1:
 		item_text += " x %d" % total
 	var actor_name: String = _actor_name(actor)
@@ -513,8 +516,11 @@ func enchanted(actor: Entity = null,
 	elif result.destroyed.is_empty():
 		line = "%s enchants %s to +%d" % [actor_name, item_text, final_level]
 	else:
+		var destroyed_count: int = (
+				result.destroyed_copies if result.destroyed_copies > 0
+				else result.destroyed.size())
 		line = "%s enchants %s to +%d, but %d destroyed" % [
-			actor_name, item_text, final_level, result.destroyed.size()]
+			actor_name, item_text, final_level, destroyed_count]
 	if result.damage > 0:
 		line += " and %s takes %d damage" % [actor_name, result.damage]
 	_add_for(actor, line)

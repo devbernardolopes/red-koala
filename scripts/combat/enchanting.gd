@@ -18,6 +18,12 @@ class EnchantResult extends RefCounted:
 	var destroyed: Array[Item] = []
 	## Total explosion damage taken by the holder, summed over failures.
 	var damage: int = 0
+	## Surviving copies across stack nodes (their quantities after any
+	## destroyed copies were removed); 0 when no stack was involved.
+	var enchanted_copies: int = 0
+	## Copies destroyed across stack nodes, including copies lost from a
+	## node that itself survived with the rest of its stack.
+	var destroyed_copies: int = 0
 	## The requested change per item (positive to enchant, negative to
 	## disenchant).
 	var delta: int = 0
@@ -61,24 +67,40 @@ static func apply(entity: Entity, items: Array[Item], delta: int,
 			rng if rng else RandomNumberGenerator.new())
 	if delta > 0:
 		for item: Item in items:
-			var destroyed_this: bool = false
-			for _step: int in delta:
-				var level_before: int = item.enchantment_level
-				var target: int = level_before + 1
-				var chance: float = failure_chance(item, target)
-				if chance > 0.0 and roller.randf() < chance:
-					for _die: int in level_before:
-						result.damage += roller.randi_range(
-								1, EXPLOSION_SIDES)
-					result.final_levels[item] = level_before
-					result.destroyed.append(item)
-					result.changed = true
-					destroyed_this = true
-					break
-				item.enchantment_level = target
-				result.final_levels[item] = target
-				result.changed = true
-			if not destroyed_this:
+			# Each copy in a stack node rolls its own steps, exactly as
+			# separate one-copy nodes would: survivors share the new
+			# level, destroyed copies only reduce the node's quantity.
+			var copies: int = item.quantity
+			var initial_level: int = item.enchantment_level
+			var destroyed_copies: int = 0
+			var survivor_level: int = initial_level
+			for _copy_index: int in copies:
+				var level_before: int = initial_level
+				var copy_destroyed: bool = false
+				for _step: int in delta:
+					var target: int = level_before + 1
+					var chance: float = failure_chance(item, target)
+					if chance > 0.0 and roller.randf() < chance:
+						for _die: int in level_before:
+							result.damage += roller.randi_range(
+									1, EXPLOSION_SIDES)
+						destroyed_copies += 1
+						copy_destroyed = true
+						break
+					level_before = target
+				if not copy_destroyed:
+					survivor_level = level_before
+			result.destroyed_copies += destroyed_copies
+			result.changed = true
+			if destroyed_copies >= copies:
+				result.final_levels[item] = initial_level
+				result.destroyed.append(item)
+			else:
+				result.enchanted_copies += copies - destroyed_copies
+				if destroyed_copies > 0:
+					item.quantity = copies - destroyed_copies
+				item.enchantment_level = survivor_level
+				result.final_levels[item] = survivor_level
 				result.enchanted.append(item)
 	else:
 		for item: Item in items:
@@ -87,6 +109,7 @@ static func apply(entity: Entity, items: Array[Item], delta: int,
 			item.enchantment_level = new_level
 			result.final_levels[item] = new_level
 			result.enchanted.append(item)
+			result.enchanted_copies += item.quantity
 			if new_level != initial_level:
 				result.changed = true
 	for item: Item in result.destroyed:

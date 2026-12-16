@@ -147,8 +147,9 @@ func _run() -> void:
 			"Auto-take should use the current action opportunity.")
 	_expect(entity.pending_auto_slot_actions[0].get("phase") == &"equip",
 			"Auto-equip should remain queued after the separate take action.")
-	_expect(entity.inventory.has(auto_item_a) and entity.inventory.has(auto_item_b),
-			"Auto-take should transfer the full matching stack.")
+	_expect(entity.inventory.has(auto_item_a) and auto_item_a.quantity == 2
+			and not auto_item_a.is_equipped,
+			"Auto-take should transfer the full matching stack as one node.")
 	_expect(Journal.entries.size() == 1 and Journal.entries[0].contains("x 2"),
 			"Auto-taking a matching stack should produce one quantity journal entry.")
 	actions.end_turn()
@@ -159,11 +160,11 @@ func _run() -> void:
 			"Auto-equip should consume a separate action.")
 	var equipped_projectiles: Array[Item] = (
 			entity.get_equipped_items_in_slot(quiver))
-	_expect(equipped_projectiles.size() == 4
+	_expect(equipped_projectiles.size() == 3
 			and equipped_projectiles.has(explosive_a)
 			and equipped_projectiles.has(explosive_b)
 			and equipped_projectiles.has(auto_item_a)
-			and equipped_projectiles.has(auto_item_b),
+			and auto_item_a.quantity == 2,
 			"Auto-equip should merge recovered items with the existing slot stack.")
 	_expect(Journal.entries.size() == 1 and Journal.entries[0].contains("x 2"),
 			"Equipping an identical inventory stack should create one journal entry.")
@@ -545,7 +546,7 @@ func _run() -> void:
 	hud.free()
 	for item: Item in [
 			bow, arrow_a, arrow_b, explosive_a, explosive_b,
-			auto_item_a, auto_item_b, item_after_clear, single_slot_item,
+			auto_item_a, item_after_clear, single_slot_item,
 			melee_item, projectile_item, lone_projectile_item, thrown_item,
 			gauntlet_like, quiver_ev_item, ring_a, ring_b, ring_c, ring_d,
 			ring_e, ring_f, cursed_ring, free_ring, wand_a, wand_b, choice_bow,

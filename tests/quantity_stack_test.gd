@@ -86,13 +86,22 @@ func _test_quantity_clamping_and_masking() -> void:
 	_expect(late_data.quantity == 7,
 			"The amount should survive entering the tree.")
 
-	# Non-stackable authored items always report 1.
+	# All items stack by default (wands excepted below), even without
+	# authored quantity-tier visuals.
 	var ax: Item = _make_scene_item(_ax_scene)
 	add_child(ax)
 	await get_tree().process_frame
 	ax.quantity = 9
-	_expect(not ax.is_stackable() and ax.quantity == 1,
-			"A non-stackable scene item should mask quantity to 1.")
+	_expect(ax.is_stackable() and ax.quantity == 9,
+			"A tierless scene item should keep its stacked quantity.")
+	var unstackable: Item = Item.new()
+	_created_items.append(unstackable)
+	var unstackable_data: ItemData = _gold_data.duplicate() as ItemData
+	unstackable_data.stackable = false
+	unstackable.data = unstackable_data
+	unstackable.quantity = 5
+	_expect(not unstackable.is_stackable() and unstackable.quantity == 1,
+			"Explicitly non-stackable data should mask quantity to 1.")
 	var wand: Item = _make_scene_item(_wand_scene)
 	add_child(wand)
 	await get_tree().process_frame
@@ -329,8 +338,9 @@ func _test_items_without_tiers() -> void:
 			"A tierless item's active polygons should exclude equipped art.")
 	var before: Array[Polygon2D] = ax.get_active_polygons()
 	ax.quantity = 5
-	_expect(ax.quantity == 1 and ax.get_active_polygons() == before,
-			"Quantity attempts on a tierless item should change nothing.")
+	_expect(ax.quantity == 5 and ax.get_active_polygons() == before,
+			"Quantity on a tierless item should stick without changing "
+			+ "its default visuals.")
 
 
 func _make_synthetic_stack() -> Item:
