@@ -6,11 +6,13 @@
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="3_6xbxq"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_mabfr"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_s20sc"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="6_purse"]
 
 [resource]
 script = ExtResource("3_6xbxq")
 weight = 0.0
 material = ExtResource("2_65msy")
+equipped_on = Array[ExtResource("1_nbm8l")]([ExtResource("6_purse")])
 can_have_mystic_modifier = false
 id = &"gold_piece"
 name = "Gold Piece"

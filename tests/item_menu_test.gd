@@ -210,8 +210,8 @@ func _test_choices(actor: Entity, flask_full: GlassFlask,
 				ItemActions.Source.GROUND)) == [&"take", &"throw"],
 			"Ground gold should only offer Take.")
 	_expect(_metas(ItemActions.get_choices(actor, gold,
-				ItemActions.Source.INVENTORY)) == [&"drop", &"throw"],
-			"Inventory gold should only offer Drop.")
+				ItemActions.Source.INVENTORY)) == [&"equip", &"drop", &"throw"],
+			"Carried gold should offer Equip (into the purse) and Drop.")
 	_expect(_metas(ItemActions.get_choices(actor, flask_full,
 				ItemActions.Source.GROUND)) == [&"take", &"drink", &"throw"],
 			"A full ground flask should offer Take and Drink.")

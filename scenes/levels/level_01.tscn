@@ -97,11 +97,52 @@
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
 [ext_resource type="TileSet" uid="uid://c8np3um033bg7" path="res://resources/tilesets/terrain.tres" id="walls_tiles"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="lo_script"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="anat_script"]
+[ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="lo_front_torso"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="lo_main_hand"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="lo_purse"]
+[ext_resource type="Resource" uid="uid://vt1wwer6ecu6" path="res://resources/items/potions/potion_of_healing.tres" id="lo_healing"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("64_4kiut")
 strength = 10
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Loadout_ring_mail"]
+script = ExtResource("lo_script")
+scene = ExtResource("77_uaxf7")
+equipped = true
+slots = Array[ExtResource("anat_script")]([ExtResource("lo_front_torso")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Loadout_ax"]
+script = ExtResource("lo_script")
+scene = ExtResource("22_stkom")
+equipped = true
+slots = Array[ExtResource("anat_script")]([ExtResource("lo_main_hand")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Loadout_gold"]
+script = ExtResource("lo_script")
+scene = ExtResource("14_hf2e2")
+quantity = 100
+equipped = true
+slots = Array[ExtResource("anat_script")]([ExtResource("lo_purse")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Loadout_two_handed_sword"]
+script = ExtResource("lo_script")
+scene = ExtResource("21_iqf6e")
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Loadout_healing_potions"]
+script = ExtResource("lo_script")
+scene = ExtResource("24_cag23")
+item_data = ExtResource("lo_healing")
+quantity = 2
+mystic_modifier = 1
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
 
 [node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("level_script")
@@ -717,6 +758,7 @@ level = 6
 known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
+loadout = Array[ExtResource("lo_script")]([SubResource("Loadout_ring_mail"), SubResource("Loadout_ax"), SubResource("Loadout_gold"), SubResource("Loadout_two_handed_sword"), SubResource("Loadout_healing_potions")])
 walkable = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]

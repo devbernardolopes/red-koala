@@ -140,13 +140,18 @@ func load_elements() -> void:
 							push_warning("%s has no damage_type!" % child.name)
 	_validate_stairs()
 	for entity: Entity in board.get_entities():
-		if not entity.inventory:
-			continue
-		for item: Item in entity.inventory:
+		# Compatibility path: items authored directly into a scene's
+		# inventory still equip, exactly as before loadouts existed. The
+		# snapshot is the pre-loadout inventory, so freshly materialized
+		# entries are never re-processed here (equipping an already
+		# equipped item would unequip it).
+		var legacy_items: Array[Item] = entity.inventory.duplicate()
+		for item: Item in legacy_items:
 			if is_instance_valid(item.get_parent()):
 				item.get_parent().remove_child(item)
 			board.unregister(item)
 			entity.equip(item)
+		entity.materialize_loadout()
 	_elements_loaded = true
 
 

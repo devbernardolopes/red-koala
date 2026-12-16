@@ -79,6 +79,10 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 @export var fov: int = 4
 @export_category("In-Game")
 @export var inventory: Array[Item] = []
+## Editor-authored starting items, instantiated once by
+## [method materialize_loadout] at level setup (or when a spawner creates
+## this entity). Runtime inventory changes never rewrite these entries.
+@export var loadout: Array[LoadoutEntry] = []
 ## Items currently worn or wielded by this entity, keyed by body part. Slots
 ## that allow duplicates hold multiple independent Item nodes.
 var equipment: Dictionary[AnatomyData, Array] = {}
@@ -197,6 +201,7 @@ var _touch_sensed_by: Dictionary[Entity, bool] = {}
 var _effective_property_ids: Array[StringName] = []
 var _effective_properties: Array[PropertyData] = []
 var _properties_initialized: bool = false
+var _loadout_materialized: bool = false
 
 signal inventory_changed
 signal damaged(amount: int, source: Entity)
@@ -2104,6 +2109,85 @@ func force_unequip(item: Item) -> bool:
 	item.set_equipped_visual_visible(true)
 	_sort_equipped_items()
 	return true
+
+
+## Instantiates every authored [member loadout] entry once: each copy
+## becomes an individual item in [member inventory] with the entry's
+## overrides applied, and copies of entries marked equipped are equipped
+## into their selected slot(s) (the first slot when several are authored,
+## or every candidate slot for items that require all of theirs). All
+## copies of an entry are appended before any equipping, so an equipped
+## stackable entry equips its whole matching stack. Carried copies start
+## unrevealed unless marked identified (the usual beatitude rule still
+## applies through [method _update_mystic_knowledge]); equipped copies
+## are revealed. Returns the created items; later calls return an empty
+## array. Intended callers are level setup for manually authored scenes,
+## [class EntitySpawner] for spawned entities, and future generators.
+func materialize_loadout() -> Array[Item]:
+	var created: Array[Item] = []
+	if _loadout_materialized:
+		return created
+	_loadout_materialized = true
+	for entry: LoadoutEntry in loadout:
+		if not entry:
+			continue
+		if not entry.scene:
+			push_warning("%s loadout entry has no scene; skipping."
+					% name)
+			continue
+		var instances: Array[Item] = []
+		for _copy_index: int in range(maxi(entry.quantity, 1)):
+			var instance_node: Node = entry.scene.instantiate()
+			if not instance_node is Item:
+				var scene_warning: String = (
+						"%s loadout scene %s does not root an Item; "
+						+ "skipping entry.")
+				push_warning(scene_warning % [name, entry.scene.resource_path])
+				instance_node.free()
+				break
+			var item: Item = instance_node as Item
+			_apply_loadout_entry(item, entry)
+			instances.append(item)
+		for item: Item in instances:
+			if not inventory.has(item):
+				inventory.append(item)
+				created.append(item)
+		if entry.equipped:
+			var preferred_slot: AnatomyData = (
+					entry.slots[0] if not entry.slots.is_empty() else null)
+			for item: Item in instances:
+				if item.is_equipped:
+					continue
+				if equip(item, false, preferred_slot) != EquipResult.EQUIPPED:
+					var equip_warning: String = (
+							"%s could not equip loadout item %s; "
+							+ "leaving it carried.")
+					push_warning(equip_warning % [name, item.get_display_name()])
+			for item: Item in instances:
+				if item.is_equipped:
+					item.mystic_known = true
+	if not created.is_empty():
+		_update_mystic_knowledge()
+		inventory_changed.emit()
+	return created
+
+
+## Writes [param entry]'s per-instance overrides onto a freshly
+## instantiated [param item], before it joins the inventory or the tree.
+## A flask entry's data override becomes its liquid, marked full so the
+## unparented carried flask is drinkable without a round in the tree.
+func _apply_loadout_entry(item: Item, entry: LoadoutEntry) -> void:
+	if entry.item_data:
+		if item is GlassFlask and entry.item_data is ConsumableData:
+			var flask: GlassFlask = item as GlassFlask
+			flask.set_liquid(entry.item_data as ConsumableData)
+			flask.liquid_amount = 100
+		else:
+			item.data = entry.item_data
+	item.mystic_modifier = entry.mystic_modifier
+	item.enchantment_level = entry.enchantment_level
+	item.damage_element_override = entry.damage_element_override
+	item.mystic_known = entry.identified
 
 
 ## Why reading [param item] would be refused, or [constant ReadBlock.NONE]

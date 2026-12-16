@@ -7,9 +7,10 @@ extends RefCounted
 ##
 ## Spawned entities go through the same registration a scene-placed entity
 ## gets in [method Level.load_elements]: they enter the tree under the
-## level's entities node, register on the [Board] (which notifies the
-## universe's death handling and the fog of war), and join the turn manager
-## with no energy, taking effect from the next round.
+## level's entities node, materialize their authored loadout, register on
+## the [Board] (which notifies the universe's death handling and the fog
+## of war), and join the turn manager with no energy, taking effect from
+## the next round.
 
 
 ## Tiles around [param origin] where a one-tile entity may be placed,
@@ -96,6 +97,7 @@ static func spawn_entity(level: Level, scene: PackedScene, tile: Vector2i,
 		level.entities_node.add_child(entity)
 	else:
 		level.add_child(entity)
+	entity.materialize_loadout()
 	if is_instance_valid(level.board):
 		level.board.register(entity)
 	var universe: Universe = Universe.of(level)
