@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://b6lbuhcatblba"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_gelev"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_gelev"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="3_gelev"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_gelev"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_gelev"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_gelev"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_gelev"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="8_gelev"]
+
+[sub_resource type="Resource" id="Effect_cursed_level"]
+script = ExtResource("8_gelev")
+mystic_modifier = -1
+kind = 7
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_level"]
+script = ExtResource("8_gelev")
+mystic_modifier = 0
+kind = 6
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_level"]
+script = ExtResource("8_gelev")
+mystic_modifier = 1
+kind = 6
+random_xp_bonus = true
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[resource]
+script = ExtResource("6_gelev")
+effects = Array[ExtResource("8_gelev")]([SubResource("Effect_cursed_level"), SubResource("Effect_uncursed_level"), SubResource("Effect_blessed_level")])
+weight = 0.0
+material = ExtResource("3_gelev")
+id = &"potion_of_gain_level"
+name = "Potion of Gain Level"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

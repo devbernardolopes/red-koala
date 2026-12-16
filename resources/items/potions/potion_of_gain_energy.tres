@@ -1,0 +1,60 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://cqwe5i4pu0fmh"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_genel"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_genel"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="3_genel"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_genel"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_genel"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_genel"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_genel"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="8_genel"]
+
+[sub_resource type="Resource" id="Effect_cursed_max_mana"]
+script = ExtResource("8_genel")
+mystic_modifier = -1
+kind = 4
+amount = -3
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_cursed_drain"]
+script = ExtResource("8_genel")
+mystic_modifier = -1
+kind = 3
+dice_count = 3
+dice_sides = 9
+dice_bonus = 7
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_restore"]
+script = ExtResource("8_genel")
+mystic_modifier = 0
+kind = 2
+dice_count = 3
+dice_sides = 9
+dice_bonus = 7
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_restore"]
+script = ExtResource("8_genel")
+mystic_modifier = 1
+kind = 2
+dice_count = 3
+dice_sides = 9
+dice_bonus = 12
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_max_mana"]
+script = ExtResource("8_genel")
+mystic_modifier = 1
+kind = 4
+amount = 6
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[resource]
+script = ExtResource("6_genel")
+effects = Array[ExtResource("8_genel")]([SubResource("Effect_cursed_max_mana"), SubResource("Effect_cursed_drain"), SubResource("Effect_uncursed_restore"), SubResource("Effect_blessed_restore"), SubResource("Effect_blessed_max_mana")])
+weight = 0.0
+material = ExtResource("3_genel")
+id = &"potion_of_gain_energy"
+name = "Potion of Gain Energy"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

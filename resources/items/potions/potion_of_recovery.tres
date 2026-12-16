@@ -7,15 +7,73 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_ddp3g"]
 [ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_63j3o"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_uql4h"]
-[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="9_dauqe"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="8_recov"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="9_blind"]
+[ext_resource type="Resource" uid="uid://rqecftaus8b7" path="res://resources/properties/confusion.tres" id="9_conf"]
+[ext_resource type="Resource" uid="uid://4ybl8tygkoyc" path="res://resources/properties/deafness.tres" id="9_deaf"]
+[ext_resource type="Resource" uid="uid://chvtel75ovw0t" path="res://resources/properties/hallucination.tres" id="9_hall"]
+[ext_resource type="Resource" uid="uid://dxeqo2p3llyss" path="res://resources/properties/inebriation.tres" id="9_ineb"]
+[ext_resource type="Resource" uid="uid://6eanga4skiua" path="res://resources/properties/petrifying.tres" id="9_petr"]
+[ext_resource type="Resource" uid="uid://kowpkiwxonep" path="res://resources/properties/sickness.tres" id="9_sick"]
+[ext_resource type="Resource" uid="uid://dbcliaf06ogjq" path="res://resources/properties/stunned.tres" id="9_stun"]
 
-[sub_resource type="Resource" id="Resource_xl7ch"]
+[sub_resource type="Resource" id="Transient_stunned"]
 script = ExtResource("7_uql4h")
+min_turns = 1
+max_turns = 3
+properties = Array[ExtResource("4_mvrgc")]([ExtResource("9_stun")])
 metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Effect_cursed_clear"]
+script = ExtResource("8_recov")
+mystic_modifier = -1
+kind = 11
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_cursed_damage"]
+script = ExtResource("8_recov")
+mystic_modifier = -1
+kind = 8
+dice_count = 4
+dice_sides = 4
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_cursed_stun"]
+script = ExtResource("8_recov")
+mystic_modifier = -1
+kind = 9
+transient_effect = SubResource("Transient_stunned")
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_clear"]
+script = ExtResource("8_recov")
+mystic_modifier = 0
+kind = 11
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_remove"]
+script = ExtResource("8_recov")
+mystic_modifier = 0
+kind = 10
+properties = Array[ExtResource("4_mvrgc")]([ExtResource("9_blind"), ExtResource("9_conf"), ExtResource("9_stun")])
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_clear"]
+script = ExtResource("8_recov")
+mystic_modifier = 1
+kind = 11
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_remove"]
+script = ExtResource("8_recov")
+mystic_modifier = 1
+kind = 10
+properties = Array[ExtResource("4_mvrgc")]([ExtResource("9_blind"), ExtResource("9_conf"), ExtResource("9_deaf"), ExtResource("9_hall"), ExtResource("9_ineb"), ExtResource("9_petr"), ExtResource("9_sick"), ExtResource("9_stun")])
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 
 [resource]
 script = ExtResource("6_63j3o")
-transient_effects = Array[ExtResource("7_uql4h")]([SubResource("Resource_xl7ch")])
+effects = Array[ExtResource("8_recov")]([SubResource("Effect_cursed_clear"), SubResource("Effect_cursed_damage"), SubResource("Effect_cursed_stun"), SubResource("Effect_uncursed_clear"), SubResource("Effect_uncursed_remove"), SubResource("Effect_blessed_clear"), SubResource("Effect_blessed_remove")])
 weight = 0.0
 material = ExtResource("3_20eir")
 id = &"potion_of_recovery"

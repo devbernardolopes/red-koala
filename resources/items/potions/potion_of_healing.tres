@@ -7,9 +7,42 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_jraw1"]
 [ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_m26ko"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_f0ip3"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="8_heal1"]
+
+[sub_resource type="Resource" id="Effect_cursed_heal"]
+script = ExtResource("8_heal1")
+mystic_modifier = -1
+kind = 0
+dice_count = 4
+dice_sides = 4
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_heal"]
+script = ExtResource("8_heal1")
+mystic_modifier = 0
+kind = 0
+dice_count = 6
+dice_sides = 4
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_heal"]
+script = ExtResource("8_heal1")
+mystic_modifier = 1
+kind = 0
+dice_count = 8
+dice_sides = 4
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_max_hp"]
+script = ExtResource("8_heal1")
+mystic_modifier = 1
+kind = 1
+amount = 1
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 
 [resource]
 script = ExtResource("6_m26ko")
+effects = Array[ExtResource("8_heal1")]([SubResource("Effect_cursed_heal"), SubResource("Effect_uncursed_heal"), SubResource("Effect_blessed_heal"), SubResource("Effect_blessed_max_hp")])
 weight = 0.0
 material = ExtResource("3_4gykk")
 id = &"potion_of_healing"

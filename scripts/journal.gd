@@ -280,6 +280,68 @@ func gained_mana_points(actor: Entity, amount: int) -> void:
 	_add_for(actor, "%s gained +%d mana points" % [_actor_name(actor), amount])
 
 
+## Hit points actually restored by a potion effect.
+func potion_healed(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s healed %d hit points"
+			% [_actor_name(actor), amount])
+
+
+## Damage actually taken from a potion effect.
+func took_damage(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s took %d damage" % [_actor_name(actor), amount])
+
+
+func gained_max_hit_points(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s gained +%d maximum hit points"
+			% [_actor_name(actor), amount])
+
+
+func lost_max_hit_points(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s lost %d maximum hit points"
+			% [_actor_name(actor), amount])
+
+
+func lost_mana_points(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s lost %d mana points" % [_actor_name(actor), amount])
+
+
+func lost_max_mana_points(actor: Entity, amount: int) -> void:
+	if amount <= 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s lost %d maximum mana points"
+			% [_actor_name(actor), amount])
+
+
+## One ability score changed by a potion effect, by signed delta.
+func ability_changed(actor: Entity, code: StringName, delta: int) -> void:
+	if delta == 0 or not is_instance_valid(actor) or not actor.is_playable:
+		return
+	var ability_name: String = _ability_name(code)
+	if delta > 0:
+		_add_for(actor, "%s gained +%d %s"
+				% [_actor_name(actor), delta, ability_name])
+	else:
+		_add_for(actor, "%s lost %d %s"
+				% [_actor_name(actor), absi(delta), ability_name])
+
+
+func leveled_down(actor: Entity, level: int) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s lost a level (now Level %d)"
+			% [_actor_name(actor), level])
+
+
 ## Mana actually restored by an effect, zero when the pool was already full.
 func restored_mana(actor: Entity, amount: int) -> void:
 	if amount <= 0:
@@ -765,6 +827,23 @@ func _mystic_modifier_word(modifier: Helper.MysticModifier) -> String:
 		Helper.MysticModifier.BLESSED:
 			return "blessed"
 	return ""
+
+
+func _ability_name(code: StringName) -> String:
+	match code:
+		&"STR":
+			return "Strength"
+		&"DEX":
+			return "Dexterity"
+		&"CON":
+			return "Constitution"
+		&"INT":
+			return "Intelligence"
+		&"WIS":
+			return "Wisdom"
+		&"CHA":
+			return "Charisma"
+	return String(code)
 
 
 func _skill_name(skill: SkillData) -> String:

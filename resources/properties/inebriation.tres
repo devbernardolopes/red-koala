@@ -8,7 +8,7 @@
 script = ExtResource("1_n5sb8")
 visual = ExtResource("3_g70t2")
 immunities = Array[ExtResource("1_n5sb8")]([ExtResource("2_8sdsu")])
-id = &"innebriation"
-name = "Innebriation"
+id = &"inebriation"
+name = "Inebriation"
 description = "State of intoxication that brings wildly increased confidence, offset by badly impaired judgment."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

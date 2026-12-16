@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://kowpkiwxonep"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_sick1"]
+
+[resource]
+script = ExtResource("1_sick1")
+id = &"sickness"
+name = "Sickness"
+description = "A sick, unsteady feeling."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

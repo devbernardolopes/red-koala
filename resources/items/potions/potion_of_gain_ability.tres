@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://b1xqr8xj6cf0q"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_geabi"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="2_geabi"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="3_geabi"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="4_geabi"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="5_geabi"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="6_geabi"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_geabi"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="8_geabi"]
+
+[sub_resource type="Resource" id="Effect_cursed_ability"]
+script = ExtResource("8_geabi")
+mystic_modifier = -1
+kind = 5
+amount = -1
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_uncursed_ability"]
+script = ExtResource("8_geabi")
+mystic_modifier = 0
+kind = 5
+amount = 1
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[sub_resource type="Resource" id="Effect_blessed_ability"]
+script = ExtResource("8_geabi")
+mystic_modifier = 1
+kind = 5
+amount = 1
+ability_scope = 1
+metadata/_custom_type_script = "uid://bpwsrogm0jxst"
+
+[resource]
+script = ExtResource("6_geabi")
+effects = Array[ExtResource("8_geabi")]([SubResource("Effect_cursed_ability"), SubResource("Effect_uncursed_ability"), SubResource("Effect_blessed_ability")])
+weight = 0.0
+material = ExtResource("3_geabi")
+id = &"potion_of_gain_ability"
+name = "Potion of Gain Ability"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

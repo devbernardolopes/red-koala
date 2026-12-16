@@ -154,6 +154,10 @@ var xp: int = 0
 ## Action points left in the current round. Starts empty and accumulates from
 ## [member speed] at the start of every round; the turn manager spends one
 ## action's cost per action taken.
+## Rolled hit-point and mana gains of every level-up beyond the starting
+## level, in order. Losing a level pops the last entry and reverses
+## exactly those gains instead of rerolling.
+var _level_pool_gains: Array[Dictionary] = []
 var energy: int = 0
 var speed_modifier: float = 0.0
 var total_speed: float = 0.0
@@ -207,6 +211,7 @@ signal inventory_changed
 signal damaged(amount: int, source: Entity)
 signal died(source: Entity)
 signal leveled_up(new_level: int)
+signal leveled_down(new_level: int)
 signal encumbrance_changed(level: Encumbrance.EncumbranceLevel)
 signal stats_changed
 signal transient_effects_changed
@@ -412,6 +417,7 @@ func _init_pools() -> void:
 	max_mana_points = mana_progression.base if mana_progression else 0
 	hit_points = max_hit_points
 	mana_points = max_mana_points
+	_level_pool_gains = []
 	for _level_index: int in range(maxi(level - 1, 0)):
 		var gained_hit_points: int = _hp_gain(hp_progression)
 		max_hit_points += gained_hit_points
@@ -419,6 +425,10 @@ func _init_pools() -> void:
 		var gained_mana: int = _mana_gain(mana_progression)
 		max_mana_points += gained_mana
 		mana_points += gained_mana
+		_level_pool_gains.append({
+			"hit_points": gained_hit_points,
+			"mana_points": gained_mana,
+		})
 
 
 ## Expected maximum hit points: [_init_pools] computed deterministically,
@@ -445,6 +455,10 @@ func _level_up() -> void:
 	var gained_mana: int = _mana_gain(_mana_progression())
 	max_mana_points += gained_mana
 	mana_points += gained_mana
+	_level_pool_gains.append({
+		"hit_points": gained_hit_points,
+		"mana_points": gained_mana,
+	})
 	leveled_up.emit(level)
 
 
@@ -1886,9 +1900,10 @@ func drink(item: Item) -> bool:
 
 
 ## Applies [param liquid_data]'s contents to this entity as if it had drunk
-## them, selecting transient effects by [param mystic_modifier]. Shared by
-## [method drink] and thrown-flask impacts. Returns whether anything
-## applied; a playable entity that got nothing from it journals so.
+## them, selecting transient and consumable effects by
+## [param mystic_modifier]. Shared by [method drink] and thrown-flask
+## impacts. Returns whether anything applied; a playable entity that got
+## nothing from it journals so.
 func apply_consumable_effects(liquid_data: ConsumableData,
 		mystic_modifier: Helper.MysticModifier) -> bool:
 	if not liquid_data:
@@ -1918,6 +1933,16 @@ func apply_consumable_effects(liquid_data: ConsumableData,
 			continue
 		if apply_transient_effect(effect):
 			effect_applied = true
+	# Composable effects, in authored order. Once the entity dies (for
+	# example to cursed damage above) later steps no longer apply.
+	for consumable_effect: ConsumableEffectData in liquid_data.effects:
+		if is_dead:
+			break
+		if (not consumable_effect
+				or consumable_effect.mystic_modifier != mystic_modifier):
+			continue
+		if _apply_consumable_effect(consumable_effect):
+			effect_applied = true
 	_show_property_block_labels(blocked_labels)
 	_update_properties()
 	stats_changed.emit()
@@ -1925,6 +1950,265 @@ func apply_consumable_effects(liquid_data: ConsumableData,
 	if not effect_applied and is_playable:
 		Journal.nothing_happened(self)
 	return effect_applied
+
+
+## Applies one selected [class ConsumableEffectData]. Returns whether any
+## state actually changed (a heal at full hit points, a drain at zero
+## mana or an ability already at its cap therefore does not count).
+## Playable entities journal the healed/restored/lost amounts here;
+## property gains and losses from timed symptoms journal through
+## [method _update_properties] afterwards, preserving drink order.
+func _apply_consumable_effect(effect: ConsumableEffectData) -> bool:
+	match effect.kind:
+		ConsumableEffectData.Kind.HEAL_HIT_POINTS:
+			var healed_amount: int = heal(effect.roll())
+			if healed_amount > 0:
+				Journal.potion_healed(self, healed_amount)
+			return healed_amount > 0
+		ConsumableEffectData.Kind.ADJUST_MAX_HIT_POINTS:
+			var hp_delta: int = _adjust_max_hit_points(effect.amount)
+			if hp_delta > 0:
+				Journal.gained_max_hit_points(self, hp_delta)
+			elif hp_delta < 0:
+				Journal.lost_max_hit_points(self, -hp_delta)
+			return hp_delta != 0
+		ConsumableEffectData.Kind.RESTORE_MANA:
+			var restored_amount: int = restore_mana(effect.roll())
+			if restored_amount > 0:
+				Journal.restored_mana(self, restored_amount)
+			return restored_amount > 0
+		ConsumableEffectData.Kind.DRAIN_MANA:
+			var drain_roll: int = effect.roll()
+			if drain_roll <= 0:
+				return false
+			var previous_mana: int = mana_points
+			mana_points = maxi(0, mana_points - drain_roll)
+			var drained_amount: int = previous_mana - mana_points
+			if drained_amount > 0:
+				Journal.lost_mana_points(self, drained_amount)
+			return drained_amount > 0
+		ConsumableEffectData.Kind.ADJUST_MAX_MANA:
+			var mana_delta: int = _adjust_max_mana_points(effect.amount)
+			if mana_delta > 0:
+				Journal.gained_mana_points(self, mana_delta)
+			elif mana_delta < 0:
+				Journal.lost_max_mana_points(self, -mana_delta)
+			return mana_delta != 0
+		ConsumableEffectData.Kind.ADJUST_ABILITY:
+			return _apply_ability_adjustment(effect)
+		ConsumableEffectData.Kind.GAIN_LEVEL:
+			return _gain_one_level(effect.random_xp_bonus)
+		ConsumableEffectData.Kind.LOSE_LEVEL:
+			return _lose_one_level()
+		ConsumableEffectData.Kind.DAMAGE:
+			var damage_roll: int = effect.roll()
+			if damage_roll <= 0:
+				return false
+			var dealt_amount: int = 0
+			if effect.damage_type:
+				dealt_amount = take_typed_damage(
+						damage_roll, effect.damage_type.id, null)
+			else:
+				dealt_amount = take_damage(damage_roll, null)
+			if dealt_amount > 0:
+				Journal.took_damage(self, dealt_amount)
+			return dealt_amount > 0
+		ConsumableEffectData.Kind.ADD_TRANSIENT:
+			if not effect.transient_effect:
+				return false
+			return apply_transient_effect(effect.transient_effect)
+		ConsumableEffectData.Kind.REMOVE_TRANSIENTS:
+			return not _remove_transient_properties(
+					effect.properties).is_empty()
+		ConsumableEffectData.Kind.CLEAR_AFFLICTIONS:
+			if afflictions.is_empty():
+				return false
+			clear_afflictions(true)
+			Journal.afflictions_cleared(self)
+			return true
+	return false
+
+
+## Changes [member max_hit_points] by [param amount] (floored at 1) and
+## clamps the current pool into range. The current pool never grows from
+## a maximum increase. Returns the actual delta.
+func _adjust_max_hit_points(amount: int) -> int:
+	var previous_max: int = max_hit_points
+	max_hit_points = maxi(1, max_hit_points + amount)
+	hit_points = clampi(hit_points, 0, max_hit_points)
+	return max_hit_points - previous_max
+
+
+## The [method _adjust_max_hit_points] counterpart for mana (floored at 0).
+func _adjust_max_mana_points(amount: int) -> int:
+	var previous_max: int = max_mana_points
+	max_mana_points = maxi(0, max_mana_points + amount)
+	mana_points = clampi(mana_points, 0, max_mana_points)
+	return max_mana_points - previous_max
+
+
+## Upper cap for [param code]: the race cap when authored, else the hard
+## maximum. Mirrors [method _update_abilities].
+func _ability_cap(code: StringName) -> int:
+	if data is EntityData:
+		var entity_data: EntityData = data as EntityData
+		if entity_data.race and entity_data.race.ability_caps:
+			var race_cap: int = entity_data.race.ability_caps.get_score(code)
+			if race_cap > 0:
+				return race_cap
+	return AbilityScores.HARD_MAX
+
+
+## Writes [param new_final] as the final score for [param code] by
+## duplicating [member ability_adjust] first (a shared authored resource
+## is never mutated) and setting the adjustment so base + adjust lands
+## exactly on the clamped final. Returns the actual delta applied.
+func _set_ability_final(code: StringName, new_final: int) -> int:
+	var current_final: int = get_ability_score(code)
+	var applied_delta: int = new_final - current_final
+	if applied_delta == 0:
+		return 0
+	var original_adjust: int = (
+			ability_adjust.get_score(code) if ability_adjust else 0)
+	if ability_adjust == null:
+		ability_adjust = AbilityScores.new()
+	else:
+		ability_adjust = ability_adjust.duplicate() as AbilityScores
+	if (data is EntityData
+			and (data as EntityData).base_abilities):
+		var base_score: int = (
+				data as EntityData).base_abilities.get_score(code)
+		ability_adjust.set_score(code, new_final - base_score)
+	else:
+		ability_adjust.set_score(code, original_adjust + applied_delta)
+	abilities[code] = new_final
+	return applied_delta
+
+
+## Applies an [constant ConsumableEffectData.Kind.ADJUST_ABILITY] effect:
+## one random eligible ability, or every eligible ability, moved by the
+## effect's signed amount clamped to [1, cap]. Eligibility is snapshotted
+## before any change; raises need headroom under the cap, lowers need a
+## score above the minimum.
+func _apply_ability_adjustment(effect: ConsumableEffectData) -> bool:
+	if effect.amount == 0 or abilities.is_empty():
+		return false
+	var eligible: Array[StringName] = []
+	for code: StringName in AbilityScores.CODES:
+		var current_score: int = get_ability_score(code)
+		if effect.amount > 0 and current_score < _ability_cap(code):
+			eligible.append(code)
+		elif effect.amount < 0 and current_score > 1:
+			eligible.append(code)
+	if eligible.is_empty():
+		return false
+	var chosen: Array[StringName] = []
+	if effect.ability_scope == ConsumableEffectData.AbilityScope.ALL:
+		chosen = eligible
+	else:
+		chosen = [eligible[Dice.rng.randi_range(0, eligible.size() - 1)]]
+	var any_applied: bool = false
+	for code: StringName in chosen:
+		var new_final: int = clampi(
+				get_ability_score(code) + effect.amount,
+				1, _ability_cap(code))
+		var applied_delta: int = _set_ability_final(code, new_final)
+		if applied_delta != 0:
+			any_applied = true
+			Journal.ability_changed(self, code, applied_delta)
+	if any_applied:
+		_update_abilities()
+	return any_applied
+
+
+## Advances one level through [method _level_up] (tracking the rolled
+## pool gains for an exact later reversal) and sets XP to the new
+## level's starting value, plus a random bonus strictly below the next
+## level when [param random_bonus] asks for it. At the chart's maximum
+## level nothing changes. Returns whether a level was gained.
+func _gain_one_level(random_bonus: bool) -> bool:
+	var chart_levels: Array = Helper.LEVEL_CHART.keys()
+	var max_chart_level: int = (
+			int(chart_levels.max()) if not chart_levels.is_empty() else level)
+	if level >= max_chart_level:
+		return false
+	_level_up()
+	var base_xp: int = int(Helper.LEVEL_CHART.get(level, xp))
+	xp = base_xp
+	if random_bonus and level < max_chart_level:
+		var next_xp: int = int(Helper.LEVEL_CHART.get(level + 1, base_xp))
+		var segment: int = maxi(next_xp - base_xp, 0)
+		if segment > 0:
+			xp = base_xp + Dice.rng.randi_range(0, segment - 1)
+	return true
+
+
+## Loses one level, reversing exactly the tracked pool gains of that
+## level-up (see [member _level_pool_gains]) and setting XP to the new
+## level's starting value. At level 1 only XP resets to zero.
+func _lose_one_level() -> bool:
+	if level <= 1:
+		if xp == 0:
+			return false
+		xp = 0
+		return true
+	var gained_hit_points: int = 0
+	var gained_mana: int = 0
+	if not _level_pool_gains.is_empty():
+		var gains: Dictionary = _level_pool_gains.pop_back()
+		gained_hit_points = int(gains.get("hit_points", 0))
+		gained_mana = int(gains.get("mana_points", 0))
+	level -= 1
+	max_hit_points = maxi(1, max_hit_points - gained_hit_points)
+	hit_points = clampi(
+			hit_points - gained_hit_points, 0, max_hit_points)
+	max_mana_points = maxi(0, max_mana_points - gained_mana)
+	mana_points = clampi(mana_points - gained_mana, 0, max_mana_points)
+	xp = int(Helper.LEVEL_CHART.get(level, 0))
+	leveled_down.emit(level)
+	Journal.leveled_down(self, level)
+	return true
+
+
+## Removes [param properties] (matched by id) from the active timed
+## symptoms only: innate, added and equipment-granted sources are never
+## touched. An entry granting other properties or resistances keeps them
+## on a duplicated effect resource; an entry left with neither is
+## dropped. Returns the removed property ids.
+func _remove_transient_properties(
+		properties: Array[PropertyData]) -> Array[StringName]:
+	var removed: Array[StringName] = []
+	var target_ids: Dictionary[StringName, bool] = {}
+	for property: PropertyData in properties:
+		if property:
+			target_ids[property.id] = true
+	if target_ids.is_empty():
+		return removed
+	for index: int in range(active_transient_effects.size() - 1, -1, -1):
+		var active_entry: Dictionary = active_transient_effects[index]
+		var active_effect: TransientEffectData = active_entry.get("effect")
+		if not active_effect:
+			continue
+		var remaining: Array[PropertyData] = []
+		var removed_here: bool = false
+		for property: PropertyData in active_effect.properties:
+			if property and target_ids.has(property.id):
+				removed_here = true
+				if not removed.has(property.id):
+					removed.append(property.id)
+			elif property:
+				remaining.append(property)
+		if not removed_here:
+			continue
+		if remaining.is_empty() and active_effect.resistances.is_empty():
+			active_transient_effects.remove_at(index)
+		else:
+			var trimmed: TransientEffectData = (
+					active_effect.duplicate() as TransientEffectData)
+			trimmed.properties = remaining
+			active_entry["effect"] = trimmed
+			active_transient_effects[index] = active_entry
+	return removed
 
 
 func get_active_transient_effects() -> Array[Dictionary]:

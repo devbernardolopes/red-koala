@@ -1893,7 +1893,14 @@ func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
 		if Dice.rng.randf() <= liquid_data.impact_effect_chance:
 			if hit_target.apply_consumable_effects(
 					liquid_data, flask.mystic_modifier):
-				Journal.flask_affected(entity, flask, hit_target)
+				# The effect line journals only when the party can see
+				# the target; without a universe visibility cannot be
+				# disproven, so keep the historical unconditional line.
+				var resolved_universe: Universe = Universe.of(hit_target)
+				if (resolved_universe == null
+						or resolved_universe.is_entity_visible_to_party(
+								hit_target)):
+					Journal.flask_affected(entity, flask, hit_target)
 	if entity_level and entity_level.board:
 		entity_level.board.unregister(item)
 	var spawn_decals: bool = not is_instance_valid(hit_target)
