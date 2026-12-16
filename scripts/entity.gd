@@ -2475,55 +2475,148 @@ func force_unequip(item: Item) -> bool:
 ## stackable entry equips its whole matching stack. Carried copies start
 ## unrevealed unless marked identified (the usual beatitude rule still
 ## applies through [method _update_mystic_knowledge]); equipped copies
-## are revealed. Returns the created items; later calls return an empty
+## are revealed. Choice groups ([member LoadoutEntry.alternatives])
+## materialize exactly one uniformly picked alternative, and quantities
+## roll once per entry inside its authored range; neither roll consumes
+## the shared random source when the outcome is fixed. Rolls and picks
+## are computed into locals only, so shared entry resources (for example
+## through a [ClassData]) are never mutated and every entity rolls
+## independently. Returns the created items; later calls return an empty
 ## array. Intended callers are level setup for manually authored scenes,
 ## [class EntitySpawner] for spawned entities, and future generators.
-func materialize_loadout() -> Array[Item]:
+## [param rng] defaults to the shared [member Dice.rng].
+func materialize_loadout(rng: RandomNumberGenerator = null) -> Array[Item]:
 	var created: Array[Item] = []
 	if _loadout_materialized:
 		return created
 	_loadout_materialized = true
+	var roller: RandomNumberGenerator = rng if rng else Dice.rng
 	for entry: LoadoutEntry in loadout:
 		if not entry:
 			continue
-		if not entry.scene:
-			push_warning("%s loadout entry has no scene; skipping."
-					% name)
+		var concrete_entry: LoadoutEntry = _resolve_loadout_entry(
+				entry, roller)
+		if not concrete_entry:
 			continue
-		var instances: Array[Item] = []
-		for _copy_index: int in range(maxi(entry.quantity, 1)):
-			var instance_node: Node = entry.scene.instantiate()
-			if not instance_node is Item:
-				var scene_warning: String = (
-						"%s loadout scene %s does not root an Item; "
-						+ "skipping entry.")
-				push_warning(scene_warning % [name, entry.scene.resource_path])
-				instance_node.free()
-				break
-			var item: Item = instance_node as Item
-			_apply_loadout_entry(item, entry)
-			instances.append(item)
-		for item: Item in instances:
-			if not inventory.has(item):
-				inventory.append(item)
-				created.append(item)
-		if entry.equipped:
-			var preferred_slot: AnatomyData = (
-					entry.slots[0] if not entry.slots.is_empty() else null)
-			for item: Item in instances:
-				if item.is_equipped:
-					continue
-				if equip(item, false, preferred_slot) != EquipResult.EQUIPPED:
-					var equip_warning: String = (
-							"%s could not equip loadout item %s; "
-							+ "leaving it carried.")
-					push_warning(equip_warning % [name, item.get_display_name()])
-			for item: Item in instances:
-				if item.is_equipped:
-					item.mystic_known = true
+		created.append_array(
+				_materialize_loadout_entry(concrete_entry, roller))
 	if not created.is_empty():
 		_update_mystic_knowledge()
 		inventory_changed.emit()
+	return created
+
+
+## The concrete entry to materialize for [param entry]: the entry itself
+## when it carries no alternatives, otherwise one uniformly picked usable
+## alternative, resolved recursively (alternatives may nest). Unusable
+## alternatives (no scene reachable through their own alternatives) are
+## warned about and skipped before the pick, so the pick is uniform over
+## the usable ones. Null when a choice group has no usable alternative.
+func _resolve_loadout_entry(entry: LoadoutEntry,
+		rng: RandomNumberGenerator,
+		visited: Array[LoadoutEntry] = []) -> LoadoutEntry:
+	if entry.alternatives.is_empty():
+		return entry
+	if visited.has(entry):
+		push_warning(("%s loadout choice group cycles through itself; "
+				+ "skipping.") % name)
+		return null
+	visited.append(entry)
+	if entry.scene:
+		push_warning(("%s loadout entry has both a scene and alternatives; "
+				+ "the alternatives win, the scene is ignored.") % name)
+	var candidates: Array[LoadoutEntry] = []
+	for alternative: LoadoutEntry in entry.alternatives:
+		if not alternative:
+			continue
+		if _loadout_entry_has_scene(alternative, {}):
+			candidates.append(alternative)
+		else:
+			push_warning(("%s loadout choice alternative has no scene; "
+					+ "skipping it.") % name)
+	if candidates.is_empty():
+		push_warning(("%s loadout choice entry has no usable alternative; "
+				+ "skipping.") % name)
+		return null
+	var picked: LoadoutEntry = candidates[0]
+	if candidates.size() > 1:
+		picked = candidates[rng.randi_range(0, candidates.size() - 1)]
+	return _resolve_loadout_entry(picked, rng, visited)
+
+
+## Whether [param entry] can reach a scene without choosing: itself when
+## it has no alternatives, or any alternative that can. [param seen]
+## guards against cyclic alternative graphs authored through shared
+## resources.
+func _loadout_entry_has_scene(entry: LoadoutEntry,
+		seen: Dictionary) -> bool:
+	if not entry or seen.has(entry):
+		return false
+	if entry.alternatives.is_empty():
+		return entry.scene != null
+	seen[entry] = true
+	for alternative: LoadoutEntry in entry.alternatives:
+		if _loadout_entry_has_scene(alternative, seen):
+			seen.erase(entry)
+			return true
+	seen.erase(entry)
+	return false
+
+
+## How many copies of [param entry] to instantiate: one roll inside its
+## authored quantity range, or the fixed bound when the range is a
+## single value (consuming no draw from [param rng] in that case).
+func _roll_loadout_quantity(entry: LoadoutEntry,
+		rng: RandomNumberGenerator) -> int:
+	var min_quantity: int = maxi(entry.min_quantity, 1)
+	var max_quantity: int = maxi(entry.max_quantity, min_quantity)
+	if max_quantity == min_quantity:
+		return min_quantity
+	return rng.randi_range(min_quantity, max_quantity)
+
+
+## Instantiates [param entry]'s rolled number of copies into [member
+## inventory], equipping them afterwards when the entry asks for it.
+## Returns the created items.
+func _materialize_loadout_entry(entry: LoadoutEntry,
+		rng: RandomNumberGenerator) -> Array[Item]:
+	var created: Array[Item] = []
+	if not entry.scene:
+		push_warning("%s loadout entry has no scene; skipping."
+				% name)
+		return created
+	var instances: Array[Item] = []
+	var quantity: int = _roll_loadout_quantity(entry, rng)
+	for _copy_index: int in range(quantity):
+		var instance_node: Node = entry.scene.instantiate()
+		if not instance_node is Item:
+			var scene_warning: String = (
+					"%s loadout scene %s does not root an Item; "
+					+ "skipping entry.")
+			push_warning(scene_warning % [name, entry.scene.resource_path])
+			instance_node.free()
+			break
+		var item: Item = instance_node as Item
+		_apply_loadout_entry(item, entry)
+		instances.append(item)
+	for item: Item in instances:
+		if not inventory.has(item):
+			inventory.append(item)
+			created.append(item)
+	if entry.equipped:
+		var preferred_slot: AnatomyData = (
+				entry.slots[0] if not entry.slots.is_empty() else null)
+		for item: Item in instances:
+			if item.is_equipped:
+				continue
+			if equip(item, false, preferred_slot) != EquipResult.EQUIPPED:
+				var equip_warning: String = (
+						"%s could not equip loadout item %s; "
+						+ "leaving it carried.")
+				push_warning(equip_warning % [name, item.get_display_name()])
+		for item: Item in instances:
+			if item.is_equipped:
+				item.mystic_known = true
 	return created
 
 

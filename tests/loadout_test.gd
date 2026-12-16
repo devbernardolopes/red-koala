@@ -57,6 +57,7 @@ func _run() -> void:
 			and _healing_data and _ax_scene and _ring_mail_scene
 			and _sword_scene and _gold_scene and _flask_scene):
 		await _test_materialize_overrides()
+		await _test_choice_and_quantity_range()
 		await _test_level01_player_kit()
 
 	if failures.is_empty():
@@ -82,14 +83,14 @@ func _test_materialize_overrides() -> void:
 	var sword_entry: LoadoutEntry = _make_entry(_sword_scene)
 	sword_entry.identified = true
 
-	var gold_entry: LoadoutEntry = _make_entry(_gold_scene)
-	gold_entry.quantity = 3
+	var gold_entry: LoadoutEntry = _make_range_entry(_gold_scene, 3, 3)
 	gold_entry.equipped = true
 	gold_entry.slots = [_purse]
 
 	var potion_entry: LoadoutEntry = _make_entry(_flask_scene)
 	potion_entry.item_data = _healing_data
-	potion_entry.quantity = 2
+	potion_entry.min_quantity = 2
+	potion_entry.max_quantity = 2
 	potion_entry.mystic_modifier = Helper.MysticModifier.BLESSED
 
 	var mail_entry: LoadoutEntry = _make_entry(_ring_mail_scene)
@@ -163,6 +164,134 @@ func _test_materialize_overrides() -> void:
 			item.free()
 
 
+func _test_choice_and_quantity_range() -> void:
+	var ax_entry: LoadoutEntry = _make_entry(_ax_scene)
+	ax_entry.equipped = true
+	ax_entry.slots = [_main_hand]
+	var sword_entry: LoadoutEntry = _make_entry(_sword_scene)
+	var choice_entry: LoadoutEntry = LoadoutEntry.new()
+	choice_entry.alternatives = [ax_entry, sword_entry]
+	var gold_entry: LoadoutEntry = _make_range_entry(_gold_scene, 2, 4)
+	gold_entry.equipped = true
+	gold_entry.slots = [_purse]
+
+	# Replicate the expected draws on a reference RNG with the same seed:
+	# the choice pick first, then the gold quantity roll.
+	var reference: RandomNumberGenerator = RandomNumberGenerator.new()
+	reference.seed = 12345
+	var expected_pick: int = reference.randi_range(0, 1)
+	var expected_gold: int = reference.randi_range(2, 4)
+
+	var first_entity: Entity = _make_entity()
+	add_child(first_entity)
+	await get_tree().process_frame
+	first_entity.loadout = [choice_entry, gold_entry]
+	var first_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	first_rng.seed = 12345
+	var first_created: Array[Item] = first_entity.materialize_loadout(
+			first_rng)
+
+	var first_ax: Array[Item] = _items_with_data_id(first_entity, &"ax")
+	var first_sword: Array[Item] = _items_with_data_id(
+			first_entity, &"two_handed_sword")
+	_expect(first_ax.size() + first_sword.size() == 1,
+			"A choice group should grant exactly one alternative.")
+	_expect((first_ax.size() == 1) == (expected_pick == 0),
+			"The choice pick should follow the seeded draw.")
+	_expect(first_ax.is_empty() or (
+			first_ax[0].is_equipped and first_entity.get_equipped_items_in_slot(
+					_main_hand).has(first_ax[0])),
+			"A picked equipped alternative should land in its slot.")
+	var first_gold: Array[Item] = _items_with_data_id(
+			first_entity, &"gold_piece")
+	_expect(first_gold.size() == expected_gold
+			and first_gold.size() >= 2 and first_gold.size() <= 4,
+			"The ranged quantity should follow the seeded roll.")
+	_expect(first_entity.get_equipped_items_in_slot(
+			_purse).size() == expected_gold,
+			"Equipped ranged copies should all equip into the purse.")
+	_expect(choice_entry.alternatives.size() == 2
+			and gold_entry.min_quantity == 2
+			and gold_entry.max_quantity == 4,
+			"Materializing should never mutate the authored entries.")
+
+	# The same shared entries on a second entity roll independently and,
+	# with the same seed, reproduce the same outcome.
+	var second_entity: Entity = _make_entity()
+	add_child(second_entity)
+	await get_tree().process_frame
+	second_entity.loadout = [choice_entry, gold_entry]
+	var second_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	second_rng.seed = 12345
+	var second_created: Array[Item] = second_entity.materialize_loadout(
+			second_rng)
+	_expect(_items_with_data_id(second_entity, &"ax").size()
+				== first_ax.size()
+			and _items_with_data_id(second_entity,
+					"two_handed_sword").size() == first_sword.size()
+			and _items_with_data_id(second_entity,
+					&"gold_piece").size() == expected_gold,
+			"A second entity should roll the same seeded outcome from "
+			+ "the shared entries.")
+
+	# Alternatives with no scene are skipped; nested groups resolve, and
+	# single-candidate choices consume no draws.
+	var nested_sword: LoadoutEntry = _make_entry(_sword_scene)
+	var nested_group: LoadoutEntry = LoadoutEntry.new()
+	nested_group.alternatives = [LoadoutEntry.new(), nested_sword]
+	var outer_choice: LoadoutEntry = LoadoutEntry.new()
+	outer_choice.alternatives = [LoadoutEntry.new(), nested_group]
+	var third_entity: Entity = _make_entity()
+	add_child(third_entity)
+	await get_tree().process_frame
+	third_entity.loadout = [outer_choice]
+	var third_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	third_rng.seed = 777
+	var third_created: Array[Item] = third_entity.materialize_loadout(
+			third_rng)
+	_expect(_items_with_data_id(third_entity,
+					&"two_handed_sword").size() == 1,
+			"A nested choice should resolve through invalid alternatives "
+			+ "to the one usable entry.")
+	var third_reference: RandomNumberGenerator = RandomNumberGenerator.new()
+	third_reference.seed = 777
+	_expect(third_rng.randi_range(0, 1000000)
+			== third_reference.randi_range(0, 1000000),
+			"Single-candidate choices should consume no RNG draws.")
+
+	# A fixed quantity consumes no draw either.
+	var fixed_gold: LoadoutEntry = _make_range_entry(_gold_scene, 3, 3)
+	var fourth_entity: Entity = _make_entity()
+	add_child(fourth_entity)
+	await get_tree().process_frame
+	fourth_entity.loadout = [fixed_gold]
+	var fourth_rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	fourth_rng.seed = 999
+	var fourth_created: Array[Item] = fourth_entity.materialize_loadout(
+			fourth_rng)
+	_expect(_items_with_data_id(fourth_entity,
+					&"gold_piece").size() == 3,
+			"A fixed quantity should grant exactly its copies.")
+	var fourth_reference: RandomNumberGenerator = RandomNumberGenerator.new()
+	fourth_reference.seed = 999
+	_expect(fourth_rng.randi_range(0, 1000000)
+			== fourth_reference.randi_range(0, 1000000),
+			"A fixed quantity should consume no RNG draws.")
+
+	await _cleanup_entity(first_entity, first_created)
+	await _cleanup_entity(second_entity, second_created)
+	await _cleanup_entity(third_entity, third_created)
+	await _cleanup_entity(fourth_entity, fourth_created)
+
+
+func _cleanup_entity(entity: Entity, created: Array[Item]) -> void:
+	entity.free()
+	await get_tree().process_frame
+	for item: Item in created:
+		if is_instance_valid(item) and item.get_parent() == null:
+			item.free()
+
+
 func _test_level01_player_kit() -> void:
 	var scene: PackedScene = load(
 			"res://scenes/levels/level_01.tscn") as PackedScene
@@ -180,10 +309,13 @@ func _test_level01_player_kit() -> void:
 		return
 
 	# Expectations are derived from the authored entries themselves.
-	var expected_total: int = 0
+	var expected_total_min: int = 0
+	var expected_total_max: int = 0
 	for entry: LoadoutEntry in player.loadout:
 		if entry:
-			expected_total += maxi(entry.quantity, 1)
+			var entry_min: int = maxi(entry.min_quantity, 1)
+			expected_total_min += entry_min
+			expected_total_max += maxi(entry.max_quantity, entry_min)
 	var gold_entry: LoadoutEntry = _entry_for_scene(player, "gold_piece")
 	var potion_entry: LoadoutEntry = _entry_for_scene(player, "glass_flask")
 	_expect(gold_entry != null and potion_entry != null
@@ -193,15 +325,17 @@ func _test_level01_player_kit() -> void:
 	level.load_elements()
 	var authored_inventory: Array[Item] = player.inventory.duplicate()
 
-	_expect(player.inventory.size() == expected_total,
-			"Neela should carry exactly the authored loadout quantities.")
+	_expect(player.inventory.size() >= expected_total_min
+			and player.inventory.size() <= expected_total_max,
+			"Neela should carry the authored loadout quantities.")
 
 	var gold_items: Array[Item] = _items_with_data_id(player, &"gold_piece")
 	_expect(gold_entry != null
-			and gold_items.size() == gold_entry.quantity,
+			and gold_items.size() >= gold_entry.min_quantity
+			and gold_items.size() <= gold_entry.max_quantity,
 			"Neela's gold count should match her authored entry.")
 	_expect(gold_entry != null and player.get_equipped_items_in_slot(
-			_purse).size() == gold_entry.quantity
+			_purse).size() == gold_items.size()
 			and gold_items.all(func(gold_item: Item) -> bool:
 				return gold_item.is_equipped and gold_item.mystic_known),
 			"Neela's gold should be equipped in her purse and revealed.")
@@ -227,7 +361,9 @@ func _test_level01_player_kit() -> void:
 	for item: Item in player.inventory:
 		if item is GlassFlask:
 			potions.append(item)
-	var potions_ok: bool = potion_entry != null and potions.size() == 2
+	var potions_ok: bool = potion_entry != null and (
+			potions.size() >= potion_entry.min_quantity
+			and potions.size() <= potion_entry.max_quantity)
 	for potion_item: Item in potions:
 		var flask: GlassFlask = potion_item as GlassFlask
 		potions_ok = potions_ok and (not flask.is_equipped
@@ -269,6 +405,14 @@ func _make_entity() -> Entity:
 func _make_entry(item_scene: PackedScene) -> LoadoutEntry:
 	var entry: LoadoutEntry = LoadoutEntry.new()
 	entry.scene = item_scene
+	return entry
+
+
+func _make_range_entry(item_scene: PackedScene, min_q: int,
+		max_q: int) -> LoadoutEntry:
+	var entry: LoadoutEntry = _make_entry(item_scene)
+	entry.min_quantity = min_q
+	entry.max_quantity = max_q
 	return entry
 
 
