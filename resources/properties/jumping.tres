@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://8smvvdpyipw4"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_kuiae"]
+[ext_resource type="Texture2D" uid="uid://g82inxcg3woc" path="res://assets/properties/jump-across.svg" id="2_kuiae"]
+
+[resource]
+script = ExtResource("1_kuiae")
+visual = ExtResource("2_kuiae")
+id = &"jumping"
+name = "Jumping"
+description = "Powerful, spring-like legs allow you to leap great distances."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"

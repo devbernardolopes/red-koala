@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://dtwnih1u0u304"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_tilmv"]
+[ext_resource type="Resource" uid="uid://qtk425po7tis" path="res://resources/items/tools/frost_horn.tres" id="2_feu8m"]
+[ext_resource type="Texture2D" uid="uid://ireqmlil6ugb" path="res://assets/items/tools/frost-horn.png" id="2_s601w"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_feu8m"]
+size = Vector2(64, 64)
+
+[node name="FrostHorn" type="Area2D" unique_id=1838976622]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_tilmv")
+data = ExtResource("2_feu8m")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=219441564]
+shape = SubResource("RectangleShape2D_feu8m")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1159000167]
+texture = ExtResource("2_s601w")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

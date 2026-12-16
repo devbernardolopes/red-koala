@@ -1,7 +1,7 @@
 ## Not implemented yet. Feats are authored on classes but never granted or
 ## applied to entities.
 class_name FeatData
-extends BaseData
+extends Resource
 
 @export var level: int = 1
 @export var resistance: ResistanceData = null

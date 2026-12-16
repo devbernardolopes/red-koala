@@ -12,15 +12,12 @@
 [sub_resource type="Resource" id="Effect_cursed_heal"]
 script = ExtResource("8_heal1")
 mystic_modifier = -1
-kind = 0
 dice_count = 4
 dice_sides = 4
 metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 
 [sub_resource type="Resource" id="Effect_uncursed_heal"]
 script = ExtResource("8_heal1")
-mystic_modifier = 0
-kind = 0
 dice_count = 6
 dice_sides = 4
 metadata/_custom_type_script = "uid://bpwsrogm0jxst"
@@ -28,7 +25,6 @@ metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 [sub_resource type="Resource" id="Effect_blessed_heal"]
 script = ExtResource("8_heal1")
 mystic_modifier = 1
-kind = 0
 dice_count = 8
 dice_sides = 4
 metadata/_custom_type_script = "uid://bpwsrogm0jxst"

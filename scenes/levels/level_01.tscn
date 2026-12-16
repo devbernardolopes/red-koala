@@ -81,28 +81,27 @@
 [ext_resource type="Resource" uid="uid://cxkdevjeybisy" path="res://resources/items/scrolls/scroll_of_remove_curse.tres" id="74_7yedq"]
 [ext_resource type="PackedScene" uid="uid://b27fd235ylemw" path="res://scenes/items/scrolls/blank_scroll.tscn" id="75_wvjwn"]
 [ext_resource type="Resource" uid="uid://brukeu28legkx" path="res://resources/items/scrolls/scroll_of_blank_paper.tres" id="76_7yedq"]
+[ext_resource type="PackedScene" uid="uid://dtwnih1u0u304" path="res://scenes/items/tools/frost_horn.tscn" id="77_4tq4f"]
 [ext_resource type="PackedScene" uid="uid://cdwbbhmecyp24" path="res://scenes/items/armors/ring_mail.tscn" id="77_uaxf7"]
+[ext_resource type="PackedScene" uid="uid://cuhul42esy8we" path="res://scenes/items/tools/magic_flute.tscn" id="78_i88pp"]
 [ext_resource type="PackedScene" uid="uid://bgl8gg81khnyp" path="res://scenes/entities/humans/human_female_light.tscn" id="80_501ou"]
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="82_501ou"]
-[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="83_x1e68"]
-[ext_resource type="Resource" uid="uid://whgppot0todb" path="res://resources/spells/magic_missile.tres" id="84_1xd6r"]
-[ext_resource type="Resource" uid="uid://byujt6n4lpj05" path="res://resources/spells/healing.tres" id="85_214s8"]
 [ext_resource type="PackedScene" uid="uid://x0dtc4lfvs60" path="res://scenes/entities/echoes/ghost.tscn" id="85_nxmup"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="86_vookq"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
 [ext_resource type="Resource" uid="uid://lb8i2y6i7bk4" path="res://resources/classes/barbarian.tres" id="90_7yedq"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="anat_script"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
-[ext_resource type="TileSet" uid="uid://c8np3um033bg7" path="res://resources/tilesets/terrain.tres" id="walls_tiles"]
-[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="lo_script"]
-[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="anat_script"]
 [ext_resource type="Resource" uid="uid://bqi4yfucp3uln" path="res://resources/bodyparts/flesh/front_torso.tres" id="lo_front_torso"]
+[ext_resource type="Resource" uid="uid://vt1wwer6ecu6" path="res://resources/items/potions/potion_of_healing.tres" id="lo_healing"]
 [ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="lo_main_hand"]
 [ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="lo_purse"]
-[ext_resource type="Resource" uid="uid://vt1wwer6ecu6" path="res://resources/items/potions/potion_of_healing.tres" id="lo_healing"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="lo_script"]
+[ext_resource type="TileSet" uid="uid://c8np3um033bg7" path="res://resources/tilesets/terrain.tres" id="walls_tiles"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("64_4kiut")
@@ -657,6 +656,12 @@ data = ExtResource("76_7yedq")
 [node name="RingMail" parent="Items" unique_id=1698197090 instance=ExtResource("77_uaxf7")]
 position = Vector2(15392, 14880)
 
+[node name="FrostHorn" parent="Items" unique_id=1838976622 instance=ExtResource("77_4tq4f")]
+position = Vector2(15520, 15328)
+
+[node name="MagicFlute" parent="Items" unique_id=595629427 instance=ExtResource("78_i88pp")]
+position = Vector2(15584, 15328)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -755,10 +760,8 @@ entity_class = ExtResource("90_7yedq")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
 level = 6
-known_spells = Array[ExtResource("83_x1e68")]([ExtResource("84_1xd6r"), ExtResource("85_214s8")])
-auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
-added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
 loadout = Array[ExtResource("lo_script")]([SubResource("Loadout_ring_mail"), SubResource("Loadout_ax"), SubResource("Loadout_gold"), SubResource("Loadout_two_handed_sword"), SubResource("Loadout_healing_potions")])
+auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 walkable = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
