@@ -419,6 +419,41 @@ func _test_teleport_self() -> void:
 			and Journal.entries[1] == "You vanish.",
 			"A SELF teleport by the speaker should journal \"You vanish.\"")
 
+	# A DIRECTION wand aimed at the caster's own tile (zero direction)
+	# teleports the caster and the teleportable elements sharing the tile.
+	_setup_world()
+	_add_floor_rect(0, 4, 0, 2)
+	caster = _make_entity("Aria", Vector2i(1, 1))
+	var sword: Item = _make_ground_item("Sword", Vector2i(1, 1))
+	var crate: Crate = _make_crate(Vector2i(1, 1))
+	wand = _make_teleport_wand(true, true, 8,
+			Helper.SpellTarget.DIRECTION, 4)
+	_equip(caster, _main_hand, wand)
+	caster.face(Vector2i.LEFT)
+	var facing_before: Helper.Facing = caster.facing
+	Journal.speaker = caster
+	_begin_action(caster)
+	Journal.clear()
+	seed(31)
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"A DIRECTION teleport aimed at self should succeed.")
+	_expect(_actions.has_acted() and wand.get_charges() == 3,
+			"A self teleport should spend the turn and a charge.")
+	_expect(_board.get_origin(caster) != Vector2i(1, 1),
+			"A DIRECTION self teleport should move the caster.")
+	_expect(_board.get_origin(sword) != Vector2i(1, 1)
+			and _board.get_origin(crate) != Vector2i(1, 1),
+			"Teleportable elements on the caster's tile should go along.")
+	_expect(caster.facing == facing_before,
+			"A self teleport should not change the caster's facing.")
+	_expect(Journal.entries.size() == 4
+			and Journal.entries[0] == "Aria zapped the Wand of Teleportation."
+			and Journal.entries[1] == "You vanish."
+			and Journal.entries[2] == "The Sword vanished."
+			and Journal.entries[3] == "Crate vanished.",
+			"A DIRECTION self teleport should journal the caster and "
+			+ "each element leaving the tile.")
+
 
 func _test_teleport_validation() -> void:
 	_add_floor_rect(0, 3, 0, 2)
@@ -428,20 +463,20 @@ func _test_teleport_validation() -> void:
 	_equip(caster, _main_hand, wand)
 	_begin_action(caster)
 	Journal.clear()
-	_expect(not _actions.zap_wand(caster, wand, Vector2i.ZERO),
-			"A DIRECTION teleport without a direction should be rejected.")
-	_expect(not _actions.has_acted() and wand.get_charges() == 4,
-			"Direction validation should happen before spending a charge.")
-	_expect(Journal.entries.size() == 1
-			and Journal.entries[0] == "Nothing happened.",
-			"Direction validation should journal nothing happened.")
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"A DIRECTION teleport aimed at self should succeed.")
+	_expect(_actions.has_acted() and wand.get_charges() == 3,
+			"A self teleport should spend the turn and a charge.")
+	_expect(_board.get_origin(caster) != Vector2i(0, 0),
+			"A self teleport should move the caster off the origin tile.")
+	_board.place(caster, Vector2i.ZERO)
 
 	_board.set_terrain(Vector2i(1, 0), _wall_terrain)
 	_begin_action(caster)
 	Journal.clear()
 	_expect(not _actions.zap_wand(caster, wand, Vector2i(1, 1)),
 			"A diagonal teleport past a corner wall should be rejected.")
-	_expect(not _actions.has_acted() and wand.get_charges() == 4,
+	_expect(not _actions.has_acted() and wand.get_charges() == 3,
 			"Corner validation should happen before spending a charge.")
 	_expect(Journal.entries.size() == 1
 			and Journal.entries[0] == "Nothing happened.",

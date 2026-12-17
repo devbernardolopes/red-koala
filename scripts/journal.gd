@@ -119,6 +119,14 @@ func magic_healed(actor: Entity, source: MagicSource, amount: int) -> void:
 
 func magic_hit(actor: Entity, source: MagicSource, target: Entity,
 		damage: int) -> void:
+	if target == actor:
+		_add_for(actor,
+				"%s hit themselves with %s for %d damage"
+				% [_actor_name(actor), _source_name(source), damage],
+				"%s hit themselves with %s for %d damage"
+				% [_rich_actor_name(actor), _source_name(source, true),
+						damage])
+		return
 	_add_for(actor,
 			"%s hit %s with %s for %d damage"
 			% [_actor_name(actor), _actor_name(target), _source_name(source),
@@ -129,14 +137,16 @@ func magic_hit(actor: Entity, source: MagicSource, target: Entity,
 
 
 func magic_no_effect(actor: Entity, source: MagicSource, target: Base) -> void:
+	var target_text: String = (
+			"themselves" if target == actor else _object_name(target))
 	_add_for(actor,
 			"%s %s %s, but it had no effect on %s"
 			% [_actor_name(actor), _source_verb(source), _source_name(source),
-					_object_name(target)],
+					target_text],
 			"%s %s %s, but it had no effect on %s"
 			% [_rich_actor_name(actor), _source_verb(source),
 					_source_name(source, true),
-					_escape_bbcode(_object_name(target))])
+					_escape_bbcode(target_text)])
 
 
 func magic_teleported(actor: Entity, _source: MagicSource, target: Base) -> void:

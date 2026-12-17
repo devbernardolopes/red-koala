@@ -46,7 +46,7 @@ func _run() -> void:
 	_acid_projectile_scene = load(
 			"res://scenes/projectiles/acid_projectile.tscn") as PackedScene
 	_healing_spell = load(
-			"res://resources/spells/healing.tres") as SpellData
+			"res://resources/spells/clerical/healing.tres") as SpellData
 	_acid_spell = load(
 			"res://resources/spells/acid_stream.tres") as SpellData
 	_expect(_main_hand != null and _offhand != null and _quiver != null
@@ -93,6 +93,10 @@ func _run() -> void:
 		_test_acid_falls_short()
 		_test_acid_immune()
 		_test_acid_kill_awards_xp_once()
+		_test_acid_self_hits()
+		_test_acid_self_immune()
+		_test_acid_self_kill()
+		_test_teleport_spell_self()
 		_test_area_effect_rejected()
 		_test_no_effects_rejected()
 		_test_spell_and_wand_sequence()
@@ -577,6 +581,136 @@ func _test_acid_kill_awards_xp_once() -> void:
 			"A killing cast should journal hit, slain and XP in order.")
 
 
+func _test_acid_self_hits() -> void:
+	var caster: Entity = _make_caster("Aria", Vector2i(0, 110),
+			[_acid_spell], 100)
+	caster.max_hit_points = 50
+	caster.hit_points = 50
+	caster.face(Vector2i.LEFT)
+	var facing_before: Helper.Facing = caster.facing
+	var skill_before: int = int(caster.skills.get(
+			_acid_spell.school, SkillProgression.min_value()))
+	var projectiles: Node2D = _level.get_projectiles_node()
+	var projectiles_before: int = projectiles.get_child_count()
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.cast_spell(caster, _acid_spell, Vector2i.ZERO),
+			"An Acid Stream cast aimed at self should succeed.")
+	_expect(_actions.has_acted(), "A self cast should spend the turn.")
+	_expect(caster.mana_points == 100 - _acid_spell.mana_cost,
+			"A self cast should spend its mana cost.")
+	var dealt: int = 50 - caster.hit_points
+	_expect(dealt >= 2 and dealt <= 4,
+			"A self cast should damage the caster for 2-4, got %d." % dealt)
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[0] == "Aria cast Acid Stream."
+			and Journal.entries[1]
+					== "Aria hit themselves with Acid Stream for %d damage."
+					% dealt,
+			"A self cast should journal the hit reflexively.")
+	_expect(caster.facing == facing_before,
+			"A self cast should not change the caster's facing.")
+	_expect(int(caster.skills.get(_acid_spell.school, -1))
+			== skill_before + EntityActions.SPELL_CAST_SKILL_XP,
+			"A self cast should still exercise the spell's school.")
+	_expect(projectiles.get_child_count() == projectiles_before,
+			"A self cast should spawn no projectile.")
+
+
+func _test_acid_self_immune() -> void:
+	var resistant_data: EntityData = EntityData.new()
+	resistant_data.race = _race_data
+	var entry: ResistanceEntry = ResistanceEntry.new()
+	entry.type = _acid_element
+	entry.percent = 100
+	var entries_list: Array[ResistanceEntry] = [entry]
+	resistant_data.resistances = entries_list
+	var caster: Entity = _make_entity("Aria", resistant_data, Vector2i(0, 120))
+	caster.known_spells = [_acid_spell]
+	caster.max_mana_points = 200
+	caster.mana_points = 100
+	caster.max_hit_points = 50
+	caster.hit_points = 50
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.cast_spell(caster, _acid_spell, Vector2i.ZERO),
+			"An immune self cast should not fail.")
+	_expect(caster.hit_points == 50,
+			"A fully acid-resistant caster should take no self damage.")
+	_expect(caster.mana_points == 100 - _acid_spell.mana_cost,
+			"An immune self cast should still spend mana.")
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[1]
+					== "Aria cast Acid Stream, but it had no effect "
+					+ "on themselves.",
+			"An immune self cast should journal no effect reflexively.")
+
+
+func _test_acid_self_kill() -> void:
+	var caster: Entity = _make_caster("Aria", Vector2i(0, 130),
+			[_acid_spell], 100)
+	caster.hit_points = 2
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.cast_spell(caster, _acid_spell, Vector2i.ZERO),
+			"A killing self cast should succeed as an action.")
+	_expect(caster.is_dead, "A self cast at 2 hp should kill the caster.")
+	_expect(caster.mana_points == 100 - _acid_spell.mana_cost,
+			"A killing self cast should still spend mana.")
+	_expect(_actions.has_acted(),
+			"A killing self cast should spend the turn.")
+	_expect(not _actions.last_attack_killed,
+			"Dying to your own spell is no kill.")
+	_expect(caster.xp == 0,
+			"Dying to your own spell should award no kill XP.")
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[1]
+					== "Aria hit themselves with Acid Stream for 2 damage.",
+			"A killing self cast should journal only the cast and the hit, "
+			+ "with no slain line.")
+
+
+func _test_teleport_spell_self() -> void:
+	var ground: TileMapLayer = TileMapLayer.new()
+	ground.name = "Ground"
+	ground.tile_set = load("res://resources/tilesets/terrain.tres") as TileSet
+	_level.add_child(ground)
+	for x: int in range(0, 5):
+		for y: int in range(140, 143):
+			ground.set_cell(Vector2i(x, y), 0, Vector2i(1, 0))
+	var teleport_spell: SpellData = _make_teleport_spell(true, true)
+	var caster: Entity = _make_caster("Aria", Vector2i(1, 141),
+			[teleport_spell], 10)
+	caster.face(Vector2i.LEFT)
+	var facing_before: Helper.Facing = caster.facing
+	var token: Item = Item.new()
+	var token_data: ItemData = ItemData.new()
+	token_data.name = "Token"
+	token.data = token_data
+	_level.add_child(token)
+	_board.place(token, Vector2i(1, 141))
+	_created_items.append(token)
+	_begin_action(caster)
+	Journal.speaker = null
+	Journal.clear()
+	_expect(_actions.cast_spell(caster, teleport_spell, Vector2i.ZERO),
+			"A teleport cast aimed at self should succeed.")
+	_expect(_actions.has_acted(), "A self teleport cast should spend the turn.")
+	_expect(caster.mana_points == 7,
+			"A self teleport cast should spend its mana cost.")
+	_expect(_board.get_origin(caster) != Vector2i(1, 141),
+			"A teleport spell aimed at self should move the caster.")
+	_expect(_board.get_origin(token) != Vector2i(1, 141),
+			"Items on the caster's tile should teleport along.")
+	_expect(caster.facing == facing_before,
+			"A self teleport should not change the caster's facing.")
+	_expect(Journal.entries.size() == 3
+			and Journal.entries[0] == "Aria cast Teleport Spell."
+			and Journal.entries[1] == "Aria vanished."
+			and Journal.entries[2] == "The Token vanished.",
+			"A self teleport cast should journal the caster and the item.")
+
+
 func _test_area_effect_rejected() -> void:
 	var area_spell: SpellData = _make_damage_spell(
 			"Area Spell", 3, 4, 4, Helper.SpellTarget.AREA)
@@ -674,6 +808,27 @@ func _make_damage_spell(spell_name: String, mana_cost_value: int,
 	spell.school = _acid_spell.school
 	spell.mana_cost = mana_cost_value
 	spell.projectile_scene = _acid_projectile_scene
+	var effects: Array[SpellSkillLevel] = [effect]
+	spell.effects = effects
+	return spell
+
+
+func _make_teleport_spell(teleport_entity: bool,
+		teleport_item: bool) -> SpellData:
+	var skill_level_data: SkillLevelData = SkillLevelData.new()
+	skill_level_data.value = SkillProgression.min_value()
+	var effect: SpellSkillLevel = SpellSkillLevel.new()
+	effect.kind = MagicEffectData.Kind.TELEPORT
+	effect.skill_level = skill_level_data
+	effect.target_kind = Helper.SpellTarget.DIRECTION
+	effect.min_range = 8
+	effect.max_range = 8
+	effect.teleport_entity = teleport_entity
+	effect.teleport_item = teleport_item
+	var spell: SpellData = SpellData.new()
+	spell.name = "Teleport Spell"
+	spell.school = _acid_spell.school
+	spell.mana_cost = 3
 	var effects: Array[SpellSkillLevel] = [effect]
 	spell.effects = effects
 	return spell

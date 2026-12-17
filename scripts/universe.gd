@@ -297,7 +297,9 @@ func _ready() -> void:
 	_mouse_tile_overlay.z_index = 100
 	_mouse_tile_overlay.visible = false
 	add_child(_mouse_tile_overlay)
-	for index: int in range(8):
+	# Nine: the eight neighbour tiles plus the caster's own tile, which a
+	# MAGIC_DIRECTION aim can also target (self).
+	for index: int in range(9):
 		var ranged_overlay: MouseTileOverlay = MouseTileOverlay.new()
 		ranged_overlay.name = "RangedTileOverlay%d" % index
 		ranged_overlay.z_index = 101
@@ -505,7 +507,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_fire_ranged_direction(ranged_direction)
 			get_viewport().set_input_as_handled()
 			return
-		if (_aim_kind == AimKind.MAGIC_CONFIRM
+		if ((_aim_kind == AimKind.MAGIC_CONFIRM
+				or _aim_kind == AimKind.MAGIC_DIRECTION)
 				and event.is_action_pressed(&"interact")):
 			_confirm_magic()
 			get_viewport().set_input_as_handled()
@@ -1456,11 +1459,15 @@ func _enter_ranged_mode() -> void:
 	if _aim_kind != AimKind.MAGIC_CONFIRM:
 		_ranged_valid_tiles = _compute_ranged_direction_tiles(
 				board.get_origin(actor))
+		if _aim_kind == AimKind.MAGIC_DIRECTION:
+			# A directional spell or wand can also target the caster.
+			_ranged_valid_tiles[Vector2i.ZERO] = true
 	_update_ranged_overlays()
 
 
 ## Starts aiming the selected spell from the Grimoire. Direction spells get
-## the 8-neighbour overlay; everything else confirms on the caster's tile.
+## the 8-neighbour overlay plus the caster's own tile (self-target);
+## everything else confirms on the caster's tile only.
 func _activate_spell(spell: SpellData) -> void:
 	if not spell:
 		return
@@ -1490,6 +1497,9 @@ func _activate_spell(spell: SpellData) -> void:
 	if _aim_kind != AimKind.MAGIC_CONFIRM:
 		_ranged_valid_tiles = _compute_ranged_direction_tiles(
 				board.get_origin(actor))
+		if _aim_kind == AimKind.MAGIC_DIRECTION:
+			# A directional spell or wand can also target the caster.
+			_ranged_valid_tiles[Vector2i.ZERO] = true
 	_update_ranged_overlays()
 
 
@@ -1544,7 +1554,7 @@ func _compute_throw_traces(origin: Vector2i, throw_range: int) -> void:
 
 ## Grows the throw overlay pool by one, up to every tile of every direction
 ## at maximum range. The throw pool is lazily grown here rather than
-## pre-created beside the eight ranged overlays in _ready.
+## pre-created beside the ranged overlays in _ready.
 func _grow_throw_overlay() -> void:
 	if _throw_overlays.size() >= 8 * Throwing.MAX_RANGE:
 		return
@@ -1609,6 +1619,10 @@ func _handle_ranged_click(clicked_tile: Vector2i) -> void:
 			_exit_ranged_mode()
 			_suppress_left_double_click = true
 		return
+	# Clicking the caster's own tile fires the directional effect at self.
+	if _aim_kind == AimKind.MAGIC_DIRECTION and clicked_tile == origin:
+		_confirm_magic()
+		return
 	if _aim_kind == AimKind.THROW:
 		if _throw_valid_tiles.has(clicked_tile):
 			if _throw_at_tile(clicked_tile):
@@ -1619,8 +1633,8 @@ func _handle_ranged_click(clicked_tile: Vector2i) -> void:
 		return
 	var difference: Vector2i = clicked_tile - origin
 	if (abs(difference.x) > 1 or abs(difference.y) > 1):
-		_suppress_left_double_click = true
 		_exit_ranged_mode()
+		_suppress_left_double_click = true
 		return
 	var direction: Vector2i = Vector2i(
 			int(difference.x > 0) - int(difference.x < 0),

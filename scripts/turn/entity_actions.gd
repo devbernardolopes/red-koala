@@ -2140,6 +2140,11 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 			Journal.nothing_happened(entity)
 	if not resolved:
 		return false
+	# A self-kill may already have resolved this turn: the death handler
+	# resolves the action and advances, resetting the action layer to the
+	# next actor. Never overwrite that actor's fresh turn state.
+	if entity.is_dead and _actor != entity:
+		return true
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	_after_item_change()
@@ -2211,6 +2216,11 @@ func cast_spell(entity: Entity, spell: SpellData,
 			Journal.nothing_happened(entity)
 	if not resolved:
 		return false
+	# As in zap_wand: a self-kill may already have resolved this turn and
+	# advanced to the next actor; leave that fresh turn state untouched
+	# (and grant the dead caster no skill XP for the fatal cast).
+	if entity.is_dead and _actor != entity:
+		return true
 	if spell.school != null:
 		entity.exercise_skill(spell.school, SPELL_CAST_SKILL_XP)
 	_acted = true
@@ -2238,7 +2248,9 @@ func _is_valid_magic_damage(entity: Entity, source: MagicSource,
 	if effect.get_target_kind() != Helper.SpellTarget.DIRECTION:
 		failure_reason = "damage effects must target a direction"
 	elif dir == Vector2i.ZERO:
-		failure_reason = "damage effects need a direction"
+		# Self-target: no trace, corner or projectile is involved, so none
+		# of the directional checks below apply.
+		pass
 	else:
 		if dir.x != 0 and dir.y != 0:
 			var origin: Vector2i = resolved_board.get_origin(entity)
@@ -2265,18 +2277,24 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	var dir: Vector2i = Vector2i(
 			int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
-	entity.face(dir)
-	var animator: VisualAnimator = entity.get_visual()
-	if (animator and universe
-			and Level.of(entity) == Level.of(universe.current_player_entity)):
-		animator.play_attack(Vector2(dir))
-	var origin: Vector2i = resolved_board.get_origin(entity)
-	var length: int = effect.roll_range()
-	var trace: Dictionary = resolved_board.trace_projectile(
-			origin, dir, length, entity)
-	var hit_target: Entity = trace.get("hit") as Entity
-	var landing: Vector2i = trace.get("landing") as Vector2i
-	_spawn_magic_projectile(entity, source, origin, landing, dir)
+	# A zero direction targets the caster themselves: no facing change, no
+	# attack animation, no trace and no projectile.
+	var is_self: bool = dir == Vector2i.ZERO
+	var hit_target: Entity = null
+	if is_self:
+		hit_target = entity
+	else:
+		entity.face(dir)
+		var animator: VisualAnimator = entity.get_visual()
+		if (animator and universe
+				and Level.of(entity) == Level.of(universe.current_player_entity)):
+			animator.play_attack(Vector2(dir))
+		var origin: Vector2i = resolved_board.get_origin(entity)
+		var trace: Dictionary = resolved_board.trace_projectile(
+				origin, dir, effect.roll_range(), entity)
+		hit_target = trace.get("hit") as Entity
+		var landing: Vector2i = trace.get("landing") as Vector2i
+		_spawn_magic_projectile(entity, source, origin, landing, dir)
 	Journal.magic_used(entity, source)
 	last_attack_killed = false
 	if is_instance_valid(hit_target) and not hit_target.is_dead:
@@ -2291,7 +2309,10 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 			Journal.magic_hit(entity, source, hit_target, dealt)
 		if dealt > 0 and not hit_target.is_dead:
 			hit_target.apply_transient_effects(effect.transients, true)
-		if hit_target.is_dead:
+		# Dying to your own zap or spell is no kill: no slain line, no XP
+		# and last_attack_killed stays false. The death itself is handled
+		# by the usual died flow.
+		if hit_target.is_dead and hit_target != entity:
 			Journal.slain(entity, hit_target)
 			award_kill_xp(entity, hit_target)
 			last_attack_killed = true
@@ -2308,7 +2329,8 @@ func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
 				int(direction.x > 0) - int(direction.x < 0),
 				int(direction.y > 0) - int(direction.y < 0))
 		if dir == Vector2i.ZERO:
-			failure_reason = "teleport effects need a direction"
+			# Self-target: no ray is traced, so no corner check applies.
+			pass
 		elif dir.x != 0 and dir.y != 0:
 			var origin: Vector2i = resolved_board.get_origin(entity)
 			if (resolved_board.is_ray_solid(origin + Vector2i(dir.x, 0))
@@ -2336,7 +2358,10 @@ func _resolve_magic_teleport(entity: Entity, source: MagicSource,
 	var dir: Vector2i = Vector2i(
 			int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
-	if is_direction:
+	# A DIRECTION effect aimed with a zero direction targets the caster
+	# themselves, like a SELF effect: no facing change and no ray traced.
+	var is_self: bool = is_direction and dir == Vector2i.ZERO
+	if is_direction and not is_self:
 		entity.face(dir)
 		var animator: VisualAnimator = entity.get_visual()
 		if (animator and universe
@@ -2344,9 +2369,17 @@ func _resolve_magic_teleport(entity: Entity, source: MagicSource,
 			animator.play_attack(Vector2(dir))
 	var entity_level: Level = Level.of(entity)
 	var targets: Array[Base] = []
-	if not is_direction:
+	if not is_direction or is_self:
 		if effect.teleport_entity and entity.can_be_teleported():
 			targets.append(entity)
+		if is_self and effect.teleport_item:
+			# Teleportable elements sharing the caster's tile go along.
+			# Targets are collected before anything moves.
+			for element: Base in resolved_board.get_elements_at(
+					resolved_board.get_origin(entity)):
+				if (Board.is_teleportable_element(element)
+						and not targets.has(element)):
+					targets.append(element)
 	else:
 		var origin: Vector2i = resolved_board.get_origin(entity)
 		var trace: Dictionary = resolved_board.trace_ray(

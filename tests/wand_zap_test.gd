@@ -64,6 +64,10 @@ func _run() -> void:
 		_test_damage_falls_short()
 		_test_damage_immune()
 		_test_damage_kill_awards_xp_once()
+		_test_damage_self_hit()
+		_test_damage_self_immune()
+		_test_damage_self_kill()
+		_test_damage_self_kill_turn_advance()
 		_test_area_effect_rejected()
 		_test_none_and_missing_effects_rejected()
 		_test_teleport_and_scene_validation(teleport_data)
@@ -328,6 +332,126 @@ func _test_damage_kill_awards_xp_once() -> void:
 			and Journal.entries[2] == "Aria slays Goblin."
 			and Journal.entries[3] == "Aria gains %d XP." % expected_xp,
 			"A killing zap should journal hit, slain and XP in order.")
+
+
+func _test_damage_self_hit() -> void:
+	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 110))
+	caster.max_hit_points = 50
+	caster.hit_points = 50
+	caster.face(Vector2i.LEFT)
+	var facing_before: Helper.Facing = caster.facing
+	var blindness: PropertyData = _make_property(&"blindness", "Blindness")
+	var wand: Wand = _make_damage_wand(
+			8, 3, 4, 4, [_make_transient([blindness], 3, 1.0)])
+	_equip(caster, _main_hand, wand)
+	var projectiles: Node2D = _level.get_projectiles_node()
+	var projectiles_before: int = projectiles.get_child_count()
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"A damage zap aimed at self should succeed.")
+	_expect(_actions.has_acted(), "A self zap should spend the turn.")
+	_expect(wand.get_charges() == 3,
+			"A self zap should consume one charge.")
+	var dealt: int = 50 - caster.hit_points
+	_expect(dealt >= 3 and dealt <= 12,
+			"A self zap should damage the wielder within the dice bounds, "
+			+ "got %d." % dealt)
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[0] == "Aria zapped the Test Wand."
+			and Journal.entries[1]
+					== "Aria hit themselves with the Test Wand for %d damage."
+					% dealt,
+			"A self zap should journal the hit reflexively.")
+	_expect(caster.active_transient_effects.size() == 1,
+			"A surviving self hit should gain the zap's transient.")
+	_expect(caster.facing == facing_before,
+			"A self zap should not change the caster's facing.")
+	_expect(projectiles.get_child_count() == projectiles_before,
+			"A self zap should spawn no projectile.")
+
+
+func _test_damage_self_immune() -> void:
+	var resistant_data: EntityData = EntityData.new()
+	resistant_data.race = _race_data
+	var entry: ResistanceEntry = ResistanceEntry.new()
+	entry.type = _fire_element
+	entry.percent = 100
+	var entries_list: Array[ResistanceEntry] = [entry]
+	resistant_data.resistances = entries_list
+	var caster: Entity = _make_entity("Aria", resistant_data, Vector2i(0, 120))
+	caster.max_hit_points = 50
+	caster.hit_points = 50
+	var wand: Wand = _make_damage_wand(8, 3, 4, 4, [])
+	_equip(caster, _main_hand, wand)
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"An immune self zap should not fail.")
+	_expect(caster.hit_points == 50,
+			"A fully fire-resistant caster should take no self damage.")
+	_expect(wand.get_charges() == 3,
+			"An immune self zap should still consume a charge.")
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[1]
+					== "Aria zapped the Test Wand, but it had no effect "
+					+ "on themselves.",
+			"An immune self zap should journal no effect reflexively.")
+
+
+func _test_damage_self_kill() -> void:
+	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 130))
+	caster.max_hit_points = 50
+	caster.hit_points = 2
+	var blindness: PropertyData = _make_property(&"blindness", "Blindness")
+	var wand: Wand = _make_damage_wand(
+			8, 2, 6, 4, [_make_transient([blindness], 3, 1.0)])
+	_equip(caster, _main_hand, wand)
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"A killing self zap should succeed as an action.")
+	_expect(caster.is_dead, "A self zap at 2 hp should kill the caster.")
+	_expect(wand.get_charges() == 3,
+			"A killing self zap should consume a charge.")
+	_expect(_actions.has_acted(),
+			"A killing self zap should spend the turn.")
+	_expect(not _actions.last_attack_killed,
+			"Dying to your own zap is no kill.")
+	_expect(caster.xp == 0,
+			"Dying to your own zap should award no kill XP.")
+	_expect(caster.active_transient_effects.is_empty(),
+			"A dead caster should not gain the zap's transient.")
+	_expect(Journal.entries.size() == 2
+			and Journal.entries[1]
+					== "Aria hit themselves with the Test Wand for 2 damage.",
+			"A killing self zap should journal only the zap and the hit, "
+			+ "with no slain line.")
+
+
+## When a death handler resolves the turn and advances to the next actor
+## mid-zap (as the universe's death flow does), the zap tail must not
+## overwrite the fresh actor's state with its own acted flag.
+func _test_damage_self_kill_turn_advance() -> void:
+	var caster: Entity = _make_entity("Aria", _caster_data, Vector2i(0, 140))
+	caster.max_hit_points = 50
+	caster.hit_points = 2
+	var next_actor: Entity = _make_entity("Bryn", _caster_data, Vector2i(0, 141))
+	var wand: Wand = _make_damage_wand(8, 2, 6, 4, [])
+	_equip(caster, _main_hand, wand)
+	caster.died.connect(_advance_to_actor.bind(next_actor))
+	_begin_action(caster)
+	Journal.clear()
+	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
+			"A killing self zap should succeed as an action.")
+	_expect(caster.is_dead, "The caster should die to the self zap.")
+	_expect(_actions._actor == next_actor and not _actions.has_acted(),
+			"The zap tail should not overwrite the advanced turn state.")
+
+
+func _advance_to_actor(_source: Entity, next_actor: Entity) -> void:
+	_actions.begin_turn(next_actor)
+	_actions.board = _board
 
 
 func _test_area_effect_rejected() -> void:
