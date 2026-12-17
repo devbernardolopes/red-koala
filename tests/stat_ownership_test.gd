@@ -1,6 +1,7 @@
 extends Node
 
 var failures: PackedStringArray = []
+var _stats_change_count: int = 0
 
 const REMOVED_ENTITY_FIELDS: Array[StringName] = [
 	&"playable", &"level", &"attack", &"defense", &"hit_points", &"mana_points",
@@ -13,6 +14,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_test_speed_override()
+	_test_transient_slowness_speed()
 	_test_natural_armor_and_ac()
 	_test_removed_properties()
 	_report_and_finish()
@@ -48,6 +50,107 @@ func _test_speed_override() -> void:
 	_expect(recomputed.total_speed == 7.5,
 			"Recomputation after property changes should keep quickness.")
 	recomputed.free()
+
+	var slowed: Entity = _make_entity(_make_kind(
+			5.0, 0.0, 0, 0, 10, [_make_property(&"slowness")]))
+	_expect(slowed.total_speed == 2.5
+			and slowed.get_effective_speed() == 2.5,
+			"Slowness should subtract 2.5 from the base speed.")
+	slowed.free()
+
+	var both: Entity = _make_entity(_make_kind(
+			5.0, 0.0, 0, 0, 10,
+			[_make_property(&"quickness"), _make_property(&"slowness")]))
+	_expect(both.total_speed == 5.0,
+			"Quickness and slowness should cancel out.")
+	both.free()
+
+	var floored: Entity = _make_entity(_make_kind(
+			1.5, 0.0, 0, 0, 10, [_make_property(&"slowness")]))
+	_expect(floored.total_speed == -1.0
+			and floored.get_effective_speed() == 1.0,
+			"Effective speed should never drop below 1.0.")
+	floored.encumbrance_level = Encumbrance.EncumbranceLevel.STRAINED
+	_expect(floored.get_effective_speed() == 1.0,
+			"The speed floor should also hold when encumbered.")
+	floored.free()
+
+	var burdened: Entity = _make_entity(_make_kind(
+			5.0, 0.0, 0, 0, 10, [_make_property(&"slowness")]))
+	burdened.encumbrance_level = Encumbrance.EncumbranceLevel.BURDENED
+	_expect(is_equal_approx(burdened.get_effective_speed(), 1.875),
+			"Above the floor the encumbrance multiplier should still apply.")
+	burdened.free()
+
+	var slow_and_strained: Entity = _make_entity(
+			_make_kind(1.5, 0.0, 0, 0, 10, []))
+	slow_and_strained.encumbrance_level = (
+			Encumbrance.EncumbranceLevel.STRAINED)
+	_expect(slow_and_strained.get_effective_speed() == 1.0,
+			"The floor should apply after the encumbrance multiplier, "
+			+ "not before it.")
+	slow_and_strained.free()
+
+
+func _test_transient_slowness_speed() -> void:
+	var actor: Entity = _make_entity(_make_kind(5.0, 0.0, 0, 0, 10, []))
+	var fast: Entity = _make_entity(_make_kind(5.0, 0.0, 0, 0, 10, []))
+	_stats_change_count = 0
+	actor.stats_changed.connect(_record_stats_changed)
+
+	var effect: TransientEffectData = _make_transient_property_effect(
+			&"slowness", 1)
+	_expect(actor.apply_transient_effects([effect]),
+			"Applying transient slowness should succeed.")
+	_expect(actor.has_property_id(&"slowness")
+			and actor.total_speed == 2.5
+			and actor.get_effective_speed() == 2.5,
+			"Transient slowness should slow the entity immediately.")
+	_expect(_stats_change_count > 0,
+			"Gaining transient slowness should emit stats_changed at once, "
+			+ "so speed UI refreshes immediately.")
+
+	var turn_manager: TurnManager = TurnManager.new()
+	turn_manager._order = [actor, fast]
+	actor.energy = 0
+	fast.energy = 0
+	turn_manager._start_round()
+	_expect(turn_manager._order.front() == fast,
+			"Turn order should refresh from the slowed speed at round start.")
+	_expect(actor.energy == 3 and fast.energy == 5,
+			"Energy grants should use current speeds (2.5 rounds to 3).")
+
+	var stats_at_slowest: int = _stats_change_count
+	for _tick: int in 5:
+		if not actor.has_property_id(&"slowness"):
+			break
+		actor.tick_transient_effects()
+	_expect(not actor.has_property_id(&"slowness")
+			and actor.total_speed == 5.0
+			and actor.get_effective_speed() == 5.0,
+			"When transient slowness expires, speed should return to normal.")
+	_expect(_stats_change_count > stats_at_slowest,
+			"Expiring slowness should emit stats_changed at once.")
+	actor.energy = 0
+	turn_manager._start_round()
+	_expect(actor.energy == 5,
+			"Energy grants after expiry should use the restored speed.")
+	turn_manager.free()
+	actor.free()
+	fast.free()
+
+
+func _record_stats_changed() -> void:
+	_stats_change_count += 1
+
+
+func _make_transient_property_effect(property_id: StringName,
+		turns: int) -> TransientEffectData:
+	var effect: TransientEffectData = TransientEffectData.new()
+	effect.properties = [_make_property(property_id)]
+	effect.min_turns = turns
+	effect.max_turns = turns
+	return effect
 
 
 func _test_natural_armor_and_ac() -> void:

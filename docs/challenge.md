@@ -56,7 +56,10 @@ hero reach about these numbers by these levels.
   ability, skill and damage bonuses, times the chance of hitting AC 13
   with the entity's real attack bonus (clamped to 5–95%, crits adding
   their extra dice on average), times strikes per action, scaled by
-  speed relative to 5.0.
+  speed relative to 5.0. That speed is `Entity.get_challenge_speed()`:
+  innate, equipment and enchanted-item speed counts, but transient
+  quickness or slowness is backed out, so a temporary condition on the
+  victim never changes its rating or XP reward.
 - **Power** is the geometric mean `sqrt(effective HP × damage per round)`
   — doubling both doubles power — scaled by `(1 + power bonus)`.
 - **Power bonuses** are small authored fractions on `PropertyData` and

@@ -21,6 +21,7 @@ func _run() -> void:
 	_test_authored_power_bonuses_in_range()
 	_test_xp_for_challenge()
 	_test_xp_reward()
+	_test_transient_speed_property_xp()
 	_test_level_chart()
 	_test_breakdown()
 	_test_danger()
@@ -444,6 +445,119 @@ func _test_xp_reward() -> void:
 	var missing: Entity = null
 	_expect(Challenge.xp_reward(missing) == 0,
 			"XP reward of a missing entity should be 0.")
+
+
+func _test_transient_speed_property_xp() -> void:
+	var plain_xp: int = _xp_of_speed(5.0)
+	var innate_slow_xp: int = _xp_of_speed(2.5)
+	var innate_quick_xp: int = _xp_of_speed(7.5)
+
+	# Transient slowness slows the victim but must not cut its XP reward.
+	var slowed: Entity = _build_entity({"level": 5})
+	var slowed_before: int = Challenge.xp_reward(slowed)
+	slowed.apply_transient_effects(
+			[_make_transient_property_effect(&"slowness")])
+	_expect(is_equal_approx(slowed.get_effective_speed(), 2.5),
+			"Precondition: transient slowness should really slow the victim.")
+	_expect(is_equal_approx(slowed.get_challenge_speed(), 5.0),
+			"Transient slowness should not count toward challenge speed.")
+	_expect(Challenge.xp_reward(slowed) == slowed_before
+			and slowed_before == plain_xp,
+			"A victim worth the same XP slowed or not.")
+	slowed.free()
+
+	# Transient quickness likewise must not raise the reward.
+	var quickened: Entity = _build_entity({"level": 5})
+	var quickened_before: int = Challenge.xp_reward(quickened)
+	quickened.apply_transient_effects(
+			[_make_transient_property_effect(&"quickness")])
+	_expect(is_equal_approx(quickened.get_effective_speed(), 7.5),
+			"Precondition: transient quickness should really speed the victim.")
+	_expect(is_equal_approx(quickened.get_challenge_speed(), 5.0),
+			"Transient quickness should not count toward challenge speed.")
+	_expect(Challenge.xp_reward(quickened) == quickened_before
+			and quickened_before == plain_xp,
+			"A victim worth the same XP quickened or not.")
+	quickened.free()
+
+	# Innate speed properties still count in full.
+	var innate_slow: Entity = _build_entity({"level": 5})
+	(innate_slow.data as EntityData).properties = [_make_property(&"slowness")]
+	innate_slow._update_properties()
+	_expect(is_equal_approx(innate_slow.get_challenge_speed(), 2.5)
+			and Challenge.xp_reward(innate_slow) == innate_slow_xp,
+			"Innate slowness should count toward challenge speed and XP.")
+	innate_slow.free()
+
+	var innate_quick: Entity = _build_entity({"level": 5})
+	(innate_quick.data as EntityData).properties = [
+			_make_property(&"quickness")]
+	innate_quick._update_properties()
+	_expect(is_equal_approx(innate_quick.get_challenge_speed(), 7.5)
+			and Challenge.xp_reward(innate_quick) == innate_quick_xp,
+			"Innate quickness should count toward challenge speed and XP.")
+	innate_quick.free()
+
+	# Equipment speed properties count too, and a transient duplicate of
+	# the same property on top changes nothing.
+	var equipped: Entity = _build_entity({"level": 5})
+	var boots_data: ItemData = ItemData.new()
+	boots_data.properties = [_make_property(&"quickness")]
+	var boots: Item = Item.new()
+	boots.data = boots_data
+	var slot: AnatomyData = AnatomyData.new()
+	var equipped_body: BodyData = BodyData.new()
+	equipped_body.anatomy = [slot]
+	((equipped.data as EntityData).race as RaceData).body = equipped_body
+	equipped.equipment[slot] = [boots]
+	equipped._update_properties()
+	_expect(is_equal_approx(equipped.get_effective_speed(), 7.5)
+			and is_equal_approx(equipped.get_challenge_speed(), 7.5)
+			and Challenge.xp_reward(equipped) == innate_quick_xp,
+			"Equipment quickness should count toward challenge speed and XP.")
+	equipped.apply_transient_effects(
+			[_make_transient_property_effect(&"quickness")])
+	_expect(is_equal_approx(equipped.get_challenge_speed(), 7.5)
+			and Challenge.xp_reward(equipped) == innate_quick_xp,
+			"A transient duplicate of equipped quickness should not "
+			+ "change challenge speed or XP.")
+	equipped.free()
+	boots.free()
+
+	# Mixed sources: innate slowness counts even while a transient
+	# quickness brings the effective speed back to plain.
+	var mixed: Entity = _build_entity({"level": 5})
+	(mixed.data as EntityData).properties = [_make_property(&"slowness")]
+	mixed._update_properties()
+	mixed.apply_transient_effects(
+			[_make_transient_property_effect(&"quickness")])
+	_expect(is_equal_approx(mixed.get_effective_speed(), 5.0)
+			and is_equal_approx(mixed.get_challenge_speed(), 2.5)
+			and Challenge.xp_reward(mixed) == innate_slow_xp,
+			"Innate slowness should keep counting under transient quickness.")
+	mixed.free()
+
+
+func _xp_of_speed(speed_value: float) -> int:
+	var entity: Entity = _build_entity({"level": 5, "speed": speed_value})
+	var result: int = Challenge.xp_reward(entity)
+	entity.free()
+	return result
+
+
+func _make_property(property_id: StringName) -> PropertyData:
+	var property: PropertyData = PropertyData.new()
+	property.id = property_id
+	return property
+
+
+func _make_transient_property_effect(
+		property_id: StringName) -> TransientEffectData:
+	var effect: TransientEffectData = TransientEffectData.new()
+	effect.properties = [_make_property(property_id)]
+	effect.min_turns = 2
+	effect.max_turns = 2
+	return effect
 
 
 func _test_level_chart() -> void:

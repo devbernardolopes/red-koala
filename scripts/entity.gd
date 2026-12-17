@@ -333,6 +333,7 @@ func _refresh_bars() -> void:
 
 ## Total speed before encumbrance: the kind's speed override when set
 ## (> 0), otherwise the race base speed, plus the quickness property bonus
+## and the slowness property penalty (they cancel out when both are held),
 ## and any runtime [member speed_modifier]. The single speed computation,
 ## used by both initialisation and property recomputation.
 func _get_total_speed() -> float:
@@ -351,6 +352,8 @@ func _get_total_speed() -> float:
 			else entity_race_data.base_speed)
 	if has_property_id(&"quickness"):
 		result += 2.5
+	if has_property_id(&"slowness"):
+		result -= 2.5
 	for item: Item in get_equipped_items():
 		var item_data: ItemData = item.get_item_data()
 		if item_data and item_data.speed_per_enchantment != 0.0:
@@ -527,10 +530,56 @@ func get_contact_flags() -> int:
 
 ## Speed after encumbrance and, later, any other multiplier such as haste or
 ## slow. [member total_speed] already includes the kind override, the race
-## base speed, quickness and [member speed_modifier] (see
-## [_get_total_speed]).
+## base speed, quickness, slowness and [member speed_modifier] (see
+## [_get_total_speed]). The result never drops below 1.0: the floor applies
+## after the encumbrance multiplier, so even a slowed, overloaded entity
+## still gains energy and acts eventually.
 func get_effective_speed() -> float:
-	return total_speed * Encumbrance.speed_multiplier(encumbrance_level)
+	return maxf(
+			total_speed * Encumbrance.speed_multiplier(encumbrance_level), 1.0)
+
+
+## Speed used to rate this entity's challenge and XP reward: the effective
+## speed without transient quickness or slowness. Temporary conditions must
+## not change what a kill pays (slowing a monster before killing it cannot
+## lower its reward, haste cannot raise it), while speed from innate,
+## equipment, added and enchanted-item sources still counts. A quickness or
+## slowness granted only by an active transient effect is backed out here;
+## one also granted by any non-transient source keeps counting.
+func get_challenge_speed() -> float:
+	var adjusted_total_speed: float = total_speed
+	if (has_property_id(&"quickness")
+			and not _has_non_transient_property_id(&"quickness")):
+		adjusted_total_speed -= 2.5
+	if (has_property_id(&"slowness")
+			and not _has_non_transient_property_id(&"slowness")):
+		adjusted_total_speed += 2.5
+	return maxf(
+			adjusted_total_speed
+					* Encumbrance.speed_multiplier(encumbrance_level),
+			1.0)
+
+
+## Whether a non-transient source grants [param property_id] to this entity:
+## its innate properties or race talents, an equipped item, or
+## [member added_properties]. Callers check effective presence first, so a
+## non-transient grant suppressed from the effective set (immunity or an
+## unmet anatomy flag) never reaches this question.
+func _has_non_transient_property_id(property_id: StringName) -> bool:
+	if has_innate_property_id(property_id):
+		return true
+	for item: Item in get_equipped_items():
+		for property: PropertyData in item.properties:
+			if property and property.id == property_id:
+				return true
+		if item.data is ItemData:
+			for property: PropertyData in (item.data as ItemData).properties:
+				if property and property.id == property_id:
+					return true
+	for property: PropertyData in added_properties:
+		if property and property.id == property_id:
+			return true
+	return false
 
 
 func get_display_name() -> String:

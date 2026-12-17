@@ -327,6 +327,8 @@ static func _damage_per_round(
 
 
 ## Damage per round of [param entity] from one concrete [param profile].
+## Speed enters through [method Entity.get_challenge_speed], so transient
+## quickness or slowness on the victim never moves its rating or XP reward.
 static func _profile_damage_per_round(entity: Entity,
 		profile: AttackProfile) -> float:
 	var damage_modifier: int = (
@@ -335,7 +337,7 @@ static func _profile_damage_per_round(entity: Entity,
 	return _damage_per_round(
 			profile.damage_dice, profile.damage_sides, float(damage_modifier),
 			Combat.attack_bonus(entity, profile), profile.strikes,
-			entity.get_effective_speed())
+			entity.get_challenge_speed())
 
 
 ## Damage per round of [param entity]: its weapon profile when armed,
