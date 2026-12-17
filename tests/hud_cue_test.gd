@@ -122,7 +122,7 @@ func _run() -> void:
 			+ "the item.")
 	_test_inventory_action_routing()
 	await _test_equip_slot_choice_routing()
-	_test_mouse_path_stops_after_teleport()
+	_test_mouse_path_onto_pad_stays()
 
 	hud.journal_panel.set_collapsed(true)
 	Journal.add("An entry while the Journal is collapsed")
@@ -274,7 +274,7 @@ func _run() -> void:
 	wait_actions.begin_turn(player)
 	wait_actions.board = wait_board
 	_expect(
-			wait_actions.bump(player, Vector2i.RIGHT, false),
+			wait_actions.bump(player, Vector2i.RIGHT),
 			"Movement should enter an open Door instead of opening its choices.")
 	_expect(
 			wait_board.get_origin(player) == Vector2i.RIGHT,
@@ -283,7 +283,7 @@ func _run() -> void:
 	wait_actions.begin_turn(player)
 	wait_actions.board = wait_board
 	_expect(
-			not wait_actions.bump(player, Vector2i.RIGHT, false, false, true, true),
+			not wait_actions.bump(player, Vector2i.RIGHT, false, true, true),
 			"Explicit interaction should still open choices for an open Door.")
 	_expect(
 			wait_board.get_origin(player) == Vector2i.ZERO
@@ -363,7 +363,7 @@ func _record_item_menu(items: Array[Item], source: StringName) -> void:
 	menu_requests.append({"items": items, "source": source})
 
 
-func _test_mouse_path_stops_after_teleport() -> void:
+func _test_mouse_path_onto_pad_stays() -> void:
 	var test_universe: TeleportPathTestUniverse = (
 			TeleportPathTestUniverse.new())
 	var level: Level = Level.new()
@@ -394,14 +394,16 @@ func _test_mouse_path_stops_after_teleport() -> void:
 	Journal.speaker = null
 	test_universe._start_path_move(Vector2i.RIGHT)
 	test_universe._process_path_move(1.0)
+	test_universe._process_path_move(1.0)
 
 	_expect(
-			board.get_origin(actor) == Vector2i(5, 0),
-			"Stepping onto a TeleportPad should still teleport the actor.")
+			board.get_origin(actor) == Vector2i.RIGHT,
+			"Stepping onto a TeleportPad should rest on it: a plain "
+			+ "click-to-move never teleports.")
 	_expect(
 			not test_universe._path_move_active
 			and test_universe._path_move_destination == Vector2i.ZERO,
-			"A mouse path should stop and clear its destination after teleporting.")
+			"A mouse path should stop and clear its destination on arrival.")
 
 	Journal.speaker = previous_speaker
 	test_universe.hud.free()

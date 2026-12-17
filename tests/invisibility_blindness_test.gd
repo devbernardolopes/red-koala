@@ -161,7 +161,7 @@ func _test_first_bump_senses_hostile() -> void:
 	var actions: EntityActions = _make_actions(board, actor)
 
 	_expect(
-			not actions.bump(actor, Vector2i.RIGHT, false),
+			not actions.bump(actor, Vector2i.RIGHT),
 			"The first bump into an unseen invisible hostile should not attack.")
 	_expect(
 			target.is_touch_sensed_by(actor),
@@ -173,7 +173,7 @@ func _test_first_bump_senses_hostile() -> void:
 			board.get_origin(actor) == Vector2i.ZERO,
 			"The first bump into an unseen entity should not move the actor.")
 	_expect(
-			actions.bump(actor, Vector2i.RIGHT, false),
+			actions.bump(actor, Vector2i.RIGHT),
 			"The second bump into a touch-sensed hostile should attack.")
 	_expect(
 			actions.has_acted(),
@@ -199,7 +199,7 @@ func _test_first_bump_delays_neutral_dialog() -> void:
 	actions.attack_confirmation_requested.connect(_record_attack_confirmation)
 
 	_expect(
-			not actions.bump(actor, Vector2i.RIGHT, false),
+			not actions.bump(actor, Vector2i.RIGHT),
 			"The first bump into an invisible neutral should not attack.")
 	_expect(
 			attack_confirmation_count == 0,
@@ -208,7 +208,7 @@ func _test_first_bump_delays_neutral_dialog() -> void:
 			not actions.has_acted(),
 			"Sensing an invisible neutral should not spend the turn.")
 	_expect(
-			not actions.bump(actor, Vector2i.RIGHT, false),
+			not actions.bump(actor, Vector2i.RIGHT),
 			"The second bump into a neutral should ask before attacking.")
 	_expect(
 			attack_confirmation_count == 1,
@@ -232,7 +232,7 @@ func _test_blind_actor_touch_senses_adjacent_hostile() -> void:
 	var actions: EntityActions = _make_actions(board, actor)
 
 	_expect(
-			not actions.bump(actor, Vector2i.RIGHT, false),
+			not actions.bump(actor, Vector2i.RIGHT),
 			"A blind actor's first bump into an adjacent hostile should only sense it.")
 	_expect(
 			target.is_touch_sensed_by(actor),
@@ -241,7 +241,7 @@ func _test_blind_actor_touch_senses_adjacent_hostile() -> void:
 			not actions.has_acted(),
 			"A blind actor's sensing bump should not spend the turn.")
 	_expect(
-			actions.bump(actor, Vector2i.RIGHT, false),
+			actions.bump(actor, Vector2i.RIGHT),
 			"A blind actor's second bump should attack by touch.")
 	_expect(
 			actions.has_acted(),

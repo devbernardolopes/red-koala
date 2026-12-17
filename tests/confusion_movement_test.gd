@@ -103,7 +103,7 @@ func _test_never_attempted_or_wall() -> void:
 		_actions.begin_turn(actor)
 		Journal.clear()
 		var labels_before: Array[String] = _floating_label_texts(_level)
-		_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+		_expect(_actions.bump(actor, Vector2i.RIGHT),
 				"A redirected bump should spend the action.")
 		_expect(_actions.has_acted(),
 				"A redirected bump should mark the action spent.")
@@ -137,11 +137,12 @@ func _test_pad_can_be_chosen() -> void:
 	_board.place(destination_pad, destination_tile)
 	_wall_around(centre, [Vector2i.DOWN])
 	_actions.begin_turn(actor)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A redirect onto a pad should spend the action.")
 	_expect(
-			_board.get_origin(actor) == destination_tile,
-			"The only candidate (the pad) should teleport the actor.")
+			_board.get_origin(actor) == centre + Vector2i.DOWN,
+			"The only candidate (the pad) should be stepped onto and "
+			+ "rest there: pads no longer teleport on arrival.")
 
 
 func _test_hole_can_be_chosen() -> void:
@@ -153,7 +154,7 @@ func _test_hole_can_be_chosen() -> void:
 	_board.place(hole, centre + Vector2i.DOWN)
 	_wall_around(centre, [Vector2i.DOWN])
 	_actions.begin_turn(actor)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A redirect onto a hole should spend the action.")
 	_expect(
 			_board.get_origin(actor) == centre + Vector2i.DOWN,
@@ -171,7 +172,7 @@ func _test_pushable_can_be_chosen() -> void:
 	_board.place(crate, centre + Vector2i.DOWN)
 	_wall_around(centre, [Vector2i.DOWN])
 	_actions.begin_turn(actor)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A redirect pushing a crate should spend the action.")
 	_expect(
 			_board.get_origin(actor) == centre + Vector2i.DOWN
@@ -190,7 +191,7 @@ func _test_only_foe_attacks() -> void:
 	_actions.begin_turn(actor)
 	Journal.clear()
 	var labels_before: Array[String] = _floating_label_texts(_level)
-	_expect(_actions.bump(actor, Vector2i.UP, false),
+	_expect(_actions.bump(actor, Vector2i.UP),
 			"A redirect attack should spend the action.")
 	_expect(
 			_board.get_origin(actor) == centre,
@@ -214,7 +215,7 @@ func _test_ally_can_be_attacked() -> void:
 	_wall_around(centre, [Vector2i.DOWN])
 	_actions.begin_turn(actor)
 	Journal.clear()
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A redirect attack on an ally should spend the action.")
 	_expect(
 			_board.get_origin(actor) == centre
@@ -233,7 +234,7 @@ func _test_invisible_candidates_need_to_see_invisible() -> void:
 	_actions.begin_turn(actor)
 	Journal.clear()
 	var labels_before: Array[String] = _floating_label_texts(_level)
-	_expect(not _actions.bump(actor, Vector2i.UP, false),
+	_expect(not _actions.bump(actor, Vector2i.UP),
 			"An invisible foe alone should leave the wall bump unspent.")
 	_expect(
 			not _actions.has_acted()
@@ -243,7 +244,7 @@ func _test_invisible_candidates_need_to_see_invisible() -> void:
 	actor.add_property(_see_invisible)
 	_actions.begin_turn(actor)
 	Journal.clear()
-	_expect(_actions.bump(actor, Vector2i.UP, false),
+	_expect(_actions.bump(actor, Vector2i.UP),
 			"With see-invisible the foe should become a candidate.")
 	_expect(
 			_board.get_origin(actor) == centre
@@ -261,7 +262,7 @@ func _test_blind_attacks_nothing() -> void:
 	_wall_around(centre, [Vector2i.RIGHT])
 	_actions.begin_turn(actor)
 	Journal.clear()
-	_expect(not _actions.bump(actor, Vector2i.UP, false),
+	_expect(not _actions.bump(actor, Vector2i.UP),
 			"A blind actor should get no attack redirect.")
 	_expect(
 			not _actions.has_acted()
@@ -278,7 +279,7 @@ func _test_no_candidates_moves_as_intended() -> void:
 	_actions.begin_turn(actor)
 	Journal.clear()
 	var labels_before: Array[String] = _floating_label_texts(_level)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"With no candidates the intended step should still happen.")
 	_expect(
 			_board.get_origin(actor) == centre + Vector2i.RIGHT
@@ -294,7 +295,7 @@ func _test_chance_zero_never_redirects() -> void:
 	_actions.confusion_chance = 0.0
 	_actions.begin_turn(actor)
 	var labels_before: Array[String] = _floating_label_texts(_level)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"At chance 0 the intended step should happen.")
 	_expect(
 			_board.get_origin(actor) == centre + Vector2i.RIGHT
@@ -352,7 +353,7 @@ func _test_bump_rolls_once() -> void:
 			"A seed whose single- and double-roll picks differ should exist.")
 	_actions._rng.seed = chosen_seed
 	_actions.begin_turn(actor)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"The seeded redirect bump should spend the action.")
 	_expect(
 			_board.get_origin(actor) == centre + candidates[expected_pick],

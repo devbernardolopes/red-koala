@@ -109,7 +109,7 @@ func _test_planning_and_keyboard_learning() -> void:
 
 	# Keyboard movement shares the touch-learning hook with click-to-move.
 	_expect(
-			not actions.bump(actor, Vector2i.RIGHT, false),
+			not actions.bump(actor, Vector2i.RIGHT),
 			"A blind keyboard bump into a wall should not move the actor.")
 	_expect(
 			not actions.has_acted(),

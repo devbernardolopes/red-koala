@@ -53,6 +53,7 @@ enum ConfirmationKind {
 	NONE,
 	ATTACK,
 	STAIRS,
+	TELEPORT_PAD,
 	HAZARD,
 	LOCK,
 	BREAK,
@@ -71,11 +72,11 @@ enum PathMoveKind {
 	PUSH,
 	TAKE_ITEMS,
 	STAIRS,
+	TELEPORT_PAD,
 }
 
 var _confirmation_kind: ConfirmationKind = ConfirmationKind.NONE
 var _confirmation_payload: Dictionary = {}
-var _confirmation_action_pending: bool = false
 var _path_move_active: bool = false
 var _path_move_actor: Entity = null
 var _path_move_kind: PathMoveKind = PathMoveKind.TILE
@@ -88,7 +89,6 @@ var _path_move_finishing_action: bool = false
 var _path_move_touch_retries: int = 0
 var _path_visible_hostiles: Array[Entity] = []
 var _path_move_take_stacks: Array[Item] = []
-var _path_prompt_stairs_at_destination: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
 enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM, THROW }
 var _aim_kind: AimKind = AimKind.RANGED
@@ -360,6 +360,8 @@ func _ready() -> void:
 			_on_attack_confirmation_requested)
 	turn_manager.actions.stairs_confirmation_requested.connect(
 			_on_stairs_confirmation_requested)
+	turn_manager.actions.teleport_pad_confirmation_requested.connect(
+			_on_teleport_pad_confirmation_requested)
 	turn_manager.actions.hazard_confirmation_requested.connect(
 			_on_hazard_confirmation_requested)
 	turn_manager.actions.lock_confirmation_requested.connect(
@@ -453,7 +455,7 @@ func _process_held_move(delta: float) -> void:
 	if dir == Vector2i.ZERO:
 		_cancel_held_move()
 		return
-	turn_manager.actions.bump(actor, dir, false)
+	turn_manager.actions.bump(actor, dir)
 	if not turn_manager.actions.has_acted():
 		_cancel_held_move()
 		return
@@ -533,14 +535,25 @@ func _unhandled_input(event: InputEvent) -> void:
 				and (mouse_event.button_index == MOUSE_BUTTON_LEFT
 						or mouse_event.button_index == MOUSE_BUTTON_RIGHT)):
 			if hud.has_confirmation():
-				if mouse_event.button_index == MOUSE_BUTTON_LEFT:
-					var pending_stairs_action: bool = (
-							_confirmation_kind == ConfirmationKind.STAIRS
-							and _confirmation_action_pending)
+				# A right double-click on the player's own tile enters ranged
+				# mode. Its first press opens the underfoot stairs/pad panel,
+				# so that panel (and only that kind) must not swallow the
+				# second press here. Other confirmation kinds keep their
+				# usual behaviour.
+				var right_double_click_own_tile: bool = (
+						mouse_event.button_index == MOUSE_BUTTON_RIGHT
+						and mouse_event.double_click
+						and (_confirmation_kind == ConfirmationKind.STAIRS
+								or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
+						and is_instance_valid(current_player_entity)
+						and board
+						and board.get_origin(current_player_entity)
+								== _world_tile_at_cursor())
+				if right_double_click_own_tile:
 					_dismiss_confirmation()
-					if pending_stairs_action:
-						if turn_manager:
-							turn_manager.on_player_action()
+					_enter_ranged_mode()
+				elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
+					_dismiss_confirmation()
 				get_viewport().set_input_as_handled()
 				return
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
@@ -555,6 +568,8 @@ func _unhandled_input(event: InputEvent) -> void:
 						and board.get_origin(current_player_entity) == clicked_tile):
 					if mouse_event.double_click:
 						_enter_ranged_mode()
+					else:
+						_open_underfoot_confirmation()
 					get_viewport().set_input_as_handled()
 					return
 				var clicked_target: Base = _visible_entity_at(clicked_tile)
@@ -580,17 +595,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				_confirmation_kind == ConfirmationKind.INTERACTION
 				and event.is_action_pressed(&"toggle_inventory"))
 		if _confirmation_should_dismiss(event) and not keep_interaction_open:
-			var stairs_confirmation: bool = (
-					_confirmation_kind == ConfirmationKind.STAIRS)
-			var pending_stairs_action: bool = (
-					stairs_confirmation and _confirmation_action_pending)
+			var underfoot_confirmation: bool = (
+					_confirmation_kind == ConfirmationKind.STAIRS
+					or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
 			_dismiss_confirmation()
-			if pending_stairs_action:
-				if turn_manager:
-					turn_manager.on_player_action()
-				get_viewport().set_input_as_handled()
-				return
-			if stairs_confirmation and event.is_action_pressed(&"use_stairs"):
+			if underfoot_confirmation and event.is_action_pressed(&"use_stairs"):
+				# Pressing the key again dismisses the panel instead of
+				# reopening it below.
 				get_viewport().set_input_as_handled()
 				return
 	if hud.handle_input(event):
@@ -627,10 +638,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"use_stairs"):
-		var stairs: Stairs = _stairs_at(current_player_entity)
-		if stairs and turn_manager and turn_manager.actions:
-			turn_manager.actions.request_stairs_confirmation(
-					current_player_entity, stairs)
+		_open_underfoot_confirmation()
 		get_viewport().set_input_as_handled()
 		return
 	# The contextual interact action drinks from flasks or equips items.
@@ -735,7 +743,6 @@ func _cancel_path_move() -> void:
 	_path_move_touch_retries = 0
 	_path_visible_hostiles.clear()
 	_path_move_take_stacks.clear()
-	_path_prompt_stairs_at_destination = false
 
 
 func _on_camera_recenter_requested() -> void:
@@ -793,8 +800,6 @@ func _start_path_move(
 	_path_move_direction = Vector2i.ZERO
 	_path_move_kind = PathMoveKind.TILE
 	_path_move_touch_retries = 0
-	_path_prompt_stairs_at_destination = (
-			_visible_stairs_at(destination) != null)
 	_path_visible_hostiles.clear()
 	_path_move_take_stacks.clear()
 	if turn_manager.perception:
@@ -802,7 +807,6 @@ func _start_path_move(
 				turn_manager.perception.visible_hostiles(actor))
 	if has_interaction_target:
 		_path_move_kind = PathMoveKind.INTERACTION
-		_path_prompt_stairs_at_destination = false
 	elif (target is Entity
 			or (target and not target is Stairs and not target.walkable)):
 		if target is Crate:
@@ -829,22 +833,27 @@ func _handle_world_double_click(tile: Vector2i) -> void:
 	if _visible_entity_at(tile):
 		_start_path_move(tile)
 		return
-	var stairs: Stairs = _visible_stairs_at(tile)
-	if stairs:
-		_start_path_move(tile)
-		if _path_move_active:
-			_path_move_kind = PathMoveKind.STAIRS
-			_path_move_target = stairs
-			_path_prompt_stairs_at_destination = false
-		return
 	var items: Array[Item] = _visible_items_at(tile)
 	if not items.is_empty():
 		_start_path_move(tile)
 		if _path_move_active:
 			_path_move_kind = PathMoveKind.TAKE_ITEMS
 			_path_move_target = null
-			_path_prompt_stairs_at_destination = false
 			_path_move_take_stacks = _item_stack_representatives(items)
+		return
+	var stairs: Stairs = _visible_stairs_at(tile)
+	if stairs:
+		_start_path_move(tile)
+		if _path_move_active:
+			_path_move_kind = PathMoveKind.STAIRS
+			_path_move_target = stairs
+		return
+	var pad: TeleportPad = _usable_teleport_pad_at(tile)
+	if pad:
+		_start_path_move(tile)
+		if _path_move_active:
+			_path_move_kind = PathMoveKind.TELEPORT_PAD
+			_path_move_target = pad
 		return
 	if (is_instance_valid(current_player_entity) and board
 			and board.get_origin(current_player_entity) == tile):
@@ -867,7 +876,8 @@ func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 	if board and board.get_origin(current_player_entity) == tile:
 		return
 	if target is Entity:
-		_start_path_move(tile)
+		# Right-clicking another entity does nothing for now: no approach,
+		# no attack prompt. It will open an Action panel in a later phase.
 		return
 	if target.get_interaction_choices(current_player_entity).is_empty():
 		return
@@ -896,6 +906,42 @@ func _visible_stairs_at(tile: Vector2i) -> Stairs:
 		if (element is Stairs and element.visible and not element.concealed):
 			return element as Stairs
 	return null
+
+
+## A teleport pad the player can explicitly use on [param tile]: visible,
+## not concealed, and ready to teleport. Inactive or unlinked pads are
+## plain floor and never returned.
+func _usable_teleport_pad_at(tile: Vector2i) -> TeleportPad:
+	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
+		return null
+	for element: Base in board.get_elements_at(tile):
+		if (element is TeleportPad and element.visible and not element.concealed
+				and (element as TeleportPad).would_teleport()):
+			return element as TeleportPad
+	return null
+
+
+## Opens the Action panel for whatever explicit-use feature (stairs first,
+## then a usable teleport pad) the current player stands on, if any. Used by
+## the [code]use_stairs[/code] key and a single right-click on the player's
+## own tile.
+func _open_underfoot_confirmation() -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	var stairs: Stairs = _stairs_at(current_player_entity)
+	if stairs:
+		turn_manager.actions.request_stairs_confirmation(
+				current_player_entity, stairs)
+		return
+	if not board:
+		return
+	var pad: TeleportPad = _usable_teleport_pad_at(
+			board.get_origin(current_player_entity))
+	if pad:
+		turn_manager.actions.request_teleport_pad_confirmation(
+				current_player_entity, pad)
 
 
 func _visible_items_at(tile: Vector2i) -> Array[Item]:
@@ -949,8 +995,8 @@ func _configure_push_target(actor: Entity, crate: Crate) -> bool:
 	var visible_tiles: Dictionary[Vector2i, bool] = _visible_tiles_for(actor)
 	var known_blocked_modes: Dictionary[Vector2i, int] = _known_blocked_modes_for()
 	var path_options: PathOptions = _path_options_for(actor)
-	# Arriving on the pad would teleport the pusher before the push, so the
-	# stand tile must never be exempt.
+	# The stand tile is a route endpoint like any other: route around
+	# avoided elements instead of exempting it.
 	path_options.exempt_destination = false
 	var crate_origin: Vector2i = board.get_origin(crate)
 	var best_path: Array[Vector2i] = []
@@ -1023,9 +1069,10 @@ func _process_path_move(delta: float) -> void:
 	if _has_new_visible_hostile(actor):
 		_cancel_path_move()
 		return
-	if (_path_move_kind == PathMoveKind.STAIRS
+	if ((_path_move_kind == PathMoveKind.STAIRS
+			or _path_move_kind == PathMoveKind.TELEPORT_PAD)
 			and board.get_origin(actor) == _path_move_destination):
-		_use_path_stairs(actor, _path_move_target as Stairs)
+		_use_path_destination_feature(actor)
 		return
 	_path_move_cooldown -= delta
 	if _path_move_cooldown > 0.0:
@@ -1041,16 +1088,10 @@ func _process_path_move(delta: float) -> void:
 	var from_origin: Vector2i = board.get_origin(actor)
 	var finish_action: bool = _path_move_finishing_action
 	var next_origin: Vector2i = from_origin + direction
-	var prompt_stairs: bool = (
-			_path_prompt_stairs_at_destination
-			and _path_move_kind != PathMoveKind.STAIRS
-			and _path_move_kind != PathMoveKind.INTERACTION
-			and _path_move_kind != PathMoveKind.TAKE_ITEMS
-			and next_origin == _path_move_destination)
 	var allow_interaction_prompts: bool = (
 			next_origin == _path_move_destination)
 	turn_manager.actions.bump(
-			actor, direction, prompt_stairs, false, allow_interaction_prompts,
+			actor, direction, false, allow_interaction_prompts,
 			_path_move_kind == PathMoveKind.INTERACTION)
 	if hud.has_confirmation():
 		_cancel_path_move()
@@ -1074,9 +1115,10 @@ func _process_path_move(delta: float) -> void:
 	var moved: bool = board.get_origin(actor) != from_origin
 	var moved_to_unexpected_origin: bool = (
 			moved and board.get_origin(actor) != next_origin)
-	if (_path_move_kind == PathMoveKind.STAIRS and moved
+	if ((_path_move_kind == PathMoveKind.STAIRS
+			or _path_move_kind == PathMoveKind.TELEPORT_PAD) and moved
 			and board.get_origin(actor) == _path_move_destination):
-		_use_path_stairs(actor, _path_move_target as Stairs)
+		_use_path_destination_feature(actor)
 		return
 	var attacked: bool = turn_manager.actions.last_attack_killed or not moved
 	var redirected: bool = turn_manager.actions.last_move_redirected
@@ -1087,12 +1129,35 @@ func _process_path_move(delta: float) -> void:
 	_path_move_cooldown = HeldMove.REPEAT_INTERVAL
 
 
+## Uses whichever explicit-use feature a STAIRS or TELEPORT_PAD path move
+## arrived on, with no panel, then ends the path.
+func _use_path_destination_feature(actor: Entity) -> void:
+	match _path_move_kind:
+		PathMoveKind.STAIRS:
+			_use_path_stairs(actor, _path_move_target as Stairs)
+		PathMoveKind.TELEPORT_PAD:
+			_use_path_teleport_pad(actor, _path_move_target as TeleportPad)
+		_:
+			_cancel_path_move()
+
+
 func _use_path_stairs(actor: Entity, stairs: Stairs) -> void:
 	if not turn_manager or not turn_manager.actions or not is_instance_valid(stairs):
 		_cancel_path_move()
 		return
 	var used_stairs: bool = turn_manager.actions.use_stairs(actor, stairs)
 	var action_taken: bool = used_stairs or turn_manager.actions.has_acted()
+	_cancel_path_move()
+	if action_taken:
+		turn_manager.on_player_action()
+
+
+func _use_path_teleport_pad(actor: Entity, pad: TeleportPad) -> void:
+	if not turn_manager or not turn_manager.actions or not is_instance_valid(pad):
+		_cancel_path_move()
+		return
+	var used_pad: bool = turn_manager.actions.use_teleport_pad(actor, pad)
+	var action_taken: bool = used_pad or turn_manager.actions.has_acted()
 	_cancel_path_move()
 	if action_taken:
 		turn_manager.on_player_action()
@@ -1260,8 +1325,8 @@ func _is_blind_actor(actor: Entity) -> bool:
 
 ## Path options for an actor's known and visible board state. Harmful terrain is
 ## avoided, and unreachable destinations fall back to the closest reachable
-## tile. Playable actors also route around avoided elements such as teleport
-## pads. A blind actor instead plans from memory alone: no known-tile limit,
+## tile. Playable actors also route around avoided elements such as known
+## holes. A blind actor instead plans from memory alone: no known-tile limit,
 ## unseen tiles are assumed open unless a remembered blocker says otherwise,
 ## so a click-to-move can target any tile without leaking the real board.
 func _path_options_for(actor: Entity) -> PathOptions:
@@ -1751,7 +1816,6 @@ func _dismiss_confirmation() -> void:
 	hud.dismiss_confirmation()
 	_confirmation_kind = ConfirmationKind.NONE
 	_confirmation_payload.clear()
-	_confirmation_action_pending = false
 
 
 func _on_attack_confirmation_requested(attacker: Entity, target: Entity) -> void:
@@ -1759,7 +1823,6 @@ func _on_attack_confirmation_requested(attacker: Entity, target: Entity) -> void
 		return
 	_confirmation_kind = ConfirmationKind.ATTACK
 	_confirmation_payload = {"attacker": attacker, "target": target}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	hud.show_choices(target.get_display_name(), [
 		{"text": "Attack", "meta": true},
@@ -1772,14 +1835,24 @@ func _on_stairs_confirmation_requested(entity: Entity, stairs: Stairs) -> void:
 		return
 	_confirmation_kind = ConfirmationKind.STAIRS
 	_confirmation_payload = {"entity": entity, "stairs": stairs}
-	_confirmation_action_pending = (
-			turn_manager and turn_manager.actions
-			and turn_manager.actions.has_acted())
 	_cancel_held_move()
 	var action: String = (
 			"Climb" if stairs.direction == Helper.StairsDirection.UP else "Descend")
 	hud.show_choices(stairs.get_display_name(), [
 		{"text": action, "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
+
+
+func _on_teleport_pad_confirmation_requested(entity: Entity,
+		pad: TeleportPad) -> void:
+	if entity != current_player_entity or not is_instance_valid(pad):
+		return
+	_confirmation_kind = ConfirmationKind.TELEPORT_PAD
+	_confirmation_payload = {"entity": entity, "pad": pad}
+	_cancel_held_move()
+	hud.show_choices(pad.get_display_name(), [
+		{"text": "Teleport", "meta": true},
 		{"text": "Cancel", "meta": false},
 	], false)
 
@@ -1793,7 +1866,6 @@ func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 		"entity": entity,
 		"direction": direction,
 	}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	hud.show_choices(terrain_name, [
 		{"text": "Step in", "meta": true},
@@ -1806,7 +1878,6 @@ func _on_lock_confirmation_requested(entity: Entity, target: Base) -> void:
 		return
 	_confirmation_kind = ConfirmationKind.LOCK
 	_confirmation_payload = {"entity": entity, "target": target}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	hud.show_choices(target.get_display_name(), [
 		{"text": "Unlock", "meta": true},
@@ -1819,7 +1890,6 @@ func _on_break_confirmation_requested(entity: Entity, target: Base) -> void:
 		return
 	_confirmation_kind = ConfirmationKind.BREAK
 	_confirmation_payload = {"entity": entity, "target": target}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	hud.show_choices(target.get_display_name(), [
 		{"text": "Break", "meta": true},
@@ -1833,7 +1903,6 @@ func _on_terrain_break_confirmation_requested(entity: Entity,
 		return
 	_confirmation_kind = ConfirmationKind.TERRAIN_BREAK
 	_confirmation_payload = {"entity": entity, "cell": cell}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	var terrain: TerrainData = board.get_terrain(cell) if board else null
 	hud.show_choices(terrain.name if terrain else "Terrain", [
@@ -1849,7 +1918,6 @@ func _on_interaction_choices_requested(
 		return
 	_confirmation_kind = ConfirmationKind.INTERACTION
 	_confirmation_payload = {"entity": entity, "target": target}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	hud.show_choices(target.get_display_name(), choices)
 
@@ -1874,7 +1942,6 @@ func _on_scroll_target_requested(entity: Entity, scroll_item: Item,
 		"scroll": scroll_item,
 		"candidates": candidates,
 	}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	var rows: Array[Dictionary] = []
 	for candidate_index: int in candidates.size():
@@ -1921,7 +1988,6 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 	var accepted: bool = choice is bool and bool(choice)
 	var kind: ConfirmationKind = _confirmation_kind
 	var payload: Dictionary = _confirmation_payload.duplicate()
-	var action_pending: bool = _confirmation_action_pending
 	if kind == ConfirmationKind.INTERACTION:
 		var interaction_actor: Entity = payload.get("entity") as Entity
 		if (not is_instance_valid(interaction_actor) or not turn_manager
@@ -2074,7 +2140,7 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if (not is_instance_valid(entity) or entity.is_dead
 				or not turn_manager or not turn_manager.actions):
 			return
-		if turn_manager.actions.bump(entity, direction, false, true):
+		if turn_manager.actions.bump(entity, direction, true):
 			turn_manager.on_player_action()
 		return
 	if kind == ConfirmationKind.LOCK:
@@ -2110,6 +2176,18 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if turn_manager.actions.break_terrain(entity, cell):
 			turn_manager.on_player_action()
 		return
+	if kind == ConfirmationKind.TELEPORT_PAD:
+		if not accepted:
+			return
+		var pad_entity: Entity = payload.get("entity") as Entity
+		var pad: TeleportPad = payload.get("pad") as TeleportPad
+		if (not is_instance_valid(pad_entity) or pad_entity.is_dead
+				or not is_instance_valid(pad)
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.use_teleport_pad(pad_entity, pad):
+			turn_manager.on_player_action()
+		return
 	if kind != ConfirmationKind.STAIRS:
 		return
 	if accepted:
@@ -2122,8 +2200,6 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		elif turn_manager.actions.use_stairs(entity, stairs):
 			turn_manager.on_player_action()
 			return
-	if action_pending and turn_manager:
-		turn_manager.on_player_action()
 
 
 func _stairs_at(entity: Entity) -> Stairs:
@@ -2303,7 +2379,6 @@ func _request_equip(entity: Entity, item: Item) -> void:
 		return
 	_confirmation_kind = ConfirmationKind.EQUIP_SLOT
 	_confirmation_payload = {"entity": entity, "item": item}
-	_confirmation_action_pending = false
 	_cancel_held_move()
 	var rows: Array[Dictionary] = []
 	for slot: AnatomyData in slot_choices:
@@ -2370,7 +2445,6 @@ func _on_item_menu_requested(items: Array[Item], source: StringName) -> void:
 		"items": valid_items,
 		"source": source,
 	}
-	_confirmation_action_pending = false
 	hud.show_choices(representative.get_panel_name(), choices)
 
 

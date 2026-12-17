@@ -1,7 +1,8 @@
 extends Node
 
-## Path avoidance tests: playable movers route around active teleport pads while
-## monsters keep their old routes.
+## Path tests for teleport pads: pads are ordinary floor now. Playable (and
+## monster) movers route straight across them, a plain click onto a pad
+## rests there, and only an explicit double-click use (or panel use) teleports.
 
 class OpenPathTestUniverse:
 	extends Universe
@@ -34,7 +35,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
-	_test_detour_and_default()
+	_test_pads_are_ordinary_floor()
 	_test_destination_is_pad()
 	_test_only_route_crosses_pad()
 	_test_pads_that_do_nothing()
@@ -56,7 +57,7 @@ func _finish(exit_code: int) -> void:
 	get_tree().quit(exit_code)
 
 
-func _test_detour_and_default() -> void:
+func _test_pads_are_ordinary_floor() -> void:
 	var board: Board = _new_board()
 	var actor: Entity = _make_actor(Vector2i.ZERO, true)
 	board.place(actor, Vector2i.ZERO)
@@ -75,14 +76,14 @@ func _test_detour_and_default() -> void:
 			"The default route should reach the destination.")
 
 	var options: PathOptions = _avoid_options()
-	var detour: Array[Vector2i] = board.find_path(
+	var crossing: Array[Vector2i] = board.find_path(
 			actor, Vector2i(4, 0), Helper.MoveMode.WALK, options)
 	_expect(
-			not detour.has(Vector2i(2, 0)),
-			"An avoiding route should never contain the pad.")
+			crossing.has(Vector2i(2, 0)),
+			"A pad is ordinary floor: even an avoiding route crosses it.")
 	_expect(
-			detour.back() == Vector2i(4, 0),
-			"An avoiding route should still reach the destination.")
+			crossing.back() == Vector2i(4, 0),
+			"The crossing route should still reach the destination.")
 	_free_board(board, [actor, pad, pad_destination])
 
 
@@ -104,9 +105,11 @@ func _test_destination_is_pad() -> void:
 	var path: Array[Vector2i] = board.find_path(
 			actor, Vector2i(2, 0), Helper.MoveMode.WALK, _avoid_options())
 	_expect(path.back() == Vector2i(2, 0), "A clicked pad should be entered.")
+	var beyond: Array[Vector2i] = board.find_path(
+			actor, Vector2i(5, 0), Helper.MoveMode.WALK, _avoid_options())
 	_expect(
-			not path.has(Vector2i(4, 0)),
-			"A destination pad should not make other pads enterable.")
+			beyond.has(Vector2i(2, 0)) and beyond.has(Vector2i(4, 0)),
+			"Pads along the way are ordinary floor, destination or not.")
 	_free_board(
 			board, [actor, pad, pad_destination, other_pad, other_destination])
 
@@ -130,17 +133,14 @@ func _test_only_route_crosses_pad() -> void:
 	elements.append_array(walls)
 
 	var options: PathOptions = _avoid_options()
-	var blocked: Array[Vector2i] = board.find_path(
+	var path: Array[Vector2i] = board.find_path(
 			actor, Vector2i(3, 0), Helper.MoveMode.WALK, options)
 	_expect(
-			blocked.is_empty(),
-			"A route that must cross the pad should not exist.")
-	options.allow_partial = true
-	var partial: Array[Vector2i] = board.find_path(
-			actor, Vector2i(3, 0), Helper.MoveMode.WALK, options)
+			path.has(Vector2i(2, 0)),
+			"A route that must cross the pad should go straight over it.")
 	_expect(
-			partial == [Vector2i(1, 0)],
-			"Partial routing should stop on the tile before the pad.")
+			path.back() == Vector2i(3, 0),
+			"The crossing route should reach the destination past the pad.")
 	_free_board(board, elements)
 
 
@@ -164,13 +164,13 @@ func _test_pads_that_do_nothing() -> void:
 			actor, Vector2i(4, 0), Helper.MoveMode.WALK, options)
 	_expect(
 			inactive_path.has(Vector2i(2, 0)),
-			"An inactive pad should not be avoided.")
+			"An inactive pad should be crossed like ordinary floor.")
 	var destinationless_path: Array[Vector2i] = board.find_path(
 			destinationless_actor, Vector2i(4, 2), Helper.MoveMode.WALK,
 			options)
 	_expect(
 			destinationless_path.has(Vector2i(2, 2)),
-			"A pad without a destination should not be avoided.")
+			"A pad without a destination should be crossed like floor.")
 	_free_board(
 			board, [actor, inactive_pad, inactive_destination,
 					destinationless_actor, destinationless_pad])
@@ -200,12 +200,12 @@ func _test_concealed_pad() -> void:
 			player, Vector2i(4, 0), Helper.MoveMode.WALK, options)
 	_expect(
 			player_path.has(Vector2i(2, 0)),
-			"A concealed pad should be ignored for a playable mover.")
+			"A concealed pad should be crossed like ordinary floor.")
 	var monster_path: Array[Vector2i] = board.find_path(
 			monster, Vector2i(4, 2), Helper.MoveMode.WALK, options)
 	_expect(
-			not monster_path.has(Vector2i(2, 2)),
-			"A concealed pad should still be avoided for a monster with the flag.")
+			monster_path.has(Vector2i(2, 2)),
+			"A concealed pad should be crossed by a monster with the flag.")
 	_free_board(
 			board, [player, player_pad, player_destination,
 					monster, monster_pad, monster_destination])
@@ -227,8 +227,8 @@ func _test_adjacent_stand_tile() -> void:
 			actor, target, Helper.MoveMode.WALK, _avoid_options())
 	_expect(not path.is_empty(), "An adjacent stand tile should still exist.")
 	_expect(
-			not path.has(Vector2i(1, 0)),
-			"A stand tile occupied by a pad should not be chosen.")
+			path.has(Vector2i(1, 0)),
+			"A stand tile on a pad is ordinary floor and may be chosen.")
 	_free_board(board, [actor, pad, pad_destination, target])
 
 
@@ -257,8 +257,8 @@ func _test_multi_tile_mover() -> void:
 			overlaps_pad = true
 			break
 	_expect(
-			not overlaps_pad,
-			"A multi-tile mover should avoid a pad under any footprint cell.")
+			overlaps_pad,
+			"A multi-tile mover should cross a pad under any footprint cell.")
 	_free_board(board, [actor, pad, pad_destination])
 
 
@@ -314,7 +314,7 @@ func _test_click_paths_with_universe() -> void:
 	_run_path_move(universe)
 	_expect(
 			board.get_origin(actor) == Vector2i(5, 0),
-			"A click path should walk around a pad to the clicked tile.")
+			"A click path should walk straight over a pad to the clicked tile.")
 	_expect(
 			not universe._path_move_active,
 			"A click path should finish at its destination.")
@@ -322,12 +322,39 @@ func _test_click_paths_with_universe() -> void:
 	universe._start_path_move(Vector2i(2, 0))
 	_run_path_move(universe)
 	_expect(
+			board.get_origin(actor) == Vector2i(2, 0),
+			"Clicking the pad itself should rest on it, never teleport.")
+	_expect(
+			not universe._path_move_active,
+			"The path move should end cleanly on arrival.")
+
+	universe._handle_world_double_click(Vector2i(2, 0))
+	_expect(
+			universe._path_move_active
+			and universe._path_move_kind == Universe.PathMoveKind.TELEPORT_PAD
+			and universe._path_move_target == pad,
+			"Double-clicking the pad underfoot should start a pad-use path.")
+	_run_path_move(universe)
+	_expect(
 			board.get_origin(actor) == Vector2i(7, 0),
-			"Clicking the pad itself should still teleport the player.")
+			"Double-clicking the pad underfoot should use it and teleport.")
 	_expect(
 			not universe._path_move_active
 			and universe._path_move_destination == Vector2i.ZERO,
 			"The path move should end cleanly after teleporting.")
+
+	universe._handle_world_double_click(Vector2i(2, 0))
+	_expect(
+			universe._path_move_active
+			and universe._path_move_kind == Universe.PathMoveKind.TELEPORT_PAD,
+			"Double-clicking a distant pad should start a pad-use path.")
+	_run_path_move(universe)
+	_expect(
+			board.get_origin(actor) == Vector2i(7, 0),
+			"A distant pad double-click should walk there and use it.")
+	_expect(
+			not universe._path_move_active,
+			"The distant pad path should finish after teleporting.")
 
 	Journal.speaker = previous_speaker
 	universe.hud.free()

@@ -1,8 +1,10 @@
 extends Node
 
-## Teleport pads: a blocked destination leaves the element on the source
-## pad. Entities get BLOCKED feedback and a journal line for the move they
-## already spent; crates and items stay quietly.
+## Teleport pads are explicit-use only: stepping, pushing or dropping onto a
+## pad just rests there. [method EntityActions.use_teleport_pad] teleports a
+## playable entity standing on the pad; a blocked destination refuses for
+## free with BLOCKED feedback, a success spends one action, and inactive
+## pads give no feedback at all.
 
 var failures: PackedStringArray = []
 
@@ -65,17 +67,36 @@ func _test_blocked_teleport_pad() -> void:
 			"Stepping onto the source pad should still spend the move.")
 	_expect(
 			actions.has_acted(),
-			"The step onto a blocked pad should spend exactly one action.")
+			"The step onto the pad should spend exactly one action.")
 	_expect(
 			board.get_origin(actor) == Vector2i.RIGHT,
-			"The actor should stay on the source pad when blocked.")
+			"The actor should rest on the source pad when arriving.")
+	_expect(
+			_label_count(level) == 0,
+			"Arriving on a pad should show no BLOCKED label.")
+	_expect(
+			not _journal_has_blocked(),
+			"Arriving on a pad should not journal a block.")
+
+	# Using the blocked pad refuses for free, with the BLOCKED feedback.
+	actions.begin_turn(actor)
+	_expect(
+			not actions.use_teleport_pad(actor, pad_a),
+			"Using a blocked pad should be refused.")
+	_expect(
+			not actions.has_acted(),
+			"A blocked pad should spend no turn.")
+	_expect(
+			board.get_origin(actor) == Vector2i.RIGHT,
+			"A blocked use should leave the actor on the source pad.")
 	_expect(
 			_label_count(level) == 1,
-			"A blocked entity should show one BLOCKED label.")
+			"A blocked pad use should show one BLOCKED label.")
 	_expect(
 			_journal_has_blocked(),
-			"A blocked entity should journal the blocked portal.")
+			"A blocked pad use should journal the blocked portal.")
 	var journal_after_blocked: int = Journal.entries.size()
+	var labels_after_blocked: int = _label_count(level)
 
 	_expect(
 			not pad_b.teleport(crate),
@@ -84,7 +105,8 @@ func _test_blocked_teleport_pad() -> void:
 			board.get_origin(crate) == Vector2i(3, 0),
 			"A refused crate should stay where it was.")
 	_expect(
-			_label_count(level) == 1 and Journal.entries.size() == journal_after_blocked,
+			_label_count(level) == labels_after_blocked
+			and Journal.entries.size() == journal_after_blocked,
 			"A refused crate should show no label and no journal line.")
 
 	_expect(
@@ -94,9 +116,12 @@ func _test_blocked_teleport_pad() -> void:
 			board.get_origin(item) == Vector2i.RIGHT,
 			"A refused item should stay on the source pad.")
 	_expect(
-			_label_count(level) == 1 and Journal.entries.size() == journal_after_blocked,
+			_label_count(level) == labels_after_blocked
+			and Journal.entries.size() == journal_after_blocked,
 			"A refused item should show no label and no journal line.")
 
+	# With the crate gone, stepping back onto the pad still rests there;
+	# only the explicit use teleports, spending exactly one action.
 	Journal.clear()
 	board.move_element(crate, Vector2i(5, 0))
 	actions.begin_turn(actor)
@@ -107,25 +132,50 @@ func _test_blocked_teleport_pad() -> void:
 	_expect(
 			actions.move(actor, Vector2i.RIGHT),
 			"The actor should step onto the source pad again.")
-	board.sync_from_position(actor)
+	_expect(
+			board.get_origin(actor) == Vector2i.RIGHT,
+			"The actor should rest on the source pad instead of teleporting.")
+	actions.begin_turn(actor)
+	_expect(
+			actions.use_teleport_pad(actor, pad_a),
+			"Using the free pad should teleport the actor.")
+	_expect(
+			actions.has_acted()
+			and actions.last_cost == TurnManager.ACTION_COST,
+			"A successful pad use should spend exactly one action.")
 	_expect(
 			board.get_origin(actor) == Vector2i(3, 0),
-			"With the crate gone, the pad should teleport as before.")
+			"The actor should arrive on the destination pad.")
 	_expect(
-			_label_count(level) == 1,
-			"A successful teleport should show no BLOCKED label.")
+			_label_count(level) == labels_after_blocked,
+			"A successful pad use should show no BLOCKED label.")
 	_expect(
 			not _journal_has_blocked(),
-			"A successful teleport should not journal a block.")
+			"A successful pad use should not journal a block.")
 	Journal.clear()
+
+	# A dropped item rests on the pad it lands on. It starts unparented, as
+	# a carried item would be.
+	var dropped_item: Item = Item.new()
+	var dropped_data: ItemData = ItemData.new()
+	dropped_data.name = "Token"
+	dropped_item.data = dropped_data
+	actor.inventory.append(dropped_item)
+	actions.begin_turn(actor)
+	_expect(
+			actions.drop(actor, dropped_item),
+			"Dropping an item while standing on a pad should succeed.")
+	_expect(
+			board.get_origin(dropped_item) == Vector2i(3, 0),
+			"A dropped item should rest on the pad, never teleport.")
 
 	# A walkable item on the destination does not block.
 	board.move_element(item, Vector2i(3, 0))
 	board.place(actor, Vector2i.RIGHT)
+	actions.begin_turn(actor)
 	_expect(
-			pad_a.teleport(actor),
-			"A walkable item on the destination should not block.")
-	board.sync_from_position(actor)
+			actions.use_teleport_pad(actor, pad_a),
+			"A walkable item on the destination should not block use.")
 	_expect(
 			board.get_origin(actor) == Vector2i(3, 0),
 			"The actor should arrive sharing the destination with the item.")
@@ -143,12 +193,36 @@ func _test_blocked_teleport_pad() -> void:
 	_expect(
 			not pad_a.teleport(actor),
 			"An inactive source pad should refuse to teleport.")
+	actions.begin_turn(actor)
+	_expect(
+			not actions.use_teleport_pad(actor, pad_a)
+			and not actions.has_acted(),
+			"Using an inactive pad should refuse and spend nothing.")
 	_expect(
 			_label_count(level) == labels_before_inactive
 			and Journal.entries.size() == journal_before_inactive,
 			"An inactive pad should give no BLOCKED feedback.")
 	pad_a.active = true
 	Journal.clear()
+
+	# A pushed crate rests on the pad it lands on.
+	var pad_e: TeleportPad = _make_pad(level, board, Vector2i(2, 4))
+	var pad_f: TeleportPad = _make_pad(level, board, Vector2i(5, 4))
+	pad_e.destination = pad_f
+	pad_f.destination = pad_e
+	var pushed_crate: Crate = Crate.new()
+	pushed_crate.walkable = false
+	pushed_crate.pushable = true
+	level.add_child(pushed_crate)
+	board.place(pushed_crate, Vector2i(1, 4))
+	board.place(actor, Vector2i(0, 4))
+	actions.begin_turn(actor)
+	_expect(
+			actions.move(actor, Vector2i.RIGHT),
+			"Pushing a crate should spend the move.")
+	_expect(
+			board.get_origin(pushed_crate) == Vector2i(2, 4),
+			"A pushed crate should rest on the pad, never teleport.")
 
 	# Move modes follow the entity: phasing passes a wall, walking does not.
 	var wall: Wall = Wall.new()
@@ -169,22 +243,46 @@ func _test_blocked_teleport_pad() -> void:
 			pad_a.can_teleport(phasing),
 			"A wall on the destination should not block a phasing entity.")
 
+	# Non-playable entities rest on pads and cannot use them.
+	var pad_c: TeleportPad = _make_pad(level, board, Vector2i(1, 2))
+	var pad_d: TeleportPad = _make_pad(level, board, Vector2i(4, 2))
+	pad_c.destination = pad_d
+	pad_d.destination = pad_c
+	actions.begin_turn(walker)
+	_expect(
+			actions.move(walker, Vector2i.RIGHT),
+			"A non-playable entity should step onto a pad.")
+	_expect(
+			board.get_origin(walker) == Vector2i(1, 2),
+			"A non-playable entity should rest on the pad.")
+	_expect(
+			pad_c.can_teleport(walker),
+			"The destination is free for the non-playable entity.")
+	actions.begin_turn(walker)
+	_expect(
+			not actions.use_teleport_pad(walker, pad_c)
+			and not actions.has_acted(),
+			"Only playable entities can use pads.")
+	_expect(
+			board.get_origin(walker) == Vector2i(1, 2),
+			"A refused non-playable entity should stay on the pad.")
+
 	# Multi-tile movers land on the origin the board derives from the
 	# destination position, and that footprint is what gets checked.
 	board.unregister(wall)
 	wall.free()
-	var big: Entity = _make_entity(level, false)
+	var big: Entity = _make_entity(level, true)
 	big.tile_size = 2
-	board.place(big, Vector2i(0, 3))
+	board.place(big, Vector2i.RIGHT)
 	var expected_origin: Vector2i = Board.world_to_origin(
 			pad_b.position, big.tile_size)
 	_expect(
 			pad_a.can_teleport(big),
 			"A free two-tile destination should accept a big entity.")
+	actions.begin_turn(big)
 	_expect(
-			pad_a.teleport(big),
-			"A big entity should teleport onto a free destination.")
-	board.sync_from_position(big)
+			actions.use_teleport_pad(big, pad_a),
+			"A big playable entity should use a free pad.")
 	_expect(
 			board.get_origin(big) == expected_origin,
 			"A big entity should land on the board-derived origin.")

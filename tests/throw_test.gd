@@ -463,8 +463,9 @@ func _test_teleport_pad_landing() -> void:
 	Journal.clear()
 	_expect(_actions.throw_item(actor, dagger, Vector2i(3, 360)),
 			"Throwing onto a teleport pad should succeed.")
-	_expect(_board.get_origin(dagger) == Vector2i(8, 360),
-			"A thrown item landing on a pad should teleport like a drop.")
+	_expect(_board.get_origin(dagger) == Vector2i(3, 360),
+			"A thrown item landing on a pad should rest on it: pads no "
+			+ "longer teleport items on arrival.")
 
 
 func _test_throw_aim() -> void:

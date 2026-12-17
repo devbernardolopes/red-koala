@@ -14,17 +14,16 @@ func _ready() -> void:
 	super._ready()
 
 
-## Whether stepping on this pad would teleport an element: it is active and has
-## a destination. An inactive or dangling pad does nothing when stepped on.
+## Whether using this pad would teleport an element: it is active and has a
+## destination. An inactive or dangling pad is ordinary floor. Pads never
+## trigger on their own: only an explicit use ([method
+## EntityActions.use_teleport_pad]) teleports, so pathfinding treats pads as
+## plain floor like any other decal.
 func would_teleport() -> bool:
 	return active and is_instance_valid(destination)
 
 
-func is_avoided_by_pathing(_mover: Entity) -> bool:
-	return would_teleport()
-
-
-## Whether [param element] stepping on this pad would actually arrive: the
+## Whether using this pad would actually arrive for [param element]: the
 ## pad would teleport, and the destination footprint is free for the element
 ## under its own move mode ([method Entity.get_move_mode] for entities,
 ## WALK otherwise). Walkable elements (items, decals, pads) never block;
@@ -70,7 +69,9 @@ func _destination_board(mover: Base) -> Board:
 ## nothing when this pad would not teleport or the destination is blocked;
 ## an entity refused that way is told with a BLOCKED label and a journal
 ## line, while crates and items simply stay put. Callers re-read the
-## element's origin afterwards either way.
+## element's origin afterwards either way. Nothing calls this on arrival
+## any more; the player-facing entry point is [method
+## EntityActions.use_teleport_pad], which validates the actor first.
 func teleport(element: Node2D) -> bool:
 	if not element:
 		return false

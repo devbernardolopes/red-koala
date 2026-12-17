@@ -349,7 +349,7 @@ func _test_crates_prompts_and_pathing() -> void:
 			and hazard_requests[0]["direction"] == Vector2i.RIGHT,
 			"The hole prompt should reuse the hazard flow with its label.")
 	_expect(
-			actions.bump(actor, Vector2i.RIGHT, false, true)
+			actions.bump(actor, Vector2i.RIGHT, true)
 			and actor.trapped_in == prompt_hole,
 			"Confirming the prompt should step in and fall.")
 

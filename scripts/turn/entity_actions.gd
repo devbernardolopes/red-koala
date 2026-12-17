@@ -74,6 +74,7 @@ signal attack_confirmation_requested(attacker: Entity, target: Entity)
 signal scroll_target_requested(entity: Entity, scroll_item: Item,
 		candidates: Array[Dictionary])
 signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
+signal teleport_pad_confirmation_requested(entity: Entity, pad: TeleportPad)
 signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 		terrain_name: String)
 signal lock_confirmation_requested(entity: Entity, target: Base)
@@ -116,6 +117,13 @@ func request_stairs_confirmation(entity: Entity, stairs: Stairs) -> void:
 		return
 	if entity.is_playable and _board_for(entity):
 		stairs_confirmation_requested.emit(entity, stairs)
+
+
+func request_teleport_pad_confirmation(entity: Entity, pad: TeleportPad) -> void:
+	if not is_instance_valid(entity) or not is_instance_valid(pad):
+		return
+	if entity.is_playable and _board_for(entity):
+		teleport_pad_confirmation_requested.emit(entity, pad)
 
 
 func unlock_object(entity: Entity, target: Base) -> bool:
@@ -1382,10 +1390,6 @@ func _place_item(item: Item, level: Level, origin: Vector2i,
 	if not resolved_board:
 		return false
 	resolved_board.place(item, origin)
-	for element: Base in resolved_board.get_elements_at(
-			resolved_board.get_origin(item)):
-		if element is TeleportPad:
-			(element as TeleportPad).teleport(item)
 	resolved_board.sync_from_position(item)
 	if merge_into_stack and item.is_stackable():
 		_merge_into_ground_stack(item, resolved_board)
@@ -1393,9 +1397,8 @@ func _place_item(item: Item, level: Level, origin: Vector2i,
 
 
 ## Merges stackable [param item] into the first matching stack on its tile,
-## unregistering and freeing [param item]; a no-op without a match. Runs
-## after any teleport-pad relocation, so the pile it joins is the landing
-## tile's.
+## unregistering and freeing [param item]; a no-op without a match. The pile
+## it joins is the tile the item landed on.
 func _merge_into_ground_stack(item: Item, resolved_board: Board) -> void:
 	for element: Base in resolved_board.get_elements_at(
 			resolved_board.get_origin(item)):
@@ -2458,7 +2461,7 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## never trigger an attack without confirmation. Bumping an entity that
 ## cannot be seen or touch-sensed yet only touch-senses it for the next bump:
 ## nothing is attacked, no dialog opens, and no turn is spent.
-func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
+func bump(entity: Entity, direction: Vector2i,
 		allow_hazard: bool = false,
 		allow_interaction_prompts: bool = true,
 		allow_walkable_interaction_prompts: bool = false) -> bool:
@@ -2567,14 +2570,7 @@ func bump(entity: Entity, direction: Vector2i, prompt_stairs: bool = true,
 		if universe:
 			universe._cancel_held_move()
 		return false
-	var moved: bool = _move_from_bump_flagged(entity, dir)
-	if moved and prompt_stairs and entity.is_playable:
-		for element: Base in resolved_board.get_elements_at(
-				resolved_board.get_origin(entity)):
-			if element is Stairs:
-				request_stairs_confirmation(entity, element as Stairs)
-				break
-	return moved
+	return _move_from_bump_flagged(entity, dir)
 
 
 func use_stairs(entity: Entity, stairs: Stairs) -> bool:
@@ -2605,6 +2601,48 @@ func use_stairs(entity: Entity, stairs: Stairs) -> bool:
 		return false
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Uses the teleport pad [param entity] is standing on, mirroring
+## [method use_stairs]: the actor must be standing on [param pad]. A blocked
+## destination refuses for free with the usual BLOCKED label and journal
+## line; a stun spends the action like any other. On success the pad
+## teleports the entity and the usual post-step follow-ups run (board index
+## sync, hole filling/environment through the move signal, and the
+## universe's fog and ground-panel updates), and the action is spent.
+func use_teleport_pad(entity: Entity, pad: TeleportPad) -> bool:
+	if not is_instance_valid(entity) or entity.is_dead or not entity.is_playable:
+		return false
+	if not is_instance_valid(pad):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	if entity != _actor:
+		return false
+	if not resolved_board.get_elements_at(resolved_board.get_origin(entity)).has(pad):
+		return false
+	if not pad.would_teleport():
+		return false
+	if not pad.can_teleport(entity):
+		# Teleporting re-checks and owns the BLOCKED feedback for a refused
+		# entity; a blocked pad spends no turn.
+		pad.teleport(entity)
+		return false
+	if _stun_blocks(entity):
+		return true
+	if not pad.teleport(entity):
+		return false
+	resolved_board.sync_from_position(entity)
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	if entity.pushable and _fill_hole_under(entity, resolved_board):
+		return true
+	if universe:
+		universe.after_element_moved(entity)
+	_schedule_auto_slot_actions(entity)
+	_auto_take(entity)
 	return true
 
 
@@ -2678,8 +2716,7 @@ func _push(entity: Entity, pushable: Base, dir: Vector2i, move_to: Vector2i) -> 
 		return false
 	if _is_push_blocked(resolved_board, crate, dir, move_to):
 		return false
-	# Move the crate first: a TeleportPad it lands on must not move the pusher
-	# while the push is still in progress.
+	# Move the crate first so the pusher takes its vacated tile.
 	_move_element(crate, dir)
 	_move_element(entity, dir)
 	_schedule_auto_slot_actions(entity)
@@ -2696,19 +2733,15 @@ func _move_element(element: Base, dir: Vector2i) -> void:
 
 
 ## Moves [param element] to [param to_origin] with every follow-up a normal
-## step fires: teleport pads under the landing tile, index sync from the
-## final position, and the universe's after-move handling (fog dispel for
-## the player, environment updates). Shared by steps and blinks.
+## step fires: index sync from the final position (landing on a teleport
+## pad just rests there; pads only fire on explicit use), and the universe's
+## after-move handling (fog dispel for the player, environment updates).
+## Shared by steps and blinks.
 func _move_element_to(element: Base, to_origin: Vector2i) -> void:
 	var resolved_board: Board = _board_for(element)
 	if not resolved_board:
 		return
 	resolved_board.move_element(element, to_origin)
-	for other: Base in resolved_board.get_elements_at(resolved_board.get_origin(element)):
-		if other is TeleportPad:
-			# Teleporting sets the position directly, so the index has to catch
-			# up afterwards.
-			(other as TeleportPad).teleport(element)
 	resolved_board.sync_from_position(element)
 	if element.pushable and _fill_hole_under(element, resolved_board):
 		return

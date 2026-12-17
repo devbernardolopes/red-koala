@@ -204,8 +204,8 @@ func _test_destination_candidates() -> void:
 			"Candidates should never be a wall tile.")
 	_expect(not origins.has(Vector2i(3, 0)),
 			"Candidates should never be an occupied tile.")
-	_expect(not origins.has(Vector2i(4, 0)),
-			"Candidates should never be an active pad tile.")
+	_expect(origins.has(Vector2i(4, 0)),
+			"A pad tile is ordinary floor for teleport destinations.")
 	_expect(not origins.has(Vector2i(1, 1)),
 			"Candidates should never be a stairs tile.")
 	_expect(not origins.has(Vector2i(2, 1)),

@@ -67,7 +67,7 @@ func _run() -> void:
 	_main_hand = load(
 			"res://resources/bodyparts/shared/main_hand.tres") as AnatomyData
 	_healing_spell = load(
-			"res://resources/spells/healing.tres") as SpellData
+			"res://resources/spells/clerical/healing.tres") as SpellData
 	_sword_data = load(
 			"res://resources/items/weapons/long_sword.tres") as WeaponData
 	_dagger_data = load(
@@ -179,6 +179,7 @@ func _run() -> void:
 	_test_zap_and_cast()
 	_test_blink_interact_unlock_break()
 	_test_use_stairs()
+	_test_use_teleport_pad()
 	_test_held_move_and_cpu_label()
 	_test_excluded_paths()
 	_test_hard_refusals_before_roll()
@@ -233,7 +234,7 @@ func _test_move_and_bump() -> void:
 	_begin(actor)
 	Journal.clear()
 	var labels_before: Array[String] = _floating_label_texts(_level)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A stunned bump should return as a spent action.")
 	_expect(_board.get_origin(actor) == Vector2i(0, 0),
 			"A stunned bump should not move the actor.")
@@ -241,7 +242,7 @@ func _test_move_and_bump() -> void:
 	_set_chances(0.0, 0.25)
 	_begin(actor)
 	Journal.clear()
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"At stun 0 the bump should move as intended.")
 	_expect(_board.get_origin(actor) == Vector2i(1, 0),
 			"At stun 0 the bump should land on the intended tile.")
@@ -292,7 +293,7 @@ func _test_attack_and_bump_hostile() -> void:
 	_begin(bumper)
 	Journal.clear()
 	labels_before = _floating_label_texts(_level)
-	_expect(_actions.bump(bumper, Vector2i.RIGHT, false),
+	_expect(_actions.bump(bumper, Vector2i.RIGHT),
 			"A stunned bump into a hostile should spend the action.")
 	_expect(foe_two.hit_points == 50
 			and not _journal_has_attack_on("Goblin"),
@@ -302,7 +303,7 @@ func _test_attack_and_bump_hostile() -> void:
 	_begin(bumper)
 	Journal.clear()
 	Dice.seed_rng(1234)
-	_expect(_actions.bump(bumper, Vector2i.RIGHT, false)
+	_expect(_actions.bump(bumper, Vector2i.RIGHT)
 			and _journal_has_attack_on("Goblin"),
 			"At stun 0 the bump should attack the hostile.")
 
@@ -358,7 +359,7 @@ func _test_confusion_interplay() -> void:
 	_begin(mover)
 	Journal.clear()
 	labels_before = _floating_label_texts(_level)
-	_expect(_actions.bump(mover, Vector2i.RIGHT, false),
+	_expect(_actions.bump(mover, Vector2i.RIGHT),
 			"A stunned confused bump should spend the action.")
 	_expect(_board.get_origin(mover) == Vector2i(0, 120),
 			"A stunned confused bump should not move or redirect.")
@@ -380,7 +381,7 @@ func _test_confusion_interplay() -> void:
 	_begin(redirected)
 	Journal.clear()
 	labels_before = _floating_label_texts(_level)
-	_expect(_actions.bump(redirected, Vector2i.RIGHT, false),
+	_expect(_actions.bump(redirected, Vector2i.RIGHT),
 			"At stun 0 the confused bump should redirect and spend.")
 	_expect(_board.get_origin(redirected) == Vector2i(-1, 140),
 			"At stun 0 the confused bump should take the only open tile.")
@@ -415,7 +416,7 @@ func _test_exactly_one_roll() -> void:
 	_begin(actor)
 	Journal.clear()
 	Dice.seed_rng(1234)
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false)
+	_expect(_actions.bump(actor, Vector2i.RIGHT)
 			and _journal_has_attack_on("Goblin"),
 			"The counted bump should attack at stun 0.")
 	_expect_rng_after(2024, "bump into a hostile")
@@ -430,7 +431,7 @@ func _test_exactly_one_roll() -> void:
 	_actions._rng.seed = 99
 	_begin(stunned_confused)
 	Journal.clear()
-	_expect(_actions.bump(stunned_confused, Vector2i.RIGHT, false)
+	_expect(_actions.bump(stunned_confused, Vector2i.RIGHT)
 			and _board.get_origin(stunned_confused) == Vector2i(-1, 200),
 			"The counted confused bump should redirect to the open tile.")
 	var probe: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -455,7 +456,7 @@ func _test_exactly_one_roll() -> void:
 	_begin(prompter)
 	Journal.clear()
 	var confirmations_before: int = _attack_confirmation_count
-	_expect(not _actions.bump(prompter, Vector2i.RIGHT, false)
+	_expect(not _actions.bump(prompter, Vector2i.RIGHT)
 			and not _actions.has_acted(),
 			"Bumping a neutral should open a confirmation, unspent.")
 	_expect(_attack_confirmation_count == confirmations_before + 1,
@@ -923,6 +924,50 @@ func _test_use_stairs() -> void:
 	_actions.universe = null
 
 
+func _test_use_teleport_pad() -> void:
+	var blocked_actor: Entity = _make_actor("Aria", Vector2i(0, 700),
+			true, true)
+	var blocked_pad: TeleportPad = _make_pad_pair(Vector2i(0, 700),
+			Vector2i(5, 700))
+	_set_chances(1.0, 0.25)
+	_begin(blocked_actor)
+	Journal.clear()
+	var labels_before: Array[String] = _floating_label_texts(_level)
+	_expect(_actions.use_teleport_pad(blocked_actor, blocked_pad),
+			"A stunned pad use should return as a spent action.")
+	_expect(_board.get_origin(blocked_actor) == Vector2i(0, 700),
+			"A stunned pad use should leave the actor in place.")
+	_expect_stunned(labels_before, "Aria", "use_teleport_pad")
+
+	var free_actor: Entity = _make_actor("Bryn", Vector2i(0, 720),
+			true, true)
+	var free_pad: TeleportPad = _make_pad_pair(Vector2i(0, 720),
+			Vector2i(5, 720))
+	_set_chances(0.0, 0.25)
+	_begin(free_actor)
+	_expect(_actions.use_teleport_pad(free_actor, free_pad)
+			and _board.get_origin(free_actor) == Vector2i(5, 720),
+			"At stun 0 the pad use should teleport the actor.")
+
+
+## A linked pair of teleport pads on the main board; returns the source pad
+## at [param origin]. The destination pad sits at [param destination].
+func _make_pad_pair(origin: Vector2i, destination: Vector2i) -> TeleportPad:
+	var source_pad: TeleportPad = TeleportPad.new()
+	source_pad.name = "SourcePad"
+	_level.add_child(source_pad)
+	_board.place(source_pad, origin)
+	var destination_pad: TeleportPad = TeleportPad.new()
+	destination_pad.name = "DestinationPad"
+	_level.add_child(destination_pad)
+	_board.place(destination_pad, destination)
+	source_pad.destination = destination_pad
+	destination_pad.destination = source_pad
+	_created_nodes.append(source_pad)
+	_created_nodes.append(destination_pad)
+	return source_pad
+
+
 ## A source [Stairs] on [param origin] in the main level plus a detached
 ## target level registered with the universe, returned as
 ## [source stairs, target level]. The target's elements count as loaded
@@ -971,7 +1016,7 @@ func _test_held_move_and_cpu_label() -> void:
 	_actions.universe = _universe
 	_begin(actor)
 	Journal.clear()
-	_expect(_actions.bump(actor, Vector2i.RIGHT, false),
+	_expect(_actions.bump(actor, Vector2i.RIGHT),
 			"A stunned held bump should spend the action.")
 	_expect(not _universe.held_move.active
 			and _actions.last_move_redirected
