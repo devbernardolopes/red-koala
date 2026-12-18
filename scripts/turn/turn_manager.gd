@@ -29,6 +29,11 @@ const MAX_EMPTY_ROUNDS: int = 1000
 
 ## Seconds between CPU actions so the player can follow what is happening.
 @export var action_delay: float = 0.1
+## CPU pacing while the player is moved automatically (click-to-move path or
+## held direction; see [method Universe.is_automated_move_active]). The
+## effective delay is never more than [member action_delay], so set it higher
+## than that if automated travel should keep the normal pacing.
+@export var automated_move_action_delay: float = 0.0
 ## Resolve CPU turns without the pacing delay. Useful while debugging.
 @export var instant: bool = false
 
@@ -332,6 +337,8 @@ func _begin_actor(actor: Entity) -> void:
 		_run_cpu()
 		return
 	_cpu_timer = action_delay
+	if universe and universe.is_automated_move_active():
+		_cpu_timer = minf(_cpu_timer, automated_move_action_delay)
 	set_process(true)
 
 

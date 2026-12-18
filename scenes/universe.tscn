@@ -57,8 +57,6 @@ initial_level = ExtResource("level_01")
 
 [node name="TurnManager" type="Node" parent="." unique_id=1860433876]
 script = ExtResource("23_turn")
-action_delay = 0.0
-instant = true
 
 [node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=283354899]
 visible = false

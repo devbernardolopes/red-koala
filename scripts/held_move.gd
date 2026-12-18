@@ -11,9 +11,11 @@ extends RefCounted
 
 ## Delay before the first repeat, so a normal tap can never double-step.
 const INITIAL_DELAY: float = 0.18
-## Seconds between repeats. Must be at least the move slide duration, so one
-## step finishes before the next one starts.
-const REPEAT_INTERVAL: float = 0.1
+## Seconds between repeats. Slides are velocity-preserving springs (see
+## [member VisualAnimator.slide_offset]), so a repeat intentionally lands
+## before the previous step settles: that overlap is what makes held and
+## click-to-move travel glide instead of stopping at every tile.
+const REPEAT_INTERVAL: float = VisualAnimator.STEP_INTERVAL
 
 var action: StringName = &""
 var actor: Entity = null

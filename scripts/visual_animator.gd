@@ -6,7 +6,7 @@ extends Node
 ## Game logic moves elements instantly; this node makes the visuals catch up by
 ## displacing [member Base.polygon] (and the paired [PointLight2D]) without
 ## touching the element's position, collision or board index. Each channel is
-## independent so tweens never fight: [member slide_offset] for tile-to-tile
+## independent so animations never fight: [member slide_offset] for tile-to-tile
 ## movement, [member idle_offset], [member flying_offset] and
 ## [member phasing_offset] for hovering, [member lunge_offset] for attack
 ## lunges, [member knock_offset] for hit recoil, and [member tilt] for the
@@ -20,10 +20,20 @@ enum Hover {
 	PHASING,
 }
 
-## Pixels per second for a normal tile slide, derived from the tile length.
-const MOVE_SPEED: float = Helper.LENGTH / 0.09
-const MIN_DURATION: float = 0.04
-const MAX_DURATION: float = 0.12
+## Rate (1/s) of the critically damped spring that drives [member slide_offset]
+## to zero. A spring (rather than a per-tile tween) keeps its velocity when a
+## chained step lands mid-slide, so repeated steps glide instead of stopping
+## at every tile boundary; only a step taken from rest shows the full
+## accelerate-and-settle profile.
+const SLIDE_FREQUENCY: float = 40.0
+## Remaining offset (px) and speed (px/s) below which a slide counts as
+## settled and is snapped exactly to rest, ending the asymptotic spring tail.
+const SLIDE_SETTLE_DISTANCE: float = 0.5
+const SLIDE_SETTLE_SPEED: float = 20.0
+## Seconds between chained steps (held directions and click-to-move paths).
+## A repeat intentionally lands before the previous slide settles: that
+## overlap is what carries velocity from tile to tile.
+const STEP_INTERVAL: float = 0.08
 ## Moves longer than this snap instead of sliding (e.g. teleport pads).
 const SNAP_DISTANCE: float = Helper.LENGTH * 1.5
 
@@ -82,7 +92,10 @@ var tilt: float = 0.0:
 		tilt = v
 		_apply()
 
-var _slide_tween: Tween = null
+## Current spring velocity (px/s) of [member slide_offset]. Preserved across
+## chained [method slide_from] calls; zeroed when a slide settles, snaps or is
+## cancelled.
+var _slide_velocity: Vector2 = Vector2.ZERO
 var _attack_tween: Tween = null
 var _knock_tween: Tween = null
 ## One looping tween and enabled flag per [enum Hover] channel, indexed by its
@@ -99,33 +112,56 @@ var _hit_active: bool = false
 
 
 func _ready() -> void:
+	# The spring only runs while a slide is in progress, so idle elements
+	# (the common case) cost no per-frame work.
+	set_process(not slide_offset.is_zero_approx())
 	if is_instance_valid(base):
 		base.visibility_changed.connect(_on_visibility_changed)
 
 
+## Advances the slide spring by [param delta] seconds, using the exact
+## analytic solution for a critically damped spring so any frame time is
+## stable. Settling snaps the offset exactly to rest and stops processing.
+func _process(delta: float) -> void:
+	if not enabled:
+		cancel_slide()
+		return
+	if delta <= 0.0:
+		return
+	var _decay: float = exp(-SLIDE_FREQUENCY * delta)
+	var _coefficient: Vector2 = (
+			_slide_velocity + slide_offset * SLIDE_FREQUENCY)
+	slide_offset = _decay * (slide_offset + _coefficient * delta)
+	_slide_velocity = _decay * (
+			_slide_velocity - _coefficient * (SLIDE_FREQUENCY * delta))
+	if (slide_offset.length_squared()
+				<= SLIDE_SETTLE_DISTANCE * SLIDE_SETTLE_DISTANCE
+			and _slide_velocity.length_squared()
+				<= SLIDE_SETTLE_SPEED * SLIDE_SETTLE_SPEED):
+		cancel_slide()
+
+
 ## Starts a slide that makes the visual catch up from [param old_world_position]
 ## to the element's current (already updated) logical position. A second move
-## before the first one ends simply continues from the visual's current offset.
+## before the first one settles keeps the spring's velocity, so chained steps
+## continue at cruising speed instead of stopping at the tile boundary; a move
+## from rest simply accelerates from zero velocity.
 func slide_from(old_world_position: Vector2) -> void:
 	if not enabled or not _can_play():
 		return
-	_kill_slide_tween()
 	slide_offset += old_world_position - base.position
-	var distance: float = slide_offset.length()
-	if distance > SNAP_DISTANCE:
-		slide_offset = Vector2.ZERO
+	if slide_offset.length() > SNAP_DISTANCE:
+		cancel_slide()
 		return
-	var duration: float = clampf(distance / MOVE_SPEED, MIN_DURATION, MAX_DURATION)
-	_slide_tween = create_tween()
-	(_slide_tween.tween_property(self, "slide_offset", Vector2.ZERO, duration)
-			.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT))
+	set_process(true)
 
 
 ## Cancels any in-progress slide, snapping the visual to the logical
 ## position. Teleports use this so relocation never slides.
 func cancel_slide() -> void:
-	_kill_slide_tween()
+	_slide_velocity = Vector2.ZERO
 	slide_offset = Vector2.ZERO
+	set_process(false)
 
 
 ## Lunges towards [param direction] and leans into it, then returns to rest.
@@ -305,12 +341,6 @@ func _apply() -> void:
 	# Hover and attack offsets intentionally do not move it.
 	if is_instance_valid(base.light):
 		base.light.position = base.light_base_position + slide_offset
-
-
-func _kill_slide_tween() -> void:
-	if _slide_tween:
-		_slide_tween.kill()
-		_slide_tween = null
 
 
 func _kill_attack_tween() -> void:

@@ -748,6 +748,13 @@ func _cancel_path_move() -> void:
 	_path_move_take_stacks.clear()
 
 
+## Whether the player is being moved automatically, by a click-to-move path
+## or a held direction. [TurnManager] uses this to shorten CPU pacing so
+## automated steps are not separated by full enemy-turn waits.
+func is_automated_move_active() -> bool:
+	return _path_move_active or (held_move != null and held_move.active)
+
+
 func _on_camera_recenter_requested() -> void:
 	if follow_camera and is_instance_valid(current_player_entity):
 		follow_camera.target = current_player_entity
