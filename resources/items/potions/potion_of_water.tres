@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://c5tl0y7q2k52x"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_5nqik"]
+[ext_resource type="Script" uid="uid://bpwsrogm0jxst" path="res://resources/consumable_effect_data.gd" id="2_dsgng"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="3_xfalo"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_gvewe"]
+[ext_resource type="Resource" uid="uid://dqn7vxjpvmvrd" path="res://resources/materials/water.tres" id="5_li7fs"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="6_q45a2"]
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="7_6yfi3"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="8_8aymp"]
+
+[resource]
+script = ExtResource("7_6yfi3")
+weight = 0.0
+material = ExtResource("5_li7fs")
+id = &"potion_of_water"
+name = "Potion of Water"
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

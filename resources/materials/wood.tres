@@ -3,10 +3,12 @@
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_pxj38"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_ybupd"]
 [ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_w0suw"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="4_w0suw"]
 
 [resource]
 script = ExtResource("1_ybupd")
 flammable = true
+weakness = Array[ExtResource("3_w0suw")]([ExtResource("4_w0suw")])
 id = &"wood"
 name = "Wood"
 metadata/_custom_type_script = "uid://conaxrapxg6n6"

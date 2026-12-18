@@ -17,7 +17,6 @@ metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 
 [sub_resource type="Resource" id="Effect_uncursed_level"]
 script = ExtResource("8_gelev")
-mystic_modifier = 0
 kind = 6
 metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 

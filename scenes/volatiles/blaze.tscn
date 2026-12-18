@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://bbafoofncysam"]
+
+[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_qt8mc"]
+[ext_resource type="Shader" uid="uid://b03sxjiayunv0" path="res://shaders/torch_fire.gdshader" id="2_s0usb"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_p2tcv"]
+size = Vector2(64, 64)
+
+[sub_resource type="FastNoiseLite" id="FastNoiseLite_pqamk"]
+
+[sub_resource type="NoiseTexture2D" id="NoiseTexture2D_otwg8"]
+noise = SubResource("FastNoiseLite_pqamk")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_tvg26"]
+shader = ExtResource("2_s0usb")
+shader_parameter/inner_color = Color(0.9995747, 0.70379686, 0.41986647, 1)
+shader_parameter/outer_color = Color(0.99215686, 0.25490198, 0, 1)
+shader_parameter/inner_threshold = 0.36
+shader_parameter/outer_threshold = 0.1
+shader_parameter/soft_edge = 0.0
+shader_parameter/fire_radius = 0.4
+shader_parameter/noise_texture = SubResource("NoiseTexture2D_otwg8")
+shader_parameter/multiplier = 1.0
+shader_parameter/stretch = Vector2(1, 1)
+shader_parameter/center = Vector2(0.5, 0.8)
+
+[sub_resource type="Gradient" id="Gradient_312sr"]
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_5l4ya"]
+gradient = SubResource("Gradient_312sr")
+
+[node name="Blaze" type="Area2D" unique_id=1060649486]
+script = ExtResource("1_qt8mc")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1899785385]
+shape = SubResource("RectangleShape2D_p2tcv")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=650928293]
+material = SubResource("ShaderMaterial_tvg26")
+texture = SubResource("GradientTexture2D_5l4ya")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, -32, -32, 32, -32, 32, 32, -32, 32)

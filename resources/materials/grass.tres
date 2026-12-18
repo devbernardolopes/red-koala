@@ -2,10 +2,14 @@
 
 [ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_au8fv"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_grass"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="2_uu76i"]
 [ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_1casi"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_i6km2"]
 
 [resource]
 script = ExtResource("1_grass")
 flammable = true
+damage_weakness = Array[ExtResource("1_au8fv")]([ExtResource("2_uu76i")])
+weakness = Array[ExtResource("3_1casi")]([ExtResource("5_i6km2")])
 id = &"grass"
 name = "Grass"

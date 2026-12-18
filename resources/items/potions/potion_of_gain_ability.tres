@@ -18,7 +18,6 @@ metadata/_custom_type_script = "uid://bpwsrogm0jxst"
 
 [sub_resource type="Resource" id="Effect_uncursed_ability"]
 script = ExtResource("8_geabi")
-mystic_modifier = 0
 kind = 5
 amount = 1
 metadata/_custom_type_script = "uid://bpwsrogm0jxst"

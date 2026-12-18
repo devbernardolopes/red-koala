@@ -23,12 +23,12 @@ shape = SubResource("RectangleShape2D_wooden_shield")
 texture = ExtResource("4_ls2a1")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+uv = PackedVector2Array(-23.51287, -23.51287, 23.51287, -23.51287, 23.51287, 23.51287, -23.51287, 23.51287)
 
 [node name="EquippedVisual" type="Node2D" parent="." unique_id=1535324509]
 visible = false
 
 [node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=1781388845]
 texture = ExtResource("4_ls2a1")
-texture_offset = Vector2(17, 19)
-texture_scale = Vector2(1.75, 1.75)
-polygon = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+polygon = PackedVector2Array(26.453335, -63.573334, 90.45334, -63.573334, 90.45334, 0.42666626, 26.453335, 0.42666626)
+uv = PackedVector2Array(10.04044, 12.173767, 51.39957, 12.173767, 51.39957, 53.532898, 10.04044, 53.532898)

@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://fgb6up4u4dbg"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_i5ed0"]
+[ext_resource type="Resource" uid="uid://df7tq8w5dfy8o" path="res://resources/items/weapons/short_sword.tres" id="2_i5ed0"]
+[ext_resource type="Texture2D" uid="uid://cd44ayray5q8v" path="res://assets/items/weapons/short-sword.png" id="3_i6bru"]
+[ext_resource type="Texture2D" uid="uid://ds1tev3chgc5l" path="res://assets/items/weapons/short-sword-no-shadow.png" id="4_4qdj7"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="ShortSword" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_i5ed0")
+data = ExtResource("2_i5ed0")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=507288401]
+texture = ExtResource("3_i6bru")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1049753372]
+visible = false
+
+[node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=165143842]
+texture = ExtResource("4_4qdj7")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-112.01533, -82.158875, -48.015327, -82.158875, -48.015327, -18.158875, -112.01533, -18.158875)
+uv = PackedVector2Array(25.458506, -39.097927, 36.384743, 23.96247, -26.6757, 34.888714, -37.601936, -28.171684)
