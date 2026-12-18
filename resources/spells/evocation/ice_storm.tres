@@ -1,0 +1,144 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://f53qjmrwrc18"]
+
+[ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="1_ur57l"]
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="2_0magi"]
+[ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="3_ur57l"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="4_vv8le"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_4u6tb"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="6_vdkml"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="7_t7j3c"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_86kll"]
+[ext_resource type="Resource" uid="uid://b6q0wxsoyi35l" path="res://resources/properties/fumbling.tres" id="9_ypg6w"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="10_yyttr"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="11_8lagy"]
+[ext_resource type="Resource" uid="uid://byrve822emkfu" path="res://resources/properties/slowness.tres" id="12_vv8le"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="12_ydctn"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="13_gxrm7"]
+[ext_resource type="PackedScene" uid="uid://vr4st8vm7k5h" path="res://scenes/projectiles/ice_projectile.tscn" id="14_0magi"]
+[ext_resource type="Resource" uid="uid://boy7xthfjoecm" path="res://resources/properties/paralysis.tres" id="14_4u6tb"]
+[ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="15_6quty"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="16_uvf3e"]
+[ext_resource type="Texture2D" uid="uid://r2hneppksi6" path="res://assets/spells/ice-bolt.svg" id="17_ypg6w"]
+
+[sub_resource type="Resource" id="Resource_m2qgp"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("4_vv8le")
+kind = 3
+target_kind = 2
+min_range = 1
+max_range = 6
+dice = 4
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_34tiv"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("6_vdkml")
+kind = 3
+target_kind = 2
+min_range = 4
+max_range = 9
+dice = 6
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_jubwx"]
+script = ExtResource("5_4u6tb")
+min_turns = 5
+max_turns = 10
+properties = Array[ExtResource("8_86kll")]([ExtResource("9_ypg6w")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_7u4aa"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("7_t7j3c")
+kind = 3
+target_kind = 2
+min_range = 5
+max_range = 10
+dice = 8
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_jubwx")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_5l4ya"]
+script = ExtResource("5_4u6tb")
+min_turns = 5
+max_turns = 10
+properties = Array[ExtResource("8_86kll")]([ExtResource("9_ypg6w"), ExtResource("12_vv8le")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_om8n5"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("11_8lagy")
+kind = 3
+target_kind = 2
+min_range = 6
+max_range = 11
+dice = 10
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_5l4ya")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_tvg26"]
+script = ExtResource("5_4u6tb")
+min_turns = 5
+max_turns = 10
+properties = Array[ExtResource("8_86kll")]([ExtResource("9_ypg6w"), ExtResource("12_vv8le"), ExtResource("14_4u6tb")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_viw76"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("12_ydctn")
+kind = 3
+target_kind = 2
+min_range = 7
+max_range = 12
+dice = 12
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_tvg26")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_ypg6w"]
+script = ExtResource("5_4u6tb")
+min_turns = 7
+max_turns = 12
+properties = Array[ExtResource("8_86kll")]([ExtResource("9_ypg6w"), ExtResource("12_vv8le"), ExtResource("14_4u6tb")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_yjpxa"]
+script = ExtResource("2_0magi")
+skill_level = ExtResource("13_gxrm7")
+kind = 3
+target_kind = 2
+min_range = 8
+max_range = 13
+dice = 14
+sides = 4
+damage_type = ExtResource("1_ur57l")
+damage_element = ExtResource("3_ur57l")
+transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_ypg6w")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("16_uvf3e")
+school = ExtResource("15_6quty")
+damage_type = ExtResource("1_ur57l")
+effects = Array[ExtResource("2_0magi")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
+visual = ExtResource("17_ypg6w")
+projectile_scene = ExtResource("14_0magi")
+mana_cost = 20
+level = 4
+id = &"ice_storm"
+name = "Ice Storm"
+metadata/_custom_type_script = "uid://cubeh12efn10j"

@@ -8,4 +8,5 @@ script = ExtResource("1_y8pe7")
 visual = ExtResource("2_7e6j3")
 id = &"teleportation"
 name = "Teleportation"
+description = "Transports you to another location on the current level. Uncontrolled teleportation takes you to a random destination, while controlled teleportation lets you choose your destination on the map."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

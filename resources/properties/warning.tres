@@ -8,4 +8,5 @@ script = ExtResource("1_6m701")
 visual = ExtResource("2_8hcq2")
 id = &"warning"
 name = "Warning"
+description = "Alerts you to nearby monsters beyond your field of vision and indicates their threat level."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

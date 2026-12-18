@@ -8,4 +8,5 @@ script = ExtResource("1_j2bm7")
 visual = ExtResource("2_1m2sx")
 id = &"stealth"
 name = "Stealth"
+description = "Moving quietly, you can sneak up on sleeping monsters."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

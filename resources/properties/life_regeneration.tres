@@ -9,4 +9,5 @@ power_bonus = 0.1
 visual = ExtResource("2_k7cu3")
 id = &"life_regeneration"
 name = "Life Regeneration"
+description = "Rapid healing and regrowth renew your body but a greatly increased metabolism leaves you hungrier than normal."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

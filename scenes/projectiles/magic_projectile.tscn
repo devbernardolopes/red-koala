@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://ba3yrter2jyae"]
 
 [ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_mproj"]
+[ext_resource type="Resource" uid="uid://bwsp0xgv7seaq" path="res://resources/resistances/magical.tres" id="2_vbp4t"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -11,11 +12,12 @@ collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_mproj")
+element = ExtResource("2_vbp4t")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1911885019]
 shape = SubResource("RectangleShape2D_m7uww")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1289857518]
-color = Color(0.8, 0.7, 1, 1)
+color = Color(0.7411765, 0.14901961, 1, 1)
 polygon = PackedVector2Array(-14, 0, -4, -6, 10, 0, -4, 6)

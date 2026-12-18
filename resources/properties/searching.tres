@@ -8,4 +8,5 @@ script = ExtResource("1_xopv3")
 visual = ExtResource("2_i1tvo")
 id = &"searching"
 name = "Searching"
+description = "Heightened perception and awareness reveal secret doors and traps with ease."
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"

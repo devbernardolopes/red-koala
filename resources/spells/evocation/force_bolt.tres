@@ -1,0 +1,100 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://cer43x3l8kwg4"]
+
+[ext_resource type="Resource" uid="uid://dfpbqhslgv5xl" path="res://resources/damages/force.tres" id="1_aetwj"]
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="2_83vvn"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="3_peo6v"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="4_7onul"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="5_goxwk"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="6_wyo3m"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="7_074sj"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="8_o7tst"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="9_nhnqr"]
+[ext_resource type="PackedScene" uid="uid://1rcwup87jk8g" path="res://scenes/projectiles/force_projectile.tscn" id="10_aetwj"]
+[ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="11_r6ykl"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="12_tn1le"]
+[ext_resource type="Texture2D" uid="uid://cux56da8w54dd" path="res://assets/spells/hypersonic-bolt.svg" id="13_qnqsr"]
+
+[sub_resource type="Resource" id="Resource_fb0"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("3_peo6v")
+kind = 3
+target_kind = 2
+min_range = 3
+max_range = 7
+dice = 1
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fb1"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("5_goxwk")
+kind = 3
+target_kind = 2
+min_range = 4
+max_range = 8
+dice = 2
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fb2"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("6_wyo3m")
+kind = 3
+target_kind = 2
+min_range = 5
+max_range = 9
+dice = 3
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fb3"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("7_074sj")
+kind = 3
+target_kind = 2
+min_range = 6
+max_range = 10
+dice = 4
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fb4"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("8_o7tst")
+kind = 3
+target_kind = 2
+min_range = 7
+max_range = 11
+dice = 5
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fb5"]
+script = ExtResource("2_83vvn")
+skill_level = ExtResource("9_nhnqr")
+kind = 3
+target_kind = 2
+min_range = 8
+max_range = 12
+dice = 6
+sides = 6
+damage_type = ExtResource("1_aetwj")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("12_tn1le")
+school = ExtResource("11_r6ykl")
+damage_type = ExtResource("1_aetwj")
+effects = Array[ExtResource("2_83vvn")]([SubResource("Resource_fb0"), SubResource("Resource_fb1"), SubResource("Resource_fb2"), SubResource("Resource_fb3"), SubResource("Resource_fb4"), SubResource("Resource_fb5")])
+visual = ExtResource("13_qnqsr")
+projectile_scene = ExtResource("10_aetwj")
+mana_cost = 5
+id = &"force_bolt"
+name = "Force Bolt"
+description = "Projects a ball of energy that impacts on both monsters and objects."
+metadata/_custom_type_script = "uid://cubeh12efn10j"

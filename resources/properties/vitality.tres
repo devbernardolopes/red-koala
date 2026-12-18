@@ -2,10 +2,13 @@
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_3ueib"]
 [ext_resource type="Texture2D" uid="uid://bwgf32b6gnhxu" path="res://assets/properties/caduceus.svg" id="2_hn4w8"]
+[ext_resource type="Resource" uid="uid://kowpkiwxonep" path="res://resources/properties/sickness.tres" id="2_w3ro2"]
 
 [resource]
 script = ExtResource("1_3ueib")
 visual = ExtResource("2_hn4w8")
+immunities = Array[ExtResource("1_3ueib")]([ExtResource("2_w3ro2")])
 id = &"vitality"
 name = "Vitality"
+description = "Resilient to all forms of natural and magical illness."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

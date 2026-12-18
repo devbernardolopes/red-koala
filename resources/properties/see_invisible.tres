@@ -8,4 +8,5 @@ script = ExtResource("1_c6rlr")
 visual = ExtResource("2_ye0ik")
 id = &"see_invisible"
 name = "See Invisible"
+description = "Enhances your vision so you can see otherwise invisible creatures."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

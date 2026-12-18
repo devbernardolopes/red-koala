@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://hdjbhuhythe0" path="res://scenes/projectiles/fire_projectile.tscn" id="11_h2onx"]
 [ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="12_wpsbu"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="13_maqdx"]
+[ext_resource type="Texture2D" uid="uid://ddyutplspo832" path="res://assets/spells/fire-ray.svg" id="17_yvxte"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_7qy2v")
@@ -132,6 +133,7 @@ script = ExtResource("13_maqdx")
 school = ExtResource("12_wpsbu")
 damage_type = ExtResource("1_oy0ml")
 effects = Array[ExtResource("2_7qy2v")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
+visual = ExtResource("17_yvxte")
 projectile_scene = ExtResource("11_h2onx")
 mana_cost = 20
 level = 4

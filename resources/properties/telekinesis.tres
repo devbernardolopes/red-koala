@@ -8,4 +8,5 @@ script = ExtResource("1_d0lsc")
 visual = ExtResource("2_2l57g")
 id = &"telekinesis"
 name = "Telekinesis"
+description = "Move objects without physical contact through the power of your mind."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

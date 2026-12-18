@@ -8,4 +8,5 @@ script = ExtResource("1_g2rt8")
 visual = ExtResource("2_cudb0")
 id = &"telepathy"
 name = "Telepathy"
+description = "Sense the presence and location of other minds but only when they are beyond your sight."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

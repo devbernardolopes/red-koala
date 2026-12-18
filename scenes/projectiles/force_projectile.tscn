@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://1rcwup87jk8g"]
+
+[ext_resource type="Script" uid="uid://cs3erstjpeybh" path="res://scripts/projectile.gd" id="1_qt2fa"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
+size = Vector2(64, 64)
+
+[node name="ForceProjectile" type="Area2D" unique_id=1171952532]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_qt2fa")
+metadata/_custom_type_script = "uid://b06rmnpgqswiu"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=287672333]
+shape = SubResource("RectangleShape2D_m7uww")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1089414054]
+color = Color(1, 0.22797379, 0.5389659, 1)
+polygon = PackedVector2Array(17, -8, 9, -16, 23.460136, -8.506912, 25.054337, -4.1438313, 24, 0, 8, 10, 17, 1, -10, -5)

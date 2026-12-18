@@ -1,0 +1,108 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://whgppot0todb"]
+
+[ext_resource type="Resource" uid="uid://ctibsna4aaqw3" path="res://resources/damages/magical.tres" id="1_d4gux"]
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="2_7r50g"]
+[ext_resource type="Resource" uid="uid://bwsp0xgv7seaq" path="res://resources/resistances/magical.tres" id="3_bc65y"]
+[ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_170eo"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="5_k6nds"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_lpscr"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="7_2tp2y"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="8_klty0"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="9_pgwpi"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="10_mxdng"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="11_pl2m4"]
+[ext_resource type="PackedScene" uid="uid://ba3yrter2jyae" path="res://scenes/projectiles/magic_projectile.tscn" id="12_uukqi"]
+[ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="13_7colv"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="14_iu28f"]
+[ext_resource type="Texture2D" uid="uid://cw6mppckbeopm" path="res://assets/spells/silver-bullet.svg" id="15_7allo"]
+
+[sub_resource type="Resource" id="Resource_mm0"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("5_k6nds")
+kind = 3
+target_kind = 2
+min_range = 3
+max_range = 6
+dice = 1
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_mm1"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("7_2tp2y")
+kind = 3
+target_kind = 2
+min_range = 4
+max_range = 7
+dice = 2
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_mm2"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("8_klty0")
+kind = 3
+target_kind = 2
+min_range = 6
+max_range = 9
+dice = 3
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_mm3"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("9_pgwpi")
+kind = 3
+target_kind = 2
+min_range = 8
+max_range = 11
+dice = 4
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_mm4"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("10_mxdng")
+kind = 3
+target_kind = 2
+min_range = 10
+max_range = 13
+dice = 5
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_mm5"]
+script = ExtResource("2_7r50g")
+skill_level = ExtResource("11_pl2m4")
+kind = 3
+target_kind = 2
+min_range = 12
+max_range = 15
+dice = 6
+sides = 4
+damage_type = ExtResource("4_170eo")
+damage_element = ExtResource("3_bc65y")
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("14_iu28f")
+school = ExtResource("13_7colv")
+damage_type = ExtResource("1_d4gux")
+effects = Array[ExtResource("2_7r50g")]([SubResource("Resource_mm0"), SubResource("Resource_mm1"), SubResource("Resource_mm2"), SubResource("Resource_mm3"), SubResource("Resource_mm4"), SubResource("Resource_mm5")])
+visual = ExtResource("15_7allo")
+projectile_scene = ExtResource("12_uukqi")
+mana_cost = 10
+level = 2
+id = &"magic_missile"
+name = "Magic Missile"
+metadata/_custom_type_script = "uid://cubeh12efn10j"

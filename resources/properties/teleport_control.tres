@@ -8,4 +8,5 @@ script = ExtResource("1_xybot")
 visual = ExtResource("2_svpmy")
 id = &"teleport_control"
 name = "Teleport Control"
+description = "Choose when and where you teleport but only when teleportation occurs."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

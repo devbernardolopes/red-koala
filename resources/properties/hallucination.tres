@@ -1,9 +1,12 @@
 [gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://chvtel75ovw0t"]
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_457ti"]
+[ext_resource type="Texture2D" uid="uid://hvu42w4a70ke" path="res://assets/properties/screaming.svg" id="2_457ti"]
 
 [resource]
 script = ExtResource("1_457ti")
+visual = ExtResource("2_457ti")
 id = &"hallucination"
 name = "Hallucination"
+description = "Distorted senses transform ordinary sights and sounds into absurd and nightmarish experiences."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

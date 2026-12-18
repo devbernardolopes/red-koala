@@ -8,4 +8,5 @@ script = ExtResource("1_eop13")
 visual = ExtResource("2_u565f")
 id = &"quickness"
 name = "Quickness"
+description = "Increased speed allows you to move and attack more frequently."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"
