@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="VolatileData" format=3]
+
+[ext_resource type="Script" path="res://resources/volatile_data.gd" id="1_volatile"]
+[ext_resource type="PackedScene" uid="uid://ud2kq4a0rbtn" path="res://scenes/volatiles/acid_puddle.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://dvlbv1q5pyw1a" path="res://resources/damage_effect.gd" id="3_effect"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_base"]
+[ext_resource type="Resource" uid="uid://dxfsaxi06yy6j" path="res://resources/resistances/acid.tres" id="5_acid"]
+
+[sub_resource type="Resource" id="DamageEffect_acid"]
+script = ExtResource("3_effect")
+source_name = "the acid"
+damage_type = ExtResource("5_acid")
+dice_count = 1
+dice_sides = 4
+bonus = 0
+
+[resource]
+script = ExtResource("1_volatile")
+scene = ExtResource("2_scene")
+layer = 0
+duration_min = 3
+duration_max = 6
+stack_mode = 1
+max_stack = 1
+effects = Array[ExtResource("4_base")]([SubResource("DamageEffect_acid")])
+avoid_in_pathing = true
+id = &"acid_puddle"
+name = "Acid Puddle"
+description = "Placeholder acid volatile: 1d4 acid damage on enter and each round, 3-6 rounds."

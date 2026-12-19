@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="VolatileData" format=3 uid="uid://cy81y6uhppees"]
+
+[ext_resource type="Script" uid="uid://ct254x536qdr7" path="res://resources/volatile_data.gd" id="1_volatile"]
+[ext_resource type="PackedScene" uid="uid://b3o0l76qegv68" path="res://scenes/volatiles/steam.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://c2r47mp6wvr2q" path="res://resources/grant_transient_effect.gd" id="3_grant"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_base"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="5_opoqc"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="5_transient"]
+[ext_resource type="Resource" uid="uid://bkcjkdfkuv2t5" path="res://resources/properties/blindness.tres" id="6_blindness"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_property"]
+[ext_resource type="Script" uid="uid://c7185ivsy5ox2" path="res://resources/volatile_interaction.gd" id="8_interaction"]
+[ext_resource type="Script" uid="uid://cpq7ofbsjjdbf" path="res://resources/scroll_blanking_effect.gd" id="9_blanking"]
+
+[sub_resource type="Resource" id="Transient_blindness"]
+script = ExtResource("5_transient")
+min_turns = 3
+max_turns = 6
+properties = Array[ExtResource("7_property")]([ExtResource("6_blindness")])
+
+[sub_resource type="Resource" id="GrantTransient_steam"]
+script = ExtResource("3_grant")
+transient = SubResource("Transient_blindness")
+
+[sub_resource type="Resource" id="Interaction_cold"]
+script = ExtResource("8_interaction")
+trigger = &"cold"
+
+[sub_resource type="Resource" id="ScrollBlanking_steam"]
+script = ExtResource("9_blanking")
+
+[resource]
+script = ExtResource("1_volatile")
+scene = ExtResource("2_scene")
+layer = 1
+duration_max = 3
+stack_mode = 1
+effects = Array[ExtResource("4_base")]([SubResource("GrantTransient_steam")])
+interactions = Array[ExtResource("8_interaction")]([SubResource("Interaction_cold")])
+item_effects = Array[ExtResource("9_blanking")]([SubResource("ScrollBlanking_steam")])
+id = &"steam"
+name = "Steam"
+description = "Overhead steam: blindness for 3-6 turns on enter and each round, refreshed while inside."

@@ -35,6 +35,8 @@ stairs_id = &"lvl02_su01"
 target_level = ExtResource("6_yklhy")
 target_stairs_id = &"lvl01_sd01"
 
+[node name="Volatiles" type="Node2D" parent="." unique_id=148684726]
+
 [node name="Items" type="Node2D" parent="." unique_id=169364281]
 
 [node name="Crates" type="Node2D" parent="." unique_id=1816404376]

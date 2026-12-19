@@ -49,6 +49,7 @@ var held_move: HeldMove = null
 ## footer. Tracked so switching the active player reconnects exactly once.
 var _stats_entity: Entity = null
 var environment_system: EnvironmentSystem = null
+var volatile_system: VolatileSystem = null
 enum ConfirmationKind {
 	NONE,
 	ATTACK,
@@ -135,6 +136,10 @@ var board_debug_overlay: Node2D:
 var decals_node: Node2D:
 	get:
 		return active_level.decals_node if active_level else null
+
+var volatiles_node: Node2D:
+	get:
+		return active_level.volatiles_node if active_level else null
 
 var goals_node: Node2D:
 	get:
@@ -291,6 +296,10 @@ func _ready() -> void:
 	environment_system.name = "EnvironmentSystem"
 	add_child(environment_system)
 	environment_system.setup(self)
+	volatile_system = VolatileSystem.new()
+	volatile_system.name = "VolatileSystem"
+	add_child(volatile_system)
+	volatile_system.setup(self)
 	held_move = HeldMove.new()
 	_mouse_tile_overlay = MouseTileOverlay.new()
 	_mouse_tile_overlay.name = "MouseTileOverlay"

@@ -30,6 +30,9 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 ## taken or hit points recovered.
 @export var dice: int = 0
 @export var sides: int = 0
+## Flat amount added once after the dice are rolled, for damage and
+## healing alike. A bonus without dice rolls as just the bonus.
+@export var bonus: int = 0
 ## Duration of this effect in turns.
 @export var duration: int = 0
 @export_category("Damage")
@@ -42,6 +45,11 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 @export var teleport_entity: bool = false
 @export_category("Transient")
 @export var transients: Array[TransientEffectData] = []
+## Volatiles this effect may leave on cells its path crosses, rolled
+## per traversed cell after that cell's interaction triggers. Only
+## DAMAGE effects have a path; set on other kinds is a config error
+## (see [method validate]).
+@export var path_volatiles: Array[VolatileSpawn] = []
 
 
 func get_kind() -> Kind:
@@ -63,13 +71,13 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 	var errors: PackedStringArray = []
 	match kind:
 		Kind.DAMAGE:
-			if dice <= 0 or sides <= 0:
+			if not _has_rollable_amount():
 				errors.append("DAMAGE effect needs dice and sides greater than 0.")
 			if not damage_type and not fallback_damage_type:
 				errors.append(
 						"DAMAGE effect needs a damage type or a fallback damage type.")
 		Kind.HEALING:
-			if dice <= 0 or sides <= 0:
+			if not _has_rollable_amount():
 				errors.append("HEALING effect needs dice and sides greater than 0.")
 			if damage_type:
 				errors.append("HEALING effect should not have a damage type set.")
@@ -79,12 +87,19 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 						"TELEPORT effect needs teleport_item and/or teleport_entity.")
 			if damage_type:
 				errors.append("TELEPORT effect should not have a damage type set.")
+	if not path_volatiles.is_empty() and kind != Kind.DAMAGE:
+		errors.append(
+				"path_volatiles needs a DAMAGE effect (only damage has a path).")
+	for spawn_entry: VolatileSpawn in path_volatiles:
+		if spawn_entry:
+			for spawn_error: String in spawn_entry.validate():
+				errors.append(spawn_error)
 	return errors
 
 
 ## Hides inspector fields that cannot apply to the current kind or target:
 ## damage fields only for DAMAGE, teleport flags only for TELEPORT,
-## dice/sides for DAMAGE and HEALING, and ranges unless the effective
+## dice/sides/bonus for DAMAGE and HEALING, and ranges unless the effective
 ## target is not SELF. Runtime rules are [method validate]'s job.
 func _validate_property(property: Dictionary) -> void:
 	var property_name: StringName = StringName(property["name"])
@@ -94,21 +109,41 @@ func _validate_property(property: Dictionary) -> void:
 		hide_in_editor = kind != Kind.DAMAGE
 	elif property_name == &"teleport_item" or property_name == &"teleport_entity":
 		hide_in_editor = kind != Kind.TELEPORT
-	elif property_name == &"dice" or property_name == &"sides":
+	elif (property_name == &"dice" or property_name == &"sides"
+			or property_name == &"bonus"):
 		hide_in_editor = kind != Kind.DAMAGE and kind != Kind.HEALING
+	elif property_name == &"path_volatiles":
+		hide_in_editor = kind != Kind.DAMAGE
 	elif property_name == &"min_range" or property_name == &"max_range":
 		hide_in_editor = get_target_kind() == Helper.SpellTarget.SELF
 	if hide_in_editor:
 		property["usage"] = usage & ~PROPERTY_USAGE_EDITOR
 
 
+## Whether [method roll] can produce an amount: usable dice, or a flat
+## bonus on its own.
+func _has_rollable_amount() -> bool:
+	return (dice > 0 and sides > 0) or bonus != 0
+
+
+## The lowest amount [method roll] can produce.
+func min_roll() -> int:
+	if dice > 0 and sides > 0:
+		return dice + bonus
+	return bonus
+
+
+## The highest amount [method roll] can produce.
+func max_roll() -> int:
+	if dice > 0 and sides > 0:
+		return dice * sides + bonus
+	return bonus
+
+
 func roll() -> int:
 	if dice <= 0 or sides <= 0:
-		return 0
-	var total: int = 0
-	for _die: int in dice:
-		total += randi_range(1, sides)
-	return total
+		return bonus
+	return Dice.roll(dice, sides, bonus)
 
 
 func roll_range() -> int:

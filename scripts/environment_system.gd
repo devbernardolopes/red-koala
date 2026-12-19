@@ -27,6 +27,9 @@ func apply_round(actor: Entity) -> void:
 	if not level or not level.board:
 		return
 	_apply_footprint(actor, level.board, true)
+	if universe and universe.volatile_system \
+			and is_instance_valid(actor) and not actor.is_dead:
+		universe.volatile_system.apply_round_effects(actor)
 
 
 func _on_element_registered(element: Base) -> void:

@@ -206,6 +206,10 @@ var current_inventory_item: Item = null
 ## untyped to avoid a dependency cycle between Entity and BrainComponent.
 var brain: Node = null
 var _resistances: Dictionary[StringName, int] = {}
+## While true, [method take_damage] deals its damage without showing the
+## per-hit floating label; [VolatileSystem] batches several instances
+## into one summed label per application instead.
+var _damage_labels_suppressed: bool = false
 ## Observers that have physically bumped into this entity and therefore know
 ## it is here even when they cannot see it (e.g. it is invisible).
 var _touch_sensed_by: Dictionary[Entity, bool] = {}
@@ -588,6 +592,13 @@ func get_display_name() -> String:
 	return display_name
 
 
+## Suppresses (or restores) the floating damage label of
+## [method take_damage] while a caller batches several damage sources
+## into one application; the caller shows the summed total itself.
+func set_damage_labels_suppressed(suppressed: bool) -> void:
+	_damage_labels_suppressed = suppressed
+
+
 ## Applies [param amount] damage from [param source]. Dead entities ignore
 ## further damage, and hit points never leave the [code][0, max_hit_points][/code]
 ## range. Returns how much damage was actually dealt.
@@ -597,7 +608,7 @@ func take_damage(amount: int, source: Entity = null) -> int:
 	var previous: int = hit_points
 	hit_points = clampi(hit_points - amount, 0, max_hit_points)
 	var dealt: int = previous - hit_points
-	if dealt > 0:
+	if dealt > 0 and not _damage_labels_suppressed:
 		show_floating_label("-%d" % dealt, Color.RED)
 	damaged.emit(dealt, source)
 	stats_changed.emit()
@@ -809,7 +820,7 @@ func restore_mana(amount: int) -> int:
 
 
 func show_floating_label(text: String, label_color: Color = Color.WHITE) -> void:
-	if Engine.is_editor_hint():
+	if Engine.is_editor_hint() or not is_inside_tree():
 		return
 	var entity_level: Level = Level.of(self)
 	if not entity_level:
@@ -1905,15 +1916,19 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 ## resistance, consolidating into any active entry that grants exactly the
 ## same properties and resistances: the rolled duration is added to that
 ## entry's remaining turns instead of appending a second entry, so repeated
-## applications show as one summed duration everywhere. When
-## [param roll_probability] is set the effect only applies on a successful
-## probability roll. Emits no signals and does not refresh properties;
-## callers use [method apply_transient_effects] for that.
+## applications show as one summed duration everywhere. With
+## [param consolidate_refresh] the entry instead keeps the longer of its
+## remaining turns and the rolled duration (steam re-exposure refreshes
+## blindness rather than stacking it). When [param roll_probability] is
+## set the effect only applies on a successful probability roll. Emits no
+## signals and does not refresh properties; callers use
+## [method apply_transient_effects] for that.
 func apply_transient_effect(effect: TransientEffectData,
-		roll_probability: bool = false) -> bool:
+		roll_probability: bool = false,
+		consolidate_refresh: bool = false) -> bool:
 	if not effect:
 		return false
-	if roll_probability and randf() > effect.probability:
+	if roll_probability and Dice.rng.randf() > effect.probability:
 		return false
 	var min_turns: int = maxi(0, mini(effect.min_turns, effect.max_turns))
 	var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
@@ -1934,10 +1949,11 @@ func apply_transient_effect(effect: TransientEffectData,
 		else:
 			# NONE (newly granted) and ALREADY_HAS (effective from another
 			# source): the effect stores either way, consolidating into a
-			# matching active entry below so repeated applications stack
-			# their durations into one entry. The shared effect resources
-			# themselves are never mutated; suppression of a blocked
-			# property inside a stored entry happens in [method get_properties].
+			# matching active entry below (durations stack, or refresh
+			# under [param consolidate_refresh]). The shared effect
+			# resources themselves are never mutated; suppression of a
+			# blocked property inside a stored entry happens in
+			# [method get_properties].
 			grants_property = true
 	var grants_resistance: bool = false
 	for resistance: ResistanceData in effect.resistances:
@@ -1947,14 +1963,17 @@ func apply_transient_effect(effect: TransientEffectData,
 	if not grants_property and not grants_resistance:
 		_show_property_block_labels(blocked_labels)
 		return false
-	var rolled_turns: int = randi_range(min_turns, max_turns)
+	var rolled_turns: int = Dice.rng.randi_range(min_turns, max_turns)
 	var consolidated: bool = false
 	for index: int in active_transient_effects.size():
 		var active_effect: Dictionary = active_transient_effects[index]
 		var active_data: TransientEffectData = active_effect.get("effect")
 		if active_data and _same_transient_signature(active_data, effect):
+			var current_turns: int = int(active_effect.get("turns_remaining", 0))
 			active_effect["turns_remaining"] = (
-					int(active_effect.get("turns_remaining", 0)) + rolled_turns)
+					maxi(current_turns, rolled_turns)
+					if consolidate_refresh
+					else current_turns + rolled_turns)
 			active_transient_effects[index] = active_effect
 			consolidated = true
 			break
@@ -1999,14 +2018,15 @@ func _same_transient_signature(first: TransientEffectData,
 ## properties and emits once when at least one effect was applied or
 ## consolidated into an existing entry.
 func apply_transient_effects(effects: Array[TransientEffectData],
-		roll_probability: bool = false) -> bool:
+		roll_probability: bool = false,
+		consolidate_refresh: bool = false) -> bool:
 	if not effects:
 		return false
 	var any_applied: bool = false
 	for effect: TransientEffectData in effects:
 		if not effect:
 			continue
-		if apply_transient_effect(effect, roll_probability):
+		if apply_transient_effect(effect, roll_probability, consolidate_refresh):
 			any_applied = true
 	if any_applied:
 		_update_properties()

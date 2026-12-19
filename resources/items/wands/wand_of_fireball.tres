@@ -13,6 +13,15 @@
 [ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="12_ms3ie"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="14_mqxqj"]
 [ext_resource type="Script" uid="uid://ctno1rpy6uds8" path="res://resources/wand_data.gd" id="15_06evn"]
+[ext_resource type="Script" uid="uid://boxhhhul1r6xn" path="res://resources/volatile_spawn.gd" id="16_spawn"]
+[ext_resource type="Resource" uid="uid://dw8x6j1cv0cvb" path="res://resources/volatiles/blaze.tres" id="17_blaze"]
+
+[sub_resource type="Resource" id="VolatileSpawn_blaze"]
+script = ExtResource("16_spawn")
+volatile = ExtResource("17_blaze")
+chance = 0.05
+duration_min = 1
+duration_max = 3
 
 [sub_resource type="Resource" id="Resource_dpg6j"]
 script = ExtResource("2_tym6l")
@@ -25,6 +34,7 @@ dice = 4
 sides = 4
 damage_type = ExtResource("4_v0q7v")
 damage_element = ExtResource("3_dpg6j")
+path_volatiles = Array[ExtResource("16_spawn")]([SubResource("VolatileSpawn_blaze")])
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_75ysk"]
@@ -37,6 +47,7 @@ dice = 6
 sides = 4
 damage_type = ExtResource("4_v0q7v")
 damage_element = ExtResource("3_dpg6j")
+path_volatiles = Array[ExtResource("16_spawn")]([SubResource("VolatileSpawn_blaze")])
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [sub_resource type="Resource" id="Resource_vqf3x"]
@@ -50,6 +61,7 @@ dice = 8
 sides = 4
 damage_type = ExtResource("4_v0q7v")
 damage_element = ExtResource("3_dpg6j")
+path_volatiles = Array[ExtResource("16_spawn")]([SubResource("VolatileSpawn_blaze")])
 metadata/_custom_type_script = "uid://bdnylmwqanf1a"
 
 [resource]

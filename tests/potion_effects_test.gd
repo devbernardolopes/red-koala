@@ -470,8 +470,7 @@ func _test_recovery() -> void:
 	cursed_entity.hit_points = 50
 	Dice.seed_rng(808)
 	var damage_roll: int = _sim_roll(808, 4, 4, 0)
-	# Seed the global RNG too: transient durations roll on it.
-	seed(808)
+	# Transient durations roll on Dice.rng (seeded above).
 	_expect(cursed_entity.apply_consumable_effects(
 			_recovery, Helper.MysticModifier.CURSED),
 			"Cursed Recovery should apply.")
@@ -581,6 +580,13 @@ func _test_thrown_flask_journal() -> void:
 
 
 func _setup_recovery_state(entity: Entity) -> void:
+	# Blindness requires the can_see anatomy flag; give the fixture eyes
+	# so its blindness transients and permanent grant take hold.
+	var eyes: AnatomyData = load(
+			"res://resources/bodyparts/flesh/eyes.tres") as AnatomyData
+	var body: BodyData = entity.get_body()
+	if body and eyes and not body.anatomy.has(eyes):
+		body.anatomy.append(eyes)
 	entity.add_affliction(_poisoning)
 	entity.add_affliction(_nits)
 	for property_id: StringName in [

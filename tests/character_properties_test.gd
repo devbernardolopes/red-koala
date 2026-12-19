@@ -63,9 +63,28 @@ func _run() -> void:
 	alphabetic_entity.skills[_make_skill("Zulu", Helper.SkillCategory.DEFENSIVE)] = 1
 	alphabetic_entity.skills[_make_skill("Apple", Helper.SkillCategory.UTILITY)] = 1
 	panel._refresh_skills(alphabetic_entity)
+	var skill_row: HBoxContainer = panel._skills.get_child(1) as HBoxContainer
 	_expect(
-			(panel._skills.get_child(1) as Label).text.begins_with("Apple"),
-			"Skills should be sorted by display name rather than category.")
+			skill_row != null,
+			"Each skill row should be a two-label HBoxContainer.")
+	if skill_row:
+		var skill_name_label: Label = skill_row.get_child(0) as Label
+		var skill_value_label: Label = skill_row.get_child(1) as Label
+		_expect(
+				skill_name_label.text.begins_with("Apple"),
+				"Skills should be sorted by display name rather than category.")
+		_expect(
+				skill_name_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_LEFT
+				and skill_name_label.size_flags_horizontal == Control.SIZE_EXPAND_FILL,
+				"Skill name should be left-aligned and expand to fill the row.")
+		var expected_tier_name: String = _data_name_for_test(
+				SkillProgression.tier_for(1))
+		_expect(
+				skill_value_label.text == "%d  %s" % [1, expected_tier_name],
+				"Skill value should come before the tier name on the right.")
+		_expect(
+				skill_value_label.horizontal_alignment == HORIZONTAL_ALIGNMENT_RIGHT,
+				"Skill value and tier should be right-aligned.")
 
 	var mixed_entity: Entity = Entity.new()
 	mixed_entity.data = entity_data
@@ -169,6 +188,16 @@ func _make_skill(skill_name: String, category: Helper.SkillCategory) -> SkillDat
 	skill.id = StringName(skill_name.to_snake_case())
 	skill.category = category
 	return skill
+
+
+func _data_name_for_test(data: BaseData) -> String:
+	if not data:
+		return "—"
+	if not data.name.is_empty():
+		return data.name
+	if not String(data.id).is_empty():
+		return String(data.id)
+	return "—"
 
 
 func _panel_has_property(panel: HudCharacterPanel, property_text: String) -> bool:

@@ -24,6 +24,7 @@ min_range = 2
 max_range = 5
 dice = 4
 sides = 4
+bonus = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
 metadata/_custom_type_script = "uid://b8usc37r16aid"

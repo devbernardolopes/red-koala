@@ -5,6 +5,10 @@ extends Resource
 @export var contact_immunity_properties: Array[PropertyData] = []
 @export var on_enter: bool = true
 @export var each_round: bool = true
+## Name used in damage journal lines ("... took N damage from X").
+## Empty falls back to the terrain's name at the cell, or "Hazard".
+## Volatile effects set this so floor tiles are never blamed.
+@export var source_name: String = ""
 
 
 func apply(_entity: Entity, _board: Board, _cell: Vector2i) -> void:

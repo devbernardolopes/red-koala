@@ -258,10 +258,28 @@ func _refresh_skills(entity: Entity) -> void:
 		var level: int = entity.get_skill_level(skill)
 		var tier: SkillLevelData = SkillProgression.tier_for(level)
 		var tier_name: String = _data_name(tier)
-		var label: Label = Label.new()
-		label.text = "%s   %s (%d)" % [_data_name(skill), tier_name, level]
-		label.theme_type_variation = &"HudCharacterProperty"
-		_skills.add_child(label)
+		_skills.add_child(_make_skill_row(_data_name(skill), level, tier_name))
+
+
+func _make_skill_row(skill_name: String, level: int, tier_name: String) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var name_label: Label = Label.new()
+	name_label.text = skill_name
+	name_label.theme_type_variation = &"HudCharacterProperty"
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.clip_text = true
+	name_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(name_label)
+	var value_label: Label = Label.new()
+	value_label.text = "%d  %s" % [level, tier_name]
+	value_label.theme_type_variation = &"HudCharacterProperty"
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(value_label)
+	return row
 
 
 func _sort_skills(a: SkillData, b: SkillData) -> bool:

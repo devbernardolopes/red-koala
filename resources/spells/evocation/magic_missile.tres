@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="2_7r50g"]
 [ext_resource type="Resource" uid="uid://bwsp0xgv7seaq" path="res://resources/resistances/magical.tres" id="3_bc65y"]
 [ext_resource type="Resource" uid="uid://c1v8k27xduyj6" path="res://resources/damages/harm.tres" id="4_170eo"]
+[ext_resource type="Script" uid="uid://boxhhhul1r6xn" path="res://resources/volatile_spawn.gd" id="5_7r50g"]
 [ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="5_k6nds"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="6_lpscr"]
 [ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="7_2tp2y"]

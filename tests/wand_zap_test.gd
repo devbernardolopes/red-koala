@@ -139,11 +139,11 @@ func _check_healing_modifier(healing_data: WandData,
 	var wand: Wand = _make_wand(healing_data, 5)
 	wand.mystic_modifier = modifier
 	_equip(caster, _main_hand, wand)
-	seed(4242)
+	Dice.seed_rng(4242)
 	var expected: int = 0
 	for _die: int in expected_dice:
-		expected += randi_range(1, expected_sides)
-	seed(4242)
+		expected += Dice.rng.randi_range(1, expected_sides)
+	Dice.seed_rng(4242)
 	_begin_action(caster)
 	Journal.clear()
 	_expect(_actions.zap_wand(caster, wand, Vector2i.ZERO),
@@ -200,7 +200,7 @@ func _test_damage_hit() -> void:
 	_equip(caster, _main_hand, wand)
 	_begin_action(caster)
 	Journal.clear()
-	seed(99)
+	Dice.seed_rng(99)
 	_expect(_actions.zap_wand(caster, wand, Vector2i.RIGHT),
 			"A damage zap should succeed.")
 	_expect(_actions.has_acted(), "A damage zap should spend the turn.")

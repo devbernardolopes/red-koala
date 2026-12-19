@@ -8,6 +8,7 @@ var board: Board = null
 var fog_of_war: FogOfWar = null
 var board_debug_overlay: Node2D = null
 var decals_node: Node2D = null
+var volatiles_node: Node2D = null
 var goals_node: Node2D = null
 var items_node: Node2D = null
 var projectiles_node: Node2D = null
@@ -37,6 +38,7 @@ func ensure_references() -> void:
 	if board:
 		board_debug_overlay = board.get_node_or_null("BoardDebugOverlay") as Node2D
 	decals_node = get_node_or_null("Decals") as Node2D
+	volatiles_node = get_node_or_null("Volatiles") as Node2D
 	goals_node = get_node_or_null("Goals") as Node2D
 	items_node = get_node_or_null("Items") as Node2D
 	projectiles_node = get_node_or_null("Projectiles") as Node2D
@@ -57,6 +59,27 @@ func get_projectiles_node() -> Node2D:
 		projectiles_node.z_index = 1
 		add_child(projectiles_node)
 	return projectiles_node
+
+
+## Lazily creates the node volatiles live under, mirroring
+## [method get_projectiles_node]. A created node is inserted after the
+## Decals/Goals nodes so ground volatiles draw above terrain and
+## decals and below items without depending on draw order inside it.
+func get_volatiles_node() -> Node2D:
+	if is_instance_valid(volatiles_node):
+		return volatiles_node
+	volatiles_node = get_node_or_null("Volatiles") as Node2D
+	if volatiles_node:
+		return volatiles_node
+	volatiles_node = Node2D.new()
+	volatiles_node.name = "Volatiles"
+	add_child(volatiles_node)
+	var insert_after: Node = get_node_or_null("Goals") as Node
+	if not insert_after:
+		insert_after = get_node_or_null("Decals") as Node
+	if insert_after:
+		move_child(volatiles_node, insert_after.get_index() + 1)
+	return volatiles_node
 
 
 ## Whether a teleporter may land on [param cell]: either the Ground layer
@@ -88,6 +111,8 @@ func setup(universe: Universe) -> void:
 		return
 	if universe.environment_system:
 		universe.environment_system.connect_board(board)
+	if universe.volatile_system:
+		universe.volatile_system.connect_board(board)
 	if not board.element_registered.is_connected(universe._on_element_registered):
 		board.element_registered.connect(universe._on_element_registered)
 	if not board.element_moved.is_connected(universe._on_element_moved):

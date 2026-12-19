@@ -278,12 +278,12 @@ func _on_element_concealed_changed(_is_concealed: bool) -> void:
 	mark_dirty()
 
 
-## Items and corpses are fog-managed like entities, so their concealment
-## changes also re-evaluate visibility. Other elements apply concealment
-## to themselves and need no fog wiring.
+## Items, corpses and volatiles are fog-managed like entities, so their
+## concealment changes also re-evaluate visibility. Other elements apply
+## concealment to themselves and need no fog wiring.
 func _connect_concealment_signals(element: Base) -> void:
 	if (not is_instance_valid(element)
-			or not (element is Item or element is Corpse)
+			or not (element is Item or element is Corpse or element is Volatile)
 			or element.concealed_changed.is_connected(
 					_on_element_concealed_changed)):
 		return
@@ -325,7 +325,7 @@ func _on_board_element_registered(element: Base) -> void:
 						or (hide_unseen_entities and not _reveal_all
 								and entity.visible))):
 			entity.visible = false
-	elif element is Item or element is Corpse:
+	elif element is Item or element is Corpse or element is Volatile:
 		_connect_concealment_signals(element)
 		_refresh_blocked_under_tiles()
 		_update_board_element_visibility(element)
@@ -337,7 +337,7 @@ func _on_board_element_unregistered(element: Base) -> void:
 	# must be visible again when equipped.
 	if is_instance_valid(element) and element is Item:
 		element.visible = true
-	if element is Item or element is Corpse:
+	if element is Item or element is Corpse or element is Volatile:
 		_disconnect_concealment_signals(element)
 	if element is Entity:
 		_disconnect_entity_property_signals(element as Entity)
@@ -386,7 +386,8 @@ func _is_within_party_fov(entity: Entity, observers: Array[Entity], largest_fov:
 	return false
 
 
-## Items and corpses only show while a party member can see their footprint.
+## Items, corpses and volatiles only show while a party member can
+## see their footprint.
 func _update_item_visibility() -> void:
 	if not _board:
 		return
@@ -394,7 +395,7 @@ func _update_item_visibility() -> void:
 	for element: Base in _board.get_all_elements():
 		if not is_instance_valid(element) or element.is_queued_for_deletion():
 			continue
-		if element is Item or element is Corpse:
+		if element is Item or element is Corpse or element is Volatile:
 			_update_board_element_visibility(element)
 
 

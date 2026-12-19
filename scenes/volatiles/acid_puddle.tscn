@@ -1,14 +1,17 @@
 [gd_scene format=3 uid="uid://ud2kq4a0rbtn"]
 
-[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_jmy2h"]
+[ext_resource type="Script" path="res://scripts/volatiles/volatile.gd" id="1_jmy2h"]
 [ext_resource type="Texture2D" uid="uid://diaft5yaf85u8" path="res://assets/volatiles/acid-puddle.png" id="2_mxxn6"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
 
 [node name="AcidPuddle" type="Area2D" unique_id=459410297]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_jmy2h")
-metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=52194451]
 shape = SubResource("RectangleShape2D_m7uww")

@@ -1811,6 +1811,9 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	elif projectile_weapon.gets_destroyed:
 		projectile.queue_free()
 
+	# TODO(ranged-element-triggers): weapon profiles do not carry a
+	# damage element yet, so ranged weapons fire no volatile triggers.
+	# TODO(ranged-path-spawns): ammo/weapon path volatiles come here.
 	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
 	if is_instance_valid(target):
 		# Item ranged keeps its historical untyped damage and no on-hit
@@ -1884,6 +1887,11 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 	if is_instance_valid(target):
 		last_attack_killed = _resolve_attack_outcome(
 				entity, target, profile, true, true)
+	# A typed natural attack fires its element's volatile trigger over
+	# the cells it crossed, like magic effects do.
+	Volatiles.apply_path_triggers(entity_level,
+			(trace.get("path") as Array).slice(1),
+			chosen_attack.damage_element)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
@@ -2021,6 +2029,16 @@ func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
 	var liquid_color: Color = flask.liquid_color
 	var has_liquid: bool = flask.liquid_amount > 0
 	Journal.flask_broke(entity, flask, hit_target)
+	# A confirmed break of a non-empty flask splashes its triggers on
+	# the break tile, also when it struck an entity there.
+	if has_liquid and flask.data is ConsumableData:
+		var splash_data: ConsumableData = flask.data as ConsumableData
+		var splash_universe: Universe = Universe.of(entity_level) \
+				if entity_level else null
+		if splash_universe and splash_universe.volatile_system:
+			for splash_trigger: StringName in splash_data.splash_triggers:
+				splash_universe.volatile_system.trigger(
+						entity_level, [landing], splash_trigger)
 	if (is_instance_valid(hit_target) and has_liquid
 			and flask.data is ConsumableData):
 		var liquid_data: ConsumableData = flask.data as ConsumableData
@@ -2110,6 +2128,8 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		Journal.nothing_happened(entity)
 		return false
 	if effect.get_target_kind() == Helper.SpellTarget.AREA:
+		# TODO(area-volatile-triggers): when area effects resolve, call
+		# Volatiles.apply_path_triggers over every affected cell.
 		push_warning("zap_wand: area wand effects are not implemented")
 		Journal.nothing_happened(entity)
 		return false
@@ -2184,6 +2204,8 @@ func cast_spell(entity: Entity, spell: SpellData,
 		Journal.nothing_happened(entity)
 		return false
 	if effect.get_target_kind() == Helper.SpellTarget.AREA:
+		# TODO(area-volatile-triggers): when area effects resolve, call
+		# Volatiles.apply_path_triggers over every affected cell.
 		push_warning("cast_spell: area spell effects are not implemented")
 		Journal.nothing_happened(entity)
 		return false
@@ -2281,6 +2303,7 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	# attack animation, no trace and no projectile.
 	var is_self: bool = dir == Vector2i.ZERO
 	var hit_target: Entity = null
+	var traversed_cells: Array = []
 	if is_self:
 		hit_target = entity
 	else:
@@ -2294,6 +2317,9 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 				origin, dir, effect.roll_range(), entity)
 		hit_target = trace.get("hit") as Entity
 		var landing: Vector2i = trace.get("landing") as Vector2i
+		# Cells the effect actually crossed: everything past the
+		# caster's cell up to and including where the trace stopped.
+		traversed_cells = (trace.get("path") as Array).slice(1)
 		_spawn_magic_projectile(entity, source, origin, landing, dir)
 	Journal.magic_used(entity, source)
 	last_attack_killed = false
@@ -2316,6 +2342,11 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 			Journal.slain(entity, hit_target)
 			award_kill_xp(entity, hit_target)
 			last_attack_killed = true
+	# The effect's element fires volatile interactions over the cells
+	# it crossed (cold clears Blaze/Steam), including the impact cell
+	# and excluding the caster's. Elementless effects trigger nothing.
+	Volatiles.apply_path_triggers(Level.of(entity), traversed_cells,
+			effect.damage_element, effect)
 
 
 func _is_valid_magic_teleport(entity: Entity, source: MagicSource,

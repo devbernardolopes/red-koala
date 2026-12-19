@@ -208,19 +208,21 @@ func _run() -> void:
 			board.get_elements_at(board.get_origin(actor)).has(eyeless_book),
 			"A NO EYES refusal should leave the book on the floor.")
 
-	# Blind beats eyeless: the blindness message wins.
+	# Eyeless beats blind: blindness requires the can_see anatomy
+	# flag, so an eyeless actor's blindness is suppressed and the
+	# NO EYES refusal wins.
 	actor.added_properties = [blindness]
 	_begin_action(actions, actor, board)
 	Journal.clear()
 	_expect(
-			actor.check_read(eyeless_book) == Entity.ReadBlock.BLIND,
-			"A blind eyeless actor should report BLIND first.")
+			actor.check_read(eyeless_book) == Entity.ReadBlock.NO_EYES,
+			"A blind eyeless actor should report NO EYES first.")
 	_expect(not actions.read(actor, eyeless_book),
 			"A blind eyeless actor should not read.")
 	_expect(
-			Journal.entries.has("Aria can't see.")
-			and not Journal.entries.has("Aria can't read without eyes."),
-			"Blindness should win over NO EYES in the Journal.")
+			Journal.entries.has("Aria can't read without eyes.")
+			and not Journal.entries.has("Aria can't see."),
+			"NO EYES should win over suppressed blindness in the Journal.")
 	actor.added_properties = []
 
 	# Illiterate beats eyeless: the literacy message wins.

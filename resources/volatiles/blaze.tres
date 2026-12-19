@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="VolatileData" format=3 uid="uid://dw8x6j1cv0cvb"]
+
+[ext_resource type="Script" uid="uid://ct254x536qdr7" path="res://resources/volatile_data.gd" id="1_volatile"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_mrj3k"]
+[ext_resource type="PackedScene" uid="uid://bbafoofncysam" path="res://scenes/volatiles/blaze.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://dvlbv1q5pyw1a" path="res://resources/damage_effect.gd" id="3_effect"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_base"]
+[ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="5_fire"]
+[ext_resource type="Script" uid="uid://c7185ivsy5ox2" path="res://resources/volatile_interaction.gd" id="6_interaction"]
+[ext_resource type="Script" uid="uid://cpq7ofbsjjdbf" path="res://resources/scroll_blanking_effect.gd" id="7_mawru"]
+[ext_resource type="Resource" uid="uid://cy81y6uhppees" path="res://resources/volatiles/steam.tres" id="7_steam"]
+
+[sub_resource type="Resource" id="DamageEffect_blaze"]
+script = ExtResource("3_effect")
+damage_type = ExtResource("5_fire")
+dice_count = 2
+source_name = "the flames"
+
+[sub_resource type="Resource" id="Interaction_water"]
+script = ExtResource("6_interaction")
+trigger = &"water"
+result = ExtResource("7_steam")
+result_duration_min = 1
+result_duration_max = 3
+
+[sub_resource type="Resource" id="Interaction_cold"]
+script = ExtResource("6_interaction")
+trigger = &"cold"
+
+[resource]
+script = ExtResource("1_volatile")
+scene = ExtResource("2_scene")
+duration_max = 3
+max_stack = 3
+effects = Array[ExtResource("4_base")]([SubResource("DamageEffect_blaze")])
+interactions = Array[ExtResource("6_interaction")]([SubResource("Interaction_water"), SubResource("Interaction_cold")])
+id = &"blaze"
+name = "Blaze"
+description = "Flames on the floor: 2d6 fire damage on enter and each round, per instance up to 3 stacked."

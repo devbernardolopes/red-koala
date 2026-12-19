@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://b3o0l76qegv68"]
 
-[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_20pgc"]
+[ext_resource type="Script" path="res://scripts/volatiles/volatile.gd" id="1_20pgc"]
 [ext_resource type="Shader" uid="uid://bqfio4bft6atc" path="res://shaders/steam.gdshader" id="2_20pgc"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p2tcv"]
@@ -29,8 +29,11 @@ shader_parameter/smoke_starting_offset = 0.02
 gradient = SubResource("Gradient_312sr")
 
 [node name="Steam" type="Area2D" unique_id=1060649486]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_20pgc")
-metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1899785385]
 shape = SubResource("RectangleShape2D_p2tcv")

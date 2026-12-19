@@ -240,6 +240,8 @@ func _start_round() -> bool:
 				and is_instance_valid(actor) and not actor.is_dead):
 			universe.environment_system.apply_round(actor)
 		max_energy = maxi(max_energy, actor.energy)
+	if universe and universe.volatile_system:
+		universe.volatile_system.tick_round()
 	_max_passes = maxi(1, floori(float(max_energy) / ACTION_COST))
 	_pass = 0
 	_index = 0

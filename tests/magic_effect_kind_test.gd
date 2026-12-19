@@ -9,6 +9,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_test_validate()
+	_test_bonus()
 	_test_authored_effects()
 	_test_pick()
 	_test_kind_accessors()
@@ -84,6 +85,82 @@ func _test_validate() -> void:
 
 	_expect(MagicEffectData.new().validate().is_empty(),
 			"A NONE effect should have no validation errors.")
+
+
+func _test_bonus() -> void:
+	# Cone of Cold's unskilled level is authored as 4d4+4.
+	var cone: SpellData = load(
+			"res://resources/spells/evocation/cone_of_cold.tres") as SpellData
+	_expect(cone != null, "Cone of Cold should load for the bonus checks.")
+	var unskilled: SpellSkillLevel = null
+	if cone:
+		for effect: SpellSkillLevel in cone.effects:
+			if effect and effect.skill_level \
+					and String(effect.skill_level.id) == "unskilled":
+				unskilled = effect
+	_expect(unskilled != null, "Cone of Cold should have an unskilled level.")
+	if unskilled:
+		_expect(unskilled.dice == 4 and unskilled.sides == 4
+				and unskilled.bonus == 4,
+				"Unskilled Cone of Cold should be 4d4+4.")
+		_expect(unskilled.min_roll() == 8 and unskilled.max_roll() == 20,
+				"4d4+4 should read as 8-20.")
+		Dice.seed_rng(20260214)
+		var seen_min: int = unskilled.max_roll()
+		var seen_max: int = unskilled.min_roll()
+		var in_range: bool = true
+		for _roll_index: int in 20000:
+			var rolled: int = unskilled.roll()
+			in_range = in_range and rolled >= 8 and rolled <= 20
+			seen_min = mini(seen_min, rolled)
+			seen_max = maxi(seen_max, rolled)
+		_expect(in_range, "4d4+4 rolls should stay within [8, 20].")
+		_expect(seen_min == 8 and seen_max == 20,
+				"4d4+4 rolls should reach both extremes.")
+
+	# A healing effect heals by dice + bonus through the same roll().
+	var healing: MagicEffectData = _make_effect(MagicEffectData.Kind.HEALING)
+	healing.dice = 2
+	healing.sides = 6
+	healing.bonus = 3
+	Dice.seed_rng(777)
+	var heal_in_range: bool = true
+	for _roll_index: int in 2000:
+		var healed: int = healing.roll()
+		heal_in_range = heal_in_range and healed >= 5 and healed <= 15
+	_expect(heal_in_range, "2d6+3 healing rolls should stay within [5, 15].")
+	_expect(healing.validate().is_empty(),
+			"A HEALING effect with a bonus should validate.")
+
+	# Bonus 0 reproduces the old dice-only behaviour exactly.
+	var plain: MagicEffectData = _make_effect(MagicEffectData.Kind.DAMAGE)
+	plain.dice = 3
+	plain.sides = 8
+	Dice.seed_rng(31337)
+	var expected_total: int = 0
+	for _roll_index: int in 100:
+		expected_total += Dice.roll(3, 8, 0)
+	Dice.seed_rng(31337)
+	var actual_total: int = 0
+	for _roll_index: int in 100:
+		actual_total += plain.roll()
+	_expect(actual_total == expected_total,
+			"A bonus of 0 should reproduce the old dice-only rolls.")
+
+	# A bonus with no dice is allowed and rolls as just the bonus; with
+	# neither dice nor bonus the effect is still flagged.
+	var bonus_only: MagicEffectData = _make_effect(MagicEffectData.Kind.HEALING)
+	bonus_only.bonus = 4
+	_expect(bonus_only.validate().is_empty(),
+			"A bonus with no dice should be allowed.")
+	_expect(bonus_only.roll() == 4 and bonus_only.min_roll() == 4
+			and bonus_only.max_roll() == 4,
+			"A bonus-only effect should roll exactly its bonus.")
+	var nothing: MagicEffectData = _make_effect(MagicEffectData.Kind.HEALING)
+	_expect_flagged(nothing, null, "HEALING",
+			"An effect with zero dice and zero bonus should still be flagged.")
+	_expect(nothing.roll() == 0,
+			"An effect with zero dice and zero bonus should roll 0.")
 
 
 func _test_authored_effects() -> void:

@@ -8,21 +8,38 @@ extends TerrainEffect
 
 
 func apply(entity: Entity, board: Board, cell: Vector2i) -> void:
+	apply_reporting(entity, board, cell, true)
+
+
+## Applies the damage and returns the amount actually dealt. With
+## [param report] false no journal line is written; the caller (see
+## [VolatileSystem]) aggregates several instances into one line.
+func apply_reporting(entity: Entity, board: Board, cell: Vector2i,
+		report: bool) -> int:
 	if not entity or not damage_type:
-		return
+		return 0
 	if not can_affect(entity):
-		return
+		return 0
 	var amount: int = Dice.roll(dice_count, dice_sides, bonus)
 	var dealt: int = entity.take_typed_damage(amount, damage_type.id, null)
 	if damage_type.id == &"fire" and board:
 		for element: Base in board.get_elements_at(cell):
 			if element is Door and (element as Door).flammable:
 				(element as Door).destroy_object()
-	if dealt <= 0:
-		return
-	var terrain: TerrainData = board.get_terrain(cell)
-	var terrain_name: String = terrain.name if terrain else "Hazard"
-	Journal.terrain_damage(entity, terrain_name, dealt)
+	if dealt <= 0 or not report:
+		return dealt
+	Journal.terrain_damage(entity, journal_source_name(board, cell), dealt)
+	return dealt
+
+
+## The name damage from this effect is journalled under: the authored
+## [member TerrainEffect.source_name] when set, otherwise the terrain
+## at [param cell], otherwise "Hazard".
+func journal_source_name(board: Board, cell: Vector2i) -> String:
+	if not source_name.is_empty():
+		return source_name
+	var terrain: TerrainData = board.get_terrain(cell) if board else null
+	return terrain.name if terrain else "Hazard"
 
 
 func is_harmful_to(entity: Entity) -> bool:

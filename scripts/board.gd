@@ -170,6 +170,16 @@ func get_elements_at(tile: Vector2i) -> Array[Base]:
 	return result
 
 
+## Every [Volatile] registered on [param tile], over
+## [method get_elements_at]; there is no separate volatile index.
+func get_volatiles_at(tile: Vector2i) -> Array[Volatile]:
+	var result: Array[Volatile] = []
+	for element: Base in get_elements_at(tile):
+		if element is Volatile:
+			result.append(element as Volatile)
+	return result
+
+
 func set_terrain(cell: Vector2i, data: TerrainData) -> void:
 	if data:
 		_terrain[cell] = data

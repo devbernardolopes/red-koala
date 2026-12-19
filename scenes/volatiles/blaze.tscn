@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bbafoofncysam"]
 
-[ext_resource type="Script" uid="uid://b06rmnpgqswiu" path="res://scripts/base.gd" id="1_qt8mc"]
+[ext_resource type="Script" path="res://scripts/volatiles/volatile.gd" id="1_qt8mc"]
 [ext_resource type="Shader" uid="uid://b03sxjiayunv0" path="res://shaders/torch_fire.gdshader" id="2_s0usb"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_p2tcv"]
@@ -30,8 +30,11 @@ shader_parameter/center = Vector2(0.5, 0.8)
 gradient = SubResource("Gradient_312sr")
 
 [node name="Blaze" type="Area2D" unique_id=1060649486]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_qt8mc")
-metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1899785385]
 shape = SubResource("RectangleShape2D_p2tcv")

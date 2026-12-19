@@ -255,6 +255,11 @@ func _test_invisible_candidates_need_to_see_invisible() -> void:
 func _test_blind_attacks_nothing() -> void:
 	var centre: Vector2i = Vector2i(0, 70)
 	var actor: Entity = _make_entity("Aria", centre, true)
+	# Blindness requires the can_see anatomy flag; give the actor eyes
+	# so the property takes hold.
+	var eyes: AnatomyData = load(
+			"res://resources/bodyparts/flesh/eyes.tres") as AnatomyData
+	(actor.data as EntityData).race.body.anatomy.append(eyes)
 	actor.add_property(_confusion)
 	actor.add_property(_blindness)
 	var foe: Entity = _make_entity(

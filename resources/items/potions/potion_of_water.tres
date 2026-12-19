@@ -11,6 +11,7 @@
 
 [resource]
 script = ExtResource("7_6yfi3")
+splash_triggers = [&"water"]
 weight = 0.0
 material = ExtResource("5_li7fs")
 id = &"potion_of_water"

@@ -43,6 +43,8 @@ target_stairs_id = &"level_01_down_02"
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
+[node name="Volatiles" type="Node2D" parent="." unique_id=148684727]
+
 [node name="Items" type="Node2D" parent="." unique_id=1392786884]
 
 [node name="Gold" parent="Items" unique_id=481641018 instance=ExtResource("24_evolp")]

@@ -237,9 +237,9 @@ func _test_healing_damaged() -> void:
 			[_healing_spell], 20)
 	caster.max_hit_points = 50
 	caster.hit_points = 10
-	seed(4242)
-	var expected: int = randi_range(1, 2)
-	seed(4242)
+	Dice.seed_rng(4242)
+	var expected: int = Dice.rng.randi_range(1, 2)
+	Dice.seed_rng(4242)
 	_begin_action(caster)
 	Journal.clear()
 	_expect(_actions.cast_spell(caster, _healing_spell, Vector2i.ZERO),
