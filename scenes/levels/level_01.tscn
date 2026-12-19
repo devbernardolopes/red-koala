@@ -471,6 +471,7 @@ ability_adjust = SubResource("Resource_m2qgp")
 level = 8
 fov = 6
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
+added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj")])
 walkable = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]

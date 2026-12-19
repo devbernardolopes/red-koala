@@ -58,8 +58,8 @@ hero reach about these numbers by these levels.
   their extra dice on average), times strikes per action, scaled by
   speed relative to 5.0. That speed is `Entity.get_challenge_speed()`:
   innate, equipment and enchanted-item speed counts, but transient
-  quickness or slowness is backed out, so a temporary condition on the
-  victim never changes its rating or XP reward.
+  quickness, slowness or petrifying is backed out, so a temporary
+  condition on the victim never changes its rating or XP reward.
 - **Power** is the geometric mean `sqrt(effective HP × damage per round)`
   — doubling both doubles power — scaled by `(1 + power bonus)`.
 - **Power bonuses** are small authored fractions on `PropertyData` and

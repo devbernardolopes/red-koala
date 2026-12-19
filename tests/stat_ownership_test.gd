@@ -15,6 +15,7 @@ func _ready() -> void:
 func _run() -> void:
 	_test_speed_override()
 	_test_transient_slowness_speed()
+	_test_petrifying_speed()
 	_test_natural_armor_and_ac()
 	_test_removed_properties()
 	_report_and_finish()
@@ -138,6 +139,76 @@ func _test_transient_slowness_speed() -> void:
 	turn_manager.free()
 	actor.free()
 	fast.free()
+
+
+func _test_petrifying_speed() -> void:
+	# Innate petrifying quarters the speed; total speed itself is untouched.
+	var petrified: Entity = _make_entity(_make_kind(
+			8.0, 0.0, 0, 0, 10, [_make_property(&"petrifying")]))
+	_expect(petrified.total_speed == 8.0
+			and petrified.get_effective_speed() == 2.0,
+			"Petrifying should multiply speed 8 by 0.25 to 2.0.")
+	_expect(petrified.get_challenge_speed() == 2.0,
+			"Innate petrifying should count toward challenge speed.")
+	petrified.free()
+
+	# The 1.0 floor applies once, after the multiplier.
+	var floored: Entity = _make_entity(_make_kind(
+			2.0, 0.0, 0, 0, 10, [_make_property(&"petrifying")]))
+	_expect(floored.get_effective_speed() == 1.0
+			and floored.get_challenge_speed() == 1.0,
+			"Petrified speed 2 should floor at 1.0, not 0.5.")
+	floored.free()
+
+	# Slowness is subtracted inside total speed before the multiplier, so
+	# (10 - 2.5) * 0.25 = 1.875; multiplying first would floor at 1.0.
+	var slowed: Entity = _make_entity(_make_kind(
+			10.0, 0.0, 0, 0, 10,
+			[_make_property(&"petrifying"), _make_property(&"slowness")]))
+	_expect(is_equal_approx(slowed.get_effective_speed(), 1.875),
+			"Slowness should apply before the petrifying multiplier.")
+	# Encumbrance stacks multiplicatively with petrifying, floor last:
+	# 7.5 * 0.75 (burdened) * 0.25 = 1.40625.
+	slowed.encumbrance_level = Encumbrance.EncumbranceLevel.BURDENED
+	_expect(is_equal_approx(slowed.get_effective_speed(), 1.40625),
+			"Encumbrance should stack with petrifying before the floor.")
+	slowed.free()
+
+	# Transient petrifying slows the entity but must not change its
+	# challenge speed or XP reward.
+	var temporary: Entity = _make_entity(_make_kind(8.0, 0.0, 0, 0, 10, []))
+	_expect(temporary.apply_transient_effects(
+			[_make_transient_property_effect(&"petrifying", 1)]),
+			"Applying transient petrifying should succeed.")
+	_expect(temporary.get_effective_speed() == 2.0,
+			"Transient petrifying should slow speed 8 to 2.0 at once.")
+	_expect(temporary.get_challenge_speed() == 8.0,
+			"Transient petrifying should not count toward challenge speed.")
+	temporary.free()
+
+	# A transient duplicate of innate petrifying does not stack: the
+	# multiplier applies once, in both effective and challenge speed.
+	var duplicated: Entity = _make_entity(_make_kind(
+			8.0, 0.0, 0, 0, 10, [_make_property(&"petrifying")]))
+	duplicated.apply_transient_effects(
+			[_make_transient_property_effect(&"petrifying", 1)])
+	_expect(duplicated.get_effective_speed() == 2.0
+			and duplicated.get_challenge_speed() == 2.0,
+			"A transient petrifying duplicate should not multiply twice.")
+	duplicated.free()
+
+	# Sources compose independently: innate petrifying keeps counting
+	# toward challenge speed while a transient slowness is backed out.
+	# Effective (8 - 2.5) * 0.25 = 1.375; challenge 8 * 0.25 = 2.0.
+	var mixed: Entity = _make_entity(_make_kind(
+			8.0, 0.0, 0, 0, 10, [_make_property(&"petrifying")]))
+	mixed.apply_transient_effects(
+			[_make_transient_property_effect(&"slowness", 1)])
+	_expect(is_equal_approx(mixed.get_effective_speed(), 1.375)
+			and mixed.get_challenge_speed() == 2.0,
+			"Innate petrifying should keep counting under transient "
+			+ "slowness.")
+	mixed.free()
 
 
 func _record_stats_changed() -> void:

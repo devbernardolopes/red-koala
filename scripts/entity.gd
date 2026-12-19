@@ -41,6 +41,9 @@ enum ReadBlock {
 
 ## Kilograms an entity can carry per point of Strength.
 const CARRY_KG_PER_STRENGTH: float = 7.5
+## Speed multiplier while petrifying: movement slows to a quarter of its
+## encumbered speed (before the 1.0 floor in [method get_effective_speed]).
+const PETRIFYING_SPEED_MULTIPLIER: float = 0.25
 ## Project-wide fallback when neither the entity nor its data sets a material.
 const DEFAULT_HIT_MATERIAL: ShaderMaterial = preload("res://resources/materials/hit_flash.tres")
 const FLOATING_LABEL_SCENE: PackedScene = preload("res://scenes/floating_label.tscn")
@@ -532,24 +535,31 @@ func get_contact_flags() -> int:
 	return flags
 
 
-## Speed after encumbrance and, later, any other multiplier such as haste or
-## slow. [member total_speed] already includes the kind override, the race
-## base speed, quickness, slowness and [member speed_modifier] (see
-## [_get_total_speed]). The result never drops below 1.0: the floor applies
-## after the encumbrance multiplier, so even a slowed, overloaded entity
-## still gains energy and acts eventually.
+## Speed after encumbrance and petrifying. [member total_speed] already
+## includes the kind override, the race base speed, quickness, slowness and
+## [member speed_modifier] (see [_get_total_speed]), so the slowness penalty
+## is applied before the petrifying multiplier. The result never drops
+## below 1.0: the floor applies once, after both multipliers, so even a
+## slowed, overloaded, petrified entity still gains energy and acts
+## eventually.
 func get_effective_speed() -> float:
+	var petrify_multiplier: float = (
+			PETRIFYING_SPEED_MULTIPLIER
+			if has_property_id(&"petrifying") else 1.0)
 	return maxf(
-			total_speed * Encumbrance.speed_multiplier(encumbrance_level), 1.0)
+			total_speed * Encumbrance.speed_multiplier(encumbrance_level)
+					* petrify_multiplier,
+			1.0)
 
 
 ## Speed used to rate this entity's challenge and XP reward: the effective
-## speed without transient quickness or slowness. Temporary conditions must
-## not change what a kill pays (slowing a monster before killing it cannot
-## lower its reward, haste cannot raise it), while speed from innate,
-## equipment, added and enchanted-item sources still counts. A quickness or
-## slowness granted only by an active transient effect is backed out here;
-## one also granted by any non-transient source keeps counting.
+## speed without transient quickness, slowness or petrifying. Temporary
+## conditions must not change what a kill pays (slowing, hastening or
+## petrifying a monster before killing it cannot move its reward), while
+## speed from innate, equipment, added and enchanted-item sources still
+## counts. A quickness, slowness or petrifying granted only by an active
+## transient effect is backed out here; one also granted by any
+## non-transient source keeps counting.
 func get_challenge_speed() -> float:
 	var adjusted_total_speed: float = total_speed
 	if (has_property_id(&"quickness")
@@ -558,9 +568,14 @@ func get_challenge_speed() -> float:
 	if (has_property_id(&"slowness")
 			and not _has_non_transient_property_id(&"slowness")):
 		adjusted_total_speed += 2.5
+	var petrify_multiplier: float = 1.0
+	if (has_property_id(&"petrifying")
+			and _has_non_transient_property_id(&"petrifying")):
+		petrify_multiplier = PETRIFYING_SPEED_MULTIPLIER
 	return maxf(
 			adjusted_total_speed
-					* Encumbrance.speed_multiplier(encumbrance_level),
+					* Encumbrance.speed_multiplier(encumbrance_level)
+					* petrify_multiplier,
 			1.0)
 
 
