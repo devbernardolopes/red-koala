@@ -136,6 +136,23 @@ func magic_hit(actor: Entity, source: MagicSource, target: Entity,
 					_source_name(source, true), damage])
 
 
+func magic_affected(actor: Entity, source: MagicSource,
+		target: Entity) -> void:
+	if target == actor:
+		_add_for(actor,
+				"%s affected themselves with %s"
+				% [_actor_name(actor), _source_name(source)],
+				"%s affected themselves with %s"
+				% [_rich_actor_name(actor), _source_name(source, true)])
+		return
+	_add_for(actor,
+			"%s affected %s with %s"
+			% [_actor_name(actor), _actor_name(target), _source_name(source)],
+			"%s affected %s with %s"
+			% [_rich_actor_name(actor), _rich_actor_name(target),
+					_source_name(source, true)])
+
+
 func magic_no_effect(actor: Entity, source: MagicSource, target: Base) -> void:
 	var target_text: String = (
 			"themselves" if target == actor else _object_name(target))

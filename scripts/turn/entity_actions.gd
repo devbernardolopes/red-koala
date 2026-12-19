@@ -825,6 +825,9 @@ func _is_resolvable_scroll_effect(entity: Entity, scroll: ScrollData,
 		MagicEffectData.Kind.DAMAGE:
 			return _is_valid_magic_damage(
 					entity, source, Vector2i.ZERO, resolved_board, false)
+		MagicEffectData.Kind.TRANSIENT:
+			# Scrolls have no aim, so only a SELF transient can resolve.
+			return effect.get_target_kind() == Helper.SpellTarget.SELF
 	return false
 
 
@@ -843,6 +846,10 @@ func _resolve_scroll_effect(entity: Entity, scroll: ScrollData,
 		MagicEffectData.Kind.DAMAGE:
 			_resolve_magic_damage(
 					entity, source, Vector2i.ZERO, resolved_board)
+		MagicEffectData.Kind.TRANSIENT:
+			if effect.get_target_kind() == Helper.SpellTarget.SELF:
+				_resolve_magic_transient(
+						entity, source, Vector2i.ZERO, resolved_board)
 
 
 ## The shared tail of a committed read (book or scroll): play the flip,
@@ -2220,6 +2227,13 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 				_resolve_magic_teleport(
 						entity, source, direction, resolved_board)
 				resolved = true
+		MagicEffectData.Kind.TRANSIENT:
+			if (_is_valid_magic_transient(
+					entity, source, direction, resolved_board)
+					and wand.consume_charge()):
+				_resolve_magic_transient(
+						entity, source, direction, resolved_board)
+				resolved = true
 		MagicEffectData.Kind.NONE:
 			push_warning("zap_wand: wand %s has no effect kind"
 					% wand.get_display_name())
@@ -2298,6 +2312,13 @@ func cast_spell(entity: Entity, spell: SpellData,
 				_resolve_magic_teleport(
 						entity, source, direction, resolved_board)
 				resolved = true
+		MagicEffectData.Kind.TRANSIENT:
+			if (_is_valid_magic_transient(
+					entity, source, direction, resolved_board)
+					and entity.spend_mana(spell.mana_cost)):
+				_resolve_magic_transient(
+						entity, source, direction, resolved_board)
+				resolved = true
 		MagicEffectData.Kind.NONE:
 			push_warning("cast_spell: spell %s has no effect kind"
 					% source.get_display_name())
@@ -2323,6 +2344,72 @@ func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:
 	entity.apply_transient_effects(effect.transients, true)
 	Journal.magic_used(entity, source)
 	Journal.magic_healed(entity, source, healed)
+
+
+## Whether a TRANSIENT effect can resolve in [param direction]: SELF
+## effects need no trace, DIRECTION effects validate exactly like damage
+## (corner rule and a projectile scene). Callers spend mana or a charge
+## only when this passes.
+func _is_valid_magic_transient(entity: Entity, source: MagicSource,
+		direction: Vector2i, resolved_board: Board) -> bool:
+	if source.effect.get_target_kind() == Helper.SpellTarget.SELF:
+		return true
+	return _is_valid_magic_damage(entity, source, direction, resolved_board)
+
+
+## Resolves a TRANSIENT effect: SELF effects and zero-direction aims apply
+## to the caster at once; DIRECTION effects trace and fly a projectile,
+## applying the transients to the hit entity on arrival (phase 3 impact
+## path), auto-hit with no attack roll. No target in range: the
+## projectile flies and nothing else happens. The cast journal line
+## commits here; the result line lands with the impact.
+func _resolve_magic_transient(entity: Entity, source: MagicSource,
+		direction: Vector2i, resolved_board: Board) -> void:
+	var effect: MagicEffectData = source.effect
+	AudioManager.play(Helper.LASER_LARGE_004)
+	var dir: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if (effect.get_target_kind() == Helper.SpellTarget.SELF
+			or dir == Vector2i.ZERO):
+		Journal.magic_used(entity, source)
+		_apply_magic_transient_impact(entity, source, entity)
+		return
+	entity.face(dir)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(dir))
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var trace: Dictionary = resolved_board.trace_projectile(
+			origin, dir, effect.roll_range(), entity)
+	var hit_target: Entity = trace.get("hit") as Entity
+	var landing: Vector2i = trace.get("landing") as Vector2i
+	var projectile: Projectile = _spawn_magic_projectile(
+			entity, source, origin, landing, dir)
+	Journal.magic_used(entity, source)
+	if projectile:
+		_defer_impact(projectile, func() -> void:
+				_apply_magic_transient_impact(entity, source, hit_target))
+	else:
+		_apply_magic_transient_impact(entity, source, hit_target)
+
+
+## The impact half of [method _resolve_magic_transient]: applies the
+## effect's transients to [param hit_target], journaling the result, or
+## [method Journal.magic_no_effect] when the property gate blocks every
+## granted property (the gate's own IMMUNE/NO EFFECT labels still show).
+## A caster or target freed or dead meanwhile cancels silently.
+func _apply_magic_transient_impact(caster: Entity, source: MagicSource,
+		hit_target: Entity) -> void:
+	if not is_instance_valid(caster) or caster.is_dead:
+		return
+	if not is_instance_valid(hit_target) or hit_target.is_dead:
+		return
+	if hit_target.apply_transient_effects(source.effect.transients, true):
+		Journal.magic_affected(caster, source, hit_target)
+	else:
+		Journal.magic_no_effect(caster, source, hit_target)
 
 
 func _is_valid_magic_damage(entity: Entity, source: MagicSource,

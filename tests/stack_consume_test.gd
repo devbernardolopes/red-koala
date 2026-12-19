@@ -273,6 +273,11 @@ func _make_actor(strength: int = 10,
 	body.anatomy = anatomy
 	var race: RaceData = RaceData.new()
 	race.body = body
+	# Uncapped scores clamp at HARD_MAX 30 in Entity, so raise the test
+	# race caps to let the STR 40 flask thrower really break certainly.
+	race.ability_caps = AbilityScores.new()
+	for code: StringName in AbilityScores.CODES:
+		race.ability_caps.set_score(code, 50)
 	var abilities: AbilityScores = AbilityScores.new()
 	abilities.strength = strength
 	var entity_data: EntityData = EntityData.new()

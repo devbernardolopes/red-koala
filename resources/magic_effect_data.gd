@@ -1,7 +1,7 @@
 class_name MagicEffectData
 extends Resource
 
-enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
+enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 
 ## What this effect does, authored explicitly. Only the fields for the
 ## chosen kind are shown in the inspector (see [_validate_property]), and
@@ -66,7 +66,10 @@ func get_target_kind() -> Helper.SpellTarget:
 ## effect can work. For DAMAGE, the damage type may come from
 ## [member damage_type] or from [param fallback_damage_type] (the owning
 ## spell's type). A damage type on a HEALING or TELEPORT effect is reported
-## but does not stop the effect from being used.
+## but does not stop the effect from being used. A TRANSIENT effect needs
+## at least one entry in [member transients] and a SELF or DIRECTION
+## target; [member path_volatiles] on any non-DAMAGE kind is reported
+## below.
 func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 	var errors: PackedStringArray = []
 	match kind:
@@ -87,6 +90,15 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 						"TELEPORT effect needs teleport_item and/or teleport_entity.")
 			if damage_type:
 				errors.append("TELEPORT effect should not have a damage type set.")
+		Kind.TRANSIENT:
+			if transients.is_empty():
+				errors.append(
+						"TRANSIENT effect needs at least one transient effect.")
+			var transient_target: Helper.SpellTarget = get_target_kind()
+			if (transient_target != Helper.SpellTarget.SELF
+					and transient_target != Helper.SpellTarget.DIRECTION):
+				errors.append(
+						"TRANSIENT effect must target SELF or DIRECTION.")
 	if not path_volatiles.is_empty() and kind != Kind.DAMAGE:
 		errors.append(
 				"path_volatiles needs a DAMAGE effect (only damage has a path).")

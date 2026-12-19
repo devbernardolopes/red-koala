@@ -83,6 +83,38 @@ func _test_validate() -> void:
 	_expect(valid_healing.validate().is_empty(),
 			"A complete HEALING effect should validate.")
 
+	var transient_no_effects: MagicEffectData = _make_effect(
+			MagicEffectData.Kind.TRANSIENT)
+	_expect_flagged(transient_no_effects, null, "TRANSIENT",
+			"TRANSIENT without any transient effect should be flagged.")
+
+	var transient_area: MagicEffectData = _make_effect(
+			MagicEffectData.Kind.TRANSIENT)
+	transient_area.transients = [TransientEffectData.new()]
+	transient_area.target_kind = Helper.SpellTarget.AREA
+	_expect_flagged(transient_area, null, "TRANSIENT",
+			"TRANSIENT with an AREA target should be flagged.")
+
+	var valid_transient_self: MagicEffectData = _make_effect(
+			MagicEffectData.Kind.TRANSIENT)
+	valid_transient_self.transients = [TransientEffectData.new()]
+	_expect(valid_transient_self.validate().is_empty(),
+			"A SELF TRANSIENT effect with a transient should validate.")
+
+	var valid_transient_direction: MagicEffectData = _make_effect(
+			MagicEffectData.Kind.TRANSIENT)
+	valid_transient_direction.transients = [TransientEffectData.new()]
+	valid_transient_direction.target_kind = Helper.SpellTarget.DIRECTION
+	_expect(valid_transient_direction.validate().is_empty(),
+			"A DIRECTION TRANSIENT effect with a transient should validate.")
+
+	var transient_with_path: MagicEffectData = _make_effect(
+			MagicEffectData.Kind.TRANSIENT)
+	transient_with_path.transients = [TransientEffectData.new()]
+	transient_with_path.path_volatiles = [VolatileSpawn.new()]
+	_expect_flagged(transient_with_path, null, "path_volatiles",
+			"TRANSIENT with path volatiles should be flagged.")
+
 	_expect(MagicEffectData.new().validate().is_empty(),
 			"A NONE effect should have no validation errors.")
 

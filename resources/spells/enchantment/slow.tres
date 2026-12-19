@@ -15,9 +15,11 @@
 [ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="10_jlxdp"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="11_b6k45"]
 [ext_resource type="Texture2D" uid="uid://dleyy3uxj5ea3" path="res://assets/spells/snail.svg" id="12_s62kc"]
+[ext_resource type="PackedScene" uid="uid://ba3yrter2jyae" path="res://scenes/projectiles/magic_projectile.tscn" id="13_mproj"]
 
 [sub_resource type="Resource" id="Resource_41hub"]
 script = ExtResource("4_7k6lo")
+min_turns = 1
 max_turns = 3
 properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
 metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
@@ -25,6 +27,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("3_lydi5")
+kind = 4
 target_kind = 2
 min_range = 3
 max_range = 6
@@ -41,6 +44,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_otwg8"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("5_vv8si")
+kind = 4
 target_kind = 2
 min_range = 4
 max_range = 7
@@ -57,6 +61,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_c7p7v"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("6_fi6mc")
+kind = 4
 target_kind = 2
 min_range = 5
 max_range = 8
@@ -73,6 +78,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_xbgca"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("7_bsx35")
+kind = 4
 target_kind = 2
 min_range = 6
 max_range = 9
@@ -89,6 +95,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_h68rp"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("8_gk3y4")
+kind = 4
 target_kind = 2
 min_range = 7
 max_range = 10
@@ -105,6 +112,7 @@ metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
 [sub_resource type="Resource" id="Resource_yfcae"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("9_oesl8")
+kind = 4
 target_kind = 2
 min_range = 8
 max_range = 11
@@ -116,6 +124,7 @@ script = ExtResource("11_b6k45")
 school = ExtResource("10_jlxdp")
 effects = Array[ExtResource("1_s62kc")]([SubResource("Resource_m2qgp"), SubResource("Resource_otwg8"), SubResource("Resource_c7p7v"), SubResource("Resource_xbgca"), SubResource("Resource_h68rp"), SubResource("Resource_yfcae")])
 visual = ExtResource("12_s62kc")
+projectile_scene = ExtResource("13_mproj")
 mana_cost = 10
 level = 2
 id = &"slow"
