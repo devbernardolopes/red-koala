@@ -23,8 +23,10 @@ func _ready() -> void:
 ## Replaces the current preview with the active regular polygons of
 ## [param item] (see [method Item.get_active_polygons]), independent of their
 ## world visibility: quantity tiers preview at the item's current quantity,
-## and the equipped-only set is never previewed. Passing [code]null[/code]
-## only clears it.
+## and the equipped-only set is never previewed. Nested polygons are the
+## exception: they keep their source visibility, so a flask's liquid only
+## draws while the flask holds any. Passing [code]null[/code] only clears
+## it.
 func setup(item: Item) -> void:
 	clear()
 	if not item:
@@ -33,7 +35,16 @@ func setup(item: Item) -> void:
 	var polygons: Array[Polygon2D] = []
 	for polygon: Polygon2D in source_polygons:
 		var _duplicate: Polygon2D = polygon.duplicate() as Polygon2D
-		_duplicate.visible = true
+		# Duplicates clone the whole subtree, but every polygon is drawn
+		# flattened under the preview, so drop the cloned children and
+		# place this copy where the source sits inside the item.
+		while _duplicate.get_child_count() > 0:
+			var cloned_child: Node = _duplicate.get_child(0)
+			_duplicate.remove_child(cloned_child)
+			cloned_child.free()
+		_duplicate.transform = _relative_transform(item, polygon)
+		if not _is_nested_polygon(item, polygon):
+			_duplicate.visible = true
 		polygons.append(_duplicate)
 	if polygons.is_empty():
 		return
@@ -42,16 +53,17 @@ func setup(item: Item) -> void:
 		"max": -Vector2.INF,
 		"has_points": false,
 	}
-	for polygon: Polygon2D in source_polygons:
-		var polygon_transform: Transform2D = _relative_transform(item, polygon)
+	for polygon: Polygon2D in polygons:
 		for point: Vector2 in polygon.polygon:
-			var _point: Vector2 = polygon_transform * (point + polygon.offset)
+			var _point: Vector2 = polygon.transform * (point + polygon.offset)
 			var _min_point: Vector2 = geometry["min"]
 			var _max_point: Vector2 = geometry["max"]
 			geometry["min"] = _min_point.min(_point)
 			geometry["max"] = _max_point.max(_point)
 			geometry["has_points"] = true
 	if not bool(geometry["has_points"]):
+		for polygon: Polygon2D in polygons:
+			polygon.free()
 		return
 	var min_point: Vector2 = geometry["min"]
 	var max_point: Vector2 = geometry["max"]
@@ -85,6 +97,19 @@ func setup_texture(texture: Texture2D, accent_color: Color) -> void:
 	icon_material.set_shader_parameter("accent_color", accent_color)
 	_icon.material = icon_material
 	add_child(_icon)
+
+
+## Whether [param polygon] sits below another polygon inside [param item].
+## Root polygons (direct children, and quantity-tier polygons) are always
+## shown in previews, while nested ones keep their authored visibility,
+## so a flask's liquid only draws while the flask holds any.
+func _is_nested_polygon(item: Item, polygon: Polygon2D) -> bool:
+	var cursor: Node = polygon.get_parent()
+	while cursor != null and cursor != item:
+		if cursor is Polygon2D:
+			return true
+		cursor = cursor.get_parent()
+	return false
 
 
 ## [param node]'s transform relative to [param root], accumulated down the

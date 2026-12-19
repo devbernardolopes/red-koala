@@ -263,6 +263,15 @@ func _find_first_polygon(node: Node) -> Polygon2D:
 
 
 func _collect_polygons(node: Node, result: Array[Polygon2D]) -> void:
+	# The equipped, projectile, visual-state and quantity-tier roots are
+	# alternative visual sets, never part of the regular set (mirroring
+	# [method Base._find_default_polygon]); a quantity tier is collected by
+	# calling this on the tier node itself, never on its root.
+	if (node.name == &"EquippedVisual"
+			or node.name == &"ProjectileVisual"
+			or node.name == &"VisualStates"
+			or node.name == &"QuantityVisuals"):
+		return
 	if node is Polygon2D:
 		result.append(node as Polygon2D)
 	for child: Node in node.get_children():
@@ -270,10 +279,12 @@ func _collect_polygons(node: Node, result: Array[Polygon2D]) -> void:
 
 
 ## The regular polygons representing this item right now, for panel
-## previews: the quantity tier's polygons when tiers are authored, else the
-## direct polygon children (the set the HUD used before tiers existed). The
-## `EquippedVisual` set is never included, mirroring the HUD's rule that
-## previews always use the regular visuals, equipped or not.
+## previews: the quantity tier's polygons when tiers are authored, else
+## every polygon nested under the regular roots, so art authored below a
+## top-level polygon (such as a flask's glass body and liquid under its
+## cork) previews at its true bounds. The `EquippedVisual` set is never
+## included, mirroring the HUD's rule that previews always use the regular
+## visuals, equipped or not.
 func get_active_polygons() -> Array[Polygon2D]:
 	var result: Array[Polygon2D] = []
 	var tier: Node2D = _get_quantity_tier()
@@ -283,8 +294,14 @@ func get_active_polygons() -> Array[Polygon2D]:
 	for child: Node in get_children():
 		if child.name == &"EquippedVisual":
 			continue
-		if child is Polygon2D:
-			result.append(child as Polygon2D)
+		var container: Node2D = child as Node2D
+		if container != null and not child is Polygon2D and not container.visible:
+			# A hidden plain container is a backup or alternate set, not
+			# regular art. A hidden Polygon2D root still previews (an
+			# equipped item hides it), and nested polygons are collected
+			# regardless of their own visibility.
+			continue
+		_collect_polygons(child, result)
 	return result
 
 
