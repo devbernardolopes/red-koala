@@ -3,6 +3,10 @@ extends BaseData
 
 ## Weight always in kilograms (Kg).
 @export var weight: float = 1.0
+## The base reference value in gold pieces of this item.
+@export var base_monetary_value: float = 1.0
+## The raw matter amount of this item (used in crafting).
+@export var essence: float = 1.0
 ## Whether identical copies can be represented by one [Item] node carrying a
 ## [member Item.quantity] greater than 1. All items stack by default, with
 ## or without authored quantity-tier visuals; an item whose script carries

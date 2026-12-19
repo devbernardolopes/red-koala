@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://dggopi1e5cux0"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_g7po7"]
+[ext_resource type="Resource" uid="uid://c3i8kyfycrbct" path="res://resources/items/weapons/spear.tres" id="2_g7po7"]
+[ext_resource type="Texture2D" uid="uid://by8qw52v52pcl" path="res://assets/items/weapons/spear.png" id="3_g7po7"]
+[ext_resource type="Texture2D" uid="uid://gry1f3o800r7" path="res://assets/items/weapons/spear-no-shadow.png" id="4_w7dl0"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sword"]
+size = Vector2(64, 64)
+
+[node name="Spear" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_g7po7")
+data = ExtResource("2_g7po7")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1514161442]
+shape = SubResource("RectangleShape2D_sword")
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=507288401]
+texture = ExtResource("3_g7po7")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1049753372]
+visible = false
+
+[node name="Polygon2D2" type="Polygon2D" parent="EquippedVisual" unique_id=1657429982]
+texture = ExtResource("4_w7dl0")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-152.91803, -141.82472, -37.375286, -141.82472, -37.375286, -26.281944, -152.91803, -26.281944)
+uv = PackedVector2Array(25.106388, -48.15517, 36.87625, 19.150692, -30.429607, 30.920551, -42.199467, -36.3853)

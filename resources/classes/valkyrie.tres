@@ -1,0 +1,214 @@
+[gd_resource type="Resource" script_class="ClassData" format=3 uid="uid://bfmwxav6c2myl"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_cbqty"]
+[ext_resource type="Script" uid="uid://lh1ytw61wdfy" path="res://resources/feat_data.gd" id="2_ect87"]
+[ext_resource type="Resource" uid="uid://d3rk5e0f0iu46" path="res://resources/abilities/strength.tres" id="2_f2lwe"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="3_ect87"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="3_et102"]
+[ext_resource type="Resource" uid="uid://clxwq0fc1bmfd" path="res://resources/abilities/constitution.tres" id="3_ik358"]
+[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="4_chtr8"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="4_xxva7"]
+[ext_resource type="Script" uid="uid://b5q85cmjkxgc5" path="res://resources/class_data.gd" id="5_vhfun"]
+[ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="6_83yx4"]
+[ext_resource type="Resource" uid="uid://ded5w33xpf2cv" path="res://resources/resistances/cold.tres" id="6_df70m"]
+[ext_resource type="Resource" uid="uid://c83se7ft3vj4p" path="res://resources/properties/stealth.tres" id="7_rgmn5"]
+[ext_resource type="Resource" uid="uid://vihq1887xpw0" path="res://resources/properties/quickness.tres" id="8_awrx8"]
+[ext_resource type="Resource" uid="uid://c6teq3hmvn38v" path="res://resources/resistances/shock.tres" id="9_bu81a"]
+[ext_resource type="Resource" uid="uid://bdcm6tj5p44y7" path="res://resources/properties/vitality.tres" id="10_mtrqo"]
+[ext_resource type="PackedScene" uid="uid://dggopi1e5cux0" path="res://scenes/items/weapons/spear.tscn" id="14_df70m"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="15_rgmn5"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="16_awrx8"]
+[ext_resource type="Resource" uid="uid://dtqsfsifdmyu3" path="res://resources/skills/ax.tres" id="16_o2pjt"]
+[ext_resource type="Resource" uid="uid://nqyf1k2ctklq" path="res://resources/skills/dual_wielding.tres" id="17_nwcop"]
+[ext_resource type="PackedScene" uid="uid://d06hs660053wm" path="res://scenes/items/weapons/dagger.tscn" id="17_rgmn5"]
+[ext_resource type="Resource" uid="uid://tbh2yrrn826" path="res://resources/skills/hammer.tres" id="18_0oi31"]
+[ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/small_shield.tscn" id="18_awrx8"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/shared/offhand.tres" id="19_bu81a"]
+[ext_resource type="Resource" uid="uid://c6rfy2do3bcie" path="res://resources/skills/heavy_armor.tres" id="19_uwpdb"]
+[ext_resource type="Resource" uid="uid://b0uyofyllt80t" path="res://resources/skills/heavy_blade.tres" id="20_g66fi"]
+[ext_resource type="Resource" uid="uid://oc6a30v7twox" path="res://resources/skills/lance.tres" id="21_hckcb"]
+[ext_resource type="Resource" uid="uid://bhym46nj5uns1" path="res://resources/skills/light_armor.tres" id="22_6cf3q"]
+[ext_resource type="Resource" uid="uid://c4ix1d1j7tolg" path="res://resources/skills/light_blade.tres" id="23_ljuqs"]
+[ext_resource type="Resource" uid="uid://u6phsry7eviq" path="res://resources/skills/literacy.tres" id="24_2ump3"]
+[ext_resource type="Resource" uid="uid://bcp2mkh57js88" path="res://resources/skills/medium_armor.tres" id="25_h4ue1"]
+[ext_resource type="Resource" uid="uid://dosr0yik83snb" path="res://resources/skills/medium_blade.tres" id="26_lbu7c"]
+[ext_resource type="Resource" uid="uid://cuow8e5lcjrba" path="res://resources/skills/pick.tres" id="27_vpaht"]
+[ext_resource type="Resource" uid="uid://bd0d1k2bfj2yh" path="res://resources/skills/polearm.tres" id="28_cdkc3"]
+[ext_resource type="Resource" uid="uid://dfhr157nt13uq" path="res://resources/skills/riding.tres" id="29_v1inv"]
+[ext_resource type="Resource" uid="uid://c2j7nr33pq80n" path="res://resources/skills/spear.tres" id="30_mplo0"]
+[ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="31_aq34l"]
+
+[sub_resource type="Resource" id="Resource_5l4ya"]
+script = ExtResource("2_ect87")
+level = 2
+resistance = ExtResource("6_df70m")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_jubwx"]
+script = ExtResource("2_ect87")
+level = 4
+property = ExtResource("7_rgmn5")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_tvg26"]
+script = ExtResource("2_ect87")
+level = 8
+property = ExtResource("8_awrx8")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_41hub"]
+script = ExtResource("2_ect87")
+level = 12
+resistance = ExtResource("9_bu81a")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_otwg8"]
+script = ExtResource("2_ect87")
+level = 16
+property = ExtResource("10_mtrqo")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_hxd14"]
+script = ExtResource("3_ect87")
+base = 14
+dice_sides = 8
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_bu81a"]
+script = ExtResource("4_xxva7")
+scene = ExtResource("14_df70m")
+enchantment_level = 1
+identified = true
+equipped = true
+slots = Array[ExtResource("15_rgmn5")]([ExtResource("16_awrx8")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_awrx8"]
+script = ExtResource("4_xxva7")
+scene = ExtResource("17_rgmn5")
+identified = true
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_rgmn5"]
+script = ExtResource("4_xxva7")
+scene = ExtResource("18_awrx8")
+enchantment_level = 3
+identified = true
+equipped = true
+slots = Array[ExtResource("15_rgmn5")]([ExtResource("19_bu81a")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_7em1d"]
+script = ExtResource("3_ect87")
+dice_count = 0
+fixed_bonus = 1
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[sub_resource type="Resource" id="Resource_7sg00"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("16_o2pjt")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_s321m"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("17_nwcop")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_qccvi"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("18_0oi31")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_gkkmt"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("19_uwpdb")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_bagj4"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("20_g66fi")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_f2hvv"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("21_hckcb")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_ffgt5"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("22_6cf3q")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_n3wsm"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("23_ljuqs")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_ser1g"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("24_2ump3")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_nesyg"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("25_h4ue1")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_5xy1e"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("26_lbu7c")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_ssxam"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("27_vpaht")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_m70br"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("28_cdkc3")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_8rdst"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("29_v1inv")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_gqdml"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("30_mplo0")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[sub_resource type="Resource" id="Resource_hbhiq"]
+script = ExtResource("6_83yx4")
+skill = ExtResource("31_aq34l")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
+[resource]
+script = ExtResource("5_vhfun")
+distribution = Array[ExtResource("1_cbqty")]([ExtResource("2_f2lwe"), ExtResource("3_ik358"), ExtResource("4_chtr8")])
+hp_progression = SubResource("Resource_hxd14")
+mana_progression = SubResource("Resource_7em1d")
+feats = Array[ExtResource("2_ect87")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_tvg26"), SubResource("Resource_41hub"), SubResource("Resource_otwg8")])
+skills = Array[ExtResource("6_83yx4")]([SubResource("Resource_7sg00"), SubResource("Resource_s321m"), SubResource("Resource_qccvi"), SubResource("Resource_gkkmt"), SubResource("Resource_bagj4"), SubResource("Resource_f2hvv"), SubResource("Resource_ffgt5"), SubResource("Resource_n3wsm"), SubResource("Resource_ser1g"), SubResource("Resource_nesyg"), SubResource("Resource_5xy1e"), SubResource("Resource_ssxam"), SubResource("Resource_m70br"), SubResource("Resource_8rdst"), SubResource("Resource_gqdml"), SubResource("Resource_hbhiq")])
+loadout = Array[ExtResource("4_xxva7")]([SubResource("Resource_bu81a"), SubResource("Resource_awrx8"), SubResource("Resource_rgmn5")])
+id = &"valkyrie"
+name = "Valkyrie"
+description = "Champions of the winter realms, fierce and proud. Hardy and strong, they will boldly face any challenger until they meet a glorious death."
+metadata/_custom_type_script = "uid://b5q85cmjkxgc5"

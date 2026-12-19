@@ -19,7 +19,6 @@
 
 [sub_resource type="Resource" id="Resource_41hub"]
 script = ExtResource("4_7k6lo")
-min_turns = 1
 max_turns = 3
 properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
 metadata/_custom_type_script = "uid://bqqu4lk3ire3v"

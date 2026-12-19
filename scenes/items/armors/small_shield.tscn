@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://b0bpgos4yqenf"]
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_a0emg"]
-[ext_resource type="Resource" uid="uid://fwtxttjvlxu1" path="res://resources/items/armors/wooden_shield.tres" id="2_rdk13"]
+[ext_resource type="Resource" uid="uid://fwtxttjvlxu1" path="res://resources/items/armors/small_shield.tres" id="2_rdk13"]
 [ext_resource type="Texture2D" uid="uid://b3c5hw766eisk" path="res://assets/items/armors/shield-01.png" id="4_ls2a1"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wooden_shield"]
 size = Vector2(64, 64)
 
-[node name="WoodenShield" type="Area2D" unique_id=1822166103]
+[node name="SmallShield" type="Area2D" unique_id=1822166103]
 collision_layer = 0
 collision_mask = 0
 monitoring = false

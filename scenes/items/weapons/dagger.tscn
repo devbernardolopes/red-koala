@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_6rd4b"]
 [ext_resource type="Resource" uid="uid://c46tg0hk0ohue" path="res://resources/items/weapons/dagger.tres" id="2_6rd4b"]
+[ext_resource type="Texture2D" uid="uid://lxlirnjmg5yn" path="res://assets/items/weapons/dagger.png" id="3_m7xdd"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_dagger"]
 size = Vector2(64, 64)
@@ -19,9 +20,15 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_dagger")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
-color = Color(0.64705884, 0.7411765, 0.78431374, 1)
-polygon = PackedVector2Array(16, -16, 8, 0, 0, 0, 0, 0)
+texture = ExtResource("3_m7xdd")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=849671982]
-color = Color(0.24477637, 0.2447764, 0.24477637, 1)
-polygon = PackedVector2Array(-1, 5, 0, 6, 5, 2, 10, 2, 8, 0, -2, -3, 1, 2)
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=634853259]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=130454068]
+texture = ExtResource("3_m7xdd")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-94.72, -79.36, -30.720003, -79.36, -30.720003, -15.360001, -94.72, -15.360001)
+uv = PackedVector2Array(11.738349, -36.384808, 41.504807, 20.271683, -15.15168, 50.038143, -44.918144, -6.618348)

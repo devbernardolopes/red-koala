@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3 uid="uid://fwtxttjvlxu1"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_nld5l"]
+[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="2_auvxo"]
+[ext_resource type="Resource" uid="uid://bhym46nj5uns1" path="res://resources/skills/light_armor.tres" id="3_t1567"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_c5xh8"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/shared/offhand.tres" id="5_tsjx7"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="6_2o8es"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_g4rc7"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="8_3c7rm"]
+[ext_resource type="Script" uid="uid://c41diincm70lm" path="res://resources/armor_data.gd" id="9_mcmdy"]
+
+[resource]
+script = ExtResource("9_mcmdy")
+defense = 2
+category = ExtResource("3_t1567")
+weight = 1.5
+material = ExtResource("6_2o8es")
+equipped_on = Array[ExtResource("4_c5xh8")]([ExtResource("5_tsjx7")])
+can_be_enchanted = true
+id = &"small_shield"
+name = "Small Shield"
+description = "A lightweight protective panel strapped to the forearm, made from wood with metal reinforcement."
+metadata/_custom_type_script = "uid://c41diincm70lm"

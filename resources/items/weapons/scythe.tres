@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://by5b2nje6w12j"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_6g5am"]
+[ext_resource type="Resource" uid="uid://bd0d1k2bfj2yh" path="res://resources/skills/polearm.tres" id="2_6g5am"]
+[ext_resource type="Resource" uid="uid://dcqgtg14wp4aj" path="res://resources/damages/slash.tres" id="3_tjluu"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_2b24n"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="5_rc6lg"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="6_ovgpi"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="7_rrncv"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_jfulb"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_qquis"]
+
+[resource]
+script = ExtResource("7_rrncv")
+category = ExtResource("2_6g5am")
+damage_type = ExtResource("3_tjluu")
+damage_dice = 2
+attack_bonus = -2
+weight = 3.75
+base_monetary_value = 6.0
+essence = 0.05
+material = ExtResource("6_ovgpi")
+equipped_on = Array[ExtResource("4_2b24n")]([ExtResource("5_rc6lg")])
+can_be_enchanted = true
+id = &"scythe"
+name = "Scythe"
+description = "Agricultural implement consisting of along curving blade and fastened to an angled handle."
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"

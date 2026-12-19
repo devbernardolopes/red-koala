@@ -39,7 +39,7 @@
 [ext_resource type="PackedScene" uid="uid://k6sv27fuxovo" path="res://scenes/items/armors/studded_leather_vest.tscn" id="38_h45qn"]
 [ext_resource type="PackedScene" uid="uid://7hg3xv3x2tlt" path="res://scenes/items/armors/leather_leggings.tscn" id="39_octqu"]
 [ext_resource type="PackedScene" uid="uid://duasdvtpste4a" path="res://scenes/items/armors/leather_gloves.tscn" id="40_droki"]
-[ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/wooden_shield.tscn" id="41_8405h"]
+[ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/small_shield.tscn" id="41_8405h"]
 [ext_resource type="PackedScene" uid="uid://cy2v61fypty18" path="res://scenes/items/armors/speed_boots.tscn" id="42_mq8rv"]
 [ext_resource type="PackedScene" uid="uid://bodu83nsn4ao5" path="res://scenes/items/armors/purple_cloak.tscn" id="43_droki"]
 [ext_resource type="Resource" uid="uid://d0v42iwwepsr4" path="res://resources/items/armors/cloak_of_blinking.tres" id="44_8405h"]
@@ -83,10 +83,13 @@
 [ext_resource type="PackedScene" uid="uid://cuhul42esy8we" path="res://scenes/items/tools/magic_flute.tscn" id="78_i88pp"]
 [ext_resource type="PackedScene" uid="uid://bk000qifcgbjc" path="res://scenes/items/weapons/rapier.tscn" id="79_15x52"]
 [ext_resource type="PackedScene" uid="uid://bgl8gg81khnyp" path="res://scenes/entities/humans/human_female_light.tscn" id="80_501ou"]
+[ext_resource type="PackedScene" uid="uid://dggopi1e5cux0" path="res://scenes/items/weapons/spear.tscn" id="80_mg2bg"]
+[ext_resource type="PackedScene" uid="uid://blx14itnxojqe" path="res://scenes/items/weapons/scythe.tscn" id="81_1c483"]
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
+[ext_resource type="PackedScene" uid="uid://cp6v7rntdk0cv" path="res://scenes/items/weapons/bullwhip.tscn" id="82_wvjwn"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="86_vookq"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
-[ext_resource type="Resource" uid="uid://cn80lvj7b2y3t" path="res://resources/classes/test_class.tres" id="88_15x52"]
+[ext_resource type="Resource" uid="uid://bfmwxav6c2myl" path="res://resources/classes/valkyrie.tres" id="89_mg2bg"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="93_55aew"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -425,6 +428,15 @@ position = Vector2(4384, 5344)
 [node name="Rapier" parent="Items" unique_id=1931231524 instance=ExtResource("79_15x52")]
 position = Vector2(4320, 4832)
 
+[node name="Spear" parent="Items" unique_id=571093856 instance=ExtResource("80_mg2bg")]
+position = Vector2(4448, 4832)
+
+[node name="Scythe" parent="Items" unique_id=299593553 instance=ExtResource("81_1c483")]
+position = Vector2(4512, 4832)
+
+[node name="Bullwhip" parent="Items" unique_id=2018312556 instance=ExtResource("82_wvjwn")]
+position = Vector2(4576, 4832)
+
 [node name="Crates" type="Node2D" parent="." unique_id=270435340]
 
 [node name="Crate" parent="Crates" unique_id=865959225 instance=ExtResource("9_1dpui")]
@@ -469,7 +481,7 @@ skin_color = Color(0, 0, 0, 1)
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=1843592582 instance=ExtResource("80_501ou")]
 position = Vector2(4128, 4960)
-entity_class = ExtResource("88_15x52")
+entity_class = ExtResource("89_mg2bg")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
 level = 8
