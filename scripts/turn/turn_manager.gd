@@ -70,6 +70,7 @@ func setup(the_universe: Universe) -> void:
 	actions.name = "EntityActions"
 	actions.board = universe.board
 	actions.universe = universe
+	_connect_impacts_settled()
 	add_child(actions)
 	perception = Perception.new(universe.board)
 	actions.perception = perception
@@ -265,6 +266,12 @@ func _start_round() -> bool:
 func _advance() -> void:
 	set_process(false)
 	while true:
+		# A committed projectile impact still in flight holds the next
+		# actor (and the player, whose turn state is IDLE until it lands);
+		# [signal EntityActions.impacts_settled] resumes the loop.
+		if actions and actions.has_pending_impacts():
+			_connect_impacts_settled()
+			return
 		if _order.is_empty() and _pending_actors.is_empty():
 			_go_idle()
 			return
@@ -301,6 +308,20 @@ func _advance() -> void:
 		_begin_actor(actor)
 		if state != State.IDLE:
 			return
+
+
+## Wires the resume from held projectile impacts. Also called lazily from
+## [_advance], so turn managers assembled by assigning [member actions]
+## directly (as tests do) resume the same way.
+func _connect_impacts_settled() -> void:
+	if (actions and not actions.impacts_settled.is_connected(
+			_on_impacts_settled)):
+		actions.impacts_settled.connect(_on_impacts_settled)
+
+
+func _on_impacts_settled() -> void:
+	if state == State.IDLE:
+		_advance()
 
 
 ## Spends one automatically passed action for an actor trapped by a hole

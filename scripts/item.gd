@@ -5,6 +5,10 @@ extends Base
 signal mystic_changed
 signal enchantment_changed
 signal quantity_changed
+## Emitted when a flight started by [method play_flight] or
+## [method play_thrown_flight] lands, before any destroyed item frees
+## itself. Callers defer hit resolution to this signal.
+signal arrived
 
 @export var mystic_modifier: Helper.MysticModifier = Helper.MysticModifier.NONE
 ## Whether the party has learned this item's [member mystic_modifier]. Once
@@ -447,13 +451,16 @@ func add_charges(_amount: int) -> int:
 
 
 ## Plays a visual-only flight. Logic placement and board registration are owned
-## by the action layer, so this method never changes board state.
+## by the action layer, so this method never changes board state. Returns
+## whether a flight actually started (the item authors a
+## `ProjectileVisual` set); on arrival [signal arrived] fires. Callers
+## resolve the hit on arrival when a flight started, immediately otherwise.
 func play_flight(from_world: Vector2, to_world: Vector2,
-		direction: Vector2i) -> void:
+		direction: Vector2i) -> bool:
 	var projectile_visual: Node2D = find_child(
 			"ProjectileVisual", true, false) as Node2D
 	if not projectile_visual:
-		return
+		return false
 	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
 	var marker: Node = Helper.find_control(self, "Marker2D")
 	var equipped_visual: Node2D = _get_equipped_visual()
@@ -487,6 +494,7 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 	tween.tween_property(
 			projectile_visual, "position", Vector2.ZERO, duration)
 	tween.finished.connect(_on_flight_finished.bind(projectile_visual))
+	return true
 
 
 ## Plays a visual-only thrown flight from [param from_world] to
@@ -499,7 +507,7 @@ func play_flight(from_world: Vector2, to_world: Vector2,
 ## authored positions. Collision, marker, particles and the projectile and
 ## equipped visual sets are left alone. Returns the flight tween, or null
 ## when there was nothing to animate, so callers can run landing logic (such
-## as flask breakage) when the flight ends.
+## as flask breakage) when the flight ends; [signal arrived] fires then too.
 func play_thrown_flight(from_world: Vector2, to_world: Vector2) -> Tween:
 	var _collision: Node = Helper.find_control(self, "CollisionShape2D")
 	var marker: Node = Helper.find_control(self, "Marker2D")
@@ -541,6 +549,7 @@ func _on_thrown_flight_finished() -> void:
 		if is_instance_valid(visual_node):
 			(visual_node as Node2D).position = _thrown_flight_offsets[visual_node]
 	_thrown_flight_offsets.clear()
+	arrived.emit()
 
 
 func _on_flight_finished(projectile_visual: Node2D) -> void:
@@ -550,5 +559,6 @@ func _on_flight_finished(projectile_visual: Node2D) -> void:
 			(node as CanvasItem).visible = _flight_hidden_nodes[node]
 	_flight_hidden_nodes.clear()
 	_refresh_visual_mode()
+	arrived.emit()
 	if data is WeaponData and (data as WeaponData).gets_destroyed:
 		queue_free()

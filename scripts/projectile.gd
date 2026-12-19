@@ -14,8 +14,12 @@ func _ready() -> void:
 	_update_color()
 
 
+signal arrived
+
+
 ## Flies to [param to_world] in the parent's local space and frees itself on
-## arrival. Visual only; callers resolve hits immediately.
+## arrival. Visual only; callers commit the shot at cast time and resolve
+## the hit when [signal arrived] fires.
 func fly(from_world: Vector2, to_world: Vector2, direction: Vector2i) -> void:
 	position = from_world
 	rotation = Vector2(direction).angle()
@@ -23,7 +27,12 @@ func fly(from_world: Vector2, to_world: Vector2, direction: Vector2i) -> void:
 	var duration: float = clampf(distance * 0.05, 0.08, 0.4)
 	var tween: Tween = create_tween()
 	tween.tween_property(self, "position", to_world, duration)
-	tween.finished.connect(queue_free)
+	tween.finished.connect(_on_flight_finished)
+
+
+func _on_flight_finished() -> void:
+	arrived.emit()
+	queue_free()
 
 
 func _update_color() -> void:

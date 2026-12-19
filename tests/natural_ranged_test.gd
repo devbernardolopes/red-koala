@@ -153,6 +153,7 @@ func _test_hit_applies_transients() -> void:
 		_clear_labels()
 		# No explicit attack: the ranged pool pick runs here.
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT)
+		_actions.flush_pending_impacts()
 		if (target.has_property_id(&"blindness")
 				and target.has_property_id(&"confusion")):
 			hit_landed = true
@@ -198,6 +199,7 @@ func _test_miss_applies_nothing() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
+		_actions.flush_pending_impacts()
 		if _journal_miss_count() == 1:
 			missed = true
 			break
@@ -222,6 +224,7 @@ func _test_beyond_reach_spends_action() -> void:
 	Journal.clear()
 	_expect(_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit),
 			"A spit falling short should still spend the action.")
+	_actions.flush_pending_impacts()
 	_expect(_actions.has_acted()
 			and _actions.last_cost == TurnManager.ACTION_COST,
 			"A short spit should cost one action.")
@@ -246,6 +249,7 @@ func _test_reach_bounds_seeded() -> void:
 		_reset_target(target)
 		Journal.clear()
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
+		_actions.flush_pending_impacts()
 		if _journal_hit_count() + _journal_miss_count() == 1:
 			resolved_at_min += 1
 	_expect(resolved_at_min == trials,
@@ -260,6 +264,7 @@ func _test_reach_bounds_seeded() -> void:
 		_reset_target(target)
 		Journal.clear()
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
+		_actions.flush_pending_impacts()
 		if _journal_hit_count() + _journal_miss_count() == 1:
 			resolved_at_max += 1
 	if _spit.max_range > _spit.min_range:
@@ -285,6 +290,7 @@ func _test_wall_blocks() -> void:
 	Journal.clear()
 	_expect(_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit),
 			"A walled spit should still spend the action.")
+	_actions.flush_pending_impacts()
 	_expect(_actions.has_acted() and target.hit_points == 50
 			and target.active_transient_effects.is_empty()
 			and not _journal_mentions_attack_on("Hero"),
@@ -307,6 +313,7 @@ func _test_entity_blocker_first() -> void:
 		_reset_target(target)
 		Journal.clear()
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
+		_actions.flush_pending_impacts()
 		if _journal_mentions_attack_on("Shield"):
 			resolved_on_blocker = true
 			break
@@ -337,6 +344,7 @@ func _test_immune_target() -> void:
 		Journal.clear()
 		_clear_labels()
 		_actions.fire_natural_ranged(attacker, Vector2i.RIGHT, _spit)
+		_actions.flush_pending_impacts()
 		if _journal_hit_count() == 1:
 			hit_landed = true
 			break

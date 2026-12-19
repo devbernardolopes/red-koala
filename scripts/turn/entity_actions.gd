@@ -64,6 +64,10 @@ var last_attack_killed: bool = false
 ## The most recent successful throw: {item, hit, landing, direction}. Reset
 ## in [method begin_turn]; landing hooks (such as flask breakage) read it.
 var last_throw: Dictionary = {}
+## Projectile impacts committed but not yet landed (see [_defer_impact]).
+## The turn manager holds the next actor while any are pending.
+var _pending_impacts: int = 0
+var _pending_impact_entries: Array[Dictionary] = []
 
 var _actor: Entity = null
 var _acted: bool = false
@@ -82,6 +86,9 @@ signal break_confirmation_requested(entity: Entity, target: Base)
 signal terrain_break_confirmation_requested(entity: Entity, cell: Vector2i)
 signal interaction_choices_requested(
 		entity: Entity, target: Base, choices: Array[Dictionary])
+## Emitted when the last pending projectile impact lands, so the turn
+## manager can resume advancing actors.
+signal impacts_settled
 
 
 func begin_turn(actor: Entity) -> void:
@@ -1806,16 +1813,23 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 			entity_level
 			and universe
 			and entity_level == Level.of(universe.current_player_entity))
+	var flight_started: bool = false
 	if should_play_flight:
-		projectile.play_flight(from_world, to_world, dir)
-	elif projectile_weapon.gets_destroyed:
+		flight_started = projectile.play_flight(from_world, to_world, dir)
+	if not flight_started and projectile_weapon.gets_destroyed:
 		projectile.queue_free()
 
 	# TODO(ranged-element-triggers): weapon profiles do not carry a
 	# damage element yet, so ranged weapons fire no volatile triggers.
 	# TODO(ranged-path-spawns): ammo/weapon path volatiles come here.
 	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
-	if is_instance_valid(target):
+	last_attack_killed = false
+	if flight_started:
+		# The attack roll lands with the projectile; last_attack_killed
+		# stays false for the deferred impact.
+		_defer_impact(projectile, func() -> void:
+				_apply_ranged_impact(entity, target, profile))
+	elif is_instance_valid(target):
 		# Item ranged keeps its historical untyped damage and no on-hit
 		# effects; its profile grants_skill, so skill exercise is unchanged.
 		last_attack_killed = _resolve_attack_outcome(
@@ -1824,6 +1838,18 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## The deferred impact of an item ranged shot: resolves the attack roll
+## against [param target] when the projectile arrives. A shooter or
+## target freed or dead meanwhile cancels the shot. Returns whether the
+## shot killed; deferred callers ignore it.
+func _apply_ranged_impact(shooter: Entity, target: Entity,
+		profile: AttackProfile) -> bool:
+	if (not is_instance_valid(shooter) or shooter.is_dead
+			or not is_instance_valid(target) or target.is_dead):
+		return false
+	return _resolve_attack_outcome(shooter, target, profile, false, false)
 
 
 ## Fires one natural ranged attack of [param entity] in [param direction],
@@ -1873,28 +1899,52 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 			and Level.of(entity) == Level.of(universe.current_player_entity)):
 		animator.play_attack(Vector2(dir))
 	var entity_level: Level = Level.of(entity)
+	var projectile: Projectile = null
 	if (chosen_attack.projectile_scene and entity_level and universe
 			and entity_level == Level.of(universe.current_player_entity)):
 		var attack_name: String = chosen_attack.name
 		if attack_name.is_empty():
 			attack_name = String(chosen_attack.id).replace("_", " ")
-		_spawn_projectile_visual(entity, chosen_attack.projectile_scene,
+		projectile = _spawn_projectile_visual(entity,
+				chosen_attack.projectile_scene,
 				origin, landing, dir, chosen_attack.damage_element,
 				attack_name)
 	var profile: AttackProfile = Combat.natural_ranged_profile(
 			entity, chosen_attack)
+	var path_cells: Array = (trace.get("path") as Array).slice(1)
 	last_attack_killed = false
-	if is_instance_valid(target):
-		last_attack_killed = _resolve_attack_outcome(
-				entity, target, profile, true, true)
-	# A typed natural attack fires its element's volatile trigger over
-	# the cells it crossed, like magic effects do.
-	Volatiles.apply_path_triggers(entity_level,
-			(trace.get("path") as Array).slice(1),
-			chosen_attack.damage_element)
+	if projectile:
+		# The attack roll and the volatile path triggers land with the
+		# projectile; last_attack_killed stays false for the deferral.
+		_defer_impact(projectile, func() -> void:
+				_apply_natural_ranged_impact(entity, target, profile,
+						entity_level, path_cells,
+						chosen_attack.damage_element))
+	else:
+		last_attack_killed = _apply_natural_ranged_impact(entity, target,
+				profile, entity_level, path_cells,
+				chosen_attack.damage_element)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## The impact half of a natural ranged shot: resolves the attack roll
+## against [param target], then fires the attack element's volatile
+## triggers over the cells it crossed, like magic effects do. A shooter
+## freed or dead meanwhile cancels the shot; a target freed or dead
+## meanwhile takes no damage, but the path triggers still fire. Returns
+## whether the shot killed; deferred callers ignore it.
+func _apply_natural_ranged_impact(shooter: Entity, target: Entity,
+		profile: AttackProfile, shooter_level: Level, path_cells: Array,
+		damage_element: ResistanceData) -> bool:
+	if not is_instance_valid(shooter) or shooter.is_dead:
+		return false
+	var killed: bool = false
+	if is_instance_valid(target) and not target.is_dead:
+		killed = _resolve_attack_outcome(shooter, target, profile, true, true)
+	Volatiles.apply_path_triggers(shooter_level, path_cells, damage_element)
+	return killed
 
 
 ## Whether [param entity] could throw [param item] right now. The item must
@@ -2017,10 +2067,11 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 
 
 ## Landing hook for thrown items: a glass flask (full or empty) may break,
-## whatever the landing kind. The break logic resolves immediately — the
-## flask is unregistered at once and an entity hit applies its contents —
-## while freeing the node and spawning floor decals wait for the flight
-## visual to finish when one played, so the flight stays visible.
+## whatever the landing kind. The break announcement and board
+## unregistration resolve immediately, while an entity hit applies the
+## flask's contents only when the flight lands, and freeing the node and
+## spawning floor decals likewise wait for the flight visual to finish
+## when one played, so the flight stays visible.
 func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
 		hit_target: Entity, landing: Vector2i, flight_tween: Tween) -> void:
 	if not Throwing.should_break_flask(entity, item):
@@ -2042,17 +2093,32 @@ func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
 	if (is_instance_valid(hit_target) and has_liquid
 			and flask.data is ConsumableData):
 		var liquid_data: ConsumableData = flask.data as ConsumableData
-		if Dice.rng.randf() <= liquid_data.impact_effect_chance:
+		var impact_mystic: Helper.MysticModifier = flask.mystic_modifier
+		var apply_liquid_effects := func() -> void:
+			if not is_instance_valid(entity) or entity.is_dead:
+				return
+			if not is_instance_valid(hit_target) or hit_target.is_dead:
+				return
+			if Dice.rng.randf() > liquid_data.impact_effect_chance:
+				return
 			if hit_target.apply_consumable_effects(
-					liquid_data, flask.mystic_modifier):
+					liquid_data, impact_mystic):
 				# The effect line journals only when the party can see
 				# the target; without a universe visibility cannot be
 				# disproven, so keep the historical unconditional line.
 				var resolved_universe: Universe = Universe.of(hit_target)
-				if (resolved_universe == null
-						or resolved_universe.is_entity_visible_to_party(
-								hit_target)):
+				if (is_instance_valid(flask)
+						and (resolved_universe == null
+								or resolved_universe.is_entity_visible_to_party(
+										hit_target))):
 					Journal.flask_affected(entity, flask, hit_target)
+		if flight_tween:
+			# The contents land with the flask, like every other
+			# projectile impact; the decals hook below still frees the
+			# node after the flight ends.
+			_defer_impact(item, apply_liquid_effects)
+		else:
+			apply_liquid_effects.call()
 	if entity_level and entity_level.board:
 		entity_level.board.unregister(item)
 	var spawn_decals: bool = not is_instance_valid(hit_target)
@@ -2304,6 +2370,7 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	var is_self: bool = dir == Vector2i.ZERO
 	var hit_target: Entity = null
 	var traversed_cells: Array = []
+	var projectile: Projectile = null
 	if is_self:
 		hit_target = entity
 	else:
@@ -2320,33 +2387,62 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 		# Cells the effect actually crossed: everything past the
 		# caster's cell up to and including where the trace stopped.
 		traversed_cells = (trace.get("path") as Array).slice(1)
-		_spawn_magic_projectile(entity, source, origin, landing, dir)
+		projectile = _spawn_magic_projectile(entity, source, origin, landing, dir)
 	Journal.magic_used(entity, source)
 	last_attack_killed = false
+	# The damage amount is rolled and committed now; damage, hit lines,
+	# on-hit transients, the slain line/XP and the volatile path triggers
+	# land only when the projectile arrives (immediately when nothing
+	# flies, and always immediately for a self-target).
+	var has_hit: bool = is_instance_valid(hit_target) and not hit_target.is_dead
+	var amount: int = effect.roll() if has_hit else 0
+	if projectile:
+		_defer_impact(projectile, func() -> void:
+				_apply_magic_damage_impact(entity, source, amount,
+						hit_target, traversed_cells))
+	else:
+		last_attack_killed = _apply_magic_damage_impact(
+				entity, source, amount, hit_target, traversed_cells)
+
+
+## The impact half of [method _resolve_magic_damage]: applies the damage
+## rolled at cast time to [param hit_target], with its journal lines,
+## on-hit transients, slain line and XP, then fires the effect element's
+## volatile triggers over [param traversed_cells]. A caster freed or
+## dead meanwhile cancels the impact entirely; a target freed or dead
+## meanwhile takes no damage, but the path triggers still fire. Returns
+## whether the caster killed the target; deferred callers ignore it, so
+## [member last_attack_killed] stays false until held-move melee reads it.
+func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
+		amount: int, hit_target: Entity, traversed_cells: Array) -> bool:
+	if not is_instance_valid(caster) or caster.is_dead:
+		return false
+	var effect: MagicEffectData = source.effect
+	var killed: bool = false
 	if is_instance_valid(hit_target) and not hit_target.is_dead:
-		var amount: int = effect.roll()
 		var dealt: int = (hit_target.take_typed_damage(
-				amount, effect.damage_element.id, entity)
+				amount, effect.damage_element.id, caster)
 				if effect.damage_element
-				else hit_target.take_damage(amount, entity))
+				else hit_target.take_damage(amount, caster))
 		if dealt <= 0:
-			Journal.magic_no_effect(entity, source, hit_target)
+			Journal.magic_no_effect(caster, source, hit_target)
 		else:
-			Journal.magic_hit(entity, source, hit_target, dealt)
+			Journal.magic_hit(caster, source, hit_target, dealt)
 		if dealt > 0 and not hit_target.is_dead:
 			hit_target.apply_transient_effects(effect.transients, true)
 		# Dying to your own zap or spell is no kill: no slain line, no XP
 		# and last_attack_killed stays false. The death itself is handled
 		# by the usual died flow.
-		if hit_target.is_dead and hit_target != entity:
-			Journal.slain(entity, hit_target)
-			award_kill_xp(entity, hit_target)
-			last_attack_killed = true
+		if hit_target.is_dead and hit_target != caster:
+			Journal.slain(caster, hit_target)
+			award_kill_xp(caster, hit_target)
+			killed = true
 	# The effect's element fires volatile interactions over the cells
 	# it crossed (cold clears Blaze/Steam), including the impact cell
 	# and excluding the caster's. Elementless effects trigger nothing.
-	Volatiles.apply_path_triggers(Level.of(entity), traversed_cells,
+	Volatiles.apply_path_triggers(Level.of(caster), traversed_cells,
 			effect.damage_element, effect)
+	return killed
 
 
 func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
@@ -2451,34 +2547,82 @@ func _resolve_magic_teleport(entity: Entity, source: MagicSource,
 
 
 func _spawn_magic_projectile(entity: Entity, source: MagicSource,
-		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i) -> void:
+		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i) -> Projectile:
 	var effect: MagicEffectData = source.effect
-	_spawn_projectile_visual(entity, source.projectile_scene, origin_tile,
+	return _spawn_projectile_visual(entity, source.projectile_scene, origin_tile,
 			landing_tile, dir,
 			effect.damage_element if effect else null,
 			source.get_display_name())
 
 
+## Whether any committed projectile impact is still in flight. The turn
+## manager must not advance (or let the player act) while this holds.
+func has_pending_impacts() -> bool:
+	return _pending_impacts > 0
+
+
+## Forces every pending impact to land now, in commit order. Headless
+## tests use this instead of waiting for flight tweens; a projectile that
+## arrives afterwards settles nothing twice.
+func flush_pending_impacts() -> void:
+	var pending: Array[Dictionary] = _pending_impact_entries.duplicate()
+	for entry: Dictionary in pending:
+		_settle_impact(entry)
+
+
+## Defers [param impact] until [param flight_source] lands. The source is
+## the flying [Projectile] or [Item] (both emit `arrived`), or null when
+## nothing will fly (other levels, zero distance, missing scene), in
+## which case [param impact] runs immediately. Impact callables guard
+## their caster and target themselves: a freed caster or a target that
+## died or was freed meanwhile takes no damage.
+func _defer_impact(flight_source: Node, impact: Callable) -> void:
+	if flight_source == null:
+		impact.call()
+		return
+	var entry: Dictionary = {"callable": impact, "settled": false}
+	_pending_impact_entries.append(entry)
+	_pending_impacts += 1
+	flight_source.connect(&"arrived", _settle_impact.bind(entry))
+	# A source freed without arriving (level teardown, test cleanup) must
+	# not strand the pending counter; settling then runs the guarded
+	# impact, which skips whatever no longer exists.
+	flight_source.tree_exited.connect(_settle_impact.bind(entry))
+
+
+func _settle_impact(entry: Dictionary) -> void:
+	if bool(entry["settled"]):
+		return
+	entry["settled"] = true
+	_pending_impact_entries.erase(entry)
+	_pending_impacts -= 1
+	(entry["callable"] as Callable).call()
+	if _pending_impacts == 0:
+		impacts_settled.emit()
+
+
 ## Spawns one visual-only [Projectile] from [param scene] flying from
 ## [param origin_tile] to [param landing_tile] under the entity level's
 ## projectiles node. It only actually flies on the player's current
-## level; anywhere else it is freed immediately, since callers resolve
-## hits themselves. [param display_name] names warnings about a missing
-## scene or a scene whose root is not a [Projectile].
+## level; anywhere else it is freed immediately and null is returned,
+## since callers resolve hits themselves there. Returns the flying
+## projectile, whose `arrived` signal lands the committed hit, or null
+## when nothing flies. [param display_name] names warnings about a
+## missing scene or a scene whose root is not a [Projectile].
 func _spawn_projectile_visual(entity: Entity, scene: PackedScene,
 		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i,
 		element: ResistanceData = null,
-		display_name: String = "projectile") -> void:
+		display_name: String = "projectile") -> Projectile:
 	if scene == null:
 		push_warning("%s: no projectile scene" % display_name)
-		return
+		return null
 	var instance: Node = scene.instantiate()
 	var projectile: Projectile = instance as Projectile
 	if not projectile:
 		instance.free()
 		push_warning("%s: projectile scene root is not a Projectile"
 				% display_name)
-		return
+		return null
 	projectile.in_board = false
 	if element:
 		projectile.element = element
@@ -2500,8 +2644,9 @@ func _spawn_projectile_visual(entity: Entity, scene: PackedScene,
 		# fly() moves in its parent's local space, so convert globals back.
 		projectile.fly(parent_2d.to_local(from_world),
 				parent_2d.to_local(to_world), dir)
-	else:
-		projectile.queue_free()
+		return projectile
+	projectile.queue_free()
+	return null
 
 
 ## Awards [param victim]'s experience to the [param killer] that landed the
