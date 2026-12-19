@@ -25,6 +25,7 @@ func _ready() -> void:
 func _run() -> void:
 	_setup_world()
 	_test_transforms()
+	_test_path_triggers_without_effect()
 	_test_water_flask()
 	_test_cold_ray()
 	_test_journal_gating()
@@ -117,6 +118,24 @@ func _test_transforms() -> void:
 	_expect(not _system.trigger(_level, [fire_cell], VolatileTriggers.for_element(_fire))
 			and _blaze_count(fire_cell) == 1,
 			"A fire trigger over a Blaze should change nothing.")
+
+
+## Regression: natural ranged attacks call apply_path_triggers
+## without an effect. The empty spawn list must stay typed, and the
+## element trigger must still fire with no spawns behind it.
+func _test_path_triggers_without_effect() -> void:
+	var cell: Vector2i = Vector2i(6, 2)
+	_system.spawn(_level, cell, _blaze, 3, 3)
+	_system.spawn(_level, cell, _steam, 3, 3)
+	Volatiles.apply_path_triggers(_level, [cell], _cold)
+	_expect(_blaze_count(cell) == 0 and _steam_at(cell).is_empty(),
+			"Cold without an effect should clear Blaze and Steam, "
+			+ "spawning nothing.")
+	var fire_cell: Vector2i = Vector2i(7, 2)
+	_system.spawn(_level, fire_cell, _blaze, 3, 3)
+	Volatiles.apply_path_triggers(_level, [fire_cell], _fire)
+	_expect(_blaze_count(fire_cell) == 1,
+			"Fire without an effect should change nothing and spawn nothing.")
 
 
 func _test_water_flask() -> void:

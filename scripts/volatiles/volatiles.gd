@@ -24,7 +24,11 @@ static func apply_path_triggers(level: Level, cells: Array,
 		return
 	var system: VolatileSystem = universe.volatile_system
 	var trigger: StringName = VolatileTriggers.for_element(effect_element)
-	var spawns: Array[VolatileSpawn] = effect.path_volatiles if effect else []
+	# No effect (natural ranged attacks): triggers only, no spawns. An
+	# untyped [] from a ternary cannot assign to the typed array.
+	var spawns: Array[VolatileSpawn] = []
+	if effect:
+		spawns = effect.path_volatiles
 	for cell: Variant in cells:
 		if not cell is Vector2i:
 			continue

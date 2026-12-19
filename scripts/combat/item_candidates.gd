@@ -25,7 +25,10 @@ static func collect(entity: Entity, board: Board, filter: Callable,
 		return candidates
 	var equipped_all: Array[Item] = []
 	var body: BodyData = entity.get_body()
-	var body_parts: Array[AnatomyData] = body.anatomy if body else []
+	# An untyped [] from a ternary cannot assign to the typed array.
+	var body_parts: Array[AnatomyData] = []
+	if body:
+		body_parts = body.anatomy
 	for part: AnatomyData in body_parts:
 		for item: Item in entity.get_equipped_items_in_slot(part):
 			if (not item.is_equipped or equipped_all.has(item)
