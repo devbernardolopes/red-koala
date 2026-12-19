@@ -6,6 +6,8 @@
 [ext_resource type="Resource" uid="uid://u4a8bqbiqlhi" path="res://resources/properties/warning.tres" id="3_va2r6"]
 [ext_resource type="Resource" uid="uid://d17dp5n4bagfc" path="res://resources/properties/teleport_control.tres" id="4_wrmgv"]
 [ext_resource type="Script" uid="uid://lh1ytw61wdfy" path="res://resources/feat_data.gd" id="5_i4enn"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="6_cr3hw"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="7_k6slf"]
 [ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="7_nan2x"]
 [ext_resource type="Resource" uid="uid://bttek7ie02s6x" path="res://resources/skills/divination.tres" id="8_w455q"]
 [ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="9_7nbln"]

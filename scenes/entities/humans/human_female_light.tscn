@@ -21,7 +21,7 @@ metadata/_custom_type_script = "uid://tdfdon0mic37"
 shape = SubResource("RectangleShape2D_m2qgp")
 
 [node name="PolygonBody" type="Node2D" parent="." unique_id=1649443961]
-position = Vector2(0, -5.9999995)
+position = Vector2(0, -12)
 scale = Vector2(0.35, 0.35)
 
 [node name="Core" type="Polygon2D" parent="PolygonBody" unique_id=1878603099]

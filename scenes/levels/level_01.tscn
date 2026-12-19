@@ -86,7 +86,7 @@
 [ext_resource type="PackedScene" uid="uid://b2keflg6jo3if" path="res://scenes/entities/insects/giant_louse.tscn" id="81_7oxed"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="86_vookq"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
-[ext_resource type="Resource" uid="uid://j02raptiiqpa" path="res://resources/classes/bard.tres" id="92_4tq4f"]
+[ext_resource type="Resource" uid="uid://cn80lvj7b2y3t" path="res://resources/classes/test_class.tres" id="88_15x52"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
@@ -95,7 +95,12 @@
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("64_4kiut")
-strength = 10
+strength = 11
+dexterity = 11
+constitution = 11
+intelligence = 11
+wisdom = 11
+charisma = 11
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
@@ -292,7 +297,7 @@ position = Vector2(4256, 5088)
 data = ExtResource("34_i652i")
 
 [node name="StuddedLeatherVest" parent="Items" unique_id=2007858883 instance=ExtResource("38_h45qn")]
-position = Vector2(4448, 5152)
+position = Vector2(4256, 4896)
 
 [node name="LeatherLeggings" parent="Items" unique_id=695206935 instance=ExtResource("39_octqu")]
 position = Vector2(4704, 5152)
@@ -354,7 +359,7 @@ position = Vector2(4128, 4640)
 data = ExtResource("62_7oxed")
 
 [node name="Blindfold" parent="Items" unique_id=99553698 instance=ExtResource("63_7oxed")]
-position = Vector2(4128, 4960)
+position = Vector2(4128, 5344)
 
 [node name="GemstoneRing" parent="Items" unique_id=1831153148 instance=ExtResource("64_501ou")]
 position = Vector2(4127.6016, 4704)
@@ -460,9 +465,11 @@ skin_color = Color(0, 0, 0, 1)
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=1843592582 instance=ExtResource("80_501ou")]
 position = Vector2(4128, 4960)
-entity_class = ExtResource("92_4tq4f")
+entity_class = ExtResource("88_15x52")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
+level = 8
+fov = 6
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 walkable = false
 

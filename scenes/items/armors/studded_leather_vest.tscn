@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_htxih"]
 [ext_resource type="Resource" uid="uid://ckyi4fynx7la7" path="res://resources/items/armors/studded_leather_vest.tres" id="2_htxih"]
+[ext_resource type="Texture2D" uid="uid://b581c2g22yq0o" path="res://assets/items/armors/studded-leather-vest.png" id="3_h1qq3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_studded_leather_vest"]
 size = Vector2(64, 64)
@@ -19,5 +20,13 @@ metadata/_custom_type_script = "uid://14tv4s742ots"
 shape = SubResource("RectangleShape2D_studded_leather_vest")
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=316884761]
-color = Color(0.6313726, 0.47058824, 0.3254902, 1)
-polygon = PackedVector2Array(-7, -16, -4, -17, -2, -16, -1, -13, -1, -10, 0, -8, 1, -10, 1, -13, 2, -16, 4, -17, 7, -16, 8, -13, 5, -13, 5, -9, 4, -6, 5, -2, 2, -3, 0, -4, -2, -3, -6, -2, -5, -6, -6, -9, -6, -13, -9, -14)
+texture = ExtResource("3_h1qq3")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, -32, 32, 32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=1879805047]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=1950644863]
+color = Color(0.5019608, 0.1254902, 0, 1)
+polygon = PackedVector2Array(-5.263012, -73.31421, -3.232502, -71.28369, -0.094436646, -70.82222, 3.0436249, -71.37599, 5.258728, -73.4065, 10.335007, -70.91451, 10.335007, -70.91451, 12.273216, -71.006805, 11.99633, -66.945786, 11.99633, -66.945786, 13.288475, -58.546852, 14.949799, -54.762722, 15.688171, -47.840523, 12.365517, -40.17996, 12.27322, -32.150223, 16.426533, -20.244045, -0.09444046, -16.552208, -20.676437, -20.428638, -14.492611, -32.88859, -15.415569, -41.19523, -17.999855, -48.302013, -18.276745, -50.14788, -16.430824, -57.25467, -14.400314, -60.208138, -12.369804, -68.69936, -12.64669, -71.28365, -10.61618, -71.375946)
