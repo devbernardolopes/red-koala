@@ -1,5 +1,5 @@
 class_name MagicEffectData
-extends BaseData
+extends Resource
 
 enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 
@@ -44,12 +44,12 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE }
 ## Only applies when [member kind] is TELEPORT.
 @export var teleport_entity: bool = false
 @export_category("Transient")
-@export var transients: Array[TransientEffectData] = []
 ## Volatiles this effect may leave on cells its path crosses, rolled
 ## per traversed cell after that cell's interaction triggers. Only
 ## DAMAGE effects have a path; set on other kinds is a config error
 ## (see [method validate]).
 @export var path_volatiles: Array[VolatileSpawn] = []
+@export var transients: Array[TransientEffectData] = []
 
 
 func get_kind() -> Kind:

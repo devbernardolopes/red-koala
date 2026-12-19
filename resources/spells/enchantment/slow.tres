@@ -1,95 +1,120 @@
 [gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://bjab4rwtj1ow4"]
 
 [ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="1_s62kc"]
-[ext_resource type="Resource" uid="uid://dxfsaxi06yy6j" path="res://resources/resistances/acid.tres" id="2_v5fu4"]
 [ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="3_lydi5"]
 [ext_resource type="Script" uid="uid://boxhhhul1r6xn" path="res://resources/volatile_spawn.gd" id="3_v5fu4"]
 [ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="4_7k6lo"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_s62kc"]
 [ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="5_vv8si"]
 [ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="6_fi6mc"]
+[ext_resource type="Resource" uid="uid://byrve822emkfu" path="res://resources/properties/slowness.tres" id="6_v5fu4"]
 [ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="7_bsx35"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="7_lydi5"]
 [ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="8_gk3y4"]
 [ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="9_oesl8"]
 [ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="10_jlxdp"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="11_b6k45"]
 [ext_resource type="Texture2D" uid="uid://dleyy3uxj5ea3" path="res://assets/spells/snail.svg" id="12_s62kc"]
 
+[sub_resource type="Resource" id="Resource_41hub"]
+script = ExtResource("4_7k6lo")
+max_turns = 3
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("3_lydi5")
-kind = 3
 target_kind = 2
 min_range = 3
 max_range = 6
-dice = 2
-sides = 2
-damage_element = ExtResource("2_v5fu4")
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_41hub")])
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
-[sub_resource type="Resource" id="Resource_34tiv"]
+[sub_resource type="Resource" id="Resource_g1yno"]
+script = ExtResource("4_7k6lo")
+min_turns = 2
+max_turns = 4
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_otwg8"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("5_vv8si")
-kind = 3
 target_kind = 2
 min_range = 4
 max_range = 7
-dice = 3
-sides = 2
-damage_element = ExtResource("2_v5fu4")
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_g1yno")])
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
-[sub_resource type="Resource" id="Resource_7u4aa"]
+[sub_resource type="Resource" id="Resource_s50cd"]
+script = ExtResource("4_7k6lo")
+min_turns = 3
+max_turns = 5
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_c7p7v"]
 script = ExtResource("1_s62kc")
 skill_level = ExtResource("6_fi6mc")
-kind = 3
+target_kind = 2
+min_range = 5
+max_range = 8
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_s50cd")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_7k6lo"]
+script = ExtResource("4_7k6lo")
+min_turns = 4
+max_turns = 6
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_xbgca"]
+script = ExtResource("1_s62kc")
+skill_level = ExtResource("7_bsx35")
 target_kind = 2
 min_range = 6
 max_range = 9
-dice = 4
-sides = 2
-damage_element = ExtResource("2_v5fu4")
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_7k6lo")])
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
-[sub_resource type="Resource" id="Resource_om8n5"]
+[sub_resource type="Resource" id="Resource_vv8si"]
+script = ExtResource("4_7k6lo")
+min_turns = 5
+max_turns = 7
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_h68rp"]
 script = ExtResource("1_s62kc")
-skill_level = ExtResource("7_bsx35")
-kind = 3
+skill_level = ExtResource("8_gk3y4")
+target_kind = 2
+min_range = 7
+max_range = 10
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_vv8si")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_fi6mc"]
+script = ExtResource("4_7k6lo")
+min_turns = 6
+max_turns = 8
+properties = Array[ExtResource("5_s62kc")]([ExtResource("6_v5fu4")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_yfcae"]
+script = ExtResource("1_s62kc")
+skill_level = ExtResource("9_oesl8")
 target_kind = 2
 min_range = 8
 max_range = 11
-dice = 5
-sides = 2
-damage_element = ExtResource("2_v5fu4")
-metadata/_custom_type_script = "uid://b8usc37r16aid"
-
-[sub_resource type="Resource" id="Resource_viw76"]
-script = ExtResource("1_s62kc")
-skill_level = ExtResource("8_gk3y4")
-kind = 3
-target_kind = 2
-min_range = 10
-max_range = 13
-dice = 6
-sides = 2
-damage_element = ExtResource("2_v5fu4")
-metadata/_custom_type_script = "uid://b8usc37r16aid"
-
-[sub_resource type="Resource" id="Resource_yjpxa"]
-script = ExtResource("1_s62kc")
-skill_level = ExtResource("9_oesl8")
-kind = 3
-target_kind = 2
-min_range = 12
-max_range = 15
-dice = 7
-sides = 2
-damage_element = ExtResource("2_v5fu4")
+transients = Array[ExtResource("4_7k6lo")]([SubResource("Resource_fi6mc")])
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]
 script = ExtResource("11_b6k45")
 school = ExtResource("10_jlxdp")
-effects = Array[ExtResource("1_s62kc")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
+effects = Array[ExtResource("1_s62kc")]([SubResource("Resource_m2qgp"), SubResource("Resource_otwg8"), SubResource("Resource_c7p7v"), SubResource("Resource_xbgca"), SubResource("Resource_h68rp"), SubResource("Resource_yfcae")])
 visual = ExtResource("12_s62kc")
 mana_cost = 10
 level = 2
