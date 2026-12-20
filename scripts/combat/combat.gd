@@ -319,10 +319,10 @@ static func resolve_attack(attacker: Entity, target: Entity, profile: AttackProf
 	result.natural = roll.get("natural", 0)
 	result.total = roll.get("total", 0)
 	result.target_ac = armor_class(target)
-	result.fumble = result.natural == 1
+	result.natural_one = result.natural == 1
 	result.critical = result.natural == 20
-	result.hit = (result.critical 
-			or (not result.fumble and result.total >= result.target_ac))
+	result.hit = (result.critical
+			or (not result.natural_one and result.total >= result.target_ac))
 	if result.hit:
 		var dice_count: int = profile.damage_dice * (2 if result.critical else 1)
 		var damage: int = Dice.roll(dice_count, profile.damage_sides)

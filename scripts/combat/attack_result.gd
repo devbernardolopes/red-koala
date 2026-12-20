@@ -11,7 +11,7 @@ var total: int = 0
 var target_ac: int = 0
 var hit: bool = false
 var critical: bool = false
-var fumble: bool = false
+var natural_one: bool = false
 var damage: int = 0
 ## Set by the caller after applying damage, never by [Combat].
 var killed: bool = false

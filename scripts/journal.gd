@@ -515,6 +515,31 @@ func paralyzed(actor: Entity = null) -> void:
 	_add_for(actor, "%s is paralyzed" % _actor_name(actor))
 
 
+func fumbled(actor: Entity = null, weapon: Item = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	if not is_instance_valid(weapon):
+		return
+	_add_for(actor, "%s fumbles and drops %s" % [
+			_actor_name(actor), _item_name(weapon)],
+			"%s fumbles and drops %s" % [
+			_rich_actor_name(actor), _item_name(weapon, true, true, true)])
+
+
+func fumbled_stuck(actor: Entity = null, weapon: Item = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	if not is_instance_valid(weapon):
+		return
+	var actor_name: String = _actor_name(actor)
+	_add_for(actor, "%s fumbles, but %s is stuck to %s's hand" % [
+			actor_name, _item_name(weapon), actor_name],
+			"%s fumbles, but %s is stuck to %s's hand" % [
+			_rich_actor_name(actor),
+			_item_name(weapon, true, true, true),
+			_rich_actor_name(actor)])
+
+
 ## One summary line for an [Enchanting.apply] call: what was enchanted or
 ## disenchanted (with its final level), what was destroyed, and the
 ## explosion damage taken, if any. A no-change disenchant reads as such.

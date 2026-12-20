@@ -27,6 +27,10 @@ var confusion_chance: float = 0.25
 ## Chance (0..1) that a stunned entity's action attempt is lost (the action
 ## is spent and nothing happens). A member so tests can force 0.0 / 1.0.
 var stun_chance: float = 0.25
+## Chance (0..1) that a fumbling entity drops its equipped weapon instead of
+## attacking, rolled once per attack action. A member so tests can force
+## 0.0 / 1.0.
+var fumble_chance: float = 0.25
 ## Randomness for the stun and confusion chance rolls and the alternative
 ## pick. A member so tests can seed it or count rolls through it.
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -439,6 +443,50 @@ func _stun_blocks(entity: Entity) -> bool:
 		universe._cancel_held_move()
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Rolls once per attack action for a fumbling [param entity] attacking with
+## [param weapon]: on the [member fumble_chance] hit the weapon is unequipped
+## and dropped on the entity's tile through the shared drop path, the attack
+## is voided and the action is spent — FUMBLING label, a journal line for
+## playable entities, and held-key/click-to-move cancelled. A cursed weapon
+## cannot be dropped: it stays equipped, the journal says it is stuck to the
+## hand, and the attack is still voided. Returns whether the attack was
+## voided, so callers return as a spent action. No-op (no roll consumed)
+## without the `fumbling` property, or when [param weapon] is not an equipped
+## item (natural attacks never fumble). Callers roll this once per attack
+## action, after hard refusals, paralysis and the stun roll, and before any
+## strike, ammo split or removal — never per strike.
+func _fumble_blocks(entity: Entity, weapon: Item) -> bool:
+	if not entity.has_property_id(&"fumbling"):
+		return false
+	if not is_instance_valid(weapon) or not weapon.is_equipped:
+		return false
+	if _rng.randf() >= fumble_chance:
+		return false
+	last_move_redirected = true
+	entity.show_floating_label("FUMBLING")
+	if entity.is_playable and universe:
+		universe._cancel_held_move()
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	if weapon.mystic_modifier == Helper.MysticModifier.CURSED:
+		Journal.fumbled_stuck(entity, weapon)
+		return true
+	var entity_level: Level = Level.of(entity)
+	var entity_board: Board = _board_for(entity)
+	var fumble_origin: Vector2i = (
+			entity_board.get_origin(entity) if entity_board else Vector2i.ZERO)
+	# The shared drop path's steps (unequip and leave the inventory through
+	# [method Entity.drop], then land on the tile through [_place_item]),
+	# with the fumble line standing in for the usual dropped line.
+	if (entity.drop(weapon)
+			and _place_item(weapon, entity_level, fumble_origin)):
+		_after_item_change()
+		Journal.fumbled(entity, weapon)
+	else:
+		Journal.fumbled_stuck(entity, weapon)
 	return true
 
 
@@ -1641,6 +1689,10 @@ func attack(entity: Entity, target: Entity,
 	# action uses that same attack.
 	var _profile: AttackProfile = profile if profile else Combat.attack_profile(
 			entity, null, _rng)
+	# One fumble roll per attack action, before any strike: a natural attack
+	# (no weapon on its profile) never fumbles.
+	if _fumble_blocks(entity, _profile.weapon):
+		return true
 	entity.face(resolved_board.get_origin(target) - resolved_board.get_origin(entity))
 	# Visual only and non-blocking: the lunge must never delay the turn.
 	var animator: VisualAnimator = entity.get_visual()
@@ -1811,6 +1863,14 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	if _paralysis_blocks(entity):
 		return false
 	if _stun_blocks(entity):
+		return true
+	# One fumble roll per shot, before any ammo is split or removed: a
+	# launcher fumbles (the ammo stays equipped), otherwise the thrown
+	# weapon itself is the one dropped.
+	var _shot_launcher: Item = loadout.get("launcher") as Item
+	var _fumble_weapon: Item = (
+			_shot_launcher if is_instance_valid(_shot_launcher) else projectile)
+	if _fumble_blocks(entity, _fumble_weapon):
 		return true
 	# Fire one copy: a stackable projectile (ammo, or a stackable thrown
 	# weapon) splits a single-copy piece that flies and lands (or is
