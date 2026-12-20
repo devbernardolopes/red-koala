@@ -3,8 +3,9 @@ extends Node
 ## Mouse stairs/teleport phase 1 acceptance: stairs and pads never fire on
 ## arrival, double-left-click walks then uses them (items first), a single
 ## right-click on the player's own tile opens the underfoot panel, a right
-## double-click on the own tile still enters ranged mode, and a right-click
-## on another entity does nothing.
+## double-click on the own tile still enters ranged mode, a right-click
+## on another entity does nothing, and a queued take stack freed meanwhile
+## (merged away or taken by another turn) does not strand the path move.
 
 class MouseTestUniverse:
 	extends Universe
@@ -222,6 +223,43 @@ func _test_mouse_stairs_and_pads() -> void:
 	_expect(not universe._path_move_active,
 			"The take path should finish after taking.")
 
+	# A queued stack freed before arrival is skipped by identity: the next
+	# stack is still taken and the path finishes instead of raising on a
+	# freed representative.
+	var doomed_gold: Item = _make_gold(items_node, board, Vector2i(3, 0), 7)
+	var survivor: Item = _make_token(items_node)
+	board.place(survivor, Vector2i(3, 0))
+	board.place(actor, Vector2i.ZERO)
+	actions.begin_turn(actor)
+	universe._handle_world_double_click(Vector2i(3, 0))
+	_expect(universe._path_move_active
+			and universe._path_move_kind == Universe.PathMoveKind.TAKE_ITEMS,
+			"The double-click should queue both stacks for taking.")
+	board.unregister(doomed_gold)
+	doomed_gold.free()
+	await _drive_path_over_frames(universe)
+	_expect(actor.inventory.has(survivor) and not universe._path_move_active,
+			"A stack freed before arrival should be skipped, not strand the path.")
+
+	# Taking a stackable pile into a carried stack frees the ground node;
+	# the following stack is still taken on a later frame.
+	var carried_gold: Item = _make_carried_gold(5)
+	actor.inventory.append(carried_gold)
+	var carried_before: int = carried_gold.quantity
+	var ground_gold: Item = _make_gold(items_node, board, Vector2i(3, 0), 7)
+	var ground_gold_quantity: int = ground_gold.quantity
+	var last_token: Item = _make_token(items_node)
+	board.place(last_token, Vector2i(3, 0))
+	board.place(actor, Vector2i.ZERO)
+	actions.begin_turn(actor)
+	universe._handle_world_double_click(Vector2i(3, 0))
+	await _drive_path_over_frames(universe)
+	_expect(carried_gold.quantity == carried_before + ground_gold_quantity
+			and not is_instance_valid(ground_gold)
+			and actor.inventory.has(last_token)
+			and not universe._path_move_active,
+			"A merged stack should free its ground node and still finish.")
+
 	# A second double-click, now on the bare pad, uses it with no panel.
 	universe._handle_world_double_click(Vector2i(3, 0))
 	_expect(universe._path_move_active
@@ -315,6 +353,17 @@ func _test_mouse_stairs_and_pads() -> void:
 			"Double-clicking bare stairs underfoot should start a stairs path.")
 	universe._cancel_path_move()
 
+	# take_stack refuses a freed item instead of raising on the typed read.
+	var freed_token: Item = _make_token(items_node)
+	var freed_items: Array[Item] = [freed_token]
+	freed_token.free()
+	await get_tree().process_frame
+	board.place(actor, Vector2i.ZERO)
+	actions.begin_turn(actor)
+	_expect(not actions.take_stack(actor, freed_items)
+			and not actions.has_acted(),
+			"take_stack should refuse a freed item without raising or acting.")
+
 	# Double-clicking the bare own tile still waits (checked last: the real
 	# wait resolution advances the bare test turn manager).
 	board.place(actor, Vector2i.ZERO)
@@ -336,6 +385,16 @@ func _drive_path(universe: Universe) -> void:
 		if not universe._path_move_active:
 			return
 		universe._process_path_move(1.0)
+
+
+## Like [_drive_path] but yields a frame per step so deferred frees
+## (the queue_free of a merged take) land between takes, as in _process.
+func _drive_path_over_frames(universe: Universe) -> void:
+	for _step: int in 40:
+		if not universe._path_move_active:
+			return
+		universe._process_path_move(1.0)
+		await get_tree().process_frame
 
 
 func _mouse_event(button_index: int, double_click: bool) -> InputEventMouseButton:
@@ -397,6 +456,26 @@ func _equip(entity: Entity, part: AnatomyData, item: Item) -> void:
 	slot_items.append(item)
 	entity.equipment[part] = slot_items
 	item.is_equipped = true
+
+
+func _make_gold(parent_node: Node, target_board: Board, tile: Vector2i,
+		amount: int) -> Item:
+	var gold_scene: PackedScene = load(
+			"res://scenes/items/currencies/gold_piece.tscn") as PackedScene
+	var gold: Item = gold_scene.instantiate() as Item
+	gold.quantity = amount
+	parent_node.add_child(gold)
+	target_board.place(gold, tile)
+	return gold
+
+
+## A carried (parentless, board-free) gold stack, as real takes leave them.
+func _make_carried_gold(amount: int) -> Item:
+	var gold_scene: PackedScene = load(
+			"res://scenes/items/currencies/gold_piece.tscn") as PackedScene
+	var gold: Item = gold_scene.instantiate() as Item
+	gold.quantity = amount
+	return gold
 
 
 func _make_token(parent_node: Node) -> Item:

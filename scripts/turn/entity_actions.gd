@@ -1038,12 +1038,18 @@ func take_stack(entity: Entity, items: Array[Item]) -> bool:
 		return false
 	var origin: Vector2i = resolved_board.get_origin(entity)
 	var elements_at_origin: Array[Base] = resolved_board.get_elements_at(origin)
-	var representative: Item = items[0]
-	if not is_instance_valid(representative):
+	# Read untyped until validity is known: assigning a freed item to a
+	# typed variable raises before is_instance_valid() can inspect it.
+	var representative_value: Variant = items[0]
+	if not is_instance_valid(representative_value):
 		return false
+	var representative: Item = representative_value as Item
 	var eligible_items: Array[Item] = []
-	for item: Item in items:
-		if (not is_instance_valid(item) or not elements_at_origin.has(item)
+	for item_value: Variant in items:
+		if not is_instance_valid(item_value):
+			continue
+		var item: Item = item_value as Item
+		if (not elements_at_origin.has(item)
 				or not representative.is_same_stack_as(item)):
 			continue
 		eligible_items.append(item)

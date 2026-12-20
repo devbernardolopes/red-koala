@@ -89,7 +89,12 @@ var _path_move_cooldown: float = 0.0
 var _path_move_finishing_action: bool = false
 var _path_move_touch_retries: int = 0
 var _path_visible_hostiles: Array[Entity] = []
-var _path_move_take_stacks: Array[Item] = []
+## Stack identities (see [method Entity.make_item_stack_identity]) queued by
+## a TAKE_ITEMS path move, never item nodes: a ground stack node can be
+## freed while the path is still travelling or taking earlier stacks (it
+## merges away on take), and a freed node cannot be read back from a typed
+## array without raising.
+var _path_move_take_identities: Array[Dictionary] = []
 var _mouse_tile_overlay: MouseTileOverlay = null
 enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM, THROW }
 var _aim_kind: AimKind = AimKind.RANGED
@@ -754,7 +759,7 @@ func _cancel_path_move() -> void:
 	_path_move_finishing_action = false
 	_path_move_touch_retries = 0
 	_path_visible_hostiles.clear()
-	_path_move_take_stacks.clear()
+	_path_move_take_identities.clear()
 
 
 ## Whether the player is being moved automatically, by a click-to-move path
@@ -820,7 +825,7 @@ func _start_path_move(
 	_path_move_kind = PathMoveKind.TILE
 	_path_move_touch_retries = 0
 	_path_visible_hostiles.clear()
-	_path_move_take_stacks.clear()
+	_path_move_take_identities.clear()
 	if turn_manager.perception:
 		_path_visible_hostiles.append_array(
 				turn_manager.perception.visible_hostiles(actor))
@@ -858,7 +863,8 @@ func _handle_world_double_click(tile: Vector2i) -> void:
 		if _path_move_active:
 			_path_move_kind = PathMoveKind.TAKE_ITEMS
 			_path_move_target = null
-			_path_move_take_stacks = _item_stack_representatives(items)
+			_path_move_take_identities = _item_stack_identities(
+					_path_move_actor, items)
 		return
 	var stairs: Stairs = _visible_stairs_at(tile)
 	if stairs:
@@ -992,17 +998,28 @@ func _first_visible_interaction_target_at(tile: Vector2i) -> Base:
 	return null
 
 
-func _item_stack_representatives(items: Array[Item]) -> Array[Item]:
-	var representatives: Array[Item] = []
+## One identity per distinct stack among [param items], in first-seen
+## order. Identities rather than representative nodes so the queue stays
+## readable after a ground stack is freed meanwhile (see
+## [_path_move_take_identities]); unique items such as wands share one
+## identity per kind and are still taken one per turn, because the take
+## loop rechecks whether the identity remains on the ground.
+func _item_stack_identities(actor: Entity, items: Array[Item]) -> Array[Dictionary]:
+	var identities: Array[Dictionary] = []
+	if not is_instance_valid(actor):
+		return identities
 	for item: Item in items:
-		var already_represented: bool = false
-		for representative: Item in representatives:
-			if representative.is_same_stack_as(item):
-				already_represented = true
+		var already_queued: bool = false
+		for identity: Dictionary in identities:
+			if actor.item_matches_stack_identity(item, identity):
+				already_queued = true
 				break
-		if not already_represented:
-			representatives.append(item)
-	return representatives
+		if already_queued:
+			continue
+		var identity: Dictionary = actor.make_item_stack_identity(item)
+		if not identity.is_empty():
+			identities.append(identity)
+	return identities
 
 
 func _on_path_actor_damaged(_amount: int, _source: Entity) -> void:
@@ -1187,34 +1204,31 @@ func _take_next_path_item_stack(actor: Entity) -> void:
 		_cancel_path_move()
 		return
 	var ground_items: Array[Item] = _visible_items_at(_path_move_destination)
-	while not _path_move_take_stacks.is_empty():
-		var representative: Item = _path_move_take_stacks.front()
-		if not is_instance_valid(representative):
-			_path_move_take_stacks.pop_front()
-			continue
+	while not _path_move_take_identities.is_empty():
+		var identity: Dictionary = _path_move_take_identities.front()
 		var stack_items: Array[Item] = []
 		for item: Item in ground_items:
-			if representative.is_same_stack_as(item):
+			if actor.item_matches_stack_identity(item, identity):
 				stack_items.append(item)
 		if stack_items.is_empty():
-			_path_move_take_stacks.pop_front()
+			_path_move_take_identities.pop_front()
 			continue
 		if turn_manager.actions.take_stack(actor, stack_items):
 			ground_items = _visible_items_at(_path_move_destination)
 			var stack_remains: bool = false
 			for item: Item in ground_items:
-				if representative.is_same_stack_as(item):
+				if actor.item_matches_stack_identity(item, identity):
 					stack_remains = true
 					break
 			if not stack_remains:
-				_path_move_take_stacks.pop_front()
-			if _path_move_take_stacks.is_empty():
+				_path_move_take_identities.pop_front()
+			if _path_move_take_identities.is_empty():
 				_cancel_path_move()
 			else:
 				_path_move_cooldown = HeldMove.REPEAT_INTERVAL
 			turn_manager.on_player_action()
 			return
-		_path_move_take_stacks.pop_front()
+		_path_move_take_identities.pop_front()
 	_cancel_path_move()
 
 
