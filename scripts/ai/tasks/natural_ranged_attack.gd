@@ -16,6 +16,8 @@ func _tick(_delta: float) -> Status:
 	var actions: EntityActions = _actions()
 	if not entity or not actions:
 		return FAILURE
+	if entity.is_paralyzed():
+		return FAILURE
 	var dir: Vector2i = blackboard.get_var(
 			BrainBlackboard.NATURAL_RANGED_DIRECTION, Vector2i.ZERO, false)
 	return SUCCESS if actions.fire_natural_ranged(entity, dir) else FAILURE

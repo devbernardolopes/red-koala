@@ -202,6 +202,8 @@ func blink(entity: Entity, door: Door) -> bool:
 		Vector2i.UP:
 			dest_origin.y = door_origin.y - entity.tile_size
 	entity.face(direction)
+	if _paralysis_blocks(entity):
+		return false
 	if _stun_blocks(entity):
 		return true
 	if not resolved_board.can_occupy(
@@ -222,6 +224,8 @@ func break_object(entity: Entity, target: Base) -> bool:
 		return false
 	if not target.is_breakable():
 		return false
+	if _paralysis_blocks(entity):
+		return false
 	if _stun_blocks(entity):
 		return true
 	target.attempt_break(entity)
@@ -237,6 +241,8 @@ func break_terrain(entity: Entity, cell: Vector2i) -> bool:
 		return false
 	var terrain: TerrainData = resolved_board.get_terrain(cell)
 	if not terrain or not terrain.breakable:
+		return false
+	if _paralysis_blocks(entity):
 		return false
 	if _stun_blocks(entity):
 		return true
@@ -291,7 +297,13 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	entity.face(dir)
-	# Stun rolls first, once per attempt: a trigger spends the action and
+	# Paralysis refuses first, for free: a paralyzed entity never steps,
+	# pushes a crate or climbs out of a hole, and neither the stun roll nor
+	# confusion ever happens. Flagged inner moves from bump already passed
+	# bump's own gate, so this only fires for direct move() callers.
+	if _paralysis_blocks(entity):
+		return false
+	# Stun rolls next, once per attempt: a trigger spends the action and
 	# confusion never rolls. Flagged inner moves (from bump or a confused
 	# redirect) already rolled for this attempt and skip both rolls.
 	if not _move_from_bump and _stun_blocks(entity):
@@ -383,6 +395,25 @@ func _remember_touched_blocker_for_blind(entity: Entity, tile: Vector2i) -> bool
 	fog_of_war.remember_touched_blocker(tile)
 	var modes: int = fog_of_war.get_known_blocked_modes().get(tile, 0)
 	return (modes & (1 << int(entity.get_move_mode()))) != 0
+
+
+## Refuses a body-moving or attacking attempt by a paralyzed [param entity]:
+## PARALYZED label, a journal line for playable entities, and held-key /
+## click-to-move cancelled like a confused redirect or a lost stun roll, but
+## nothing is spent — [member _acted] stays false, so callers return as a
+## zero-cost refusal and the actor still owes an action (for example wait).
+## Returns whether the attempt was refused. No-op without the `paralysis`
+## property. Gate order for any attempt: hard refusals, this check, the stun
+## roll, then the fumble roll.
+func _paralysis_blocks(entity: Entity) -> bool:
+	if not entity.is_paralyzed():
+		return false
+	last_move_redirected = true
+	entity.show_floating_label("PARALYZED")
+	Journal.paralyzed(entity)
+	if entity.is_playable and universe:
+		universe._cancel_held_move()
+	return true
 
 
 ## Rolls once per attempt for a stunned [param entity]: on the
@@ -1601,6 +1632,8 @@ func attack(entity: Entity, target: Entity,
 		return false
 	if not resolved_board.can_reach_adjacent_attack(entity, target):
 		return false
+	if _paralysis_blocks(entity):
+		return false
 	if _stun_blocks(entity):
 		return true
 	# Build the profile once per action, after the refusals above: a natural
@@ -1775,6 +1808,8 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 			and projectile.mystic_modifier == Helper.MysticModifier.CURSED):
 		Journal.refused_removal(projectile, entity)
 		return false
+	if _paralysis_blocks(entity):
+		return false
 	if _stun_blocks(entity):
 		return true
 	# Fire one copy: a stackable projectile (ammo, or a stackable thrown
@@ -1895,6 +1930,8 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 	if not chosen_attack:
 		chosen_attack = Combat.pick_natural_attack(entity, true, _rng)
 	if not chosen_attack:
+		return false
+	if _paralysis_blocks(entity):
 		return false
 	if _stun_blocks(entity):
 		return true
@@ -2778,7 +2815,12 @@ func bump(entity: Entity, direction: Vector2i,
 		return false
 	entity.face(dir)
 	last_move_learned_blocker = false
-	# Stun rolls first, once per attempt, before any prompt: a trigger
+	# Paralysis refuses first, for free, before any prompt: no attack,
+	# interaction, hazard, hole or stairs prompt happens, and neither the
+	# stun roll nor confusion rolls.
+	if _paralysis_blocks(entity):
+		return false
+	# Stun rolls next, once per attempt, before any prompt: a trigger
 	# spends the action and neither confusion nor a prompt happens.
 	if _stun_blocks(entity):
 		return true
@@ -2897,6 +2939,8 @@ func use_stairs(entity: Entity, stairs: Stairs) -> bool:
 				% [target_level.name, stairs.target_stairs_id])
 	if entity != _actor:
 		return _stairs_failure("the confirmed entity is not the active turn actor.")
+	if _paralysis_blocks(entity):
+		return false
 	if _stun_blocks(entity):
 		return true
 	if not universe.transfer_entity(entity, target_level, arrival):
@@ -2931,6 +2975,8 @@ func use_teleport_pad(entity: Entity, pad: TeleportPad) -> bool:
 		# Teleporting re-checks and owns the BLOCKED feedback for a refused
 		# entity; a blocked pad spends no turn.
 		pad.teleport(entity)
+		return false
+	if _paralysis_blocks(entity):
 		return false
 	if _stun_blocks(entity):
 		return true

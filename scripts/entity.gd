@@ -1166,6 +1166,14 @@ func has_property_id(property_id: StringName) -> bool:
 	return false
 
 
+## Whether this entity is paralyzed: its muscles are seized, so it cannot
+## walk or attack. Hand and mouth actions (speaking, casting, reading,
+## drinking, taking, equipping, dropping, throwing, zapping a wand and
+## waiting) stay available; see [EntityActions].
+func is_paralyzed() -> bool:
+	return has_property_id(&"paralysis")
+
+
 ## Whether this entity's authored data grants [param property_id] innately.
 ## Innate sources are the entity data's own properties and its race talents,
 ## minus any this entity has lost at runtime ([member lost_innate_property_ids]).

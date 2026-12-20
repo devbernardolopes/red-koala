@@ -16,6 +16,8 @@ func _tick(_delta: float) -> Status:
 	var actions: EntityActions = _actions()
 	if not entity or not board or not actions:
 		return FAILURE
+	if entity.is_paralyzed():
+		return FAILURE
 	var target: Entity = blackboard.get_var(BrainBlackboard.TARGET, null, false) as Entity
 	var path: Array[Vector2i] = []
 	if is_instance_valid(target) and target != entity:

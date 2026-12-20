@@ -6,6 +6,9 @@ extends BTAction
 ##
 ## Tasks never change the board themselves: they ask [EntityActions], which
 ## enforces one action per turn and all the movement/occupancy rules.
+## Body-moving and attacking tasks must check [method Entity.is_paralyzed]
+## first and fail silently, so a paralyzed CPU entity falls through to
+## waiting with no PARALYZED label spam and no wasted attempts.
 
 
 func _entity() -> Entity:

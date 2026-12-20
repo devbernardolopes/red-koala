@@ -3,11 +3,12 @@
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_des4p"]
 [ext_resource type="Texture2D" uid="uid://j1uvuxaydc05" path="res://assets/properties/radial-balance.svg" id="2_pi71y"]
 [ext_resource type="Resource" uid="uid://byrve822emkfu" path="res://resources/properties/slowness.tres" id="3_slowm"]
+[ext_resource type="Resource" uid="uid://boy7xthfjoecm" path="res://resources/properties/paralysis.tres" id="4_paral"]
 
 [resource]
 script = ExtResource("1_des4p")
 visual = ExtResource("2_pi71y")
-immunities = Array[ExtResource("1_des4p")]([ExtResource("3_slowm")])
+immunities = Array[ExtResource("1_des4p")]([ExtResource("3_slowm"), ExtResource("4_paral")])
 id = &"free_action"
 name = "Free Action"
 description = "Protects you from effects that slow, paralyze or otherwise restrain your movement."

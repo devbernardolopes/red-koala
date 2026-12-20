@@ -509,6 +509,12 @@ func stunned(actor: Entity = null) -> void:
 	_add_for(actor, "%s is stunned" % _actor_name(actor))
 
 
+func paralyzed(actor: Entity = null) -> void:
+	if not is_instance_valid(actor) or not actor.is_playable:
+		return
+	_add_for(actor, "%s is paralyzed" % _actor_name(actor))
+
+
 ## One summary line for an [Enchanting.apply] call: what was enchanted or
 ## disenchanted (with its final level), what was destroyed, and the
 ## explosion damage taken, if any. A no-change disenchant reads as such.

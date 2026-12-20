@@ -15,6 +15,8 @@ func _tick(_delta: float) -> Status:
 	var actions: EntityActions = _actions()
 	if not entity or not board or not actions:
 		return FAILURE
+	if entity.is_paralyzed():
+		return FAILURE
 	var directions: Array[Vector2i] = Board.NEIGHBOURS.duplicate()
 	directions.shuffle()
 	for direction: Vector2i in directions:
