@@ -15,6 +15,7 @@
 [ext_resource type="Texture2D" uid="uid://mn1v7r7a4a5r" path="res://assets/hud/hamburger-menu.svg" id="13_menu_icon"]
 [ext_resource type="Texture2D" uid="uid://dy0lldxotr7m0" path="res://assets/hud/player-time.svg" id="14_wait_icon"]
 [ext_resource type="Texture2D" uid="uid://dif8tce63ypc7" path="res://assets/hud/treasure-map.svg" id="15_map_icon"]
+[ext_resource type="PackedScene" path="res://scenes/hud/info_panel.tscn" id="16_info"]
 
 [node name="Hud" type="CanvasLayer" unique_id=1932912474]
 script = ExtResource("2_hud")
@@ -279,3 +280,8 @@ grow_vertical = 0
 mouse_filter = 2
 alignment = 1
 theme_override_constants/separation = 4
+
+[node name="InfoPanel" parent="Root" unique_id=248096345 instance=ExtResource("16_info")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1

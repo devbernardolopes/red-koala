@@ -9,6 +9,11 @@ extends Control
 
 const CELL_SIZE: float = 24.0
 const PREVIEW_MARGIN: float = 3.0
+
+## Edge length of the square preview [method setup] draws into. Row
+## previews keep [constant CELL_SIZE]; the info panel enlarges its copy
+## through the scene.
+@export var preview_size: float = CELL_SIZE
 const SPELL_ICON_SHADER: Shader = preload(
 		"res://shaders/grimoire_spell_icon.gdshader")
 
@@ -73,11 +78,11 @@ func setup(item: Item) -> void:
 		_preview.add_child(polygon)
 	var extent: Vector2 = max_point - min_point
 	var longest: float = maxf(extent.x, extent.y)
-	var available: float = CELL_SIZE - PREVIEW_MARGIN * 2.0
+	var available: float = preview_size - PREVIEW_MARGIN * 2.0
 	var preview_scale: float = available / longest if longest > 0.0 else 1.0
 	_preview.scale = Vector2.ONE * preview_scale
 	_preview.position = (
-			Vector2(CELL_SIZE, CELL_SIZE) * 0.5
+			Vector2(preview_size, preview_size) * 0.5
 			- ((min_point + max_point) * 0.5) * preview_scale)
 
 

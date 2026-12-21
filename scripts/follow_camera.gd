@@ -48,7 +48,16 @@ func _snap_to_target() -> void:
 	global_position = target.get_camera_anchor()
 
 
+## Stops an in-progress middle-button pan, for when a modal opens.
+func cancel_pan() -> void:
+	_is_panning = false
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	var universe: Universe = Universe.of(self)
+	if universe and universe.hud and universe.hud.has_info_panel():
+		_is_panning = false
+		return
 	if event is InputEventMouseButton:
 		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
 		if mouse_event.button_index == MOUSE_BUTTON_MIDDLE:

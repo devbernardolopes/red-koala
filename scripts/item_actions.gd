@@ -44,6 +44,7 @@ static func get_choices(_entity: Entity, item: Item,
 				result.append(_choice("Drop", &"drop"))
 				_append_partial_choices(result, item, "Drop")
 			result.append(_choice("Throw", &"throw"))
+	result.append(_choice("Info", &"info"))
 	return result
 
 

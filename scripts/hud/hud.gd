@@ -20,6 +20,9 @@ signal spell_activated(spell: SpellData)
 signal ground_items_activated(items: Array[Item])
 signal item_menu_requested(items: Array[Item], source: StringName)
 signal choice_activated(choice: Variant)
+## Emitted when an outside click dismisses the info panel, so the world
+## can suppress the second press of that click's double-click.
+signal info_dismissed_by_click
 signal camera_recenter_requested
 signal wait_requested
 
@@ -40,6 +43,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var character_panel: HudCharacterPanel = %CharacterPanel
 @onready var grimoire_panel: HudPanel = %GrimoirePanel
 @onready var action_panel: HudPanel = %ActionPanel
+@onready var info_panel: HudInfoPanel = %InfoPanel
 @onready var recenter_camera_button: Button = %RecenterCameraButton
 @onready var wait_button: Button = %WaitButton
 @onready var journal_button: HudIconButton = %JournalButton
@@ -57,9 +61,15 @@ var _focused_panel: Control = null
 var _previous_focused_panel: Control = null
 var _journal_has_unread_entries: bool = false
 var _action_open: bool = false
+## Set when an outside click dismisses the info modal: the second press
+## of that click's double-click is swallowed here (before panel rows can
+## see it) as well as in the universe's world-click handling.
+var _suppress_info_left_double_click: bool = false
+var _suppress_info_right_double_click: bool = false
 
 
 func _ready() -> void:
+	add_to_group(&"hud")
 	journal_panel.selectable = false
 	grimoire_panel.selectable = true
 	grimoire_panel.set_rows([])
@@ -137,6 +147,14 @@ func _update_ground_halo() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# The modal gate comes first: this callback runs before GUI controls
+	# and before every _unhandled_input handler (world clicks, camera
+	# zoom/pan, the escape-to-quit autoload), so consuming here keeps all
+	# of them from seeing input while the info panel is open.
+	if has_info_panel():
+		_handle_info_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if not event is InputEventMouseButton or not event.pressed:
 		return
 	var mouse_event: InputEventMouseButton = event as InputEventMouseButton
@@ -161,8 +179,70 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+## Input while the info modal is open: the wheel and up/down scroll its
+## body, escape closes it, and a left/right press outside the card closes
+## it. Everything else is swallowed. Always consumes.
+func _handle_info_input(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+		if mouse_event.pressed:
+			if mouse_event.button_index == MOUSE_BUTTON_WHEEL_UP:
+				info_panel.scroll_content(-1)
+			elif mouse_event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				info_panel.scroll_content(1)
+			elif (mouse_event.button_index == MOUSE_BUTTON_LEFT
+					or mouse_event.button_index == MOUSE_BUTTON_RIGHT):
+				_handle_info_mouse_click(
+						mouse_event.position, mouse_event.button_index,
+						mouse_event.double_click)
+		return true
+	if event.is_action_pressed(&"escape"):
+		close_info_panel()
+	elif event.is_action_pressed(&"up"):
+		info_panel.scroll_content(-1)
+	elif event.is_action_pressed(&"down"):
+		info_panel.scroll_content(1)
+	return true
+
+
+## A left/right press while the info modal is open. Outside the card it
+## dismisses the modal (the caller marks the event handled and the world
+## suppresses a following double-click press); inside it does nothing. A
+## double-click press never dismisses, so double-clicking the menu row
+## that opened the modal cannot instantly close it.
+func _handle_info_mouse_click(position: Vector2, button_index: int,
+		double_click: bool = false) -> bool:
+	if button_index != MOUSE_BUTTON_LEFT and button_index != MOUSE_BUTTON_RIGHT:
+		return true
+	if double_click:
+		return true
+	if not info_panel.panel_contains_position(position):
+		close_info_panel()
+		_suppress_info_left_double_click = true
+		_suppress_info_right_double_click = true
+		info_dismissed_by_click.emit()
+	return true
+
+
 func _handle_mouse_click(position: Vector2, button_index: int,
 		double_click: bool = false) -> bool:
+	if has_info_panel():
+		return _handle_info_mouse_click(position, button_index, double_click)
+	# Swallow the second press of a click that dismissed the info modal,
+	# wherever it lands; a fresh single press clears stale suppressions.
+	if button_index == MOUSE_BUTTON_LEFT or button_index == MOUSE_BUTTON_RIGHT:
+		if double_click:
+			if (button_index == MOUSE_BUTTON_LEFT
+					and _suppress_info_left_double_click):
+				_suppress_info_left_double_click = false
+				return true
+			if (button_index == MOUSE_BUTTON_RIGHT
+					and _suppress_info_right_double_click):
+				_suppress_info_right_double_click = false
+				return true
+		else:
+			_suppress_info_left_double_click = false
+			_suppress_info_right_double_click = false
 	if _action_open:
 		if action_panel.contains_position(position):
 			var action_index: int = action_panel.row_index_at(position)
@@ -518,7 +598,34 @@ func has_confirmation() -> bool:
 	return _action_open
 
 
+## Whether the modal info panel is currently open.
+func has_info_panel() -> bool:
+	return is_instance_valid(info_panel) and info_panel.is_open()
+
+
+## Opens the modal with the info data a builder produced (see
+## [ItemInfoBuilder.build] for items).
+func show_info_data(info: Dictionary) -> void:
+	if is_instance_valid(info_panel):
+		info_panel.show_info_data(info)
+
+
+## Opens the modal for [param item], representing [param quantity] copies
+## when positive (a grouped stack's total; -1 reads the item's quantity).
+func show_item_info(item: Item, quantity: int = -1) -> void:
+	if not is_instance_valid(item):
+		return
+	show_info_data(ItemInfoBuilder.build(item, quantity))
+
+
+func close_info_panel() -> void:
+	if is_instance_valid(info_panel):
+		info_panel.close_info()
+
+
 func mouse_over_panel(position: Vector2) -> bool:
+	if has_info_panel():
+		return true
 	if _action_open and action_panel.contains_position(position):
 		return true
 	for panel: Control in [
@@ -546,6 +653,16 @@ func dismiss_confirmation() -> void:
 ## Consumes HUD-related input. Returns [code]true[/code] when the event must not
 ## reach gameplay.
 func handle_input(event: InputEvent) -> bool:
+	if has_info_panel():
+		# Modal: escape closes, up/down scroll, everything else (panel
+		# toggles, tabs, navigation) is blocked from reaching gameplay.
+		if event.is_action_pressed(&"escape"):
+			close_info_panel()
+		elif event.is_action_pressed(&"up"):
+			info_panel.scroll_content(-1)
+		elif event.is_action_pressed(&"down"):
+			info_panel.scroll_content(1)
+		return true
 	if event.is_action_pressed(&"toggle_inventory"):
 		inventory_panel.toggle_collapsed()
 		return true

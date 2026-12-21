@@ -113,6 +113,7 @@ var _throw_valid_tiles: Dictionary[Vector2i, bool] = {}
 var _throw_traces: Dictionary[Vector2i, Array] = {}
 var _throw_overlays: Array[MouseTileOverlay] = []
 var _suppress_left_double_click: bool = false
+var _suppress_right_double_click: bool = false
 var _mouse_tile_level: Level = null
 var _mouse_tile: Vector2i = Vector2i.ZERO
 
@@ -169,6 +170,7 @@ var walls_node: TileMapLayer:
 
 func _init() -> void:
 	_instance = self
+	add_to_group(&"universe")
 
 
 func _exit_tree() -> void:
@@ -342,6 +344,7 @@ func _ready() -> void:
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.item_menu_requested.connect(_on_item_menu_requested)
 	hud.choice_activated.connect(_on_choice_activated)
+	hud.info_dismissed_by_click.connect(_on_info_dismissed_by_click)
 	world_secondary_clicked.connect(_on_world_secondary_clicked)
 	Journal.speaker = current_player_entity
 	AudioManager.set_listener_target(current_player_entity)
@@ -448,7 +451,7 @@ func _process(delta: float) -> void:
 
 
 func _process_held_move(delta: float) -> void:
-	if hud and hud.has_confirmation():
+	if hud and (hud.has_confirmation() or hud.has_info_panel()):
 		_cancel_held_move()
 		return
 	var actor: Entity = held_move.actor
@@ -485,6 +488,18 @@ func _process_held_move(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The info modal blocks every event; the HUD decides what still works
+	# (escape, scrolling). Real events are usually consumed earlier in
+	# Hud._input, so this also covers direct calls.
+	if hud and hud.has_info_panel():
+		hud.handle_input(event)
+		get_viewport().set_input_as_handled()
+		return
+	# Escape cancels the topmost UI (action panel, then aim mode) instead
+	# of falling through to the quit autoload.
+	if event.is_action_pressed(&"escape") and handle_escape():
+		get_viewport().set_input_as_handled()
+		return
 	if _input_disabled:
 		return
 	if event.is_action_pressed(&"toggle_ranged"):
@@ -535,11 +550,27 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		var mouse_event: InputEventMouseButton = event as InputEventMouseButton
+		# A fresh single press starts a new gesture, so stale suppressions
+		# from an older dismissal no longer apply. The second press of the
+		# dismissing click arrives flagged double_click and is caught by
+		# the checks below instead.
+		if (mouse_event.pressed and not mouse_event.double_click
+				and (mouse_event.button_index == MOUSE_BUTTON_LEFT
+						or mouse_event.button_index == MOUSE_BUTTON_RIGHT)):
+			_suppress_left_double_click = false
+			_suppress_right_double_click = false
 		if (mouse_event.pressed
 				and mouse_event.button_index == MOUSE_BUTTON_LEFT
 				and mouse_event.double_click
 				and _suppress_left_double_click):
 			_suppress_left_double_click = false
+			get_viewport().set_input_as_handled()
+			return
+		if (mouse_event.pressed
+				and mouse_event.button_index == MOUSE_BUTTON_RIGHT
+				and mouse_event.double_click
+				and _suppress_right_double_click):
+			_suppress_right_double_click = false
 			get_viewport().set_input_as_handled()
 			return
 		if (mouse_event.pressed
@@ -779,6 +810,8 @@ func _on_camera_recenter_requested() -> void:
 ## Space does, instead of spending the turn.
 func _on_wait_requested() -> void:
 	if _input_disabled:
+		return
+	if hud and hud.has_info_panel():
 		return
 	if _ranged_active:
 		_exit_ranged_mode()
@@ -1088,7 +1121,7 @@ func _configure_push_target(actor: Entity, crate: Crate) -> bool:
 
 
 func _process_path_move(delta: float) -> void:
-	if hud and hud.has_confirmation():
+	if hud and (hud.has_confirmation() or hud.has_info_panel()):
 		_cancel_path_move()
 		return
 	var actor: Entity = _path_move_actor
@@ -1446,7 +1479,7 @@ func _update_mouse_tile_overlay() -> void:
 
 
 func _can_start_aim() -> bool:
-	if hud and hud.has_confirmation():
+	if hud and (hud.has_confirmation() or hud.has_info_panel()):
 		return false
 	return (is_instance_valid(current_player_entity)
 			and turn_manager != null and turn_manager.is_player_turn()
@@ -1856,6 +1889,24 @@ func _confirmation_should_dismiss(event: InputEvent) -> bool:
 	return false
 
 
+## Cancels the topmost cancellable UI for an escape press: the info
+## modal, then an open action panel, then aim mode. Returns whether
+## anything was cancelled; when false the event falls through (the
+## GameManager autoload quits on escape). Also called by that autoload
+## as a fallback.
+func handle_escape() -> bool:
+	if hud and hud.has_info_panel():
+		hud.close_info_panel()
+		return true
+	if hud and hud.has_confirmation():
+		_dismiss_confirmation()
+		return true
+	if _ranged_active:
+		_exit_ranged_mode()
+		return true
+	return false
+
+
 func _dismiss_confirmation() -> void:
 	hud.dismiss_confirmation()
 	_confirmation_kind = ConfirmationKind.NONE
@@ -2046,13 +2097,31 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != equip_actor):
 			return
+	# Info is free and never refused: no turn, energy, reach or equip
+	# check, and no action-layer validation. It only dismisses the menu
+	# and opens the modal for a valid representative item.
 	if kind == ConfirmationKind.ITEM_ACTION:
 		var item_actor: Entity = payload.get("entity") as Entity
-		if (not is_instance_valid(item_actor) or not turn_manager
-				or not turn_manager.actions
-				or not turn_manager.is_player_turn()
-				or turn_manager.get_current_actor() != item_actor):
+		var choosing_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_info
+				and (not is_instance_valid(item_actor) or not turn_manager
+						or not turn_manager.actions
+						or not turn_manager.is_player_turn()
+						or turn_manager.get_current_actor() != item_actor)):
 			return
+	if (kind == ConfirmationKind.ITEM_ACTION
+			and choice is StringName and StringName(choice) == &"info"):
+		var info_items: Array[Item] = payload.get("items", [])
+		var info_representative: Item = null
+		for info_item: Item in info_items:
+			if is_instance_valid(info_item):
+				info_representative = info_item
+				break
+		_dismiss_confirmation()
+		if info_representative:
+			_open_item_info(info_representative, info_items)
+		return
 	_dismiss_confirmation()
 	if kind == ConfirmationKind.INTERACTION:
 		if not choice is StringName:
@@ -2494,6 +2563,27 @@ func _on_item_menu_requested(items: Array[Item], source: StringName) -> void:
 
 func _on_choice_activated(choice: Variant) -> void:
 	_resolve_confirmation(choice)
+
+
+## Opens the info modal for [param representative], the first item of the
+## grouped stack [param items]; the stack's total quantity is shown.
+## Cancels any held move or click-to-move and leaves aim mode, and spends
+## no turn.
+func _open_item_info(representative: Item, items: Array[Item]) -> void:
+	_cancel_held_move()
+	_exit_ranged_mode()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if hud:
+		hud.show_item_info(
+				representative, HudItemRows.total_quantity(items))
+
+
+## The info modal was dismissed by an outside click: swallow the second
+## press of that click's double-click so it cannot reach the world.
+func _on_info_dismissed_by_click() -> void:
+	_suppress_left_double_click = true
+	_suppress_right_double_click = true
 
 
 ## Every entity that reaches the board is watched for death, whether it came

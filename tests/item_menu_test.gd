@@ -180,11 +180,11 @@ func _test_item_menu() -> void:
 	_resolve_unequip(universe, hud, turn_manager, actions, actor,
 			equipped_sword, false)
 	_resolve_simple_choice(universe, hud, turn_manager, actions, actor,
-			flask_full, &"drink", [&"drink", &"drop", &"throw", &"cancel"])
+			flask_full, &"drink", [&"drink", &"drop", &"throw", &"info", &"cancel"])
 	_resolve_simple_choice(universe, hud, turn_manager, actions, actor,
-			book, &"read", [&"read", &"drop", &"throw", &"cancel"])
+			book, &"read", [&"read", &"drop", &"throw", &"info", &"cancel"])
 	_resolve_simple_choice(universe, hud, turn_manager, actions, actor,
-			scroll, &"drop", [&"read", &"drop", &"throw", &"cancel"])
+			scroll, &"drop", [&"read", &"drop", &"throw", &"info", &"cancel"])
 	_resolve_ring_equip(universe, hud, turn_manager, actions, actor,
 			ring, left_finger, right_finger)
 	_resolve_ground_take(universe, hud, turn_manager, actions, actor,
@@ -221,50 +221,59 @@ func _test_choices(actor: Entity, flask_full: GlassFlask,
 		equipped_sword: Item, equipped_flask: GlassFlask, ring: Item,
 		gold: Item) -> void:
 	_expect(_metas(ItemActions.get_choices(actor, gold,
-				ItemActions.Source.GROUND)) == [&"take", &"throw"],
-			"Ground gold should only offer Take.")
+				ItemActions.Source.GROUND)) == [&"take", &"throw", &"info"],
+			"Ground gold should offer Take and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, gold,
-				ItemActions.Source.INVENTORY)) == [&"equip", &"drop", &"throw"],
-			"Carried gold should offer Equip (into the purse) and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"equip", &"drop", &"throw", &"info"],
+			"Carried gold should offer Equip (into the purse), Drop and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, flask_full,
-				ItemActions.Source.GROUND)) == [&"take", &"drink", &"throw"],
-			"A full ground flask should offer Take and Drink.")
+				ItemActions.Source.GROUND))
+				== [&"take", &"drink", &"throw", &"info"],
+			"A full ground flask should offer Take, Drink and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, flask_full,
-				ItemActions.Source.INVENTORY)) == [&"drink", &"drop", &"throw"],
-			"A full carried flask should offer Drink and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"drink", &"drop", &"throw", &"info"],
+			"A full carried flask should offer Drink, Drop and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, flask_empty,
-				ItemActions.Source.GROUND)) == [&"take", &"throw"],
+				ItemActions.Source.GROUND)) == [&"take", &"throw", &"info"],
 			"An empty ground flask should not offer Drink.")
 	_expect(_metas(ItemActions.get_choices(actor, flask_empty,
-				ItemActions.Source.INVENTORY)) == [&"drop", &"throw"],
+				ItemActions.Source.INVENTORY)) == [&"drop", &"throw", &"info"],
 			"An empty carried flask should not offer Drink.")
 	_expect(_metas(ItemActions.get_choices(actor, book,
-				ItemActions.Source.GROUND)) == [&"take", &"read", &"throw"],
-			"A ground book should offer Take and Read.")
+				ItemActions.Source.GROUND))
+				== [&"take", &"read", &"throw", &"info"],
+			"A ground book should offer Take, Read and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, book,
-				ItemActions.Source.INVENTORY)) == [&"read", &"drop", &"throw"],
-			"A carried book should offer Read and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"read", &"drop", &"throw", &"info"],
+			"A carried book should offer Read, Drop and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, scroll,
-				ItemActions.Source.GROUND)) == [&"take", &"read", &"throw"],
-			"A ground scroll should offer Take and Read.")
+				ItemActions.Source.GROUND))
+				== [&"take", &"read", &"throw", &"info"],
+			"A ground scroll should offer Take, Read and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, scroll,
-				ItemActions.Source.INVENTORY)) == [&"read", &"drop", &"throw"],
-			"A carried scroll should offer Read and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"read", &"drop", &"throw", &"info"],
+			"A carried scroll should offer Read, Drop and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, sword,
-				ItemActions.Source.GROUND)) == [&"take", &"throw"],
-			"A ground sword should only offer Take.")
+				ItemActions.Source.GROUND)) == [&"take", &"throw", &"info"],
+			"A ground sword should offer Take and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, sword,
-				ItemActions.Source.INVENTORY)) == [&"equip", &"drop", &"throw"],
-			"A carried sword should offer Equip and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"equip", &"drop", &"throw", &"info"],
+			"A carried sword should offer Equip, Drop and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, equipped_sword,
-				ItemActions.Source.INVENTORY)) == [&"unequip", &"throw"],
-			"An equipped sword should only offer Unequip.")
+				ItemActions.Source.INVENTORY)) == [&"unequip", &"throw", &"info"],
+			"An equipped sword should only offer Unequip and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, equipped_flask,
-				ItemActions.Source.INVENTORY)) == [&"unequip", &"throw"],
-			"An equipped flask should only offer Unequip.")
+				ItemActions.Source.INVENTORY)) == [&"unequip", &"throw", &"info"],
+			"An equipped flask should only offer Unequip and Info.")
 	_expect(_metas(ItemActions.get_choices(actor, ring,
-				ItemActions.Source.INVENTORY)) == [&"equip", &"drop", &"throw"],
-			"A carried ring should offer Equip and Drop.")
+				ItemActions.Source.INVENTORY))
+				== [&"equip", &"drop", &"throw", &"info"],
+			"A carried ring should offer Equip, Drop and Info.")
 
 
 func _resolve_inventory_equip(universe: Universe, hud: Hud,
@@ -275,9 +284,10 @@ func _resolve_inventory_equip(universe: Universe, hud: Hud,
 	_expect(hud.has_confirmation()
 			and universe._confirmation_kind == Universe.ConfirmationKind.ITEM_ACTION,
 			"Right-clicking a carried sword should open the item menu.")
-	_expect(_panel_metas(hud.action_panel) == [&"equip", &"drop", &"throw", &"cancel"]
+	_expect(_panel_metas(hud.action_panel)
+				== [&"equip", &"drop", &"throw", &"info", &"cancel"]
 			and hud.action_panel.title == sword.get_panel_name(),
-			"The sword menu should list Equip, Drop, and Cancel.")
+			"The sword menu should list Equip, Drop, Info, and Cancel.")
 	var spent_before: int = turn_manager.spent_actions
 	universe._on_choice_activated(&"equip")
 	_expect(actions.calls == [&"equip"] and actions.equip_items == [sword]
@@ -293,8 +303,9 @@ func _resolve_unequip(universe: Universe, hud: Hud,
 	_begin_turn(turn_manager, actions, actor)
 	actions.succeeds = succeeds
 	_right_click(hud, _row_center(hud.inventory_panel, equipped_sword))
-	_expect(_panel_metas(hud.action_panel) == [&"unequip", &"throw", &"cancel"],
-			"The equipped sword menu should list Unequip and Cancel.")
+	_expect(_panel_metas(hud.action_panel)
+				== [&"unequip", &"throw", &"info", &"cancel"],
+			"The equipped sword menu should list Unequip, Info and Cancel.")
 	var spent_before: int = turn_manager.spent_actions
 	universe._on_choice_activated(&"unequip")
 	_expect(actions.calls == [&"equip"]
@@ -358,7 +369,8 @@ func _resolve_ground_take(universe: Universe, hud: Hud,
 	_begin_turn(turn_manager, actions, actor)
 	_right_click(hud, _row_center(hud.ground_panel, gold_a))
 	_expect(hud.has_confirmation()
-			and _panel_metas(hud.action_panel) == [&"take", &"throw", &"cancel"]
+			and _panel_metas(hud.action_panel)
+			== [&"take", &"throw", &"info", &"cancel"]
 			and hud.action_panel.title == gold_a.get_panel_name(),
 			"Right-clicking ground gold should open a Take menu.")
 	var spent_before: int = turn_manager.spent_actions
@@ -429,7 +441,7 @@ func _resolve_stack_amounts(universe: Universe, hud: Hud,
 	_right_click(hud, _row_center(hud.ground_panel, stack))
 	_expect(hud.has_confirmation()
 			and _panel_metas(hud.action_panel)
-			== [&"take", &"take_half", &"take_one", &"throw", &"cancel"],
+			== [&"take", &"take_half", &"take_one", &"throw", &"info", &"cancel"],
 			"A big ground stack should offer Take Half and Take 1.")
 	_expect(String(hud.action_panel.get_rows()[1].get("text", ""))
 			== "Take Half (50)",
@@ -451,7 +463,7 @@ func _resolve_stack_amounts(universe: Universe, hud: Hud,
 	_expect(hud.has_confirmation()
 			and _panel_metas(hud.action_panel)
 			== [&"equip", &"drop", &"drop_half", &"drop_one", &"throw",
-					&"cancel"],
+					&"info", &"cancel"],
 			"A big carried stack should offer Drop Half and Drop 1.")
 	spent_before = turn_manager.spent_actions
 	universe._on_choice_activated(&"drop_one")

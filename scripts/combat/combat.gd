@@ -55,7 +55,7 @@ static func armor_class(entity: Entity) -> int:
 		if not (item.data is ArmorData):
 			continue
 		var armor: ArmorData = item.data as ArmorData
-		defense += armor.defense + item.enchantment_level
+		defense += armor_defense(item)
 		if armor.category:
 			armor_skill_total += entity.get_skill_level(armor.category)
 			armor_skill_count += 1
@@ -75,6 +75,58 @@ static func armor_class(entity: Entity) -> int:
 		skill_bonus = SkillProgression.competency_bonus(average_skill_level)
 	return (10 + natural_armor + defense + dexterity + skill_bonus
 			- Encumbrance.defense_penalty(entity.encumbrance_level))
+
+
+## The defense [param item] contributes when worn: its authored defense
+## plus its enchantment level. Non-armor returns 0.
+static func armor_defense(item: Item) -> int:
+	if not is_instance_valid(item):
+		return 0
+	var armor_data: ArmorData = item.get_item_data() as ArmorData
+	if not armor_data:
+		return 0
+	return armor_data.defense + item.enchantment_level
+
+
+## The attack profile of one specific [param weapon] item, standalone:
+## the same bonuses [method attack_profile] builds for the equipped
+## weapon, with enchantment folded into the damage bonus (attack bonus is
+## not modified by enchantment). [param entity] only picks a finesse
+## weapon's ability; without one it defaults to Strength. Callers that
+## describe an arbitrary item (the info panel) reuse this instead of
+## recalculating weapon stats.
+static func weapon_profile(weapon: Item,
+		entity: Entity = null) -> AttackProfile:
+	var profile: AttackProfile = AttackProfile.new()
+	profile.damage_sides = 1
+	if not is_instance_valid(weapon):
+		return profile
+	var weapon_data: WeaponData = weapon.data as WeaponData
+	if not weapon_data:
+		return profile
+	profile.weapon = weapon
+	profile.attack_bonus = weapon_data.attack_bonus
+	profile.damage_dice = weapon_data.damage_dice
+	profile.damage_sides = weapon_data.damage_sides
+	profile.damage_bonus = (
+			weapon_data.damage_bonus + weapon.enchantment_level)
+	profile.skill = weapon_data.category
+	profile.is_ranged = weapon_data.ranged
+	profile.grants_skill = (
+			not weapon_data.ranged and weapon_data.projectiles.is_empty())
+	if weapon_data.damage_type:
+		profile.damage_type = weapon_data.damage_type.id
+	profile.damage_element = weapon_data.damage_element
+	if weapon_data.ranged:
+		profile.ability = &"DEX"
+	elif weapon_data.finesse and is_instance_valid(entity):
+		if ability_modifier(entity.get_ability_score(&"DEX")) > ability_modifier(entity.get_ability_score(&"STR")):
+			profile.ability = &"DEX"
+		else:
+			profile.ability = &"STR"
+	else:
+		profile.ability = &"STR"
+	return profile
 
 
 ## The natural attacks of [param entity] in one pool: those whose
@@ -134,30 +186,7 @@ static func attack_profile(entity: Entity,
 		return profile
 	var weapon: Item = first_equipped_weapon(entity)
 	if weapon:
-		var weapon_data: WeaponData = weapon.data as WeaponData
-		profile.weapon = weapon
-		profile.attack_bonus = weapon_data.attack_bonus
-		profile.damage_dice = weapon_data.damage_dice
-		profile.damage_sides = weapon_data.damage_sides
-		profile.damage_bonus = (
-				weapon_data.damage_bonus + weapon.enchantment_level)
-		profile.skill = weapon_data.category
-		profile.is_ranged = weapon_data.ranged
-		profile.grants_skill = (
-				not weapon_data.ranged and weapon_data.projectiles.is_empty())
-		if weapon_data.damage_type:
-			profile.damage_type = weapon_data.damage_type.id
-		profile.damage_element = weapon_data.damage_element
-		if weapon_data.ranged:
-			profile.ability = &"DEX"
-		elif weapon_data.finesse:
-			if ability_modifier(entity.get_ability_score(&"DEX")) > ability_modifier(entity.get_ability_score(&"STR")):
-				profile.ability = &"DEX"
-			else:
-				profile.ability = &"STR"
-		else:
-			profile.ability = &"STR"
-		return profile
+		return weapon_profile(weapon, entity)
 	var chosen_attack: NaturalAttackData = natural_attack
 	if not chosen_attack:
 		chosen_attack = pick_natural_attack(

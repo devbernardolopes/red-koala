@@ -503,8 +503,8 @@ func _test_throw_aim() -> void:
 	_begin_aim_turn(turn_manager, actor)
 	_right_click(hud, _row_center(hud.inventory_panel, sword))
 	_expect(_panel_metas(hud.action_panel)
-			== [&"equip", &"drop", &"throw", &"cancel"],
-			"The sword menu should append Throw before Cancel.")
+			== [&"equip", &"drop", &"throw", &"info", &"cancel"],
+			"The sword menu should append Throw and Info before Cancel.")
 	universe._on_choice_activated(&"throw")
 	var expected_tiles: int = Throwing.get_range(actor, sword) * 8
 	_expect(universe._ranged_active
@@ -555,8 +555,9 @@ func _test_throw_aim() -> void:
 	await _wait_for_layout()
 	_begin_aim_turn(turn_manager, actor)
 	_right_click(hud, _row_center(hud.ground_panel, gold_a))
-	_expect(_panel_metas(hud.action_panel) == [&"take", &"throw", &"cancel"],
-			"The ground menu should list Take, Throw, Cancel.")
+	_expect(_panel_metas(hud.action_panel)
+			== [&"take", &"throw", &"info", &"cancel"],
+			"The ground menu should list Take, Throw, Info, Cancel.")
 	universe._on_choice_activated(&"throw")
 	var thrown_gold: Item = universe._throw_item
 	var kept_gold: Item = gold_b if thrown_gold == gold_a else gold_a
