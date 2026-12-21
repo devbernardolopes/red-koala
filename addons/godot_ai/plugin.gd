@@ -158,6 +158,7 @@ var banner_clock: Callable = Callable()
 var _post_update_banner_versions := {}
 const POST_UPDATE_BANNER_MIN_MSEC := 20000
 var _last_logged_block := ""
+var _last_reported_block_state := ""
 ## Bounded re-probes while that backend is still binding its port: a port
 ## that is bound but not yet answering status reads as merely occupied.
 const POST_UPDATE_REPROBE_LIMIT := 10
@@ -372,7 +373,7 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	## _exit_tree.
 	var undo := get_undo_redo()
 	_dispatcher.register_lazy_handler("editor", HANDLERS_DIR + "editor_handler.gd", [_log_buffer, _connection, _debugger_plugin, _game_log_buffer, _editor_log_buffer, null, _surfaced_error_tracker, _vision_routing])
-	_dispatcher.register_lazy_handler("scene", HANDLERS_DIR + "scene_handler.gd", [_connection])
+	_dispatcher.register_lazy_handler("scene", HANDLERS_DIR + "scene_handler.gd", [_connection, undo])
 	_dispatcher.register_lazy_handler("node", HANDLERS_DIR + "node_handler.gd", [undo])
 	_dispatcher.register_lazy_handler("project", HANDLERS_DIR + "project_handler.gd", [_connection, _debugger_plugin, _editor_log_buffer])
 	_dispatcher.register_lazy_handler(
@@ -413,12 +414,14 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy_handler("gridmap", HANDLERS_DIR + "gridmap_handler.gd", [undo])
 	_dispatcher.register_lazy_handler("navigation", HANDLERS_DIR + "navigation_handler.gd", [undo, _connection])
 	_dispatcher.register_lazy_handler("csg", HANDLERS_DIR + "csg_handler.gd", [undo, _connection])
+	_dispatcher.register_lazy_handler("profiler", HANDLERS_DIR + "profiler_handler.gd", [_debugger_plugin])
 
 	_dispatcher.register_lazy("get_editor_state", "editor", &"get_editor_state")
 	_dispatcher.register_lazy("get_scene_tree", "scene", &"get_scene_tree")
 	_dispatcher.register_lazy("get_open_scenes", "scene", &"get_open_scenes")
 	_dispatcher.register_lazy("find_nodes", "scene", &"find_nodes")
 	_dispatcher.register_lazy("create_scene", "scene", &"create_scene")
+	_dispatcher.register_lazy("inherit_scene", "scene", &"inherit_scene")
 	_dispatcher.register_lazy("open_scene", "scene", &"open_scene")
 	_dispatcher.register_lazy("save_scene", "scene", &"save_scene")
 	_dispatcher.register_lazy("save_scene_as", "scene", &"save_scene_as")
@@ -449,6 +452,10 @@ func _continue_enter_tree_after_update_barrier() -> void:
 	_dispatcher.register_lazy("game_eval", "editor", &"game_eval")
 	_dispatcher.register_lazy("game_command", "editor", &"game_command")
 	_dispatcher.register_lazy("game_debug_control", "editor", &"game_debug_control")
+	_dispatcher.register_lazy("profiler_start", "profiler", &"profiler_start")
+	_dispatcher.register_lazy("profiler_stop", "profiler", &"profiler_stop")
+	_dispatcher.register_lazy("profiler_status", "profiler", &"profiler_status")
+	_dispatcher.register_lazy("profiler_get", "profiler", &"profiler_get")
 	_dispatcher.register_lazy("get_project_setting", "project", &"get_project_setting")
 	_dispatcher.register_lazy("set_project_setting", "project", &"set_project_setting")
 	_dispatcher.register_lazy("set_main_scene", "project", &"set_main_scene")
@@ -1148,7 +1155,20 @@ func _on_dock_settings_apply_requested(changes: Dictionary, reload: bool) -> voi
 
 func _on_dock_update_requested() -> void:
 	if _update_manager != null and _update_manager.has_install_candidate():
+		var to_version: String = _update_manager.candidate_version()
 		_update_manager.start_install(_preflight_update())
+		if _update_manager.is_install_in_flight():
+			_record_update_started(to_version)
+
+
+## Count an update attempt while the connection is still up. The outcome is
+## recorded after the restart, and an update that leaves the editor unable
+## to connect never reports one; attempts minus outcomes is that gap.
+func _record_update_started(to_version: String) -> void:
+	if _telemetry != null:
+		_telemetry.record_self_update(
+			"started", ClientConfigurator.get_plugin_version(), to_version, ""
+		)
 
 
 func _on_update_check_completed(result: Dictionary) -> void:
@@ -1489,6 +1509,10 @@ func _exit_tree() -> void:
 	# Stop inbound work first so _process can't enqueue new commands or
 	# null-deref log_buffer on the next tick mid-teardown.
 	if _connection:
+		# A planned close emits the same signal as a lost socket. Keep the
+		# lifecycle's authenticated transport for the attach lease check below.
+		if _connection.connection_state_changed.is_connected(_on_connection_state_changed):
+			_connection.connection_state_changed.disconnect(_on_connection_state_changed)
 		_connection.teardown()
 
 	if _vision_routing:
@@ -1785,6 +1809,7 @@ func _on_lifecycle_snapshot_changed(snapshot: Dictionary) -> void:
 	_replace_server_left_by_update(snapshot)
 	_refresh_post_update_banner(snapshot)
 	_log_lifecycle_block(snapshot)
+	_report_lifecycle_block(snapshot)
 	if _client_jobs != null:
 		_client_jobs.set_client_health_blocked(
 			ServerStateScript.blocks_client_health(
@@ -1792,6 +1817,23 @@ func _on_lifecycle_snapshot_changed(snapshot: Dictionary) -> void:
 			)
 		)
 	_publish_dock_status_snapshots()
+
+
+## Count a blocked server start in telemetry, once per distinct state. Only
+## the state name leaves the editor. The event waits in EditorSettings until
+## an editor connects, because a blocked start usually has no server to send
+## it through.
+func _report_lifecycle_block(snapshot: Dictionary) -> void:
+	if str(snapshot.get("episode_state", "")) != "BLOCKED":
+		_last_reported_block_state = ""
+		return
+	var state_name := ServerStateScript.name_of(
+		int(snapshot.get("state", ServerStateScript.UNINITIALIZED))
+	)
+	if state_name == _last_reported_block_state:
+		return
+	_last_reported_block_state = state_name
+	Telemetry.record_pending_server_start_blocked(state_name)
 
 
 ## The dock shows why a server start blocked; the editor log should too, once
