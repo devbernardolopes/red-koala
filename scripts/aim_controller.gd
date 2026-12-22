@@ -513,7 +513,7 @@ func _grow_throw_overlay() -> void:
 func _command_pressed(event: InputEvent) -> bool:
 	for action: StringName in [
 			&"wait", &"take", &"drop", &"interact", &"read",
-			&"use_stairs", &"switch_player_entity",
+			&"use_stairs", &"switch_player_entity", &"action_menu",
 	]:
 		if event.is_action_pressed(action):
 			return true

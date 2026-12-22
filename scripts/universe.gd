@@ -13,7 +13,7 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
 	&"toggle_entity", &"toggle_grimoire",
 	&"character_tab_previous", &"character_tab_next",
-	&"use_stairs",
+	&"use_stairs", &"action_menu",
 ]
 const LEVELS_DIR: String = "res://resources/levels/"
 ## Refused steps a blind click-to-move may learn from and replan around
@@ -63,6 +63,7 @@ enum ConfirmationKind {
 	EQUIP_SLOT,
 	ITEM_ACTION,
 	SCROLL_TARGET,
+	SELF_ACTION,
 }
 
 enum PathMoveKind {
@@ -533,15 +534,16 @@ func _unhandled_input(event: InputEvent) -> void:
 						or mouse_event.button_index == MOUSE_BUTTON_RIGHT)):
 			if hud.has_confirmation():
 				# A right double-click on the player's own tile enters ranged
-				# mode. Its first press opens the underfoot stairs/pad panel,
-				# so that panel (and only that kind) must not swallow the
+				# mode. Its first press opens the self (or underfoot
+				# stairs/pad) panel, so those kinds must not swallow the
 				# second press here. Other confirmation kinds keep their
 				# usual behaviour.
 				var right_double_click_own_tile: bool = (
 						mouse_event.button_index == MOUSE_BUTTON_RIGHT
 						and mouse_event.double_click
 						and (_confirmation_kind == ConfirmationKind.STAIRS
-								or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
+								or _confirmation_kind == ConfirmationKind.TELEPORT_PAD
+								or _confirmation_kind == ConfirmationKind.SELF_ACTION)
 						and is_instance_valid(current_player_entity)
 						and board
 						and board.get_origin(current_player_entity)
@@ -566,7 +568,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					if mouse_event.double_click:
 						aim_controller.start_ranged()
 					else:
-						_open_underfoot_confirmation()
+						_open_self_action_panel()
 					get_viewport().set_input_as_handled()
 					return
 				var clicked_target: Base = _visible_entity_at(clicked_tile)
@@ -632,6 +634,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if dropped:
 			turn_manager.actions.drop(current_player_entity, dropped)
 			turn_manager.on_player_action()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed(&"action_menu"):
+		_open_self_action_panel()
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed(&"use_stairs"):
@@ -949,6 +955,35 @@ func _open_underfoot_confirmation() -> void:
 	if pad:
 		turn_manager.actions.request_teleport_pad_confirmation(
 				current_player_entity, pad)
+
+
+## Opens the self Action panel for the current player entity: its own
+## actions (see [SelfActions]), resolved under
+## [constant ConfirmationKind.SELF_ACTION]. Used by a right-click on the
+## player's own tile and by the [code]action_menu[/code] key. Opening
+## cancels any held or click-to-move movement and costs nothing.
+func _open_self_action_panel() -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	_cancel_held_move()
+	var stairs: Stairs = _stairs_at(current_player_entity)
+	var pad: TeleportPad = null
+	if not stairs and board:
+		pad = _usable_teleport_pad_at(board.get_origin(current_player_entity))
+	var choices: Array[Dictionary] = SelfActions.get_choices(
+			current_player_entity, {"stairs": stairs, "pad": pad})
+	if choices.is_empty():
+		return
+	_confirmation_kind = ConfirmationKind.SELF_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"choices": choices,
+		"stairs": stairs,
+		"pad": pad,
+	}
+	hud.show_choices(current_player_entity.get_display_name(), choices)
 
 
 func _visible_items_at(tile: Vector2i) -> Array[Item]:
@@ -1690,6 +1725,28 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != equip_actor):
 			return
+	# A dimmed self-action row refuses without closing the panel or
+	# spending the turn: floating label plus journal line only.
+	if kind == ConfirmationKind.SELF_ACTION and choice is StringName:
+		var self_actor: Entity = payload.get("entity") as Entity
+		var self_choices: Array = payload.get("choices", [])
+		for row_value: Variant in self_choices:
+			if not row_value is Dictionary:
+				continue
+			var row: Dictionary = row_value as Dictionary
+			if (row.get("meta") == choice and bool(row.get("dim", false))
+					and is_instance_valid(self_actor)):
+				var refusal_text: String = String(row.get("refusal", "CAN'T"))
+				self_actor.show_floating_label(refusal_text)
+				Journal.add(refusal_text)
+				return
+	if kind == ConfirmationKind.SELF_ACTION:
+		var self_actor: Entity = payload.get("entity") as Entity
+		if (not is_instance_valid(self_actor) or not turn_manager
+				or not turn_manager.actions
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != self_actor):
+			return
 	# Info is free and never refused: no turn, energy, reach or equip
 	# check, and no action-layer validation. It only dismisses the menu
 	# and opens the modal for a valid representative item.
@@ -1894,6 +1951,35 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 			return
 		if turn_manager.actions.use_teleport_pad(pad_entity, pad):
 			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.SELF_ACTION:
+		if not choice is StringName:
+			return
+		var self_choice_id: StringName = choice
+		if self_choice_id == &"cancel":
+			return
+		var self_entity: Entity = payload.get("entity") as Entity
+		var self_stairs: Stairs = payload.get("stairs") as Stairs
+		var self_pad: TeleportPad = payload.get("pad") as TeleportPad
+		if (not is_instance_valid(self_entity) or not turn_manager
+				or not turn_manager.actions):
+			return
+		match self_choice_id:
+			# Waiting goes through request_wait, which spends the turn
+			# itself; the stairs/pad choices execute directly (the panel
+			# choice is the confirmation, so no second prompt).
+			&"wait":
+				turn_manager.request_wait()
+			&"use_stairs":
+				if (is_instance_valid(self_stairs)
+						and turn_manager.actions.use_stairs(
+								self_entity, self_stairs)):
+					turn_manager.on_player_action()
+			&"use_teleport_pad":
+				if (is_instance_valid(self_pad)
+						and turn_manager.actions.use_teleport_pad(
+								self_entity, self_pad)):
+					turn_manager.on_player_action()
 		return
 	if kind != ConfirmationKind.STAIRS:
 		return

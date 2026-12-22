@@ -2,7 +2,7 @@ extends Node
 
 ## Mouse stairs/teleport phase 1 acceptance: stairs and pads never fire on
 ## arrival, double-left-click walks then uses them (items first), a single
-## right-click on the player's own tile opens the underfoot panel, a right
+## right-click on the player's own tile opens the self panel, a right
 ## double-click on the own tile still enters ranged mode, a right-click
 ## on another entity does nothing, and a queued take stack freed meanwhile
 ## (merged away or taken by another turn) does not strand the path move.
@@ -287,7 +287,7 @@ func _test_mouse_stairs_and_pads() -> void:
 	_expect(Ranged.can_use(actor),
 			"Precondition: the bow and arrow should enable ranged use.")
 
-	# A single right-click on the own tile opens the pad panel, items or not.
+	# A single right-click on the own tile opens the self panel, items or not.
 	board.place(actor, Vector2i(3, 0))
 	var panel_token: Item = _make_token(items_node)
 	board.place(panel_token, Vector2i(3, 0))
@@ -295,12 +295,13 @@ func _test_mouse_stairs_and_pads() -> void:
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, false))
 	_expect(hud.has_confirmation()
 			and universe._confirmation_kind
-					== Universe.ConfirmationKind.TELEPORT_PAD,
-			"A single right-click on the own pad tile should open its panel.")
-	_expect(hud.action_panel.title == "PortalPad"
-			and _row_texts(hud) == ["Teleport", "Cancel"]
-			and _row_metas(hud) == [true, false],
-			"The pad panel should offer Teleport and Cancel.")
+					== Universe.ConfirmationKind.SELF_ACTION,
+			"A single right-click on the own pad tile should open the "
+			+ "self panel.")
+	_expect(hud.action_panel.title == "Aria"
+			and _row_texts(hud) == ["Wait", "Use teleport pad", "Cancel"]
+			and _row_metas(hud) == [&"wait", &"use_teleport_pad", &"cancel"],
+			"The self panel on a pad should offer Wait and Use teleport pad.")
 
 	# The second press of a right double-click dismisses it into ranged mode.
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, true))
@@ -319,29 +320,32 @@ func _test_mouse_stairs_and_pads() -> void:
 			"A right double-click should not steal an attack confirmation.")
 	universe._dismiss_confirmation()
 
-	# A single right-click on the own stairs tile opens the stairs panel.
+	# A single right-click on the own stairs tile opens the self panel.
 	board.place(actor, Vector2i(0, 2))
 	universe.cursor_tile = Vector2i(0, 2)
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, false))
 	_expect(hud.has_confirmation()
-			and universe._confirmation_kind == Universe.ConfirmationKind.STAIRS,
-			"A single right-click on the own stairs tile should open its panel.")
-	_expect(hud.action_panel.title == "StairsUp"
-			and _row_texts(hud) == ["Climb", "Cancel"],
-			"The stairs panel should offer Climb and Cancel.")
+			and universe._confirmation_kind
+					== Universe.ConfirmationKind.SELF_ACTION,
+			"A single right-click on the own stairs tile should open the "
+			+ "self panel.")
+	_expect(hud.action_panel.title == "Aria"
+			and _row_texts(hud) == ["Wait", "Use stairs", "Cancel"]
+			and _row_metas(hud) == [&"wait", &"use_stairs", &"cancel"],
+			"The self panel on stairs should offer Wait and Use stairs.")
 	universe._dismiss_confirmation()
 
-	# Confirming the pad panel teleports and spends the turn.
+	# Choosing Use teleport pad teleports directly and spends the turn.
 	board.place(actor, Vector2i(3, 0))
 	actions.begin_turn(actor)
 	universe.cursor_tile = Vector2i(3, 0)
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, false))
 	var spent_before_panel: int = turn_manager.spent_actions
-	universe._on_choice_activated(true)
+	universe._on_choice_activated(&"use_teleport_pad")
 	_expect(board.get_origin(actor) == Vector2i(7, 0)
 			and not hud.has_confirmation()
 			and turn_manager.spent_actions == spent_before_panel + 1,
-			"Confirming the pad panel should teleport and spend one action.")
+			"Choosing Use teleport pad should teleport and spend one action.")
 
 	# Double-clicking the own stairs tile starts a panel-free stairs path.
 	board.place(actor, Vector2i(0, 2))
