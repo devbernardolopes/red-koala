@@ -301,11 +301,11 @@ func _cleanup_entity(entity: Entity, created: Array[Item]) -> void:
 
 func _test_class_loadout_and_spells() -> void:
 	var healing_spell: SpellData = load(
-			"res://resources/spells/healing.tres") as SpellData
+			"res://resources/spells/clerical/healing.tres") as SpellData
 	var acid_spell: SpellData = load(
-			"res://resources/spells/acid_stream.tres") as SpellData
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
 	var missile_spell: SpellData = load(
-			"res://resources/spells/magic_missile.tres") as SpellData
+			"res://resources/spells/evocation/magic_missile.tres") as SpellData
 	_expect(healing_spell != null and acid_spell != null
 			and missile_spell != null
 			and healing_spell.school != null,

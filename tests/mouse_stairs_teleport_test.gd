@@ -306,16 +306,16 @@ func _test_mouse_stairs_and_pads() -> void:
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, true))
 	_expect(not hud.has_confirmation()
 			and universe._confirmation_kind == Universe.ConfirmationKind.NONE
-			and universe._ranged_active,
+			and universe.aim_controller.is_active(),
 			"A right double-click on the own tile should enter ranged mode.")
-	universe._exit_ranged_mode()
+	universe.aim_controller.cancel()
 
 	# Other confirmation kinds keep swallowing the right double-click.
 	universe._on_attack_confirmation_requested(actor, other)
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, true))
 	_expect(hud.has_confirmation()
 			and universe._confirmation_kind == Universe.ConfirmationKind.ATTACK
-			and not universe._ranged_active,
+			and not universe.aim_controller.is_active(),
 			"A right double-click should not steal an attack confirmation.")
 	universe._dismiss_confirmation()
 

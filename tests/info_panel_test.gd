@@ -492,8 +492,8 @@ func _test_escape_paths(hud: Hud, universe: InfoTestUniverse,
 			and turn_manager.spent_actions == spent_before,
 			"Escape should cancel the action panel without spending a turn.")
 	# Escape cancels aim mode.
-	universe._ranged_active = true
-	_expect(universe.handle_escape() and not universe._ranged_active,
+	universe.aim_controller._active = true
+	_expect(universe.handle_escape() and not universe.aim_controller.is_active(),
 			"Escape should cancel aim mode.")
 	_expect(not universe.handle_escape(),
 			"Escape with nothing open should fall through to quit.")
@@ -524,7 +524,7 @@ func _test_outside_clicks(hud: Hud, universe: InfoTestUniverse,
 			"An outside right-click should close and arm suppression.")
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, Vector2(9, 9), true))
 	_expect(not universe._suppress_right_double_click
-			and not universe._ranged_active,
+			and not universe.aim_controller.is_active(),
 			"A right double-click's second press should be swallowed.")
 	# A dismissing click that lands on a panel row: its second press must
 	# not select (or activate) that row either.

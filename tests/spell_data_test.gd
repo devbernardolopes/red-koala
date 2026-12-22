@@ -9,13 +9,13 @@ func _ready() -> void:
 
 func _run() -> void:
 	var acid_stream: SpellData = load(
-			"res://resources/spells/acid_stream.tres") as SpellData
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
 	var healing: SpellData = load(
-			"res://resources/spells/healing.tres") as SpellData
+			"res://resources/spells/clerical/healing.tres") as SpellData
 	var force_bolt: SpellData = load(
-			"res://resources/spells/force_bolt.tres") as SpellData
+			"res://resources/spells/evocation/force_bolt.tres") as SpellData
 	var magic_missile: SpellData = load(
-			"res://resources/spells/magic_missile.tres") as SpellData
+			"res://resources/spells/evocation/magic_missile.tres") as SpellData
 	_expect(acid_stream != null, "Acid Stream data should load.")
 	_expect(healing != null, "Healing data should load.")
 	_expect(force_bolt != null, "Force Bolt data should load.")

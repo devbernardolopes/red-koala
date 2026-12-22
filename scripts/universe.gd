@@ -96,22 +96,10 @@ var _path_visible_hostiles: Array[Entity] = []
 ## array without raising.
 var _path_move_take_identities: Array[Dictionary] = []
 var _mouse_tile_overlay: MouseTileOverlay = null
-enum AimKind { RANGED, MAGIC_DIRECTION, MAGIC_CONFIRM, THROW }
-var _aim_kind: AimKind = AimKind.RANGED
-var _aim_source: MagicSource = null
-var _ranged_active: bool = false
-var _ranged_actor: Entity = null
-var _ranged_valid_tiles: Dictionary[Vector2i, bool] = {}
-var _ranged_overlays: Array[MouseTileOverlay] = []
-## Throw aim state, reused through the ranged-mode plumbing. Valid tiles are
-## actual tiles (unlike _ranged_valid_tiles' direction keys for ranged and
-## magic aim); _ranged_valid_tiles still holds the eight directions so the
-## keyboard gate in _unhandled_input works unchanged.
-var _throw_item: Item = null
-var _throw_source: StringName = &""
-var _throw_valid_tiles: Dictionary[Vector2i, bool] = {}
-var _throw_traces: Dictionary[Vector2i, Array] = {}
-var _throw_overlays: Array[MouseTileOverlay] = []
+## The aim controller (see [AimController]): owns aim sessions, input,
+## overlays and validation. Universe only forwards input to it while
+## active and finishes the turn when a commit performs.
+var aim_controller: AimController = null
 var _suppress_left_double_click: bool = false
 var _suppress_right_double_click: bool = false
 var _mouse_tile_level: Level = null
@@ -171,6 +159,10 @@ var walls_node: TileMapLayer:
 func _init() -> void:
 	_instance = self
 	add_to_group(&"universe")
+	aim_controller = AimController.new()
+	aim_controller.name = "AimController"
+	add_child(aim_controller)
+	aim_controller.setup(self)
 
 
 func _exit_tree() -> void:
@@ -313,16 +305,6 @@ func _ready() -> void:
 	_mouse_tile_overlay.z_index = 100
 	_mouse_tile_overlay.visible = false
 	add_child(_mouse_tile_overlay)
-	# Nine: the eight neighbour tiles plus the caster's own tile, which a
-	# MAGIC_DIRECTION aim can also target (self).
-	for index: int in range(9):
-		var ranged_overlay: MouseTileOverlay = MouseTileOverlay.new()
-		ranged_overlay.name = "RangedTileOverlay%d" % index
-		ranged_overlay.z_index = 101
-		ranged_overlay.overlay_color = Color(0.95, 0.18, 0.18, 0.82)
-		ranged_overlay.visible = false
-		add_child(ranged_overlay)
-		_ranged_overlays.append(ranged_overlay)
 	follow_camera = Helper.find_control(self, "FollowCamera")
 	hud.camera_recenter_requested.connect(_on_camera_recenter_requested)
 	hud.wait_requested.connect(_on_wait_requested)
@@ -340,7 +322,7 @@ func _ready() -> void:
 		push_warning("No FollowCamera!")
 	hud.inventory_selection_changed.connect(_on_inventory_selection_changed)
 	hud.inventory_item_activated.connect(_on_inventory_item_activated)
-	hud.spell_activated.connect(_activate_spell)
+	hud.spell_activated.connect(aim_controller.start_spell)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.item_menu_requested.connect(_on_item_menu_requested)
 	hud.choice_activated.connect(_on_choice_activated)
@@ -441,9 +423,7 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	_validate_ranged_mode()
 	_update_mouse_tile_overlay()
-	_update_ranged_overlays()
 	if held_move and held_move.active:
 		_process_held_move(delta)
 	if _path_move_active:
@@ -503,47 +483,16 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _input_disabled:
 		return
 	if event.is_action_pressed(&"toggle_ranged"):
-		if _ranged_active:
-			_exit_ranged_mode()
+		if aim_controller.is_active():
+			aim_controller.cancel()
 		else:
-			_enter_ranged_mode()
+			aim_controller.start_ranged()
 		get_viewport().set_input_as_handled()
 		return
-	if _ranged_active:
-		if hud.has_confirmation():
-			_exit_ranged_mode()
-		if event is InputEventMouseButton:
-			var ranged_mouse: InputEventMouseButton = event as InputEventMouseButton
-			if ranged_mouse.pressed:
-				if ranged_mouse.button_index == MOUSE_BUTTON_RIGHT:
-					_exit_ranged_mode()
-					get_viewport().set_input_as_handled()
-					return
-				if ranged_mouse.button_index == MOUSE_BUTTON_LEFT:
-					if ranged_mouse.double_click and _suppress_left_double_click:
-						_suppress_left_double_click = false
-						get_viewport().set_input_as_handled()
-						return
-					var clicked_ranged_tile: Vector2i = _world_tile_at_cursor()
-					_handle_ranged_click(clicked_ranged_tile)
-					get_viewport().set_input_as_handled()
-					return
-		var ranged_action: StringName = _action_for_event(event)
-		if ranged_action != &"":
-			var ranged_direction: Vector2i = _direction_from_action(ranged_action)
-			if (_aim_kind != AimKind.MAGIC_CONFIRM
-					and _ranged_valid_tiles.has(ranged_direction)):
-				_fire_ranged_direction(ranged_direction)
+	if aim_controller.is_active():
+		if aim_controller.handle_input(event):
 			get_viewport().set_input_as_handled()
 			return
-		if ((_aim_kind == AimKind.MAGIC_CONFIRM
-				or _aim_kind == AimKind.MAGIC_DIRECTION)
-				and event.is_action_pressed(&"interact")):
-			_confirm_magic()
-			get_viewport().set_input_as_handled()
-			return
-		if _ranged_command_pressed(event):
-			_exit_ranged_mode()
 	if event.is_action_pressed(&"wait") and _path_move_active:
 		_cancel_held_move()
 		get_viewport().set_input_as_handled()
@@ -599,7 +548,7 @@ func _unhandled_input(event: InputEvent) -> void:
 								== _world_tile_at_cursor())
 				if right_double_click_own_tile:
 					_dismiss_confirmation()
-					_enter_ranged_mode()
+					aim_controller.start_ranged()
 				elif mouse_event.button_index == MOUSE_BUTTON_LEFT:
 					_dismiss_confirmation()
 				get_viewport().set_input_as_handled()
@@ -615,7 +564,7 @@ func _unhandled_input(event: InputEvent) -> void:
 						and board
 						and board.get_origin(current_player_entity) == clicked_tile):
 					if mouse_event.double_click:
-						_enter_ranged_mode()
+						aim_controller.start_ranged()
 					else:
 						_open_underfoot_confirmation()
 					get_viewport().set_input_as_handled()
@@ -695,7 +644,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if hud and hud.is_grimoire_focused():
 			var selected_spell: SpellData = hud.get_selected_spell()
 			if selected_spell:
-				_activate_spell(selected_spell)
+				aim_controller.start_spell(selected_spell)
 			get_viewport().set_input_as_handled()
 			return
 		var item: Item = current_player_entity.current_inventory_item
@@ -813,8 +762,8 @@ func _on_wait_requested() -> void:
 		return
 	if hud and hud.has_info_panel():
 		return
-	if _ranged_active:
-		_exit_ranged_mode()
+	if aim_controller.is_active():
+		aim_controller.cancel()
 	if _path_move_active:
 		_cancel_held_move()
 		return
@@ -1478,7 +1427,9 @@ func _update_mouse_tile_overlay() -> void:
 	_mouse_tile_overlay.visible = true
 
 
-func _can_start_aim() -> bool:
+## Whether an aim session may start for the current player entity:
+## their turn, no open panel or modal, and a board.
+func can_start_aim() -> bool:
 	if hud and (hud.has_confirmation() or hud.has_info_panel()):
 		return false
 	return (is_instance_valid(current_player_entity)
@@ -1487,394 +1438,36 @@ func _can_start_aim() -> bool:
 			and board != null)
 
 
-func _enter_ranged_mode() -> void:
-	if _ranged_active:
-		return
-	if not _can_start_aim():
-		return
-	var actor: Entity = current_player_entity
-	var wand: Wand = Wands.resolve_wand(actor)
-	if wand == null and not Ranged.can_use(actor):
-		Journal.add("There is nothing to shoot, throw or zap.")
-		return
-	if wand == null:
-		_aim_kind = AimKind.RANGED
-		_aim_source = null
-	else:
-		var effect: MysticEffectData = Wands.get_effect(wand)
-		if effect == null:
-			Journal.nothing_happened(actor)
-			push_warning("Wand %s has no effect for its mystic modifier"
-					% wand.get_display_name())
-			return
-		_aim_source = MagicSource.from_wand(wand, effect)
-		if (not wand.has_charges()
-				or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
-			# TODO(area): the real area overlay comes with area effects;
-			# SELF, AREA and empty wands confirm on the caster's tile only.
-			_aim_kind = AimKind.MAGIC_CONFIRM
-		else:
-			_aim_kind = AimKind.MAGIC_DIRECTION
-	_cancel_held_move()
-	_ranged_active = true
-	_ranged_actor = actor
-	_ranged_valid_tiles.clear()
-	if _aim_kind != AimKind.MAGIC_CONFIRM:
-		_ranged_valid_tiles = _compute_ranged_direction_tiles(
-				board.get_origin(actor))
-		if _aim_kind == AimKind.MAGIC_DIRECTION:
-			# A directional spell or wand can also target the caster.
-			_ranged_valid_tiles[Vector2i.ZERO] = true
-	_update_ranged_overlays()
+## Whether aim mode is currently active (see [AimController]).
+func is_aim_active() -> bool:
+	return aim_controller != null and aim_controller.is_active()
 
 
-## Starts aiming the selected spell from the Grimoire. Direction spells get
-## the 8-neighbour overlay plus the caster's own tile (self-target);
-## everything else confirms on the caster's tile only.
-func _activate_spell(spell: SpellData) -> void:
-	if not spell:
-		return
-	if _ranged_active:
-		_exit_ranged_mode()
-	if not _can_start_aim():
-		return
-	var actor: Entity = current_player_entity
-	if not Spells.knows(spell, actor):
-		return
-	if not Spells.can_afford(spell, actor):
-		Journal.spell_no_mana(actor, spell)
-		return
-	var effect: SpellSkillLevel = Spells.get_effect(spell, actor)
-	if effect == null:
-		Journal.nothing_happened(actor)
-		return
-	_aim_source = MagicSource.from_spell(spell, effect)
-	if effect.get_target_kind() != Helper.SpellTarget.DIRECTION:
-		_aim_kind = AimKind.MAGIC_CONFIRM
-	else:
-		_aim_kind = AimKind.MAGIC_DIRECTION
-	_cancel_held_move()
-	_ranged_active = true
-	_ranged_actor = actor
-	_ranged_valid_tiles.clear()
-	if _aim_kind != AimKind.MAGIC_CONFIRM:
-		_ranged_valid_tiles = _compute_ranged_direction_tiles(
-				board.get_origin(actor))
-		if _aim_kind == AimKind.MAGIC_DIRECTION:
-			# A directional spell or wand can also target the caster.
-			_ranged_valid_tiles[Vector2i.ZERO] = true
-	_update_ranged_overlays()
-
-
-## Starts aiming a throw of [param item] by [param entity], entered from the
-## item Action menu's Throw choice. Validation runs first, with feedback,
-## so refusals (CAN'T THROW, CAN'T REACH, TOO HEAVY) label immediately and
-## aim never opens.
-func _enter_throw_mode(entity: Entity, item: Item, source: StringName) -> void:
-	if _ranged_active:
-		return
-	if not _can_start_aim():
-		return
-	if (not is_instance_valid(entity) or not is_instance_valid(item)
-			or not turn_manager or not turn_manager.actions):
-		return
-	if not turn_manager.actions.validate_throw(entity, item):
-		return
-	_cancel_held_move()
-	_ranged_active = true
-	_aim_kind = AimKind.THROW
-	_aim_source = null
-	_ranged_actor = entity
-	_throw_item = item
-	_throw_source = source
-	_ranged_valid_tiles.clear()
-	_throw_valid_tiles.clear()
-	_throw_traces.clear()
-	_compute_throw_traces(
-			board.get_origin(entity), Throwing.get_range(entity, item))
-	_update_ranged_overlays()
-
-
-## Fills the throw traces for the eight directions from [param origin]:
-## every tile of each projectile trace (stopping at blockers and at the
-## first living entity) becomes clickable, and every direction becomes a
-## keyboard aim.
-func _compute_throw_traces(origin: Vector2i, throw_range: int) -> void:
-	for direction: Vector2i in [
-			Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT,
-			Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
-			Vector2i(1, 1),
-	]:
-		var trace: Dictionary = board.trace_projectile(
-				origin, direction, throw_range, _ranged_actor)
-		var path: Array = trace.get("path", [])
-		_throw_traces[direction] = path
-		_ranged_valid_tiles[direction] = true
-		for tile: Vector2i in path:
-			if tile != origin:
-				_throw_valid_tiles[tile] = true
-
-
-## Grows the throw overlay pool by one, up to every tile of every direction
-## at maximum range. The throw pool is lazily grown here rather than
-## pre-created beside the ranged overlays in _ready.
-func _grow_throw_overlay() -> void:
-	if _throw_overlays.size() >= 8 * Throwing.MAX_RANGE:
-		return
-	var throw_overlay: MouseTileOverlay = MouseTileOverlay.new()
-	throw_overlay.name = "ThrowTileOverlay%d" % _throw_overlays.size()
-	throw_overlay.z_index = 101
-	throw_overlay.overlay_color = Color(0.95, 0.55, 0.18, 0.82)
-	throw_overlay.visible = false
-	add_child(throw_overlay)
-	_throw_overlays.append(throw_overlay)
-
-
-func _compute_ranged_direction_tiles(origin: Vector2i) -> Dictionary[Vector2i, bool]:
-	var valid_tiles: Dictionary[Vector2i, bool] = {}
-	if not board:
-		return valid_tiles
-	for direction: Vector2i in [
-			Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT,
-			Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1),
-			Vector2i(1, 1),
-	]:
-		var tile: Vector2i = origin + direction
-		if board.is_projectile_solid(tile):
-			continue
-		if direction.x != 0 and direction.y != 0:
-			if (board.is_projectile_solid(origin + Vector2i(direction.x, 0))
-					or board.is_projectile_solid(origin + Vector2i(0, direction.y))):
-				continue
-		valid_tiles[direction] = true
-	return valid_tiles
-
-
-func _exit_ranged_mode() -> void:
-	_ranged_active = false
-	_ranged_actor = null
-	_aim_kind = AimKind.RANGED
-	_aim_source = null
-	_throw_item = null
-	_throw_source = &""
-	_throw_valid_tiles.clear()
-	_throw_traces.clear()
-	_ranged_valid_tiles.clear()
-	_suppress_left_double_click = false
-	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
-		if is_instance_valid(ranged_overlay):
-			ranged_overlay.visible = false
-	for throw_overlay: MouseTileOverlay in _throw_overlays:
-		if is_instance_valid(throw_overlay):
-			throw_overlay.visible = false
-
-
-func _handle_ranged_click(clicked_tile: Vector2i) -> void:
-	if (not _ranged_active or not is_instance_valid(_ranged_actor)
-			or not board):
-		_exit_ranged_mode()
-		return
-	var origin: Vector2i = board.get_origin(_ranged_actor)
-	if _aim_kind == AimKind.MAGIC_CONFIRM:
-		if clicked_tile == origin:
-			_confirm_magic()
-		else:
-			_exit_ranged_mode()
-			_suppress_left_double_click = true
-		return
-	# Clicking the caster's own tile fires the directional effect at self.
-	if _aim_kind == AimKind.MAGIC_DIRECTION and clicked_tile == origin:
-		_confirm_magic()
-		return
-	if _aim_kind == AimKind.THROW:
-		if _throw_valid_tiles.has(clicked_tile):
-			if _throw_at_tile(clicked_tile):
-				_finish_ranged_action()
-		else:
-			_exit_ranged_mode()
-			_suppress_left_double_click = true
-		return
-	var difference: Vector2i = clicked_tile - origin
-	if (abs(difference.x) > 1 or abs(difference.y) > 1):
-		_exit_ranged_mode()
-		_suppress_left_double_click = true
-		return
-	var direction: Vector2i = Vector2i(
-			int(difference.x > 0) - int(difference.x < 0),
-			int(difference.y > 0) - int(difference.y < 0))
-	if (difference != Vector2i.ZERO
-			and _ranged_valid_tiles.has(direction)):
-		_fire_ranged_direction(direction)
-		return
-	_exit_ranged_mode()
-	_suppress_left_double_click = true
-
-
-func _fire_ranged_direction(direction: Vector2i) -> void:
-	if (not _ranged_active or not is_instance_valid(_ranged_actor)
-			or not turn_manager or not turn_manager.actions):
-		return
-	var actor: Entity = _ranged_actor
-	var fired: bool = false
-	if _aim_kind == AimKind.THROW:
-		fired = _throw_in_direction(direction)
-	elif _aim_kind == AimKind.MAGIC_DIRECTION:
-		if _aim_source and _aim_source.kind == MagicSource.Kind.WAND:
-			fired = turn_manager.actions.zap_wand(
-					actor, _aim_source.wand, direction)
-		elif _aim_source and _aim_source.kind == MagicSource.Kind.SPELL:
-			fired = turn_manager.actions.cast_spell(
-					actor, _aim_source.spell, direction)
-	else:
-		fired = turn_manager.actions.fire_ranged(actor, direction)
-	if fired:
-		_finish_ranged_action()
-
-
-## Throws the aim item at [param target_tile]. Returns whether the throw
-## performed; the caller finishes the turn on success.
-func _throw_at_tile(target_tile: Vector2i) -> bool:
-	if (not _ranged_active or not is_instance_valid(_ranged_actor)
-			or not is_instance_valid(_throw_item)
-			or not turn_manager or not turn_manager.actions):
-		return false
-	return turn_manager.actions.throw_item(_ranged_actor, _throw_item, target_tile)
-
-
-## Keyboard aim: throws at the full reachable distance in [param direction]
-## (the last tile of that direction's trace). A direction blocked at the
-## first step has only the thrower's tile in its trace, so it throws at the
-## adjacent tile instead and lands back at the thrower's feet.
-func _throw_in_direction(direction: Vector2i) -> bool:
-	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
-		return false
-	var origin: Vector2i = board.get_origin(_ranged_actor)
-	var target_tile: Vector2i = origin + direction
-	var path: Array = _throw_traces.get(direction, [])
-	if path.size() > 1:
-		target_tile = path.back()
-	return _throw_at_tile(target_tile)
-
-
-func _confirm_magic() -> void:
-	if (not _ranged_active or not is_instance_valid(_ranged_actor)
-			or not turn_manager or not turn_manager.actions):
-		return
-	var actor: Entity = _ranged_actor
-	var confirmed: bool = false
-	if _aim_source and _aim_source.kind == MagicSource.Kind.WAND:
-		confirmed = turn_manager.actions.zap_wand(
-				actor, _aim_source.wand, Vector2i.ZERO)
-	elif _aim_source and _aim_source.kind == MagicSource.Kind.SPELL:
-		confirmed = turn_manager.actions.cast_spell(
-				actor, _aim_source.spell, Vector2i.ZERO)
-	if confirmed:
-		_finish_ranged_action()
-	_suppress_left_double_click = true
-
-
-## Spends the player turn after a successful ranged or magic action, leaves
-## aim mode and rebuilds the panels that action may have changed. Rebuilding
-## the inventory is what refreshes a used wand's "(n)" suffix, and rebuilding
-## the character sheet refreshes the Grimoire's mana dimming.
-func _finish_ranged_action() -> void:
+## Spends the player turn after a successful aim commit, leaves aim
+## mode and rebuilds the panels that action may have changed. Called by
+## [AimController] when a commit performs.
+func finish_aim_action() -> void:
 	turn_manager.on_player_action()
-	_exit_ranged_mode()
+	aim_controller.cancel()
 	_update_inventory()
 	_update_ground()
 	_update_character()
 
 
-func _ranged_command_pressed(event: InputEvent) -> bool:
-	for action: StringName in [
-			&"wait", &"take", &"drop", &"interact", &"read",
-			&"use_stairs", &"switch_player_entity",
-	]:
-		if event.is_action_pressed(action):
-			return true
-	return false
+## Cancels any held move or click-to-move path; for [AimController],
+## which starts sessions through this universe's held-move state.
+func cancel_held_move() -> void:
+	_cancel_held_move()
 
 
-func _validate_ranged_mode() -> void:
-	if not _ranged_active:
-		return
-	var aim_valid: bool = false
-	if is_instance_valid(_ranged_actor):
-		match _aim_kind:
-			AimKind.RANGED:
-				aim_valid = Ranged.can_use(_ranged_actor)
-			AimKind.THROW:
-				aim_valid = (is_instance_valid(_throw_item)
-						and turn_manager and turn_manager.actions
-						and turn_manager.actions.validate_throw(
-								_ranged_actor, _throw_item, false))
-			_:
-				if _aim_source == null:
-					aim_valid = false
-				elif _aim_source.kind == MagicSource.Kind.WAND:
-					aim_valid = (is_instance_valid(_aim_source.wand)
-							and Wands.get_equipped_wands(
-									_ranged_actor).has(_aim_source.wand))
-				elif _aim_source.kind == MagicSource.Kind.SPELL:
-					aim_valid = (Spells.knows(_aim_source.spell, _ranged_actor)
-							and Spells.can_afford(
-									_aim_source.spell, _ranged_actor))
-	if (not is_instance_valid(_ranged_actor)
-			or _ranged_actor.is_dead
-			or _ranged_actor != current_player_entity
-			or not turn_manager or not turn_manager.is_player_turn()
-			or turn_manager.get_current_actor() != _ranged_actor
-			or not aim_valid
-			or (active_level and Level.of(_ranged_actor) != active_level)):
-		_exit_ranged_mode()
+## The shared left double-click suppression flag, read and written by
+## [AimController] (aim clicks) and this universe (world/info clicks).
+func is_left_double_click_suppressed() -> bool:
+	return _suppress_left_double_click
 
 
-func _update_ranged_overlays() -> void:
-	for ranged_overlay: MouseTileOverlay in _ranged_overlays:
-		if is_instance_valid(ranged_overlay):
-			ranged_overlay.visible = false
-	for throw_overlay: MouseTileOverlay in _throw_overlays:
-		if is_instance_valid(throw_overlay):
-			throw_overlay.visible = false
-	if not _ranged_active or not is_instance_valid(_ranged_actor) or not board:
-		return
-	var origin: Vector2i = board.get_origin(_ranged_actor)
-	if _aim_kind == AimKind.MAGIC_CONFIRM:
-		if _ranged_overlays.is_empty():
-			return
-		var confirm_overlay: MouseTileOverlay = _ranged_overlays[0]
-		var confirm_center: Vector2 = active_level.to_global(
-				Board.tile_to_world(origin))
-		confirm_overlay.position = to_local(confirm_center)
-		confirm_overlay.visible = true
-		return
-	if _aim_kind == AimKind.THROW:
-		var throw_index: int = 0
-		for highlighted_tile: Vector2i in _throw_valid_tiles:
-			while throw_index >= _throw_overlays.size():
-				_grow_throw_overlay()
-				if throw_index >= _throw_overlays.size():
-					break
-			if throw_index >= _throw_overlays.size():
-				break
-			var throw_overlay: MouseTileOverlay = _throw_overlays[throw_index]
-			var throw_center: Vector2 = active_level.to_global(
-					Board.tile_to_world(highlighted_tile))
-			throw_overlay.position = to_local(throw_center)
-			throw_overlay.visible = true
-			throw_index += 1
-		return
-	var index: int = 0
-	for direction: Vector2i in _ranged_valid_tiles:
-		if index >= _ranged_overlays.size():
-			break
-		var tile: Vector2i = origin + direction
-		var tile_center: Vector2 = active_level.to_global(
-				Board.tile_to_world(tile))
-		var ranged_overlay: MouseTileOverlay = _ranged_overlays[index]
-		ranged_overlay.position = to_local(tile_center)
-		ranged_overlay.visible = true
-		index += 1
+func set_left_double_click_suppressed(value: bool) -> void:
+	_suppress_left_double_click = value
 
 
 func _confirmation_should_dismiss(event: InputEvent) -> bool:
@@ -1901,8 +1494,8 @@ func handle_escape() -> bool:
 	if hud and hud.has_confirmation():
 		_dismiss_confirmation()
 		return true
-	if _ranged_active:
-		_exit_ranged_mode()
+	if aim_controller.is_active():
+		aim_controller.cancel()
 		return true
 	return false
 
@@ -2202,7 +1795,8 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 					turn_manager.on_player_action()
 			&"throw":
 				var throw_source: StringName = payload.get("source", &"inventory")
-				_enter_throw_mode(item_entity, representative, throw_source)
+				aim_controller.start_throw(
+						item_entity, representative, throw_source)
 		return
 	if kind == ConfirmationKind.SCROLL_TARGET:
 		if not choice is StringName:
@@ -2372,7 +1966,7 @@ func _on_inventory_changed(entity: Entity) -> void:
 	if entity == current_player_entity:
 		_update_inventory()
 		_refresh_pending_interaction_choices(entity)
-		_validate_ranged_mode()
+		aim_controller.validate()
 
 
 ## Journal note for a party member crossing an encumbrance band.
@@ -2571,7 +2165,7 @@ func _on_choice_activated(choice: Variant) -> void:
 ## no turn.
 func _open_item_info(representative: Item, items: Array[Item]) -> void:
 	_cancel_held_move()
-	_exit_ranged_mode()
+	aim_controller.cancel()
 	if follow_camera:
 		follow_camera.cancel_pan()
 	if hud:
@@ -2709,7 +2303,7 @@ func _take_item() -> void:
 func set_active_player(entity: Entity) -> void:
 	if not entity:
 		return
-	_exit_ranged_mode()
+	aim_controller.cancel()
 	var entity_level: Level = Level.of(entity)
 	if entity_level:
 		active_level = entity_level

@@ -507,41 +507,43 @@ func _test_throw_aim() -> void:
 			"The sword menu should append Throw and Info before Cancel.")
 	universe._on_choice_activated(&"throw")
 	var expected_tiles: int = Throwing.get_range(actor, sword) * 8
-	_expect(universe._ranged_active
-			and universe._aim_kind == Universe.AimKind.THROW
-			and universe._throw_item == sword
-			and universe._throw_valid_tiles.size() == expected_tiles
+	_expect(universe.aim_controller.is_active()
+			and universe.aim_controller.get_kind() == AimController.Kind.THROW
+			and universe.aim_controller.get_throw_item() == sword
+			and universe.aim_controller.get_valid_tiles().size()
+					== expected_tiles
 			and _visible_overlay_count(universe) == expected_tiles,
 			"Menu Throw should enter aim highlighting every trace tile.")
 	# Clicking a highlighted tile throws there and spends the turn.
 	var spent_before: int = turn_manager.spent_actions
-	universe._handle_ranged_click(Vector2i(3, 400))
+	universe.aim_controller.handle_click(Vector2i(3, 400))
 	_expect(turn_manager.spent_actions == spent_before + 1
 			and _board.get_origin(sword) == Vector2i(3, 400)
 			and not actor.inventory.has(sword)
-			and not universe._ranged_active
-			and universe._throw_item == null,
+			and not universe.aim_controller.is_active()
+			and universe.aim_controller.get_throw_item() == null,
 			"Clicking a highlighted tile should throw there, spend the "
 			+ "turn and leave aim.")
 	# Keyboard direction throws at full trace distance.
 	_begin_aim_turn(turn_manager, actor)
-	universe._enter_throw_mode(actor, dagger_a, &"inventory")
-	_expect(universe._ranged_active
-			and universe._ranged_valid_tiles.has(Vector2i.RIGHT),
+	universe.aim_controller.start_throw(actor, dagger_a, &"inventory")
+	_expect(universe.aim_controller.is_active()
+			and bool(universe.aim_controller.resolve_direction(
+					Vector2i.RIGHT)[0]),
 			"Throw aim should register the eight directions for keyboard.")
 	spent_before = turn_manager.spent_actions
-	universe._fire_ranged_direction(Vector2i.RIGHT)
+	universe.aim_controller.fire_direction(Vector2i.RIGHT)
 	var full_range: int = Throwing.get_range(actor, dagger_a)
 	_expect(_board.get_origin(dagger_a) == Vector2i(full_range, 400)
 			and turn_manager.spent_actions == spent_before + 1
-			and not universe._ranged_active,
+			and not universe.aim_controller.is_active(),
 			"A direction input should throw at full reachable distance.")
 	# Clicking outside the highlights cancels aim doing nothing.
 	_begin_aim_turn(turn_manager, actor)
-	universe._enter_throw_mode(actor, dagger_b, &"inventory")
+	universe.aim_controller.start_throw(actor, dagger_b, &"inventory")
 	spent_before = turn_manager.spent_actions
-	universe._handle_ranged_click(Vector2i(9, 401))
-	_expect(not universe._ranged_active
+	universe.aim_controller.handle_click(Vector2i(9, 401))
+	_expect(not universe.aim_controller.is_active()
 			and actor.inventory.has(dagger_b)
 			and turn_manager.spent_actions == spent_before,
 			"Clicking a non-highlighted tile should cancel aim doing "
@@ -559,10 +561,10 @@ func _test_throw_aim() -> void:
 			== [&"take", &"throw", &"info", &"cancel"],
 			"The ground menu should list Take, Throw, Info, Cancel.")
 	universe._on_choice_activated(&"throw")
-	var thrown_gold: Item = universe._throw_item
+	var thrown_gold: Item = universe.aim_controller.get_throw_item()
 	var kept_gold: Item = gold_b if thrown_gold == gold_a else gold_a
 	spent_before = turn_manager.spent_actions
-	universe._handle_ranged_click(Vector2i(0, 402))
+	universe.aim_controller.handle_click(Vector2i(0, 402))
 	_expect(_board.get_origin(thrown_gold) == Vector2i(0, 402)
 			and _board.get_origin(kept_gold) == Vector2i(0, 400)
 			and turn_manager.spent_actions == spent_before + 1,
@@ -581,7 +583,7 @@ func _test_throw_aim() -> void:
 	spent_before = turn_manager.spent_actions
 	_right_click(hud, _row_center(hud.inventory_panel, dagger_c))
 	universe._on_choice_activated(&"throw")
-	_expect(not universe._ranged_active
+	_expect(not universe.aim_controller.is_active()
 			and turn_manager.spent_actions == spent_before
 			and no_throw_actor.inventory.has(dagger_c)
 			and _label_count(_level) == labels_before + 1
@@ -691,7 +693,7 @@ func _panel_metas(panel: HudPanel) -> Array[StringName]:
 
 func _visible_overlay_count(universe: Universe) -> int:
 	var result: int = 0
-	for overlay: MouseTileOverlay in universe._throw_overlays:
+	for overlay: MouseTileOverlay in universe.aim_controller._throw_overlays:
 		if overlay.visible:
 			result += 1
 	return result

@@ -48,7 +48,7 @@ func _run() -> void:
 	_healing_spell = load(
 			"res://resources/spells/clerical/healing.tres") as SpellData
 	_acid_spell = load(
-			"res://resources/spells/acid_stream.tres") as SpellData
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
 	_expect(_main_hand != null and _offhand != null and _quiver != null
 			and _mouth != null and _enlightened_mind != null
 			and _mind != null and _confusion != null,
@@ -152,9 +152,9 @@ func _on_stats_changed() -> void:
 
 func _test_starter_content() -> void:
 	var force_bolt: SpellData = load(
-			"res://resources/spells/force_bolt.tres") as SpellData
+			"res://resources/spells/evocation/force_bolt.tres") as SpellData
 	var magic_missile: SpellData = load(
-			"res://resources/spells/magic_missile.tres") as SpellData
+			"res://resources/spells/evocation/magic_missile.tres") as SpellData
 	var magical_element: ResistanceData = load(
 			"res://resources/resistances/magical.tres") as ResistanceData
 	_expect(force_bolt != null and magic_missile != null

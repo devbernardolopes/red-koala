@@ -23,7 +23,7 @@ func _run() -> void:
 	_healing_spell = load(
 			"res://resources/spells/clerical/healing.tres") as SpellData
 	_acid_spell = load(
-			"res://resources/spells/acid_stream.tres") as SpellData
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
 	_expect(_healing_spell != null, "Healing data should load.")
 	_expect(_acid_spell != null, "Acid Stream data should load.")
 	if _healing_spell and _acid_spell:
@@ -44,7 +44,7 @@ func _finish(exit_code: int) -> void:
 	get_tree().quit(exit_code)
 
 
-## The aim decision _activate_spell makes: non-DIRECTION effects confirm on
+## The aim decision start_spell makes: non-DIRECTION effects confirm on
 ## the caster's tile, DIRECTION effects aim at a neighbour or at self.
 func _test_aim_classification() -> void:
 	var caster: Entity = Entity.new()
@@ -179,52 +179,47 @@ func _test_direction_self_aim() -> void:
 	actions.perception = Perception.new(board)
 	turn_manager.actions = actions
 	turn_manager.perception = actions.perception
-	# The ranged overlay pool the scene _ready would have created.
-	for _index: int in range(9):
-		var overlay: MouseTileOverlay = MouseTileOverlay.new()
-		overlay.name = "RangedTileOverlay%d" % _index
-		overlay.visible = false
-		universe.add_child(overlay)
-		universe._ranged_overlays.append(overlay)
+	# The aim controller creates its own ranged overlay pool in _ready.
 
 	_reset_aim_turn(universe, turn_manager, actions, caster)
-	universe._activate_spell(_acid_spell)
-	_expect(universe._ranged_active
-			and universe._aim_kind == Universe.AimKind.MAGIC_DIRECTION,
+	universe.aim_controller.start_spell(_acid_spell)
+	_expect(universe.aim_controller.is_active()
+			and universe.aim_controller.get_kind()
+					== AimController.Kind.MAGIC_DIRECTION,
 			"Acid Stream should enter directional aim.")
-	_expect(universe._ranged_valid_tiles.has(Vector2i.ZERO),
+	_expect(universe.aim_controller.get_valid_tiles().has(Vector2i.ZERO),
 			"Self should be a valid aim tile for a DIRECTION spell.")
 	_expect(_visible_ranged_overlays(universe) == 9
-			and universe._ranged_overlays[8].visible,
+			and universe.aim_controller._ranged_overlays[8].visible,
 			"The aim overlay should cover the neighbours and the own tile.")
 
 	# Clicking the own tile fires at self and suppresses the double-click.
-	universe._handle_ranged_click(Vector2i.ZERO)
+	universe.aim_controller.handle_click(Vector2i.ZERO)
 	_expect(caster.hit_points >= 46 and caster.hit_points < 50
 			and caster.mana_points == 100 - _acid_spell.mana_cost,
 			"Clicking the own tile should cast Acid Stream at the caster.")
-	_expect(not universe._ranged_active
+	_expect(not universe.aim_controller.is_active()
 			and universe._suppress_left_double_click,
 			"A self cast should leave aim and suppress the follow-up "
 			+ "double-click.")
 
 	# Pressing interact while aiming also fires at self.
 	_reset_aim_turn(universe, turn_manager, actions, caster)
-	universe._activate_spell(_acid_spell)
+	universe.aim_controller.start_spell(_acid_spell)
 	var interact_event: InputEventAction = InputEventAction.new()
 	interact_event.action = &"interact"
 	interact_event.pressed = true
 	universe._unhandled_input(interact_event)
 	_expect(caster.hit_points >= 46 and caster.hit_points < 50
-			and not universe._ranged_active
+			and not universe.aim_controller.is_active()
 			and universe._suppress_left_double_click,
 			"Interacting while aiming should cast at the caster.")
 
 	# Clicking a non-adjacent tile still cancels for free.
 	_reset_aim_turn(universe, turn_manager, actions, caster)
-	universe._activate_spell(_acid_spell)
-	universe._handle_ranged_click(Vector2i(3, 0))
-	_expect(not universe._ranged_active
+	universe.aim_controller.start_spell(_acid_spell)
+	universe.aim_controller.handle_click(Vector2i(3, 0))
+	_expect(not universe.aim_controller.is_active()
 			and caster.hit_points == 50
 			and caster.mana_points == 100
 			and universe._suppress_left_double_click,
@@ -238,11 +233,11 @@ func _test_direction_self_aim() -> void:
 	caster.died.connect(func(source: Entity) -> void:
 		universe._on_entity_died(caster, source))
 	Journal.clear()
-	universe._activate_spell(_acid_spell)
-	universe._handle_ranged_click(Vector2i.ZERO)
+	universe.aim_controller.start_spell(_acid_spell)
+	universe.aim_controller.handle_click(Vector2i.ZERO)
 	_expect(caster.is_dead
 			and caster.mana_points == 100 - _acid_spell.mana_cost
-			and not universe._ranged_active
+			and not universe.aim_controller.is_active()
 			and universe._suppress_left_double_click,
 			"A self-killing click cast should spend mana, leave aim and "
 			+ "suppress the follow-up double-click.")
@@ -272,7 +267,7 @@ func _reset_aim_turn(universe: Universe, turn_manager: TurnManager,
 
 func _visible_ranged_overlays(universe: Universe) -> int:
 	var count: int = 0
-	for overlay: MouseTileOverlay in universe._ranged_overlays:
+	for overlay: MouseTileOverlay in universe.aim_controller._ranged_overlays:
 		if overlay.visible:
 			count += 1
 	return count
