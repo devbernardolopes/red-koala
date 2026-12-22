@@ -13,8 +13,7 @@ extends RefCounted
 ## the refusal and keeps the panel open (see Universe._resolve_confirmation).
 ##
 ## Future choices, each waiting on a property or mechanic that does not
-## exist yet: Jump (jumping property), Strike (reach weapons), Teleport,
-## Polymorph, Search.
+## exist yet: Strike (reach weapons), Teleport, Polymorph, Search.
 
 ## [param context] carries what the entity stands on: "stairs" (Stairs
 ## or null) and "pad" (usable TeleportPad or null).
@@ -37,4 +36,12 @@ static func get_choices(entity: Entity,
 			"meta": &"use_teleport_pad",
 			"dim": false,
 		})
+	# Jump appears only with the jumping property; when the entity
+	# momentarily cannot jump the row is dimmed with the refusal reason.
+	if entity.has_property_id(&"jumping"):
+		var jump_row: Dictionary = {
+			"text": "Jump", "meta": &"jump", "dim": not entity.can_jump()}
+		if bool(jump_row["dim"]):
+			jump_row["refusal"] = entity.get_jump_refusal()
+		result.append(jump_row)
 	return result

@@ -12,6 +12,11 @@ extends Node
 ## Skill experience gained in a spell's school per successful cast.
 const SPELL_CAST_SKILL_XP: int = 2
 
+## Energy a successful jump costs. Energy is an int and ACTION_COST is 1
+## (an actor holds at most 20), so the design cost of 1.5 is represented
+## as 2 here; retune during playtesting.
+const JUMP_ENERGY_COST: int = 2
+
 const GLASS_SHARDS_SCENE: PackedScene = preload(
 		"res://scenes/decals/glass_shards.tscn")
 const SPILLED_LIQUID_SCENE: PackedScene = preload(
@@ -85,6 +90,8 @@ signal stairs_confirmation_requested(entity: Entity, stairs: Stairs)
 signal teleport_pad_confirmation_requested(entity: Entity, pad: TeleportPad)
 signal hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 		terrain_name: String)
+signal jump_hazard_confirmation_requested(entity: Entity,
+		direction: Vector2i, title: String)
 signal lock_confirmation_requested(entity: Entity, target: Base)
 signal break_confirmation_requested(entity: Entity, target: Base)
 signal terrain_break_confirmation_requested(entity: Entity, cell: Vector2i)
@@ -368,6 +375,210 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 	_auto_take(entity)
 	_acted = true
 	return true
+
+
+## Plans a jump of [param entity] in [param direction] without changing
+## anything: [code]valid[/code] (the first leg is passable: the middle
+## tile is standable and diagonal corners are clear), [code]middle[/code]
+## and [code]target[/code] tiles, the real [code]landing[/code] tile and
+## whether it is the target, plus [code]predicted_landing[/code] from
+## player knowledge alone (see [_predicted_jump_landing]). Validity is
+## geometric only; [method Entity.can_jump] refusals are [method jump]'s
+## gate, not this plan's.
+func plan_jump(entity: Entity, direction: Vector2i) -> Dictionary:
+	var plan: Dictionary = {
+		"valid": false,
+		"middle": Vector2i.ZERO,
+		"target": Vector2i.ZERO,
+		"landing": Vector2i.ZERO,
+		"lands_on_target": false,
+		"predicted_landing": Vector2i.ZERO,
+	}
+	if not is_instance_valid(entity):
+		return plan
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return plan
+	var dir: Vector2i = Vector2i(int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if dir == Vector2i.ZERO:
+		return plan
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var middle: Vector2i = origin + dir
+	var target: Vector2i = origin + dir * 2
+	plan["middle"] = middle
+	plan["target"] = target
+	if not _jump_first_leg_open(entity, resolved_board, dir, origin, middle):
+		return plan
+	plan["valid"] = true
+	var lands_on_target: bool = _jump_second_leg_open(
+			entity, resolved_board, dir, middle, target)
+	plan["lands_on_target"] = lands_on_target
+	plan["landing"] = target if lands_on_target else middle
+	plan["predicted_landing"] = _predicted_jump_landing(
+			entity, resolved_board, dir, origin, middle, target)
+	return plan
+
+
+## Leaps in [param direction] over the adjacent tile: lands on the tile
+## after it when that landing is open, otherwise on the middle tile.
+## The middle tile is passed over (leaping over a creature, crate or
+## closed door is only allowed when the middle itself is standable);
+## nothing triggers on it, exactly as a blink: only the landing tile
+## runs the normal step follow-ups. Hard refusals ([method
+## Entity.can_jump]) and a blocked middle spend nothing; confusion rolls
+## once like [method bump] and may replace the jump. A playable jumper
+## whose predicted landing is hazardous prompts first (see
+## [signal jump_hazard_confirmation_requested]) unless [param
+## allow_hazard] or it already stands on harmful terrain.
+func jump(entity: Entity, direction: Vector2i,
+		allow_hazard: bool = false) -> bool:
+	if not _can_act(entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var dir: Vector2i = Vector2i(int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if dir == Vector2i.ZERO:
+		return false
+	entity.face(dir)
+	if not entity.can_jump():
+		var reason: String = entity.get_jump_refusal()
+		entity.show_floating_label(reason)
+		Journal.jump_refused(entity, reason)
+		return false
+	if _attempt_confused_redirect(entity, resolved_board, dir):
+		return _acted
+	var plan: Dictionary = plan_jump(entity, dir)
+	if not bool(plan.get("valid", false)):
+		return false
+	if (entity.is_playable and not allow_hazard
+			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
+		var hazard_title: String = _jump_hazard_title(
+				entity, resolved_board, plan.get("predicted_landing"))
+		if not hazard_title.is_empty():
+			jump_hazard_confirmation_requested.emit(entity, dir, hazard_title)
+			if universe:
+				universe._cancel_held_move()
+			return false
+	var landing: Vector2i = plan.get("landing")
+	var lands_on_target: bool = bool(plan.get("lands_on_target", false))
+	_move_element_to(entity, landing)
+	_schedule_auto_slot_actions(entity)
+	_auto_take(entity)
+	_acted = true
+	last_cost = JUMP_ENERGY_COST
+	entity.show_floating_label("FELL SHORT" if not lands_on_target else "LEAP!")
+	Journal.jumped(entity, not lands_on_target)
+	return true
+
+
+## Whether the first jump leg can be taken: the middle tile is
+## standable under WALK and, for diagonals, both orthogonal corner
+## tiles are too (the no-corner-cutting rule from [method move]).
+func _jump_first_leg_open(entity: Entity, resolved_board: Board,
+		dir: Vector2i, origin: Vector2i, middle: Vector2i) -> bool:
+	if not resolved_board.can_occupy(entity, middle, Helper.MoveMode.WALK):
+		return false
+	if dir.x != 0 and dir.y != 0:
+		if (not resolved_board.can_occupy(
+					entity, origin + Vector2i(dir.x, 0), Helper.MoveMode.WALK)
+				or not resolved_board.can_occupy(
+					entity, origin + Vector2i(0, dir.y), Helper.MoveMode.WALK)):
+			return false
+	return true
+
+
+## Whether the second leg (middle to target) can be completed: the
+## target is standable under WALK and, for diagonals, both of its
+## corner tiles are too. Failure means landing on the middle instead.
+func _jump_second_leg_open(entity: Entity, resolved_board: Board,
+		dir: Vector2i, middle: Vector2i, target: Vector2i) -> bool:
+	if not resolved_board.can_occupy(entity, target, Helper.MoveMode.WALK):
+		return false
+	# The target also needs floor under every footprint cell; leaping
+	# over floorless void to land there is a fall short, not a landing.
+	for cell: Vector2i in Board.footprint_cells(target, entity.tile_size):
+		if resolved_board.get_terrain(cell) == null:
+			return false
+	if dir.x != 0 and dir.y != 0:
+		if (not resolved_board.can_occupy(
+					entity, middle + Vector2i(dir.x, 0), Helper.MoveMode.WALK)
+				or not resolved_board.can_occupy(
+					entity, middle + Vector2i(0, dir.y), Helper.MoveMode.WALK)):
+			return false
+	return true
+
+
+## The landing tile [param entity] expects, from its own knowledge: an
+## unknown target is assumed enterable, a known-blocked target (or a
+## known-blocked second-leg corner) predicts the middle. Explored but
+## not visible tiles judge by remembered blocked modes; visible tiles
+## (and no fog at all) judge by the real board, creatures included.
+func _predicted_jump_landing(entity: Entity, resolved_board: Board,
+		dir: Vector2i, origin: Vector2i, middle: Vector2i,
+		target: Vector2i) -> Vector2i:
+	if _jump_known_blocked(entity, resolved_board, target):
+		return middle
+	if dir.x != 0 and dir.y != 0:
+		var corner_a: Vector2i = origin + Vector2i(dir.x * 2, dir.y)
+		var corner_b: Vector2i = origin + Vector2i(dir.x, dir.y * 2)
+		if (_jump_known_blocked(entity, resolved_board, corner_a)
+				or _jump_known_blocked(entity, resolved_board, corner_b)):
+			return middle
+	return target
+
+
+## Whether [param entity] knows the footprint at [param dest_origin] to
+## be blocked for a WALK landing, per [_predicted_jump_landing].
+func _jump_known_blocked(entity: Entity, resolved_board: Board,
+		dest_origin: Vector2i) -> bool:
+	var entity_level: Level = Level.of(entity)
+	var fog_of_war: FogOfWar = (
+			entity_level.fog_of_war if entity_level else null)
+	for cell: Vector2i in Board.footprint_cells(dest_origin, entity.tile_size):
+		if fog_of_war and not fog_of_war.is_tile_visible(cell):
+			if not fog_of_war.is_tile_explored(cell):
+				continue
+			var modes: int = fog_of_war.get_known_blocked_modes().get(cell, 0)
+			if (modes & (1 << int(Helper.MoveMode.WALK))) != 0:
+				return true
+			continue
+		if resolved_board.get_terrain(cell) == null:
+			return true
+		if resolved_board.is_tile_blocked(cell, entity, Helper.MoveMode.WALK):
+			return true
+	return false
+
+
+## The confirmation title for a predicted hazardous landing at
+## [param predicted_origin] (harmful terrain name, or the hole prompt
+## line), or an empty string when the predicted landing is safe.
+func _jump_hazard_title(entity: Entity, resolved_board: Board,
+		predicted_origin: Vector2i) -> String:
+	# The prompt only fires on knowledge: a predicted landing resting
+	# on unknown tiles cannot be known hazardous.
+	var entity_level: Level = Level.of(entity)
+	var fog_of_war: FogOfWar = (
+			entity_level.fog_of_war if entity_level else null)
+	if fog_of_war:
+		for cell: Vector2i in Board.footprint_cells(
+				predicted_origin, entity.tile_size):
+			if (not fog_of_war.is_tile_visible(cell)
+					and not fog_of_war.is_tile_explored(cell)):
+				return ""
+	for cell: Vector2i in Board.footprint_cells(
+			predicted_origin, entity.tile_size):
+		var terrain: TerrainData = resolved_board.get_terrain(cell)
+		if not terrain:
+			continue
+		for effect: TerrainEffect in terrain.effects:
+			if effect and effect.is_harmful_to(entity):
+				return terrain.name
+	if _known_trap_hole_at(resolved_board, entity, predicted_origin):
+		return "Fall into the hole?"
+	return ""
 
 
 ## Learns the blockers on [param destination_origin] by touch for a blind

@@ -680,6 +680,22 @@ func waited(actor: Entity = null) -> void:
 	_add_for(actor, "%s waits" % _actor_name(actor))
 
 
+## A successful jump; [param fell_short] marks landing on the middle
+## tile because the target could not be taken.
+func jumped(actor: Entity = null, fell_short: bool = false) -> void:
+	if fell_short:
+		_add_for(actor, "%s leaps but falls short" % _actor_name(actor))
+	else:
+		_add_for(actor, "%s leaps" % _actor_name(actor))
+
+
+## A refused jump, with the short [param reason] from
+## [method Entity.get_jump_refusal].
+func jump_refused(actor: Entity = null, reason: String = "") -> void:
+	_add_for(actor, "%s can't jump (%s)."
+			% [_actor_name(actor), reason.to_lower()])
+
+
 func door_revealed(source: Node = null) -> void:
 	_add_for(source, "A door was revealed")
 

@@ -64,6 +64,7 @@ enum ConfirmationKind {
 	ITEM_ACTION,
 	SCROLL_TARGET,
 	SELF_ACTION,
+	JUMP_HAZARD,
 }
 
 enum PathMoveKind {
@@ -366,6 +367,8 @@ func _ready() -> void:
 			_on_teleport_pad_confirmation_requested)
 	turn_manager.actions.hazard_confirmation_requested.connect(
 			_on_hazard_confirmation_requested)
+	turn_manager.actions.jump_hazard_confirmation_requested.connect(
+			_on_jump_hazard_confirmation_requested)
 	turn_manager.actions.lock_confirmation_requested.connect(
 			_on_lock_confirmation_requested)
 	turn_manager.actions.break_confirmation_requested.connect(
@@ -1596,6 +1599,26 @@ func _on_hazard_confirmation_requested(entity: Entity, direction: Vector2i,
 	], false)
 
 
+## A jump whose predicted landing is hazardous asks first. Aim (when the
+## leap came from jump aim) ends here; accepting performs the jump with
+## the prompt suppressed. See [method EntityActions.jump].
+func _on_jump_hazard_confirmation_requested(entity: Entity,
+		direction: Vector2i, title: String) -> void:
+	if entity != current_player_entity:
+		return
+	aim_controller.cancel()
+	_confirmation_kind = ConfirmationKind.JUMP_HAZARD
+	_confirmation_payload = {
+		"entity": entity,
+		"direction": direction,
+	}
+	_cancel_held_move()
+	hud.show_choices(title, [
+		{"text": "Leap", "meta": true},
+		{"text": "Cancel", "meta": false},
+	], false)
+
+
 func _on_lock_confirmation_requested(entity: Entity, target: Base) -> void:
 	if entity != current_player_entity or not is_instance_valid(target):
 		return
@@ -1907,6 +1930,17 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if turn_manager.actions.bump(entity, direction, true):
 			turn_manager.on_player_action()
 		return
+	if kind == ConfirmationKind.JUMP_HAZARD:
+		if not accepted:
+			return
+		var jump_entity: Entity = payload.get("entity") as Entity
+		var jump_direction: Vector2i = payload.get("direction") as Vector2i
+		if (not is_instance_valid(jump_entity) or jump_entity.is_dead
+				or not turn_manager or not turn_manager.actions):
+			return
+		if turn_manager.actions.jump(jump_entity, jump_direction, true):
+			turn_manager.on_player_action()
+		return
 	if kind == ConfirmationKind.LOCK:
 		if not accepted:
 			return
@@ -1967,9 +2001,12 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		match self_choice_id:
 			# Waiting goes through request_wait, which spends the turn
 			# itself; the stairs/pad choices execute directly (the panel
-			# choice is the confirmation, so no second prompt).
+			# choice is the confirmation, so no second prompt). Jump
+			# only enters aim mode here, for free.
 			&"wait":
 				turn_manager.request_wait()
+			&"jump":
+				aim_controller.start_jump()
 			&"use_stairs":
 				if (is_instance_valid(self_stairs)
 						and turn_manager.actions.use_stairs(

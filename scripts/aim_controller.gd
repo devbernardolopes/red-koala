@@ -20,7 +20,12 @@ enum Kind {
 	MAGIC_DIRECTION,
 	MAGIC_CONFIRM,
 	THROW,
+	JUMP,
 }
+
+## Highlight color for jump predictions, distinct from the ranged red
+## and throw orange pools.
+const JUMP_OVERLAY_COLOR: Color = Color(0.55, 0.95, 0.55, 0.82)
 
 ## The eight aim directions, in overlay assignment order.
 const DIRECTIONS: Array[Vector2i] = [
@@ -48,6 +53,10 @@ var _throw_traces: Dictionary[Vector2i, Array] = {}
 var _ranged_overlays: Array[MouseTileOverlay] = []
 ## Throw highlights, grown lazily up to every trace tile.
 var _throw_overlays: Array[MouseTileOverlay] = []
+## Jump prediction highlights (one per direction), created in [_ready].
+var _jump_overlays: Array[MouseTileOverlay] = []
+## Per-direction jump plans (see EntityActions.plan_jump), by direction.
+var _jump_plans: Dictionary[Vector2i, Dictionary] = {}
 
 
 ## Binds the controller to its universe. Called by [Universe._init] so
@@ -67,6 +76,14 @@ func _ready() -> void:
 		ranged_overlay.visible = false
 		add_child(ranged_overlay)
 		_ranged_overlays.append(ranged_overlay)
+	for index: int in range(9):
+		var jump_overlay: MouseTileOverlay = MouseTileOverlay.new()
+		jump_overlay.name = "JumpTileOverlay%d" % index
+		jump_overlay.z_index = 101
+		jump_overlay.overlay_color = JUMP_OVERLAY_COLOR
+		jump_overlay.visible = false
+		add_child(jump_overlay)
+		_jump_overlays.append(jump_overlay)
 
 
 func _process(_delta: float) -> void:
@@ -176,6 +193,24 @@ func start_throw(entity: Entity, item: Item, source: StringName) -> void:
 	_begin_throw_session(entity, item, source)
 
 
+## Starts aiming a jump for the current player entity. Entering (and
+## cancelling) costs nothing; the jump itself is committed through
+## [method EntityActions.jump].
+func start_jump() -> bool:
+	if _active:
+		return false
+	if not _universe or not _universe.can_start_aim():
+		return false
+	var actor: Entity = _universe.current_player_entity
+	if not actor.can_jump():
+		return false
+	if (not _universe.turn_manager
+			or not _universe.turn_manager.actions):
+		return false
+	_begin_session(actor, Kind.JUMP, null)
+	return true
+
+
 ## Ends the session without spending a turn, hiding every overlay.
 func cancel() -> void:
 	_active = false
@@ -185,6 +220,7 @@ func cancel() -> void:
 	_throw_item = null
 	_throw_source = &""
 	_throw_traces.clear()
+	_jump_plans.clear()
 	_valid_tiles.clear()
 	_resolver = Callable()
 	_commit = Callable()
@@ -198,6 +234,9 @@ func cancel() -> void:
 	for throw_overlay: MouseTileOverlay in _throw_overlays:
 		if is_instance_valid(throw_overlay):
 			throw_overlay.visible = false
+	for jump_overlay: MouseTileOverlay in _jump_overlays:
+		if is_instance_valid(jump_overlay):
+			jump_overlay.visible = false
 
 
 ## Handles one input event while active. Returns true when the event was
@@ -242,6 +281,18 @@ func handle_click(clicked_tile: Vector2i) -> void:
 	if (not _active or not is_instance_valid(_actor)
 			or not _universe or not _universe.board):
 		cancel()
+		return
+	# Jump clicks resolve by direction: the adjacent tile or the
+	# predicted landing tile of a planned direction both commit it.
+	if _kind == Kind.JUMP:
+		var jump_dir: Vector2i = _jump_direction_for_tile(clicked_tile)
+		var jump_plan: Dictionary = _jump_plans.get(jump_dir, {})
+		if (jump_dir != Vector2i.ZERO and not jump_plan.is_empty()
+				and bool(jump_plan.get("valid", false))):
+			_perform_commit(clicked_tile, false)
+		else:
+			cancel()
+			_universe.set_left_double_click_suppressed(true)
 		return
 	if _valid_tiles.has(clicked_tile):
 		var confirm_style: bool = (
@@ -328,6 +379,9 @@ func _begin_session(actor: Entity, kind: Kind, source: MagicSource,
 		Kind.THROW:
 			_fill_throw_tiles(actor, throw_item)
 			_resolver = Callable(self, "_resolve_throw")
+		Kind.JUMP:
+			_fill_jump_tiles(actor)
+			_resolver = Callable(self, "_resolve_jump")
 	_update_overlays()
 
 
@@ -398,6 +452,37 @@ func _resolve_none(_direction: Vector2i) -> Array:
 	return [false, Vector2i.ZERO]
 
 
+## Plans every direction's jump and marks each valid direction's
+## predicted landing tile.
+func _fill_jump_tiles(actor: Entity) -> void:
+	var actions: EntityActions = _universe.turn_manager.actions
+	for direction: Vector2i in DIRECTIONS:
+		var plan: Dictionary = actions.plan_jump(actor, direction)
+		_jump_plans[direction] = plan
+		if bool(plan.get("valid", false)):
+			var predicted: Vector2i = plan.get("predicted_landing")
+			_valid_tiles[predicted] = true
+
+
+## Jump resolver: a direction's predicted landing tile.
+func _resolve_jump(direction: Vector2i) -> Array:
+	var plan: Dictionary = _jump_plans.get(direction, {})
+	if plan.is_empty() or not bool(plan.get("valid", false)):
+		return [false, Vector2i.ZERO]
+	var predicted: Vector2i = plan.get("predicted_landing")
+	return [true, predicted]
+
+
+## The jump direction [param tile] belongs to (its adjacent or target
+## tile), or ZERO when the tile is neither.
+func _jump_direction_for_tile(tile: Vector2i) -> Vector2i:
+	var delta: Vector2i = tile - _actor_origin()
+	for direction: Vector2i in DIRECTIONS:
+		if delta == direction or delta == direction * 2:
+			return direction
+	return Vector2i.ZERO
+
+
 ## The per-kind commit bound at session start. Returns whether the
 ## action performed; turn spending is the universe's finish step.
 func _commit_by_kind(tile: Vector2i) -> bool:
@@ -421,6 +506,8 @@ func _commit_by_kind(tile: Vector2i) -> bool:
 			if not is_instance_valid(_throw_item):
 				return false
 			return actions.throw_item(_actor, _throw_item, tile)
+		Kind.JUMP:
+			return actions.jump(_actor, _direction_to_tile(tile))
 	return false
 
 
@@ -440,6 +527,8 @@ func _aim_valid() -> bool:
 	match _kind:
 		Kind.RANGED:
 			return Ranged.can_use(_actor)
+		Kind.JUMP:
+			return _actor.can_jump()
 		Kind.THROW:
 			return (is_instance_valid(_throw_item)
 					and _universe.turn_manager
@@ -465,12 +554,18 @@ func _update_overlays() -> void:
 	for throw_overlay: MouseTileOverlay in _throw_overlays:
 		if is_instance_valid(throw_overlay):
 			throw_overlay.visible = false
+	for jump_overlay: MouseTileOverlay in _jump_overlays:
+		if is_instance_valid(jump_overlay):
+			jump_overlay.visible = false
 	if (not _active or not is_instance_valid(_actor)
 			or not _universe or not _universe.board
 			or not _universe.active_level):
 		return
 	if _kind == Kind.THROW:
 		_update_overlay_pool(_valid_tiles.keys(), _throw_overlays, true)
+		return
+	if _kind == Kind.JUMP:
+		_update_overlay_pool(_valid_tiles.keys(), _jump_overlays, false)
 		return
 	_update_overlay_pool(_valid_tiles.keys(), _ranged_overlays, false)
 

@@ -1174,6 +1174,34 @@ func is_paralyzed() -> bool:
 	return has_property_id(&"paralysis")
 
 
+## Whether this entity may jump right now (see [method get_jump_refusal]
+## for the blocking reasons). Unlike stunned elsewhere, stun is a flat
+## block for jumping, by design.
+func can_jump() -> bool:
+	return get_jump_refusal().is_empty()
+
+
+## The short reason this entity cannot jump, or an empty string when it
+## can. Used as the floating-label text and in the journal line, and to
+## dim the self panel's Jump row.
+func get_jump_refusal() -> String:
+	if has_property_id(&"stunned"):
+		return "STUNNED"
+	if is_flying or has_property_id(&"flight"):
+		return "FLYING"
+	if is_levitating or has_property_id(&"levitation"):
+		return "LEVITATING"
+	if is_paralyzed():
+		return "PARALYZED"
+	if trapped_in != null:
+		return "TRAPPED"
+	if Encumbrance.blocks_movement(encumbrance_level):
+		return "TOO HEAVY"
+	if not has_property_id(&"jumping"):
+		return "CAN'T JUMP"
+	return ""
+
+
 ## Whether this entity's authored data grants [param property_id] innately.
 ## Innate sources are the entity data's own properties and its race talents,
 ## minus any this entity has lost at runtime ([member lost_innate_property_ids]).
