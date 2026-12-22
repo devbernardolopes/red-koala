@@ -31,7 +31,7 @@ static func build(item: Item, quantity_override: int = -1) -> Dictionary:
 	var general_rows: Array[Dictionary] = []
 	if item_data:
 		if not item_data.description.is_empty():
-			general_rows.append(_row("Description", item_data.description))
+			general_rows.append(_row("Description", item_data.description, true))
 		if total_quantity > 1:
 			general_rows.append(_row("Quantity", str(total_quantity)))
 		general_rows.append(_row(
@@ -99,8 +99,11 @@ static func _armor_rows(item: Item,
 	return rows
 
 
-static func _row(label_text: String, value_text: String) -> Dictionary:
-	return {"label": label_text, "value": value_text}
+## One label/value row. [param span_row] asks the panel to lay the value
+## out full-width under the label instead of beside it.
+static func _row(label_text: String, value_text: String,
+		span_row: bool = false) -> Dictionary:
+	return {"label": label_text, "value": value_text, "span": span_row}
 
 
 static func _weight_text(item_data: ItemData, total_quantity: int) -> String:

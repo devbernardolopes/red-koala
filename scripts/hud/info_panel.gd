@@ -25,11 +25,15 @@ const PANEL_WIDTH: float = 440.0
 @onready var _visual_row: CenterContainer = %VisualRow
 @onready var _visual: HudItemVisual = %Visual
 @onready var _body: ScrollContainer = %Body
+@onready var _body_margin: MarginContainer = %BodyMargin
 @onready var _sections_container: VBoxContainer = %Sections
 
 var _is_open: bool = false
 var _rows_data: Array[Dictionary] = []
 var _visual_item: Item = null
+## Bumped on every show so a deferred body sizing from an earlier show
+## cannot apply to the current content.
+var _show_generation: int = 0
 
 
 func _ready() -> void:
@@ -61,6 +65,8 @@ func show_info(title_text: String, visual_item: Item = null,
 	_is_open = true
 	_apply_height_cap()
 	_body.scroll_vertical = 0
+	_show_generation += 1
+	_update_body_height_deferred(_show_generation)
 
 
 ## Shows the dictionary a content builder produced (see
@@ -146,12 +152,20 @@ func _rebuild_sections(sections: Array) -> void:
 			var row_data: Dictionary = row_value as Dictionary
 			var label_text: String = String(row_data.get("label", ""))
 			var value_text: String = String(row_data.get("value", ""))
-			_rows_data.append({"label": label_text, "value": value_text})
-			_sections_container.add_child(_make_row(label_text, value_text))
+			var span_row: bool = bool(row_data.get("span", false))
+			_rows_data.append({
+				"label": label_text, "value": value_text, "span": span_row})
+			_sections_container.add_child(
+					_make_row(label_text, value_text, span_row))
 
 
-## One label-left/value-right row, styled like the character Skills tab.
-func _make_row(label_text: String, value_text: String) -> HBoxContainer:
+## One row, styled like the character Skills tab: label left, value
+## right. A [param span_row] stacks the value under the label at full
+## width instead, for long values such as a description.
+func _make_row(label_text: String, value_text: String,
+		span_row: bool = false) -> Control:
+	if span_row:
+		return _make_span_row(label_text, value_text)
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", 8)
@@ -175,6 +189,57 @@ func _make_row(label_text: String, value_text: String) -> HBoxContainer:
 	return row
 
 
+## A full-width row: the label on its own line, the value wrapped below.
+func _make_span_row(label_text: String, value_text: String) -> VBoxContainer:
+	var row: VBoxContainer = VBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 2)
+	var name_label: Label = Label.new()
+	name_label.text = label_text
+	name_label.theme_type_variation = &"HudCharacterProperty"
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(name_label)
+	var value_label: Label = Label.new()
+	value_label.text = value_text
+	value_label.theme_type_variation = &"HudCharacterProperty"
+	value_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	value_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	value_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(value_label)
+	return row
+
+
+## Sizes the scroll body to its content, capped at the body fraction of
+## the viewport. A ScrollContainer reports a minimum height of 0, so
+## without this the centered card would collapse the body to nothing and
+## clip every row. Autowrap labels only report their true minimum height
+## once layout has allocated their width.
+func _update_body_height() -> void:
+	if not is_node_ready() or not is_instance_valid(_body_margin):
+		return
+	var viewport_size: Vector2 = get_viewport_rect().size
+	if viewport_size == Vector2.ZERO or _body.size.x <= 0.0:
+		# No allocated width yet: autowrap minimum heights are meaningless
+		# until layout, and the deferred recompute will size us then.
+		return
+	var content_height: float = _body_margin.get_combined_minimum_size().y
+	_body.custom_minimum_size.y = minf(
+			content_height, viewport_size.y * BODY_HEIGHT_FRACTION)
+
+
+## Recomputes the body size after layout settles, ignoring the result
+## when a later show (or a close) has superseded [param generation].
+func _update_body_height_deferred(generation: int) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if (not is_inside_tree() or not _is_open
+			or generation != _show_generation):
+		return
+	_update_body_height()
+
+
 ## Caps the card to a fraction of the viewport; the body scrolls past it.
 func _apply_height_cap() -> void:
 	if not is_node_ready():
@@ -187,5 +252,11 @@ func _apply_height_cap() -> void:
 			viewport_size.y * MAX_HEIGHT_FRACTION)
 	_panel.custom_minimum_size = Vector2(
 			minf(PANEL_WIDTH, viewport_size.x * MAX_WIDTH_FRACTION), 0.0)
+	# The x cap must be finite-positive: a 0 component clamps that axis
+	# to 0 rather than disabling the cap, which would crush the body.
 	_body.custom_maximum_size = Vector2(
-			0.0, viewport_size.y * BODY_HEIGHT_FRACTION)
+			viewport_size.x * MAX_WIDTH_FRACTION,
+			viewport_size.y * BODY_HEIGHT_FRACTION)
+	if _is_open:
+		_update_body_height()
+		_update_body_height_deferred(_show_generation)

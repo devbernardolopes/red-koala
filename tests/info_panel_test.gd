@@ -95,6 +95,8 @@ func _test_info_panel() -> void:
 			"res://resources/items/armors/ring_mail.tres") as ArmorData
 	var gold_data: ItemData = load(
 			"res://resources/items/currencies/gold_piece.tres") as ItemData
+	var spear_data: WeaponData = load(
+			"res://resources/items/weapons/spear.tres") as WeaponData
 	var potion_data: ConsumableData = load(
 			"res://resources/items/potions/potion_of_speed.tres") as ConsumableData
 	var fire_data: ResistanceData = load(
@@ -105,11 +107,13 @@ func _test_info_panel() -> void:
 			"res://scenes/items/tools/glass_flask.tscn") as PackedScene
 	_expect(sword_data != null and vorpal_data != null and bow_data != null
 			and arrow_data != null and armor_data != null and gold_data != null
+			and spear_data != null
 			and potion_data != null and fire_data != null and main_hand != null
 			and flask_scene != null, "Info test content should load.")
 	if (not sword_data or not vorpal_data or not bow_data or not arrow_data
-			or not armor_data or not gold_data or not potion_data
-			or not fire_data or not main_hand or not flask_scene):
+			or not armor_data or not gold_data or not spear_data
+			or not potion_data or not fire_data or not main_hand
+			or not flask_scene):
 		return
 
 	var race: RaceData = RaceData.new()
@@ -132,13 +136,14 @@ func _test_info_panel() -> void:
 	armor.enchantment_level = 1
 	var gold_stack: Item = _make_item(gold_data)
 	gold_stack.quantity = 7
+	var spear: Item = _make_item(spear_data)
 	var flask: GlassFlask = flask_scene.instantiate() as GlassFlask
 	flask.data = potion_data
 	actor.inventory = [sword, gold_stack]
 
 	_test_builder_rows(sword, sword_data, fire_data, vorpal, vorpal_data,
 			bow, bow_data, arrow, arrow_data, armor, armor_data,
-			gold_stack, gold_data, flask, actor)
+			gold_stack, gold_data, flask, spear, spear_data, actor)
 
 	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn")
 	var hud: Hud = hud_scene.instantiate() as Hud
@@ -174,7 +179,7 @@ func _test_info_panel() -> void:
 	hud.set_ground([gold_stack], actor)
 	await _wait_for_layout()
 
-	_test_opening(hud, universe, turn_manager, actions, actor, sword)
+	await _test_opening(hud, universe, turn_manager, actions, actor, sword)
 	await _test_input_blocked(hud, universe, turn_manager, actions)
 	await _test_escape_paths(hud, universe, turn_manager, actions, actor, sword)
 	await _test_outside_clicks(
@@ -193,6 +198,7 @@ func _test_info_panel() -> void:
 	arrow.free()
 	armor.free()
 	gold_stack.free()
+	spear.free()
 	flask.free()
 
 
@@ -200,7 +206,8 @@ func _test_builder_rows(sword: Item, sword_data: WeaponData,
 		fire_data: ResistanceData, vorpal: Item, vorpal_data: WeaponData,
 		bow: Item, bow_data: WeaponData, arrow: Item, arrow_data: WeaponData,
 		armor: Item, armor_data: ArmorData, gold_stack: Item,
-		gold_data: ItemData, flask: GlassFlask, actor: Entity) -> void:
+		gold_data: ItemData, flask: GlassFlask, spear: Item,
+		spear_data: WeaponData, actor: Entity) -> void:
 	# Choice exists for both sources, last (Cancel is the panel's own row).
 	var ground_metas: Array[StringName] = _metas(
 			ItemActions.get_choices(actor, sword, ItemActions.Source.GROUND))
@@ -299,6 +306,22 @@ func _test_builder_rows(sword: Item, sword_data: WeaponData,
 			== ", ".join(against_names),
 			"The bonus-against row should list the authored damage types.")
 
+	# Spear: a plain weapon with no authored description still gets rows.
+	var spear_rows: Dictionary = _rows_map(ItemInfoBuilder.build(spear))
+	_expect(String(spear_rows.get("Category", ""))
+			== spear_data.category.name
+			and String(spear_rows.get("Damage type", ""))
+					== spear_data.damage_type.name
+			and String(spear_rows.get("Damage", ""))
+					== _expected_damage(spear_data, spear.enchantment_level)
+			and String(spear_rows.get("Weight", ""))
+					== "%.1f kg" % spear_data.weight
+			and String(spear_rows.get("Material", ""))
+					== spear_data.material.name,
+			"A spear should produce its weapon and general rows.")
+	_expect(not spear_rows.has("Description"),
+			"A spear has no authored description, so no Description row.")
+
 	# Plain stacked item: quantity and total weight, no combat rows.
 	var gold_rows: Dictionary = _rows_map(ItemInfoBuilder.build(gold_stack))
 	_expect(String(gold_rows.get("Quantity", "")) == str(gold_stack.quantity),
@@ -328,6 +351,7 @@ func _test_opening(hud: Hud, universe: InfoTestUniverse,
 		actor: Entity, sword: Item) -> void:
 	_begin_turn(turn_manager, actions, actor)
 	_right_click(hud, _row_center(hud.inventory_panel, sword))
+	await _wait_for_layout()
 	_expect(hud.has_confirmation()
 			and _panel_metas(hud.action_panel)
 					== [&"equip", &"drop", &"throw", &"info", &"cancel"],
@@ -369,6 +393,23 @@ func _test_opening(hud: Hud, universe: InfoTestUniverse,
 	var rows: Dictionary = _rows_map_from_rows(hud.info_panel.get_rows())
 	_expect(String(rows.get("Damage", "")).begins_with("%dd" % 1),
 			"The opened modal should show the weapon rows.")
+	# Layout regression (phase 1.1): the body must actually be sized so
+	# the row nodes are inside it, not just present in the row data.
+	await _wait_for_layout()
+	var body_rect: Rect2 = hud.info_panel._body.get_global_rect()
+	_expect(hud.info_panel._body.size.y > 0.0,
+			"The info body should have a positive height after layout.")
+	var rows_inside: bool = body_rect.size.y > 0.0
+	for child: Node in hud.info_panel._sections_container.get_children():
+		if child is Control:
+			var child_rect: Rect2 = (child as Control).get_global_rect()
+			if (child_rect.position.y < body_rect.position.y - 1.0
+					or child_rect.end.y > body_rect.end.y + 1.0
+					or child_rect.position.x < body_rect.position.x - 1.0
+					or child_rect.end.x > body_rect.end.x + 1.0):
+				rows_inside = false
+	_expect(rows_inside,
+			"Every info row node should lie inside the sized body.")
 
 
 func _test_input_blocked(hud: Hud, universe: InfoTestUniverse,
@@ -400,6 +441,13 @@ func _test_input_blocked(hud: Hud, universe: InfoTestUniverse,
 		long_rows.append({"label": "Row %d" % index, "value": "Value"})
 	hud.info_panel.show_info("Long", null, [{"title": "", "rows": long_rows}])
 	await _wait_for_layout()
+	var viewport_height: float = hud.get_viewport().get_visible_rect().size.y
+	var body_cap: float = viewport_height * HudInfoPanel.BODY_HEIGHT_FRACTION
+	_expect(absf(hud.info_panel._body.size.y - body_cap) <= 2.0,
+			"Tall content should size the body to the height cap.")
+	var scroll_bar: VScrollBar = hud.info_panel._body.get_v_scroll_bar()
+	_expect(scroll_bar.max_value - scroll_bar.page > 0.0,
+			"Tall content should leave a positive scrollbar range.")
 	hud._input(_mouse_event(MOUSE_BUTTON_WHEEL_DOWN, center))
 	await get_tree().process_frame
 	var scrolled: int = hud.info_panel.get_scroll_vertical()
