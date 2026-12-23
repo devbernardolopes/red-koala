@@ -15,6 +15,7 @@ script = ExtResource("7_1e8xo")
 category = ExtResource("2_20lu6")
 damage_type = ExtResource("3_217da")
 damage_sides = 6
+reach = 2
 weight = 1.75
 material = ExtResource("6_im30y")
 equipped_on = Array[ExtResource("4_ptiy2")]([ExtResource("5_ubkat")])

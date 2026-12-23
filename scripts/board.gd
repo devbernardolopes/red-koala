@@ -493,6 +493,59 @@ func can_reach_adjacent_attack(a: Base, b: Base) -> bool:
 	return _is_reachable_adjacent(get_origin(a), a.tile_size, get_origin(b), b.tile_size)
 
 
+## Whether [param a] can strike [param b] with a weapon of [param reach]:
+## adjacent contact (see [method can_reach_adjacent_attack]), or some
+## attacker footprint cell in a straight line with some target footprint
+## cell at distance 2..reach with a clear line (see
+## [method reach_line_clear]). AI and path logic keep using the adjacent
+## check; this is the reach-aware API for deliberate strikes.
+func can_reach_attack(a: Base, b: Base, reach: int) -> bool:
+	if not a or not b:
+		return false
+	if can_reach_adjacent_attack(a, b):
+		return true
+	if reach <= 1:
+		return false
+	for a_cell: Vector2i in footprint_cells(get_origin(a), a.tile_size):
+		for b_cell: Vector2i in footprint_cells(get_origin(b), b.tile_size):
+			if reach_line_clear(a_cell, b_cell, reach):
+				return true
+	return false
+
+
+## Whether the straight line from [param from_cell] to [param to_cell]
+## (one of the 8 directions, distance 1..[param reach]) is clear for a
+## reach strike: every tile strictly between must not be projectile
+## solid, and each diagonal step obeys the no-corner-cutting rule from
+## [method trace_projectile]. Creatures in between do not block.
+func reach_line_clear(from_cell: Vector2i, to_cell: Vector2i,
+		reach: int) -> bool:
+	var delta: Vector2i = to_cell - from_cell
+	if delta == Vector2i.ZERO:
+		return false
+	if not (delta.x == 0 or delta.y == 0 or absi(delta.x) == absi(delta.y)):
+		return false
+	var distance: int = maxi(absi(delta.x), absi(delta.y))
+	if distance > maxi(reach, 0):
+		return false
+	var step_dir: Vector2i = Vector2i(
+			int(delta.x > 0) - int(delta.x < 0),
+			int(delta.y > 0) - int(delta.y < 0))
+	if is_projectile_solid(to_cell):
+		return false
+	var previous: Vector2i = from_cell
+	for step_index: int in range(distance):
+		var next_tile: Vector2i = previous + step_dir
+		if step_dir.x != 0 and step_dir.y != 0:
+			if (is_projectile_solid(previous + Vector2i(step_dir.x, 0))
+					or is_projectile_solid(previous + Vector2i(0, step_dir.y))):
+				return false
+		if step_index < distance - 1 and is_projectile_solid(next_tile):
+			return false
+		previous = next_tile
+	return true
+
+
 const HAZARD_MOVE_COST_MULTIPLIER: float = 10.0
 
 

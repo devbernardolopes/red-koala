@@ -12,6 +12,10 @@ extends ItemData
 @export var damage_bonus: int = 0
 ## Finesse weapons use the higher of Strength and Dexterity.
 @export var finesse: bool = false
+## How many tiles away this weapon can strike along the 8 straight
+## lines. 1 is a normal melee weapon; 2 lets the wielder deliberately
+## strike a target one tile beyond reach (see EntityActions.strike_tile).
+@export var reach: int = 1
 @export_category("Ranged")
 ## Projectiles that this weapon can accept to fire them. If this item is a 
 ## projectile itself then this should be empty.

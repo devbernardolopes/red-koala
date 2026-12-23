@@ -689,6 +689,11 @@ func jumped(actor: Entity = null, fell_short: bool = false) -> void:
 		_add_for(actor, "%s leaps" % _actor_name(actor))
 
 
+## A reach strike that found nobody on its tile.
+func strike_empty(actor: Entity = null) -> void:
+	_add_for(actor, "%s strikes at empty air" % _actor_name(actor))
+
+
 ## A refused jump, with the short [param reason] from
 ## [method Entity.get_jump_refusal].
 func jump_refused(actor: Entity = null, reason: String = "") -> void:

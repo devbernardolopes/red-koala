@@ -497,6 +497,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if aim_controller.handle_input(event):
 			get_viewport().set_input_as_handled()
 			return
+	if event.is_action_pressed(&"reach_attack"):
+		aim_controller.start_reach()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed(&"wait") and _path_move_active:
 		_cancel_held_move()
 		get_viewport().set_input_as_handled()
@@ -561,7 +565,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mouse_event.button_index == MOUSE_BUTTON_LEFT:
 				if _path_move_active:
 					_cancel_held_move()
-				else:
+				elif not _try_instant_reach_strike(_world_tile_at_cursor()):
 					_start_path_move(_world_tile_at_cursor())
 			else:
 				var clicked_tile: Vector2i = _world_tile_at_cursor()
@@ -839,6 +843,29 @@ func _start_path_move(
 		_path_move_target = null
 	_path_move_cooldown = HeldMove.INITIAL_DELAY
 	_path_move_active = true
+
+
+## A left click on a visible hostile within reach (but not adjacent,
+## where the usual bump/path behaviour stays) strikes it at once
+## instead of walking. Returns whether the click was spent striking.
+func _try_instant_reach_strike(tile: Vector2i) -> bool:
+	if (not is_instance_valid(current_player_entity) or not board
+			or not turn_manager or not turn_manager.actions
+			or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return false
+	var hostile: Entity = _visible_entity_at(tile)
+	if not hostile or not Helper.are_hostile(current_player_entity, hostile):
+		return false
+	if board.can_reach_adjacent_attack(current_player_entity, hostile):
+		return false
+	if not board.can_reach_attack(
+			current_player_entity, hostile,
+			current_player_entity.get_melee_reach()):
+		return false
+	if turn_manager.actions.strike_tile(current_player_entity, tile):
+		turn_manager.on_player_action()
+	return true
 
 
 func _handle_world_double_click(tile: Vector2i) -> void:
@@ -1146,9 +1173,21 @@ func _process_path_move(delta: float) -> void:
 	var next_origin: Vector2i = from_origin + direction
 	var allow_interaction_prompts: bool = (
 			next_origin == _path_move_destination)
-	turn_manager.actions.bump(
-			actor, direction, false, allow_interaction_prompts,
-			_path_move_kind == PathMoveKind.INTERACTION)
+	# At reach (but not adjacent) the finishing action is a deliberate
+	# reach strike at the target, not a bump step toward it.
+	var reach_strike_attempted: bool = false
+	if (finish_action and _path_move_kind == PathMoveKind.BUMP
+			and _path_move_target is Entity
+			and not board.can_reach_adjacent_attack(actor, _path_move_target)
+			and board.can_reach_attack(
+					actor, _path_move_target, actor.get_melee_reach())):
+		reach_strike_attempted = true
+		turn_manager.actions.strike_tile(
+				actor, board.get_origin(_path_move_target))
+	if not reach_strike_attempted:
+		turn_manager.actions.bump(
+				actor, direction, false, allow_interaction_prompts,
+				_path_move_kind == PathMoveKind.INTERACTION)
 	if hud.has_confirmation():
 		_cancel_path_move()
 		return
@@ -1271,7 +1310,13 @@ func _next_path_move_direction(actor: Entity) -> Vector2i:
 					return Vector2i.ZERO
 				return last_known_path.front() - origin
 			_path_move_target_origin = board.get_origin(entity_target)
-		if board.can_reach_adjacent_attack(actor, _path_move_target):
+		var reach_now: bool = board.can_reach_adjacent_attack(
+				actor, _path_move_target)
+		if (not reach_now and _path_move_kind == PathMoveKind.BUMP
+				and _path_move_target is Entity):
+			reach_now = board.can_reach_attack(
+					actor, _path_move_target, actor.get_melee_reach())
+		if reach_now:
 			_path_move_finishing_action = true
 			return _direction_to(actor, _path_move_target)
 		var target_path: Array[Vector2i] = _find_known_path_to_adjacent(
@@ -2007,6 +2052,8 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				turn_manager.request_wait()
 			&"jump":
 				aim_controller.start_jump()
+			&"strike":
+				aim_controller.start_reach()
 			&"use_stairs":
 				if (is_instance_valid(self_stairs)
 						and turn_manager.actions.use_stairs(

@@ -1889,7 +1889,8 @@ func attack(entity: Entity, target: Entity,
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board:
 		return false
-	if not resolved_board.can_reach_adjacent_attack(entity, target):
+	if not resolved_board.can_reach_attack(
+			entity, target, _attack_reach(entity, profile)):
 		return false
 	if _paralysis_blocks(entity):
 		return false
@@ -1915,7 +1916,8 @@ func attack(entity: Entity, target: Entity,
 	var killed: bool = false
 	for _strike_index: int in range(maxi(1, _profile.strikes)):
 		if (not is_instance_valid(target) or target.is_dead
-				or not resolved_board.can_reach_adjacent_attack(entity, target)):
+				or not resolved_board.can_reach_attack(
+						entity, target, _attack_reach(entity, _profile))):
 			break
 		killed = _resolve_strike(entity, target, _profile)
 		if killed:
@@ -1924,6 +1926,72 @@ func attack(entity: Entity, target: Entity,
 	last_attack_killed = killed
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## The reach governing one attack: an explicit profile's weapon when it
+## has one, 1 for a natural attack profile, otherwise the reach of the
+## weapon [method attack] would pick (see [method Entity.get_melee_reach]).
+func _attack_reach(entity: Entity, profile: AttackProfile) -> int:
+	if profile:
+		if (is_instance_valid(profile.weapon)
+				and profile.weapon.data is WeaponData):
+			return maxi(1, (profile.weapon.data as WeaponData).reach)
+		return 1
+	return entity.get_melee_reach()
+
+
+## Deliberately strikes [param tile] at melee reach: the tile must lie
+## on one of the 8 lines within the wielded weapon's reach with a clear
+## line (see [method Board.reach_line_clear]). A living occupant is
+## attacked through [method attack] (gates and fumble included, rolled
+## once); a visible non-hostile occupant asks for attack confirmation
+## first, as a bump would; an unseen occupant is touch-sensed and
+## struck. An empty tile wastes the action on empty air. Returns
+## whether the action was spent.
+func strike_tile(entity: Entity, tile: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	if not resolved_board.reach_line_clear(
+			origin, tile, entity.get_melee_reach()):
+		return false
+	if _paralysis_blocks(entity):
+		return false
+	if _stun_blocks(entity):
+		return true
+	var target: Entity = null
+	for element: Base in resolved_board.get_elements_at(tile):
+		if (element is Entity and element != entity
+				and is_instance_valid(element)
+				and not (element as Entity).is_dead):
+			target = element as Entity
+			break
+	if target:
+		var perceived: bool = perception != null and (
+				perception.can_see(entity, target)
+				or perception.can_touch_sense(entity, target))
+		if perceived:
+			if (entity.is_playable
+					and not Helper.are_hostile(entity, target)
+					and not target.is_playable and target.brain
+					and target.team != Helper.EntityTeam.FOE):
+				attack_confirmation_requested.emit(entity, target)
+				return false
+		else:
+			target.mark_touch_sensed_by(entity)
+		return attack(entity, target)
+	var empty_profile: AttackProfile = Combat.attack_profile(
+			entity, null, _rng)
+	if _fumble_blocks(entity, empty_profile.weapon):
+		return true
+	entity.face(tile - origin)
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	Journal.strike_empty(entity)
 	return true
 
 

@@ -21,11 +21,15 @@ enum Kind {
 	MAGIC_CONFIRM,
 	THROW,
 	JUMP,
+	REACH,
 }
 
 ## Highlight color for jump predictions, distinct from the ranged red
 ## and throw orange pools.
 const JUMP_OVERLAY_COLOR: Color = Color(0.55, 0.95, 0.55, 0.82)
+
+## Highlight color for reach lines, distinct from the other pools.
+const REACH_OVERLAY_COLOR: Color = Color(0.95, 0.85, 0.55, 0.82)
 
 ## The eight aim directions, in overlay assignment order.
 const DIRECTIONS: Array[Vector2i] = [
@@ -57,6 +61,8 @@ var _throw_overlays: Array[MouseTileOverlay] = []
 var _jump_overlays: Array[MouseTileOverlay] = []
 ## Per-direction jump plans (see EntityActions.plan_jump), by direction.
 var _jump_plans: Dictionary[Vector2i, Dictionary] = {}
+## Reach line highlights, grown lazily like the throw pool.
+var _reach_overlays: Array[MouseTileOverlay] = []
 
 
 ## Binds the controller to its universe. Called by [Universe._init] so
@@ -125,6 +131,10 @@ func start_ranged() -> void:
 	var actor: Entity = _universe.current_player_entity
 	var wand: Wand = Wands.resolve_wand(actor)
 	if wand == null and not Ranged.can_use(actor):
+		# Nothing to shoot or zap: a reach weapon still has its aim mode.
+		if actor.get_melee_reach() > 1:
+			start_reach()
+			return
 		Journal.add("There is nothing to shoot, throw or zap.")
 		return
 	var kind: Kind = Kind.RANGED
@@ -211,6 +221,24 @@ func start_jump() -> bool:
 	return true
 
 
+## Starts aiming a reach strike for the current player entity, when
+## its melee weapon reaches beyond one tile. Entering (and cancelling)
+## costs nothing; commits go through [method EntityActions.strike_tile].
+func start_reach() -> bool:
+	if _active:
+		return false
+	if not _universe or not _universe.can_start_aim():
+		return false
+	var actor: Entity = _universe.current_player_entity
+	if actor.get_melee_reach() <= 1:
+		return false
+	if (not _universe.turn_manager
+			or not _universe.turn_manager.actions):
+		return false
+	_begin_session(actor, Kind.REACH, null)
+	return true
+
+
 ## Ends the session without spending a turn, hiding every overlay.
 func cancel() -> void:
 	_active = false
@@ -237,6 +265,9 @@ func cancel() -> void:
 	for jump_overlay: MouseTileOverlay in _jump_overlays:
 		if is_instance_valid(jump_overlay):
 			jump_overlay.visible = false
+	for reach_overlay: MouseTileOverlay in _reach_overlays:
+		if is_instance_valid(reach_overlay):
+			reach_overlay.visible = false
 
 
 ## Handles one input event while active. Returns true when the event was
@@ -382,6 +413,9 @@ func _begin_session(actor: Entity, kind: Kind, source: MagicSource,
 		Kind.JUMP:
 			_fill_jump_tiles(actor)
 			_resolver = Callable(self, "_resolve_jump")
+		Kind.REACH:
+			_fill_reach_tiles(actor)
+			_resolver = Callable(self, "_resolve_reach")
 	_update_overlays()
 
 
@@ -473,6 +507,39 @@ func _resolve_jump(direction: Vector2i) -> Array:
 	return [true, predicted]
 
 
+## Every tile on the 8 lines within reach whose line from the actor is
+## clear (see [method Board.reach_line_clear]).
+func _fill_reach_tiles(actor: Entity) -> void:
+	var board: Board = _universe.board
+	var origin: Vector2i = board.get_origin(actor)
+	var reach: int = actor.get_melee_reach()
+	for direction: Vector2i in DIRECTIONS:
+		for distance: int in range(1, reach + 1):
+			var tile: Vector2i = origin + direction * distance
+			if board.reach_line_clear(origin, tile, reach):
+				_valid_tiles[tile] = true
+
+
+## Reach resolver: the nearest visible hostile on the line within
+## reach, else the farthest clear tile on the line.
+func _resolve_reach(direction: Vector2i) -> Array:
+	var board: Board = _universe.board
+	var origin: Vector2i = _actor_origin()
+	var reach: int = _actor.get_melee_reach()
+	for distance: int in range(1, reach + 1):
+		var tile: Vector2i = origin + direction * distance
+		if not board.reach_line_clear(origin, tile, reach):
+			break
+		var hostile: Entity = _universe._visible_entity_at(tile)
+		if hostile and Helper.are_hostile(_actor, hostile):
+			return [true, tile]
+	for distance: int in range(reach, 0, -1):
+		var tile: Vector2i = origin + direction * distance
+		if board.reach_line_clear(origin, tile, reach):
+			return [true, tile]
+	return [false, Vector2i.ZERO]
+
+
 ## The jump direction [param tile] belongs to (its adjacent or target
 ## tile), or ZERO when the tile is neither.
 func _jump_direction_for_tile(tile: Vector2i) -> Vector2i:
@@ -508,6 +575,8 @@ func _commit_by_kind(tile: Vector2i) -> bool:
 			return actions.throw_item(_actor, _throw_item, tile)
 		Kind.JUMP:
 			return actions.jump(_actor, _direction_to_tile(tile))
+		Kind.REACH:
+			return actions.strike_tile(_actor, tile)
 	return false
 
 
@@ -529,6 +598,8 @@ func _aim_valid() -> bool:
 			return Ranged.can_use(_actor)
 		Kind.JUMP:
 			return _actor.can_jump()
+		Kind.REACH:
+			return _actor.get_melee_reach() > 1
 		Kind.THROW:
 			return (is_instance_valid(_throw_item)
 					and _universe.turn_manager
@@ -557,29 +628,37 @@ func _update_overlays() -> void:
 	for jump_overlay: MouseTileOverlay in _jump_overlays:
 		if is_instance_valid(jump_overlay):
 			jump_overlay.visible = false
+	for reach_overlay: MouseTileOverlay in _reach_overlays:
+		if is_instance_valid(reach_overlay):
+			reach_overlay.visible = false
 	if (not _active or not is_instance_valid(_actor)
 			or not _universe or not _universe.board
 			or not _universe.active_level):
 		return
 	if _kind == Kind.THROW:
-		_update_overlay_pool(_valid_tiles.keys(), _throw_overlays, true)
+		_update_overlay_pool(_valid_tiles.keys(), _throw_overlays,
+				Callable(self, "_grow_throw_overlay"))
 		return
 	if _kind == Kind.JUMP:
-		_update_overlay_pool(_valid_tiles.keys(), _jump_overlays, false)
+		_update_overlay_pool(_valid_tiles.keys(), _jump_overlays, Callable())
 		return
-	_update_overlay_pool(_valid_tiles.keys(), _ranged_overlays, false)
+	if _kind == Kind.REACH:
+		_update_overlay_pool(_valid_tiles.keys(), _reach_overlays,
+				Callable(self, "_grow_reach_overlay"))
+		return
+	_update_overlay_pool(_valid_tiles.keys(), _ranged_overlays, Callable())
 
 
-## Shows [param tiles] through [param pool], growing the throw pool by
-## one overlay at a time up to every tile of every direction.
+## Shows [param tiles] through [param pool], growing the pool through
+## [param grow_callable] by one overlay at a time when it runs out.
 func _update_overlay_pool(tiles: Array, pool: Array[MouseTileOverlay],
-		grow_pool: bool) -> void:
+		grow_callable: Callable) -> void:
 	var index: int = 0
 	for tile_value: Variant in tiles:
 		while index >= pool.size():
-			if not grow_pool:
+			if grow_callable.is_null():
 				break
-			_grow_throw_overlay()
+			grow_callable.call()
 			if index >= pool.size():
 				break
 		if index >= pool.size():
@@ -605,10 +684,21 @@ func _grow_throw_overlay() -> void:
 	_throw_overlays.append(throw_overlay)
 
 
+func _grow_reach_overlay() -> void:
+	var reach_overlay: MouseTileOverlay = MouseTileOverlay.new()
+	reach_overlay.name = "ReachTileOverlay%d" % _reach_overlays.size()
+	reach_overlay.z_index = 101
+	reach_overlay.overlay_color = REACH_OVERLAY_COLOR
+	reach_overlay.visible = false
+	add_child(reach_overlay)
+	_reach_overlays.append(reach_overlay)
+
+
 func _command_pressed(event: InputEvent) -> bool:
 	for action: StringName in [
 			&"wait", &"take", &"drop", &"interact", &"read",
 			&"use_stairs", &"switch_player_entity", &"action_menu",
+			&"reach_attack",
 	]:
 		if event.is_action_pressed(action):
 			return true

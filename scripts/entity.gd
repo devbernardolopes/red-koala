@@ -487,6 +487,16 @@ func get_move_mode() -> Helper.MoveMode:
 	return Helper.MoveMode.WALK
 
 
+## The reach of the weapon a melee attack would actually use: the same
+## first equipped weapon [method Combat.attack_profile] picks (never a
+## projectile that needs a launcher). 1 for unarmed and natural attacks.
+func get_melee_reach() -> int:
+	var weapon: Item = Combat.first_equipped_weapon(self)
+	if weapon and weapon.data is WeaponData:
+		return maxi(1, (weapon.data as WeaponData).reach)
+	return 1
+
+
 ## Whether this entity can reach items lying on the ground. Levitating
 ## without flying hovers above them; flight wins over levitation, so a
 ## flying entity always reaches the ground.

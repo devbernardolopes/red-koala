@@ -70,6 +70,8 @@ static func _weapon_rows(item: Item,
 	rows.append(_row("Attack bonus", _bonus_text(profile.attack_bonus)))
 	if weapon_data.finesse:
 		rows.append(_row("Finesse", "Yes"))
+	if weapon_data.reach > 1:
+		rows.append(_row("Reach", str(weapon_data.reach)))
 	if weapon_data.ranged:
 		rows.append(_row("Max distance", "%d tiles" % weapon_data.max_distance))
 	if not weapon_data.projectiles.is_empty():
