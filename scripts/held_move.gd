@@ -4,8 +4,9 @@ extends RefCounted
 ## State for a direction key the player is holding down.
 ##
 ## [Universe] owns one instance and drives it from [method Node._process]. This
-## class only keeps the held action, the actor that started it and the repeat
-## cooldown, so the turn loop stays in charge of what a step actually does.
+## class only keeps the held action, the actor that started it, the repeat
+## cooldown and the hostiles visible when the hold began, so the turn loop
+## stays in charge of what a step actually does.
 ## The actor's [signal Entity.damaged] is connected while the hold is active:
 ## taking a hit cancels the hold before the player can walk away from it.
 
@@ -21,12 +22,18 @@ var action: StringName = &""
 var actor: Entity = null
 var cooldown: float = 0.0
 var active: bool = false
+## Hostiles visible when this hold began, taken before its first step so a
+## foe revealed by that step counts as new. Kept here (not on the universe)
+## so cancelling a click-to-move path cannot wipe the held-key baseline.
+var baseline_hostiles: Array[Entity] = []
 
 
-func start(new_action: StringName, new_actor: Entity) -> void:
+func start(new_action: StringName, new_actor: Entity,
+		new_baseline_hostiles: Array[Entity] = []) -> void:
 	cancel()
 	action = new_action
 	actor = new_actor
+	baseline_hostiles.assign(new_baseline_hostiles)
 	cooldown = INITIAL_DELAY
 	active = is_instance_valid(actor)
 	if active:
@@ -40,6 +47,7 @@ func cancel() -> void:
 	action = &""
 	actor = null
 	cooldown = 0.0
+	baseline_hostiles.clear()
 
 
 func _on_actor_damaged(_amount: int, _source: Entity) -> void:

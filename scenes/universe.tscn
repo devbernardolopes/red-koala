@@ -54,6 +54,7 @@ shader_parameter/vignette_opacity = 0.5
 [node name="Universe" type="Node2D" unique_id=1458528269]
 script = ExtResource("1_uc3kj")
 initial_level = ExtResource("level_01")
+interrupt_movement_on_new_foe = false
 
 [node name="TurnManager" type="Node" parent="." unique_id=1860433876]
 script = ExtResource("23_turn")

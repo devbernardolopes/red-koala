@@ -30,6 +30,11 @@ const PATH_MOVE_TOUCH_RETRY_LIMIT: int = 16
 			player_entity_changed.emit()
 @export var party: Array[Entity] = []
 @export var initial_level: LevelData = null
+## Whether automated movement stops when a hostile that was not visible
+## when the movement began comes into view: click-to-move paths and the
+## repeated steps of a held direction key alike. Read on every step, so
+## toggling it in the inspector during play takes effect on the next step.
+@export var interrupt_movement_on_new_foe: bool = true
 
 var follow_camera: FollowCamera = null
 var active_level: Level = null
@@ -451,6 +456,10 @@ func _process_held_move(delta: float) -> void:
 	if turn_manager.get_current_actor() != actor:
 		_cancel_held_move()
 		return
+	if (interrupt_movement_on_new_foe
+			and _has_new_visible_hostile(actor, held_move.baseline_hostiles)):
+		_cancel_held_move()
+		return
 	held_move.cooldown -= delta
 	if held_move.cooldown > 0.0:
 		return
@@ -677,6 +686,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	# Capture the actor before acting: resolving the turn may switch the active
 	# player, but the hold belongs to whoever performed this first step.
 	var actor: Entity = current_player_entity
+	# Baseline before the first step, so a foe revealed by that step counts
+	# as new when the held repeats are checked in [_process_held_move].
+	var baseline_hostiles: Array[Entity] = _visible_hostiles_for(actor)
 	turn_manager.actions.bump(actor, _direction_from_action(move_action))
 	if hud.has_confirmation():
 		get_viewport().set_input_as_handled()
@@ -688,7 +700,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var redirected: bool = turn_manager.actions.last_move_redirected
 	turn_manager.on_player_action()
 	if not killed and not redirected:
-		held_move.start(move_action, actor)
+		held_move.start(move_action, actor, baseline_hostiles)
 	get_viewport().set_input_as_handled()
 
 
@@ -819,11 +831,8 @@ func _start_path_move(
 	_path_move_direction = Vector2i.ZERO
 	_path_move_kind = PathMoveKind.TILE
 	_path_move_touch_retries = 0
-	_path_visible_hostiles.clear()
 	_path_move_take_identities.clear()
-	if turn_manager.perception:
-		_path_visible_hostiles.append_array(
-				turn_manager.perception.visible_hostiles(actor))
+	_path_visible_hostiles.assign(_visible_hostiles_for(actor))
 	if has_interaction_target:
 		_path_move_kind = PathMoveKind.INTERACTION
 	elif (target is Entity
@@ -1149,7 +1158,8 @@ func _process_path_move(delta: float) -> void:
 		if _path_move_kind != PathMoveKind.TAKE_ITEMS:
 			_cancel_path_move()
 		return
-	if _has_new_visible_hostile(actor):
+	if (interrupt_movement_on_new_foe
+			and _has_new_visible_hostile(actor, _path_visible_hostiles)):
 		_cancel_path_move()
 		return
 	if ((_path_move_kind == PathMoveKind.STAIRS
@@ -1347,11 +1357,22 @@ func _next_path_move_direction(actor: Entity) -> Vector2i:
 	return path.front() - origin
 
 
-func _has_new_visible_hostile(actor: Entity) -> bool:
-	if not turn_manager.perception:
-		return false
-	for hostile: Entity in turn_manager.perception.visible_hostiles(actor):
-		if not _path_visible_hostiles.has(hostile):
+## Hostiles [param actor] can currently see, or an empty array when there
+## is no perception to ask.
+func _visible_hostiles_for(actor: Entity) -> Array[Entity]:
+	var result: Array[Entity] = []
+	if (not is_instance_valid(actor) or not turn_manager
+			or not turn_manager.perception):
+		return result
+	return turn_manager.perception.visible_hostiles(actor)
+
+
+## Whether a hostile is visible to [param actor] that is not among
+## [param baseline_hostiles], the hostiles seen when a movement began.
+func _has_new_visible_hostile(actor: Entity,
+		baseline_hostiles: Array[Entity]) -> bool:
+	for hostile: Entity in _visible_hostiles_for(actor):
+		if not baseline_hostiles.has(hostile):
 			return true
 	return false
 
