@@ -13,6 +13,10 @@ signal element_unregistered(element: Base)
 signal element_moved(element: Base, from_origin: Vector2i, to_origin: Vector2i)
 ## Occupancy, walkability or sight-blocking changed.
 signal tile_changed(tile: Vector2i)
+## Ground or structure terrain changed on a tile. Unlike [signal tile_changed]
+## this does not fire for occupancy changes, so terrain views can repaint
+## from it alone without disturbing painted tile variants.
+signal terrain_changed(cell: Vector2i)
 
 ## 8-way neighbours, cardinals first.
 const NEIGHBOURS: Array[Vector2i] = [
@@ -31,7 +35,8 @@ var _entities: Array[Entity] = []
 var _empty_cell: Array = []
 var _bounds: Rect2i = Rect2i()
 var _has_bounds: bool = false
-var _terrain: Dictionary[Vector2i, TerrainData] = {}
+var _terrain_ground: Dictionary[Vector2i, TerrainData] = {}
+var _terrain_structure: Dictionary[Vector2i, TerrainData] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
 var _default_path_options: PathOptions = null
 
@@ -180,18 +185,48 @@ func get_volatiles_at(tile: Vector2i) -> Array[Volatile]:
 	return result
 
 
+## Sets the effective terrain on [param cell] to [param data]: a structure
+## keeps any ground beneath it, a ground replaces the ground and removes
+## any structure, and null removes both.
 func set_terrain(cell: Vector2i, data: TerrainData) -> void:
+	var changed: bool = false
 	if data:
-		_terrain[cell] = data
 		_grow_bounds(cell)
+		if data.is_structure:
+			changed = _terrain_structure.get(cell) != data
+			_terrain_structure[cell] = data
+		else:
+			changed = (_terrain_ground.get(cell) != data
+					or _terrain_structure.has(cell))
+			_terrain_ground[cell] = data
+			_terrain_structure.erase(cell)
 	else:
-		_terrain.erase(cell)
+		changed = _terrain_ground.has(cell) or _terrain_structure.has(cell)
+		_terrain_ground.erase(cell)
+		_terrain_structure.erase(cell)
 	_terrain_damage.erase(cell)
+	if changed:
+		terrain_changed.emit(cell)
 	tile_changed.emit(cell)
 
 
+## The effective terrain on [param cell]: the structure when one stands
+## there, otherwise the ground.
 func get_terrain(cell: Vector2i) -> TerrainData:
-	return _terrain.get(cell) as TerrainData
+	var structure: TerrainData = get_structure(cell)
+	if structure:
+		return structure
+	return get_ground(cell)
+
+
+## The ground terrain on [param cell], beneath any structure.
+func get_ground(cell: Vector2i) -> TerrainData:
+	return _terrain_ground.get(cell) as TerrainData
+
+
+## The structure terrain on [param cell], if one stands there.
+func get_structure(cell: Vector2i) -> TerrainData:
+	return _terrain_structure.get(cell) as TerrainData
 
 
 func get_terrain_damage(cell: Vector2i) -> int:
@@ -209,7 +244,21 @@ func damage_terrain(cell: Vector2i, amount: int) -> bool:
 	if damage < terrain.break_dc:
 		tile_changed.emit(cell)
 		return false
-	set_terrain(cell, terrain.broken_into)
+	# Destroyed: an authored [member TerrainData.broken_into] overrides what
+	# remains, otherwise only the destroyed part goes — a structure reveals
+	# its ground, a ground leaves the cell bare.
+	if terrain.broken_into:
+		set_terrain(cell, terrain.broken_into)
+		return true
+	var changed: bool = false
+	if terrain.is_structure:
+		changed = _terrain_structure.erase(cell)
+	else:
+		changed = _terrain_ground.erase(cell)
+	_terrain_damage.erase(cell)
+	if changed:
+		terrain_changed.emit(cell)
+	tile_changed.emit(cell)
 	return true
 
 

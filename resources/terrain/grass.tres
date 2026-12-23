@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("1_terrain")
+tile_source_id = 0
+tile_atlas_coords = Vector2i(2, 0)
 material = ExtResource("2_grass")
 id = &"grass"
 name = "Grass"

@@ -3,12 +3,18 @@
 [ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
 [ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="2_1mmbt"]
 [ext_resource type="Resource" uid="uid://qqk4jnudnyl0" path="res://resources/terrain/rubble.tres" id="2_rubble"]
+[ext_resource type="Resource" uid="uid://dvgdaww7c0qj2" path="res://resources/materials/rock.tres" id="3_i5l3b"]
 
 [resource]
 script = ExtResource("1_terrain")
 walkable = false
 blocks_sight = true
+is_structure = true
+tile_source_id = 0
+material = ExtResource("3_i5l3b")
+breakable = true
 break_dc = 15
 broken_into = ExtResource("2_rubble")
 id = &"wall"
 name = "Wall"
+description = "A solid rock wall."

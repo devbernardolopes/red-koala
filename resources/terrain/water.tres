@@ -6,6 +6,8 @@
 
 [resource]
 script = ExtResource("6_gtrvq")
+tile_source_id = 1
+tile_atlas_coords = Vector2i(23, 2)
 material = ExtResource("2_ao22a")
 id = &"water"
 name = "Water"

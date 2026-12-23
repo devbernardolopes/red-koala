@@ -3232,6 +3232,10 @@ func bump(entity: Entity, direction: Vector2i,
 	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
 	if (entity.is_playable and allow_interaction_prompts
 			and breakable_terrain and breakable_terrain.breakable):
+		# A blind bump still learns the wall by touch before the prompt,
+		# like every other refused step into it.
+		last_move_learned_blocker = _remember_touched_blockers_for_blind(
+				entity, target_tile)
 		terrain_break_confirmation_requested.emit(entity, target_tile)
 		if universe:
 			universe._cancel_held_move()

@@ -1,6 +1,5 @@
 [gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://bv7o34ktps23a"]
 
-[ext_resource type="Resource" uid="uid://qqk4jnudnyl0" path="res://resources/terrain/rubble.tres" id="1_n7r0q"]
 [ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="2_5n2ee"]
 [ext_resource type="Resource" uid="uid://cg5svvd6qa7to" path="res://resources/materials/clay.tres" id="3_nkd65"]
 [ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="4_p85ht"]
@@ -9,9 +8,12 @@
 script = ExtResource("4_p85ht")
 walkable = false
 blocks_sight = true
+is_structure = true
+tile_source_id = 3
+tile_atlas_coords = Vector2i(0, 1)
 material = ExtResource("3_nkd65")
 breakable = true
 break_dc = 15
-broken_into = ExtResource("1_n7r0q")
-id = &"brick_wall_01"
+id = &"brick_wall"
 name = "Brick Wall"
+description = "A wall made of clay bricks."

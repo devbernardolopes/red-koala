@@ -70,6 +70,7 @@ enum ConfirmationKind {
 	SCROLL_TARGET,
 	SELF_ACTION,
 	JUMP_HAZARD,
+	TERRAIN_ACTION,
 }
 
 enum PathMoveKind {
@@ -921,19 +922,24 @@ func _handle_world_double_click(tile: Vector2i) -> void:
 
 func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 	if (not is_instance_valid(current_player_entity)
-			or not is_instance_valid(target)
 			or not turn_manager or not turn_manager.is_player_turn()
 			or turn_manager.get_current_actor() != current_player_entity):
 		return
+	# The player's own tile (including a wall tile a phasing player stands
+	# on) is handled by the self Action panel before this signal fires;
+	# never let the terrain panel below take that click.
 	if board and board.get_origin(current_player_entity) == tile:
 		return
 	if target is Entity:
 		# Right-clicking another entity does nothing for now: no approach,
 		# no attack prompt. It will open an Action panel in a later phase.
 		return
-	if target.get_interaction_choices(current_player_entity).is_empty():
+	if (is_instance_valid(target)
+			and not target.get_interaction_choices(
+					current_player_entity).is_empty()):
+		_start_path_move(tile, target)
 		return
-	_start_path_move(tile, target)
+	_open_terrain_action_panel(tile)
 
 
 func _visible_entity_at(tile: Vector2i) -> Entity:
@@ -949,6 +955,14 @@ func _visible_entity_at(tile: Vector2i) -> Entity:
 				and turn_manager.perception.can_see(current_player_entity, entity)):
 			return entity
 	return null
+
+
+## The structure terrain on [param tile] (a wall, a tree, ...) when the
+## tile is visible to the player, otherwise null.
+func _visible_structure_terrain_at(tile: Vector2i) -> TerrainData:
+	if not board or (fog_of_war and not fog_of_war.is_tile_visible(tile)):
+		return null
+	return board.get_structure(tile)
 
 
 func _visible_stairs_at(tile: Vector2i) -> Stairs:
@@ -1023,6 +1037,50 @@ func _open_self_action_panel() -> void:
 		"pad": pad,
 	}
 	hud.show_choices(current_player_entity.get_display_name(), choices)
+
+
+## Opens the Action panel for the structure terrain on [param tile] (a
+## wall tile, say): Break when the terrain is breakable and the player
+## stands next to it, and Info always. Resolved under
+## [constant ConfirmationKind.TERRAIN_ACTION]. Opening cancels any held
+## or click-to-move movement and costs nothing; a wall tile the player
+## itself stands on (phasing) never reaches here, because right-clicking
+## the player's own tile opens the self panel instead.
+func _open_terrain_action_panel(tile: Vector2i) -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board):
+		return
+	if board.get_origin(current_player_entity) == tile:
+		return
+	var terrain: TerrainData = _visible_structure_terrain_at(tile)
+	if not terrain:
+		return
+	_cancel_held_move()
+	var choices: Array[Dictionary] = []
+	if terrain.breakable and _actor_adjacent_to_tile(current_player_entity, tile):
+		choices.append({"text": "Break", "meta": &"break"})
+	choices.append({"text": "Info", "meta": &"info"})
+	_confirmation_kind = ConfirmationKind.TERRAIN_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"cell": tile,
+	}
+	hud.show_choices(terrain.name, choices)
+
+
+## Whether [param actor]'s footprint touches [param tile] without
+## standing on it: the reach from which a bump (and its break prompt) can
+## strike the tile.
+func _actor_adjacent_to_tile(actor: Entity, tile: Vector2i) -> bool:
+	if not is_instance_valid(actor) or not board:
+		return false
+	var origin: Vector2i = board.get_origin(actor)
+	if Board.footprints_overlap(origin, actor.tile_size, tile, 1):
+		return false
+	return (Board.footprint_gap(origin, actor.tile_size, tile, 1)
+			== Vector2i.ZERO)
 
 
 func _visible_items_at(tile: Vector2i) -> Array[Item]:
@@ -1849,6 +1907,16 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 						or not turn_manager.is_player_turn()
 						or turn_manager.get_current_actor() != item_actor)):
 			return
+	if kind == ConfirmationKind.TERRAIN_ACTION:
+		var terrain_actor: Entity = payload.get("entity") as Entity
+		var choosing_terrain_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_terrain_info
+				and (not is_instance_valid(terrain_actor) or not turn_manager
+						or not turn_manager.actions
+						or not turn_manager.is_player_turn()
+						or turn_manager.get_current_actor() != terrain_actor)):
+			return
 	if (kind == ConfirmationKind.ITEM_ACTION
 			and choice is StringName and StringName(choice) == &"info"):
 		var info_items: Array[Item] = payload.get("items", [])
@@ -1861,7 +1929,32 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if info_representative:
 			_open_item_info(info_representative, info_items)
 		return
+	# Terrain Info is free like item Info: it only dismisses the menu and
+	# opens the modal for the structure still standing on the cell.
+	if (kind == ConfirmationKind.TERRAIN_ACTION
+			and choice is StringName and StringName(choice) == &"info"):
+		var terrain_info_cell: Vector2i = payload.get("cell", Vector2i.ZERO)
+		_dismiss_confirmation()
+		_open_terrain_info(terrain_info_cell)
+		return
 	_dismiss_confirmation()
+	if kind == ConfirmationKind.TERRAIN_ACTION:
+		if not choice is StringName:
+			return
+		var terrain_action_id: StringName = choice
+		if terrain_action_id == &"cancel":
+			return
+		var terrain_entity: Entity = payload.get("entity") as Entity
+		var terrain_cell: Vector2i = payload.get("cell", Vector2i.ZERO)
+		if (not is_instance_valid(terrain_entity) or not turn_manager
+				or not turn_manager.actions):
+			return
+		if (terrain_action_id == &"break"
+				and _actor_adjacent_to_tile(terrain_entity, terrain_cell)
+				and turn_manager.actions.break_terrain(
+						terrain_entity, terrain_cell)):
+			turn_manager.on_player_action()
+		return
 	if kind == ConfirmationKind.INTERACTION:
 		if not choice is StringName:
 			return
@@ -2362,6 +2455,29 @@ func _open_item_info(representative: Item, items: Array[Item]) -> void:
 	if hud:
 		hud.show_item_info(
 				representative, HudItemRows.total_quantity(items))
+
+
+## Opens the info modal for the structure standing on [param cell],
+## previewing its tile. Cancels any held move or click-to-move and leaves
+## aim mode, and spends no turn.
+func _open_terrain_info(cell: Vector2i) -> void:
+	if not board:
+		return
+	var terrain: TerrainData = board.get_structure(cell)
+	if not terrain:
+		return
+	_cancel_held_move()
+	aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	var tile_set: TileSet = null
+	if active_level:
+		active_level.ensure_references()
+		if active_level.walls_node:
+			tile_set = active_level.walls_node.tile_set
+	if hud:
+		hud.show_terrain_info(
+				terrain, board.get_terrain_damage(cell), tile_set)
 
 
 ## The info modal was dismissed by an outside click: swallow the second

@@ -117,8 +117,8 @@ func setup(universe: Universe) -> void:
 		board.element_registered.connect(universe._on_element_registered)
 	if not board.element_moved.is_connected(universe._on_element_moved):
 		board.element_moved.connect(universe._on_element_moved)
-	if not board.tile_changed.is_connected(_on_board_tile_changed):
-		board.tile_changed.connect(_on_board_tile_changed)
+	if not board.terrain_changed.is_connected(_on_board_terrain_changed):
+		board.terrain_changed.connect(_on_board_terrain_changed)
 	if not _elements_loaded:
 		load_elements()
 	if fog_of_war:
@@ -186,9 +186,10 @@ func load_terrain() -> void:
 	ensure_references()
 	_loading_terrain = true
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
-	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
-	#var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
-	#for layer: TileMapLayer in [ground, above_ground, above_above_ground, walls_node]:
+	# AboveGround stays purely cosmetic decoration with no board data.
+	# Structures are read from the Walls layer, grounds from Ground; a
+	# structure keeps the ground painted beneath it.
+	var structure_cells: Dictionary[Vector2i, bool] = {}
 	for layer: TileMapLayer in [ground, walls_node]:
 		if not layer or not layer.tile_set:
 			continue
@@ -208,85 +209,70 @@ func load_terrain() -> void:
 			var terrain: TerrainData = Terrains.get_by_id(terrain_id)
 			if terrain:
 				board.set_terrain(cell, terrain)
+				if terrain.is_structure:
+					structure_cells[cell] = true
+	for cell: Vector2i in structure_cells.keys():
+		if not board.get_ground(cell):
+			push_warning(
+					"Structure %s at %s in level %s has no ground under it."
+					% [board.get_structure(cell).id, cell, name])
 	_loading_terrain = false
 	sync_terrain_view()
 
 
+## Repaints every painted terrain cell from the board, without clearing
+## either layer: a cell whose painted tile already matches the board keeps
+## its authored variant (see [_paint_terrain_cell]).
 func sync_terrain_view() -> void:
 	if not board:
 		return
 	ensure_references()
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
-	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
-	var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
-	var wall: TileMapLayer = walls_node
 	var cells: Dictionary[Vector2i, bool] = {}
 	if ground:
 		for cell: Vector2i in ground.get_used_cells():
 			cells[cell] = true
-	if above_above_ground:
-		for cell: Vector2i in above_above_ground.get_used_cells():
+	if walls_node:
+		for cell: Vector2i in walls_node.get_used_cells():
 			cells[cell] = true
-	if wall:
-		for cell: Vector2i in wall.get_used_cells():
-			cells[cell] = true
-	if ground:
-		ground.clear()
-	if above_above_ground:
-		above_above_ground.clear()
-	if wall:
-		wall.clear()
 	for cell: Vector2i in cells:
 		_sync_terrain_view_cell(cell)
 
 
+## Repaints [param cell] on both terrain layers: grounds on Ground,
+## structures on Walls.
 func _sync_terrain_view_cell(cell: Vector2i) -> void:
-	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
-	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
-	var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
-	var wall: TileMapLayer = walls_node
-	var terrain: TerrainData = board.get_terrain(cell)
-	if not terrain:
-		return
-	match terrain.id:
-		&"wall":
-			if wall:
-				wall.set_cell(cell, 0, Vector2i(0, 0))
-		&"dungeon_floor":
-			if ground:
-				ground.set_cell(cell, 0, Vector2i(1, 0))
-		&"cobblestone_floor":
-			if ground:
-				ground.set_cell(cell, 1, Vector2i(39, 0))
-		&"water":
-			if ground:
-				ground.set_cell(cell, 1, Vector2i(23, 2))
-		&"grass":
-			if ground:
-				ground.set_cell(cell, 0, Vector2i(2, 0))
-		&"lava":
-			if ground:
-				ground.set_cell(cell, 0, Vector2i(3, 0))
-		&"rubble":
-			if ground:
-				ground.set_cell(cell, 0, Vector2i(4, 0))
-		&"tree":
-			if above_above_ground:
-				above_above_ground.set_cell(cell, 2, Vector2i(1, 0))
-		_:
-			push_warning("Terrain %s has no atlas mapping." % terrain.id)
-
-
-func _on_board_tile_changed(cell: Vector2i) -> void:
-	if not board or _loading_terrain:
-		return
 	ensure_references()
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
-	var wall: TileMapLayer = walls_node
-	if ground:
-		ground.erase_cell(cell)
-	if wall:
-		wall.erase_cell(cell)
+	_paint_terrain_cell(ground, board.get_ground(cell), cell)
+	_paint_terrain_cell(walls_node, board.get_structure(cell), cell)
+
+
+## Paints [param terrain] on [param layer] at [param cell]. A painted tile
+## whose terrain_id already matches [param terrain] is left alone, keeping
+## authored variants; otherwise the resource's tile is painted, or the
+## cell erased when there is no terrain (or no tile to draw).
+func _paint_terrain_cell(layer: TileMapLayer, terrain: TerrainData,
+		cell: Vector2i) -> void:
+	if not layer or not layer.tile_set:
+		return
+	if terrain:
+		var tile_data: TileData = layer.get_cell_tile_data(cell)
+		if (tile_data and terrain.id != &""
+				and StringName(str(tile_data.get_custom_data("terrain_id")))
+						== terrain.id):
+			return
+		if terrain.tile_source_id >= 0:
+			layer.set_cell(cell, terrain.tile_source_id, terrain.tile_atlas_coords)
+			return
+		if terrain.id != &"":
+			push_warning("Terrain %s has no tile to draw." % terrain.id)
+	layer.erase_cell(cell)
+
+
+func _on_board_terrain_changed(cell: Vector2i) -> void:
+	if not board or _loading_terrain:
+		return
 	_sync_terrain_view_cell(cell)
 
 

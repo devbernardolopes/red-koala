@@ -31,6 +31,7 @@ const PANEL_WIDTH: float = 440.0
 var _is_open: bool = false
 var _rows_data: Array[Dictionary] = []
 var _visual_item: Item = null
+var _tile_visual: TextureRect = null
 ## Bumped on every show so a deferred body sizing from an earlier show
 ## cannot apply to the current content.
 var _show_generation: int = 0
@@ -39,27 +40,42 @@ var _show_generation: int = 0
 func _ready() -> void:
 	visible = false
 	_is_open = false
+	_tile_visual = TextureRect.new()
+	_tile_visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tile_visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tile_visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tile_visual.visible = false
+	_visual_row.add_child(_tile_visual)
 	_apply_height_cap()
 	var viewport: Viewport = get_viewport()
 	if viewport and not viewport.size_changed.is_connected(_apply_height_cap):
 		viewport.size_changed.connect(_apply_height_cap)
 
 
-## Shows [param title_text], previews [param visual_item] when given and
-## lays out [param sections]: each section is a dictionary with an
-## optional "title" and "rows" of {"label": ..., "value": ...} pairs.
+## Shows [param title_text], previews [param visual_item] when given (or
+## the tileset tile at [param visual_tile_atlas_coords] in source
+## [param visual_tile_source_id] of [param visual_tile_set] when no item
+## is given) and lays out [param sections]: each section is a dictionary
+## with an optional "title" and "rows" of {"label": ..., "value": ...}
+## pairs.
 func show_info(title_text: String, visual_item: Item = null,
-		sections: Array = []) -> void:
+		sections: Array = [], visual_tile_set: TileSet = null,
+		visual_tile_source_id: int = -1,
+		visual_tile_atlas_coords: Vector2i = Vector2i.ZERO) -> void:
 	_title_label.text = title_text
 	_visual_item = visual_item
+	var showed_visual: bool = false
 	if is_instance_valid(visual_item):
 		_visual.setup(visual_item)
 		_visual.visible = true
-		_visual_row.visible = true
+		_hide_tile_visual()
+		showed_visual = true
 	else:
 		_visual.clear()
 		_visual.visible = false
-		_visual_row.visible = false
+		showed_visual = _show_tile_visual(
+				visual_tile_set, visual_tile_source_id, visual_tile_atlas_coords)
+	_visual_row.visible = showed_visual
 	_rebuild_sections(sections)
 	visible = true
 	_is_open = true
@@ -70,11 +86,50 @@ func show_info(title_text: String, visual_item: Item = null,
 
 
 ## Shows the dictionary a content builder produced (see
-## [ItemInfoBuilder.build]): "title", "visual" and "sections".
+## [ItemInfoBuilder.build] and [TerrainInfoBuilder.build]): "title",
+## "visual" and "sections", plus an optional tileset tile preview.
 func show_info_data(data: Dictionary) -> void:
 	var visual_item: Item = data.get("visual") as Item
 	var sections: Array = data.get("sections", [])
-	show_info(String(data.get("title", "")), visual_item, sections)
+	var tile_set: TileSet = data.get("tile_set") as TileSet
+	var tile_source_id: int = int(data.get("tile_source_id", -1))
+	var tile_atlas_coords: Vector2i = data.get(
+			"tile_atlas_coords", Vector2i.ZERO)
+	show_info(String(data.get("title", "")), visual_item, sections,
+			tile_set, tile_source_id, tile_atlas_coords)
+
+
+## Draws the tile at [param atlas_coords] from atlas source
+## [param source_id] of [param tile_set] in the visual row. Returns
+## whether a tile was shown.
+func _show_tile_visual(tile_set: TileSet, source_id: int,
+		atlas_coords: Vector2i) -> bool:
+	if not _tile_visual or not tile_set or source_id < 0:
+		return false
+	var source: TileSetAtlasSource = (
+			tile_set.get_source(source_id) as TileSetAtlasSource)
+	if not source or not source.texture:
+		return false
+	var region_size: Vector2i = source.texture_region_size
+	if region_size == Vector2i.ZERO:
+		region_size = tile_set.tile_size
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = source.texture
+	atlas.region = Rect2(
+			Vector2(atlas_coords * region_size), Vector2(region_size))
+	_tile_visual.texture = atlas
+	_tile_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var visual_size: Vector2 = _visual.custom_minimum_size
+	_tile_visual.custom_minimum_size = (
+			visual_size if visual_size != Vector2.ZERO
+			else Vector2(region_size))
+	_tile_visual.visible = true
+	return true
+
+
+func _hide_tile_visual() -> void:
+	if is_instance_valid(_tile_visual):
+		_tile_visual.visible = false
 
 
 ## Hides the panel. Safe to call when already closed.

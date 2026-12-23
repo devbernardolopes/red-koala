@@ -5,5 +5,7 @@
 
 [resource]
 script = ExtResource("1_terrain")
+tile_source_id = 1
+tile_atlas_coords = Vector2i(39, 0)
 id = &"cobblestone_floor"
 name = "Cobblestone Floor"

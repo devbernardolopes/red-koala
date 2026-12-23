@@ -618,6 +618,16 @@ func show_item_info(item: Item, quantity: int = -1) -> void:
 	show_info_data(ItemInfoBuilder.build(item, quantity))
 
 
+## Opens the modal for [param terrain], previewing its tile from
+## [param tile_set] and showing any [param damage] already taken on the
+## inspected cell.
+func show_terrain_info(terrain: TerrainData, damage: int = 0,
+		tile_set: TileSet = null) -> void:
+	if not terrain:
+		return
+	show_info_data(TerrainInfoBuilder.build(terrain, damage, tile_set))
+
+
 func close_info_panel() -> void:
 	if is_instance_valid(info_panel):
 		info_panel.close_info()
