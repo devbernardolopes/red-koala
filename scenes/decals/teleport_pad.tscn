@@ -4,7 +4,7 @@
 [ext_resource type="Shader" uid="uid://lhhe0vpnmjkj" path="res://shaders/shine_sweep.gdshader" id="2_1p1e7"]
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_kquvk"]
 [ext_resource type="Texture2D" uid="uid://ct5io32p8p2b1" path="res://resources/textures/shine_gradient_texture_2d.tres" id="3_1ys1e"]
-[ext_resource type="Texture2D" uid="uid://b8baun7x7dhc5" path="res://assets/tiles/portal_01.png" id="4_b0x8t"]
+[ext_resource type="Texture2D" uid="uid://b8baun7x7dhc5" path="res://assets/decals/portal_01.png" id="4_b0x8t"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_teleport_pad"]
 size = Vector2(64, 64)

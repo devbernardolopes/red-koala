@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://bs2cp58l5g7dp"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_ncckx"]
+[ext_resource type="Resource" uid="uid://cc7jh0vbmdys1" path="res://resources/skills/sling.tres" id="2_1ianc"]
+[ext_resource type="Resource" uid="uid://dqyuuedr8rvuh" path="res://resources/damages/strike.tres" id="3_bdtke"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_in7u0"]
+[ext_resource type="Resource" uid="uid://cib6nkqmr4431" path="res://resources/bodyparts/shared/quiver.tres" id="5_hfpa8"]
+[ext_resource type="Resource" uid="uid://cg5svvd6qa7to" path="res://resources/materials/clay.tres" id="6_wu74b"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="7_msi6k"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_buaqv"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_bxbtd"]
+
+[resource]
+script = ExtResource("7_msi6k")
+category = ExtResource("2_1ianc")
+damage_type = ExtResource("3_bdtke")
+damage_sides = 2
+ranged = true
+weight = 0.2
+base_monetary_value = 0.1
+essence = 0.01
+material = ExtResource("6_wu74b")
+equipped_on = Array[ExtResource("4_in7u0")]([ExtResource("5_hfpa8")])
+can_have_mystic_modifier = false
+id = &"clay_brick"
+name = "Clay Brick"
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"

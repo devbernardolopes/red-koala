@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0q2c76qq82dp"
-path="res://.godot/imported/portal_02.png-37c721df738ea88a02de6c5b51711b6f.ctex"
+uid="uid://b36mivqnxc0rg"
+path="res://.godot/imported/terrains-02.png-625d8b00d08052b6312b90d9ac6b7ddf.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tiles/portal_02.png"
-dest_files=["res://.godot/imported/portal_02.png-37c721df738ea88a02de6c5b51711b6f.ctex"]
+source_file="res://assets/tiles/terrains-02.png"
+dest_files=["res://.godot/imported/terrains-02.png-625d8b00d08052b6312b90d9ac6b7ddf.ctex"]
 
 [params]
 

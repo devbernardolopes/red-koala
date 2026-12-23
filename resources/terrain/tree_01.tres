@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://cqlnp7uiwljiy"]
+
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_8vjmk"]
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="2_cwtb6"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="2_ya6vi"]
+
+[resource]
+script = ExtResource("2_cwtb6")
+walkable = false
+blocks_sight = true
+material = ExtResource("2_ya6vi")
+id = &"tree"
+name = "Tree"
+metadata/_custom_type_script = "uid://g1ukmkeca0o7"

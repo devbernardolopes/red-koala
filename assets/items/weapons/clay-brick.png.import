@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ct15u2jlqexok"
-path="res://.godot/imported/stairs_down_stone.png-b271e9385a7216c8a48039030e4a71fc.ctex"
+uid="uid://cmupq5afv8t6t"
+path="res://.godot/imported/clay-brick.png-11fef13cb5bda9ff9fb8564a45fcd56a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tiles/stairs_down_stone.png"
-dest_files=["res://.godot/imported/stairs_down_stone.png-b271e9385a7216c8a48039030e4a71fc.ctex"]
+source_file="res://assets/items/weapons/clay-brick.png"
+dest_files=["res://.godot/imported/clay-brick.png-11fef13cb5bda9ff9fb8564a45fcd56a.ctex"]
 
 [params]
 

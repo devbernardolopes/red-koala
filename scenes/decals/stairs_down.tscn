@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cdxt73jhcstt4"]
 
 [ext_resource type="Script" uid="uid://qypdaucg3js" path="res://scripts/decals/stairs.gd" id="1_kent7"]
-[ext_resource type="Texture2D" uid="uid://ct15u2jlqexok" path="res://assets/tiles/stairs_down_stone.png" id="2_wi38r"]
+[ext_resource type="Texture2D" uid="uid://ct15u2jlqexok" path="res://assets/decals/stairs_down_stone.png" id="2_wi38r"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stairs_down"]
 size = Vector2(64, 64)

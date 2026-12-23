@@ -186,6 +186,9 @@ func load_terrain() -> void:
 	ensure_references()
 	_loading_terrain = true
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
+	#var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
+	#for layer: TileMapLayer in [ground, above_ground, above_above_ground, walls_node]:
 	for layer: TileMapLayer in [ground, walls_node]:
 		if not layer or not layer.tile_set:
 			continue
@@ -214,16 +217,23 @@ func sync_terrain_view() -> void:
 		return
 	ensure_references()
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
+	var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
 	var wall: TileMapLayer = walls_node
 	var cells: Dictionary[Vector2i, bool] = {}
 	if ground:
 		for cell: Vector2i in ground.get_used_cells():
+			cells[cell] = true
+	if above_above_ground:
+		for cell: Vector2i in above_above_ground.get_used_cells():
 			cells[cell] = true
 	if wall:
 		for cell: Vector2i in wall.get_used_cells():
 			cells[cell] = true
 	if ground:
 		ground.clear()
+	if above_above_ground:
+		above_above_ground.clear()
 	if wall:
 		wall.clear()
 	for cell: Vector2i in cells:
@@ -232,6 +242,8 @@ func sync_terrain_view() -> void:
 
 func _sync_terrain_view_cell(cell: Vector2i) -> void:
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
+	#var above_ground: TileMapLayer = get_node_or_null("AboveGround") as TileMapLayer
+	var above_above_ground: TileMapLayer = get_node_or_null("AboveAboveGround") as TileMapLayer
 	var wall: TileMapLayer = walls_node
 	var terrain: TerrainData = board.get_terrain(cell)
 	if not terrain:
@@ -258,6 +270,9 @@ func _sync_terrain_view_cell(cell: Vector2i) -> void:
 		&"rubble":
 			if ground:
 				ground.set_cell(cell, 0, Vector2i(4, 0))
+		&"tree":
+			if above_above_ground:
+				above_above_ground.set_cell(cell, 2, Vector2i(1, 0))
 		_:
 			push_warning("Terrain %s has no atlas mapping." % terrain.id)
 

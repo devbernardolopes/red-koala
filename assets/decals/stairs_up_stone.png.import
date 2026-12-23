@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cuupfwpew3bpt"
-path="res://.godot/imported/stairs_up_stone.png-3bf2b4f20d85481e17a290946b4d1372.ctex"
+path="res://.godot/imported/stairs_up_stone.png-28952cdca16d5c300ecbb76c0f235b97.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tiles/stairs_up_stone.png"
-dest_files=["res://.godot/imported/stairs_up_stone.png-3bf2b4f20d85481e17a290946b4d1372.ctex"]
+source_file="res://assets/decals/stairs_up_stone.png"
+dest_files=["res://.godot/imported/stairs_up_stone.png-28952cdca16d5c300ecbb76c0f235b97.ctex"]
 
 [params]
 
