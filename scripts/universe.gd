@@ -13,7 +13,7 @@ const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
 	&"toggle_entity", &"toggle_grimoire",
 	&"character_tab_previous", &"character_tab_next",
-	&"use_stairs", &"action_menu",
+	&"use_stairs", &"action_menu", &"interact_target",
 ]
 const LEVELS_DIR: String = "res://resources/levels/"
 ## Refused steps a blind click-to-move may learn from and replan around
@@ -607,6 +607,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			_resolve_confirmation()
 			get_viewport().set_input_as_handled()
 			return
+		if event.is_action_pressed(&"interact_target"):
+			# Pressing the target key again toggles its panel closed
+			# instead of dismissing below and reopening it.
+			_dismiss_confirmation()
+			get_viewport().set_input_as_handled()
+			return
 		var keep_interaction_open: bool = (
 				_confirmation_kind == ConfirmationKind.INTERACTION
 				and event.is_action_pressed(&"toggle_inventory"))
@@ -680,7 +686,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_request_equip(current_player_entity, item)
 		get_viewport().set_input_as_handled()
 		return
-	
+	# The keyboard equivalent of right-clicking something: open the
+	# Action panel of the faced (or stood-on) door/wall without moving.
+	# This is how a phasing player reaches those options, since bumping
+	# through no longer prompts for them.
+	if event.is_action_pressed(&"interact_target"):
+		_open_target_interaction_panel()
+		get_viewport().set_input_as_handled()
+		return
+
 	var move_action: StringName = _action_for_event(event)
 	if move_action == &"":
 		return
@@ -1039,6 +1053,27 @@ func _open_self_action_panel() -> void:
 	hud.show_choices(current_player_entity.get_display_name(), choices)
 
 
+## Opens the Action panel for what the current player faces (or stands
+## on): the keyboard/controller equivalent of right-clicking it, forced
+## through the same prompt resolution a bump uses. This is how a
+## phasing player reaches door/wall options, since bumping through
+## phasable elements no longer prompts for them. Costs nothing; no
+## promptable target means nothing happens.
+func _open_target_interaction_panel() -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board or aim_controller.is_active()):
+		return
+	_cancel_held_move()
+	var actor: Entity = current_player_entity
+	var origin: Vector2i = board.get_origin(actor)
+	var facing_tile: Vector2i = origin + Helper.direction_from_facing(actor.facing)
+	for tile: Vector2i in [facing_tile, origin]:
+		if turn_manager.actions.prompt_interaction_at(actor, tile, true):
+			return
+
+
 ## Opens the Action panel for the structure terrain on [param tile] (a
 ## wall tile, say): Break when the terrain is breakable and the player
 ## stands next to it, and Info always. Resolved under
@@ -1241,6 +1276,11 @@ func _process_path_move(delta: float) -> void:
 	var next_origin: Vector2i = from_origin + direction
 	var allow_interaction_prompts: bool = (
 			next_origin == _path_move_destination)
+	# A right-click approach deliberately interrupts with the target's
+	# panel; ordinary travel (including into a phasable door/wall for a
+	# phasing mover) must not.
+	var force_interaction_prompts: bool = (
+			_path_move_kind == PathMoveKind.INTERACTION)
 	# At reach (but not adjacent) the finishing action is a deliberate
 	# reach strike at the target, not a bump step toward it.
 	var reach_strike_attempted: bool = false
@@ -1255,7 +1295,7 @@ func _process_path_move(delta: float) -> void:
 	if not reach_strike_attempted:
 		turn_manager.actions.bump(
 				actor, direction, false, allow_interaction_prompts,
-				_path_move_kind == PathMoveKind.INTERACTION)
+				force_interaction_prompts, force_interaction_prompts)
 	if hud.has_confirmation():
 		_cancel_path_move()
 		return

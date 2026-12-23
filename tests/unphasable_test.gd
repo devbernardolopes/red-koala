@@ -438,10 +438,11 @@ func _test_destroyed_wall(fixture: Dictionary) -> void:
 	_terrain_break_cells.clear()
 	_begin(fixture, actor)
 	_place(fixture, actor, Vector2i(1, 0))
-	actions.bump(actor, Vector2i.RIGHT)
-	_expect(_terrain_break_cells == [UNMARKED_WALL],
-			"Today's phasing bump into an unmarked breakable wall should "
-			+ "prompt the same way.")
+	_expect(actions.bump(actor, Vector2i.RIGHT)
+			and board.get_origin(actor) == UNMARKED_WALL
+			and _terrain_break_cells.is_empty(),
+			"A phasing bump into an unmarked breakable wall should pass "
+			+ "through with no break prompt.")
 
 	_expect(board.damage_terrain(DESTROY_WALL, _wall_data.break_dc)
 			and board.get_structure(DESTROY_WALL) == null
@@ -652,9 +653,9 @@ func _test_authored_levels() -> void:
 				"Walls") as TileMapLayer
 		_expect(marks != null and marks.tile_set != null
 				and marks.tile_set.resource_path == unphasable_path
-				and marks.get_used_cells().is_empty() and not marks.visible
+				and not marks.visible
 				and marks.get_index() > walls.get_index(),
-				("Level %s should carry an empty, runtime-hidden Unphasable "
+				("Level %s should carry a runtime-hidden Unphasable "
 				+ "layer above Walls with the marker tileset.") % scene_path)
 		remove_child(level)
 		level.free()

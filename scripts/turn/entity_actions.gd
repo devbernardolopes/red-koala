@@ -3134,6 +3134,66 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 	killer.gain_xp(reward)
 
 
+## Opens the interaction/break prompt for whatever stands on
+## [param target_tile] for a playable [param entity]: an element's
+## interaction choices, a locked element's unlock/locked prompt, a
+## breakable element's break prompt, or a breakable terrain's break
+## prompt, in that order. Returns whether the attempt was consumed (a
+## panel opened, or a locked element refused), so callers stop instead
+## of moving. [param allow_walkable_interaction_prompts] also prompts
+## for walkable elements, as the deliberate right-click approach does.
+## Callers decide eligibility: [method bump] only calls this for prompt-
+## allowing steps that would not pass through, and the keyboard
+## interact-target handler forces it.
+func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
+		allow_walkable_interaction_prompts: bool = false) -> bool:
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board or not entity.is_playable:
+		return false
+	for element: Base in resolved_board.get_elements_at(target_tile):
+		if element is Door:
+			var door: Door = element as Door
+			if door.is_concealed_by_wall() or door.is_broken():
+				continue
+		var can_prompt_for_element: bool = (
+				not element.walkable or allow_walkable_interaction_prompts)
+		if can_prompt_for_element:
+			var choices: Array[Dictionary] = element.get_interaction_choices(entity)
+			if not choices.is_empty():
+				interaction_choices_requested.emit(entity, element, choices)
+				if universe:
+					universe._cancel_held_move()
+				return true
+		if element.is_locked() and can_prompt_for_element:
+			if element.has_equipped_key_for_lock(entity):
+				lock_confirmation_requested.emit(entity, element)
+				if universe:
+					universe._cancel_held_move()
+			else:
+				Journal.locked(element, entity)
+				if element.is_breakable():
+					break_confirmation_requested.emit(entity, element)
+					if universe:
+						universe._cancel_held_move()
+			return true
+		if element.is_breakable() and can_prompt_for_element:
+			break_confirmation_requested.emit(entity, element)
+			if universe:
+				universe._cancel_held_move()
+			return true
+	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+	if breakable_terrain and breakable_terrain.breakable:
+		# A blind bump still learns the wall by touch before the prompt,
+		# like every other refused step into it.
+		last_move_learned_blocker = _remember_touched_blockers_for_blind(
+				entity, target_tile)
+		terrain_break_confirmation_requested.emit(entity, target_tile)
+		if universe:
+			universe._cancel_held_move()
+		return true
+	return false
+
+
 ## Player-facing movement: bump into a visible living hostile to attack it,
 ## otherwise walk (or push) like [method move]. Neutral and friendly entities
 ## never trigger an attack without confirmation. Bumping an entity that
@@ -3142,7 +3202,8 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 func bump(entity: Entity, direction: Vector2i,
 		allow_hazard: bool = false,
 		allow_interaction_prompts: bool = true,
-		allow_walkable_interaction_prompts: bool = false) -> bool:
+		allow_walkable_interaction_prompts: bool = false,
+		force_interaction_prompts: bool = false) -> bool:
 	if not _can_act(entity):
 		return false
 	var resolved_board: Board = _board_for(entity)
@@ -3196,49 +3257,18 @@ func bump(entity: Entity, direction: Vector2i,
 		if universe:
 			universe._dispel_fog_of_war()
 		return false
-	for element: Base in resolved_board.get_elements_at(target_tile):
-		if element is Door:
-			var door: Door = element as Door
-			if door.is_concealed_by_wall() or door.is_broken():
-				continue
-		var can_prompt_for_element: bool = (
-				entity.is_playable
-				and allow_interaction_prompts
-				and (not element.walkable or allow_walkable_interaction_prompts))
-		if can_prompt_for_element:
-			var choices: Array[Dictionary] = element.get_interaction_choices(entity)
-			if not choices.is_empty():
-				interaction_choices_requested.emit(entity, element, choices)
-				if universe:
-					universe._cancel_held_move()
-				return false
-		if element.is_locked() and can_prompt_for_element:
-			if element.has_equipped_key_for_lock(entity):
-				lock_confirmation_requested.emit(entity, element)
-				if universe:
-					universe._cancel_held_move()
-			else:
-				Journal.locked(element, entity)
-				if element.is_breakable():
-					break_confirmation_requested.emit(entity, element)
-					if universe:
-						universe._cancel_held_move()
-			return false
-		if element.is_breakable() and can_prompt_for_element:
-			break_confirmation_requested.emit(entity, element)
-			if universe:
-				universe._cancel_held_move()
-			return false
-	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
-	if (entity.is_playable and allow_interaction_prompts
-			and breakable_terrain and breakable_terrain.breakable):
-		# A blind bump still learns the wall by touch before the prompt,
-		# like every other refused step into it.
-		last_move_learned_blocker = _remember_touched_blockers_for_blind(
-				entity, target_tile)
-		terrain_break_confirmation_requested.emit(entity, target_tile)
-		if universe:
-			universe._cancel_held_move()
+	# A phasing step passes through phasable elements and terrain, so it
+	# must not stop to prompt for them (the deliberate right-click
+	# approach forces the prompt instead). On an unphasable cell the
+	# mover walks, and prompts behave as for any walking bump.
+	var phasing_passthrough: bool = (
+			not force_interaction_prompts
+			and resolved_board.resolve_move_mode(
+					target_tile, entity.get_move_mode())
+				== Helper.MoveMode.PHASE)
+	if (allow_interaction_prompts and not phasing_passthrough
+			and prompt_interaction_at(
+					entity, target_tile, allow_walkable_interaction_prompts)):
 		return false
 	if (entity.is_playable and not allow_hazard
 			and not _is_standing_on_harmful_terrain(entity, resolved_board)):

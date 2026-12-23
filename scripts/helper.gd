@@ -234,6 +234,28 @@ static func facing_from_direction(direction: Vector2i) -> Facing:
 			return Facing.NORTH_WEST
 
 
+## The step direction for a [enum Facing], inverse of
+## [method facing_from_direction].
+static func direction_from_facing(facing: Facing) -> Vector2i:
+	match facing:
+		Facing.NORTH:
+			return Vector2i.UP
+		Facing.NORTH_EAST:
+			return Vector2i(1, -1)
+		Facing.EAST:
+			return Vector2i.RIGHT
+		Facing.SOUTH_EAST:
+			return Vector2i(1, 1)
+		Facing.SOUTH:
+			return Vector2i.DOWN
+		Facing.SOUTH_WEST:
+			return Vector2i(-1, 1)
+		Facing.WEST:
+			return Vector2i.LEFT
+		_:
+			return Vector2i(-1, -1)
+
+
 static func has_property(target: Node, property: String) -> bool:
 	if not target:
 		return false
