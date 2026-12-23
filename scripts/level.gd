@@ -15,6 +15,10 @@ var projectiles_node: Node2D = null
 var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
+## Editor-only marker layer: painted cells are unphasable (see
+## [method Board.resolve_move_mode]). Visible while editing, hidden in
+## game, and never part of terrain loading, repainting or bounds.
+var unphasable_node: TileMapLayer = null
 var _elements_loaded: bool = false
 var _loading_terrain: bool = false
 
@@ -45,6 +49,9 @@ func ensure_references() -> void:
 	crates_node = get_node_or_null("Crates") as Node2D
 	entities_node = get_node_or_null("Entities") as Node2D
 	walls_node = get_node_or_null("Walls") as TileMapLayer
+	unphasable_node = get_node_or_null("Unphasable") as TileMapLayer
+	if unphasable_node and not Engine.is_editor_hint():
+		unphasable_node.visible = false
 
 
 ## Lazily creates the node wand projectiles fly under. As a child of the
@@ -216,6 +223,11 @@ func load_terrain() -> void:
 			push_warning(
 					"Structure %s at %s in level %s has no ground under it."
 					% [board.get_structure(cell).id, cell, name])
+	# Unphasable marks are read separately from the marker layer, which
+	# otherwise stays out of terrain loading, repainting and bounds.
+	if unphasable_node:
+		for cell: Vector2i in unphasable_node.get_used_cells():
+			board.set_unphasable(cell, true)
 	_loading_terrain = false
 	sync_terrain_view()
 

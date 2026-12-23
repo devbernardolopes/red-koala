@@ -359,7 +359,7 @@ func move(entity: Entity, direction: Vector2i) -> bool:
 				if _hole_escape_failed(entity):
 					return true
 				return _push(entity, element, dir, move_to)
-			if mode != Helper.MoveMode.PHASE:
+			if resolved_board.resolve_move_mode(move_to, mode) != Helper.MoveMode.PHASE:
 				last_move_learned_blocker = (
 						_remember_touched_blockers_for_blind(entity, move_to))
 				return false
@@ -771,7 +771,7 @@ func _can_confused_step(entity: Entity, resolved_board: Board,
 			if element.pushable:
 				return not _is_push_blocked(
 						resolved_board, element, dir, move_to)
-			if mode != Helper.MoveMode.PHASE:
+			if resolved_board.resolve_move_mode(move_to, mode) != Helper.MoveMode.PHASE:
 				return false
 			break
 	return resolved_board.can_occupy(entity, move_to, mode)

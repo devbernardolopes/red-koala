@@ -37,6 +37,9 @@ var _bounds: Rect2i = Rect2i()
 var _has_bounds: bool = false
 var _terrain_ground: Dictionary[Vector2i, TerrainData] = {}
 var _terrain_structure: Dictionary[Vector2i, TerrainData] = {}
+## Cells painted as unphasable in the level editor: a phasing mover is
+## treated as walking there. Marks never grow the board bounds.
+var _unphasable_cells: Dictionary[Vector2i, bool] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
 var _default_path_options: PathOptions = null
 
@@ -229,6 +232,30 @@ func get_structure(cell: Vector2i) -> TerrainData:
 	return _terrain_structure.get(cell) as TerrainData
 
 
+## Marks or unmarks [param cell] as unphasable (see [Level] loading):
+## whether a phasing mover may pass through it. Marks have no other
+## effect and do not grow the board bounds.
+func set_unphasable(cell: Vector2i, marked: bool = true) -> void:
+	if marked:
+		_unphasable_cells[cell] = true
+	else:
+		_unphasable_cells.erase(cell)
+
+
+## Whether [param cell] is marked unphasable.
+func is_unphasable(cell: Vector2i) -> bool:
+	return _unphasable_cells.has(cell)
+
+
+## The move mode that applies on [param cell]: phasing degrades to
+## walking on a marked cell, so whatever blocks a walking entity there
+## also blocks a phasing one. Every other mode is unchanged.
+func resolve_move_mode(cell: Vector2i, mode: Helper.MoveMode) -> Helper.MoveMode:
+	if mode == Helper.MoveMode.PHASE and _unphasable_cells.has(cell):
+		return Helper.MoveMode.WALK
+	return mode
+
+
 func get_terrain_damage(cell: Vector2i) -> int:
 	return _terrain_damage.get(cell, 0)
 
@@ -285,8 +312,9 @@ func get_bounds() -> Rect2i:
 func is_tile_blocked(tile: Vector2i, mover: Base = null,
 		mode: Helper.MoveMode = Helper.MoveMode.WALK,
 		ignored_entity_ids: Dictionary[int, bool] = {}) -> bool:
+	var effective_mode: Helper.MoveMode = resolve_move_mode(tile, mode)
 	var terrain: TerrainData = get_terrain(tile)
-	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
+	if terrain and not terrain.walkable and effective_mode != Helper.MoveMode.PHASE:
 		return true
 	for element: Base in _get_cell(tile):
 		if element == mover:
@@ -297,8 +325,9 @@ func is_tile_blocked(tile: Vector2i, mover: Base = null,
 			continue
 		# Phasing passes through terrain (walls, closed doors) but it cannot
 		# share a tile with another entity, unless that entity is walkable.
-		# It still has to deal with pushable elements (crates).
-		if mode == Helper.MoveMode.PHASE:
+		# It still has to deal with pushable elements (crates). On an
+		# unphasable cell the mover walks instead (see [method resolve_move_mode]).
+		if effective_mode == Helper.MoveMode.PHASE:
 			if element is Entity:
 				return true
 			if not element.pushable:

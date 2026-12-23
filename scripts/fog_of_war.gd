@@ -480,8 +480,11 @@ func _remember_blockers(tile: Vector2i) -> void:
 
 
 func _is_tile_blocked_for_memory(tile: Vector2i, mode: Helper.MoveMode) -> bool:
+	# The board owns the unphasable rule, so remembered tiles route a
+	# phasing mover around marked walls exactly like visible ones.
+	var effective_mode: Helper.MoveMode = _board.resolve_move_mode(tile, mode)
 	var terrain: TerrainData = _board.get_terrain(tile)
-	if terrain and not terrain.walkable and mode != Helper.MoveMode.PHASE:
+	if terrain and not terrain.walkable and effective_mode != Helper.MoveMode.PHASE:
 		return true
 	for element: Base in _board.get_elements_at(tile):
 		if element.walkable:
@@ -493,7 +496,7 @@ func _is_tile_blocked_for_memory(tile: Vector2i, mode: Helper.MoveMode) -> bool:
 		# permanently for a blind mover that never re-lights the tile.
 		if element is Entity:
 			continue
-		if mode == Helper.MoveMode.PHASE and not element.pushable:
+		if effective_mode == Helper.MoveMode.PHASE and not element.pushable:
 			continue
 		return true
 	return false
