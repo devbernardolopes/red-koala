@@ -128,6 +128,45 @@ func _run() -> void:
 			Journal.entries.has("Nothing happened."),
 			"Fully blocked potion should report that nothing happened.")
 
+	# Right-click entry lookup: the Properties row carries its property
+	# and formatted sources; the Skills row carries its skill data.
+	panel.set_current_tab(2)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var quickness_center: Vector2 = Vector2(-9999, -9999)
+	for child: Node in panel._properties.get_children():
+		var label: Label = child as Label
+		if label and label.text.begins_with("Quickness"):
+			quickness_center = label.get_global_rect().get_center()
+	var property_entry: Dictionary = panel.entry_at(quickness_center)
+	var property_sources: String = ", ".join(
+			property_entry.get("sources", []) as PackedStringArray)
+	_expect(String(property_entry.get("kind", "")) == "property"
+			and property_entry.get("property") == quickness
+			and property_sources.contains("Ring of Speed")
+			and property_sources.contains("3 turns"),
+			"A Properties row should resolve to its property and sources.")
+	panel.set_current_tab(1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var apple_center: Vector2 = Vector2(-9999, -9999)
+	var apple_skill: SkillData = null
+	for child: Node in panel._skills.get_children():
+		var row: Control = child as Control
+		if row and row.has_meta("skill_data"):
+			var row_skill: SkillData = row.get_meta("skill_data") as SkillData
+			if row_skill and row_skill.name == "Apple":
+				apple_skill = row_skill
+				apple_center = row.get_global_rect().get_center()
+	var skill_entry: Dictionary = panel.entry_at(apple_center)
+	_expect(String(skill_entry.get("kind", "")) == "skill"
+			and skill_entry.get("skill") == apple_skill,
+			"A Skills row should resolve to its skill data.")
+	panel.set_current_tab(0)
+	await get_tree().process_frame
+	_expect(panel.entry_at(panel.get_global_rect().get_center()).is_empty(),
+			"The Stats tab should have no right-click entries.")
+
 	panel.free()
 	equipment_item.free()
 	entity.free()

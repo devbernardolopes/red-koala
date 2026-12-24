@@ -19,6 +19,10 @@ signal inventory_item_activated(item: Item, button_index: int)
 signal spell_activated(spell: SpellData)
 signal ground_items_activated(items: Array[Item])
 signal item_menu_requested(items: Array[Item], source: StringName)
+signal spell_menu_requested(spell: SpellData)
+## A right-clicked Character Skills/Properties entry, as produced by
+## [method HudCharacterPanel.entry_at].
+signal character_entry_info_requested(entry: Dictionary)
 signal choice_activated(choice: Variant)
 ## Emitted when an outside click dismisses the info panel, so the world
 ## can suppress the second press of that click's double-click.
@@ -297,6 +301,12 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 						and hud_panel == ground_panel):
 					item_menu_requested.emit(
 							_get_row_items(hud_panel, row_index), &"ground")
+				elif (button_index == MOUSE_BUTTON_RIGHT
+						and hud_panel == grimoire_panel):
+					var menu_spell: SpellData = (
+							hud_panel.get_selected_meta() as SpellData)
+					if menu_spell:
+						spell_menu_requested.emit(menu_spell)
 			return true
 		var character: HudCharacterPanel = panel as HudCharacterPanel
 		if not character.contains_position(position):
@@ -305,6 +315,10 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 			var tab_index: int = character.tab_index_at(position)
 			if tab_index >= 0:
 				character.set_current_tab(tab_index)
+		elif button_index == MOUSE_BUTTON_RIGHT:
+			var entry: Dictionary = character.entry_at(position)
+			if not entry.is_empty():
+				character_entry_info_requested.emit(entry)
 		return true
 	return false
 
@@ -652,6 +666,31 @@ func show_sign_info(_sign: Sign) -> void:
 	if not is_instance_valid(_sign):
 		return
 	show_info_data(SignInfoBuilder.build(_sign))
+
+
+## Opens the modal for [param spell], describing the effect [param viewer]
+## would cast (see [SpellInfoBuilder]).
+func show_spell_info(spell: SpellData, viewer: Entity = null) -> void:
+	if not spell:
+		return
+	show_info_data(SpellInfoBuilder.build(spell, viewer))
+
+
+## Opens the modal for [param skill], with [param viewer]'s level and
+## tier in it when given (see [SkillInfoBuilder]).
+func show_skill_info(skill: SkillData, viewer: Entity = null) -> void:
+	if not skill:
+		return
+	show_info_data(SkillInfoBuilder.build(skill, viewer))
+
+
+## Opens the modal for [param property], repeating its preformatted
+## [param source_labels] when given (see [PropertyInfoBuilder]).
+func show_property_info(property: PropertyData,
+		source_labels: Array = []) -> void:
+	if not property:
+		return
+	show_info_data(PropertyInfoBuilder.build(property, source_labels))
 
 
 func close_info_panel() -> void:

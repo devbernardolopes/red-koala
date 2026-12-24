@@ -80,6 +80,7 @@ enum ConfirmationKind {
 	JUMP_HAZARD,
 	TERRAIN_ACTION,
 	OBJECT_ACTION,
+	SPELL_ACTION,
 }
 
 enum PathMoveKind {
@@ -342,6 +343,9 @@ func _ready() -> void:
 	hud.spell_activated.connect(aim_controller.start_spell)
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.item_menu_requested.connect(_on_item_menu_requested)
+	hud.spell_menu_requested.connect(_on_spell_menu_requested)
+	hud.character_entry_info_requested.connect(
+			_on_character_entry_info_requested)
 	hud.choice_activated.connect(_on_choice_activated)
 	hud.outside_right_double_click.connect(_on_outside_right_double_click)
 	hud.info_dismissed_by_click.connect(_on_info_dismissed_by_click)
@@ -2013,9 +2017,10 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != equip_actor):
 			return
-	# A dimmed self-action row refuses without closing the panel or
-	# spending the turn: floating label plus journal line only.
-	if kind == ConfirmationKind.SELF_ACTION and choice is StringName:
+	# A dimmed self-action or spell-action row refuses without closing
+	# the panel or spending the turn: floating label plus journal line only.
+	if (kind == ConfirmationKind.SELF_ACTION
+			or kind == ConfirmationKind.SPELL_ACTION) and choice is StringName:
 		var self_actor: Entity = payload.get("entity") as Entity
 		var self_choices: Array = payload.get("choices", [])
 		for row_value: Variant in self_choices:
@@ -2048,6 +2053,15 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 						or not turn_manager.is_player_turn()
 						or turn_manager.get_current_actor() != item_actor)):
 			return
+	if kind == ConfirmationKind.SPELL_ACTION:
+		var spell_actor: Entity = payload.get("entity") as Entity
+		var choosing_spell_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_spell_info
+				and (not is_instance_valid(spell_actor) or not turn_manager
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != spell_actor)):
+			return
 	if kind == ConfirmationKind.TERRAIN_ACTION:
 		var terrain_actor: Entity = payload.get("entity") as Entity
 		var choosing_terrain_info: bool = (
@@ -2079,6 +2093,16 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		_dismiss_confirmation()
 		if info_representative:
 			_open_item_info(info_representative, info_items)
+		return
+	# Spell Info is free like item Info: it only dismisses the menu and
+	# opens the modal for the spell.
+	if (kind == ConfirmationKind.SPELL_ACTION
+			and choice is StringName and StringName(choice) == &"info"):
+		var spell_info_spell: SpellData = payload.get("spell") as SpellData
+		var spell_info_actor: Entity = payload.get("entity") as Entity
+		_dismiss_confirmation()
+		if spell_info_spell:
+			_open_spell_info(spell_info_spell, spell_info_actor)
 		return
 	# Terrain Info is free like item Info: it only dismisses the menu and
 	# opens the modal for the structure still standing on the cell.
@@ -2115,6 +2139,19 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				_open_sign_info(read_sign)
 		return
 	_dismiss_confirmation()
+	if kind == ConfirmationKind.SPELL_ACTION:
+		if not choice is StringName:
+			return
+		if StringName(choice) == &"cancel":
+			return
+		var spell_action_spell: SpellData = payload.get("spell") as SpellData
+		var spell_action_actor: Entity = payload.get("entity") as Entity
+		if (not spell_action_spell or not is_instance_valid(spell_action_actor)
+				or not aim_controller):
+			return
+		if StringName(choice) == &"cast":
+			aim_controller.start_spell(spell_action_spell)
+		return
 	if kind == ConfirmationKind.TERRAIN_ACTION:
 		if not choice is StringName:
 			return
@@ -2232,6 +2269,10 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				var throw_source: StringName = payload.get("source", &"inventory")
 				aim_controller.start_throw(
 						item_entity, representative, throw_source)
+			&"zap":
+				if representative is Wand and aim_controller:
+					aim_controller.start_wand(
+							item_entity, representative as Wand)
 		return
 	if kind == ConfirmationKind.SCROLL_TARGET:
 		if not choice is StringName:
@@ -2646,6 +2687,46 @@ func _on_item_menu_requested(items: Array[Item], source: StringName) -> void:
 	hud.show_choices(representative.get_panel_name(), choices)
 
 
+## Opens the Action panel for a right-clicked Grimoire row: Cast (dimmed
+## with a NO MANA refusal while the spell is unaffordable, like the
+## self-action panel's dimmed rows) and Info. Cast enters the same aim
+## session as double-clicking the row; Info is free and resolves without
+## a turn check (see [method _resolve_confirmation]).
+func _on_spell_menu_requested(spell: SpellData) -> void:
+	_cancel_held_move()
+	if (not spell or not is_instance_valid(current_player_entity)
+			or not hud or not turn_manager
+			or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	var can_afford: bool = Spells.can_afford(spell, current_player_entity)
+	var cast_row: Dictionary = {
+		"text": "Cast", "meta": &"cast", "dim": not can_afford}
+	if not can_afford:
+		cast_row["refusal"] = "NO MANA"
+	var choices: Array[Dictionary] = [
+		cast_row,
+		{"text": "Info", "meta": &"info", "dim": false},
+	]
+	_confirmation_kind = ConfirmationKind.SPELL_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"spell": spell,
+		"choices": choices,
+	}
+	hud.show_choices(_spell_panel_name(spell), choices)
+
+
+## Display name of [param spell] for panel titles, matching the
+## Grimoire rows (see Hud.set_grimoire).
+func _spell_panel_name(spell: SpellData) -> String:
+	if not spell:
+		return "Spell"
+	if not spell.name.is_empty():
+		return spell.name
+	return String(spell.id).replace("_", " ").capitalize()
+
+
 func _on_choice_activated(choice: Variant) -> void:
 	_resolve_confirmation(choice)
 
@@ -2688,6 +2769,45 @@ func _open_item_info(representative: Item, items: Array[Item]) -> void:
 	if hud:
 		hud.show_item_info(
 				representative, HudItemRows.total_quantity(items))
+
+
+## Opens the info modal for [param spell] as [param viewer] would cast
+## it. Cancels any held move or click-to-move and leaves aim mode, and
+## spends no turn.
+func _open_spell_info(spell: SpellData, viewer: Entity = null) -> void:
+	_cancel_held_move()
+	if aim_controller:
+		aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if hud:
+		hud.show_spell_info(spell, viewer)
+
+
+## Opens the info modal for a right-clicked Character Skills or
+## Properties entry (see [method HudCharacterPanel.entry_at]). Cancels
+## any held move or click-to-move and leaves aim mode, and spends no
+## turn, whichever entity the sheet is showing.
+func _on_character_entry_info_requested(entry: Dictionary) -> void:
+	_cancel_held_move()
+	if aim_controller:
+		aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if not hud:
+		return
+	match String(entry.get("kind", "")):
+		"skill":
+			var info_skill: SkillData = entry.get("skill") as SkillData
+			if info_skill:
+				hud.show_skill_info(
+						info_skill, entry.get("entity") as Entity)
+		"property":
+			var info_property: PropertyData = (
+					entry.get("property") as PropertyData)
+			if info_property:
+				hud.show_property_info(
+						info_property, entry.get("sources", []))
 
 
 ## Opens the info modal for the structure standing on [param cell],

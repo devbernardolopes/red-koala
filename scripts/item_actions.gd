@@ -33,6 +33,11 @@ static func get_choices(_entity: Entity, item: Item,
 			result.append(_choice("Throw", &"throw"))
 		Source.INVENTORY:
 			if item.is_equipped:
+				# An equipped wand can be zapped right away, charges or
+				# not: the action layer reveals an empty wand's count
+				# when the choice is picked (see EntityActions.zap_wand).
+				if item is Wand:
+					result.append(_choice("Zap", &"zap"))
 				result.append(_choice("Unequip", &"unequip"))
 			else:
 				if _has_equip_slot(item):

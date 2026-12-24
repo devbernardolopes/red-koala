@@ -144,25 +144,48 @@ func start_ranged() -> void:
 			return
 		Journal.add("There is nothing to shoot, throw or zap.")
 		return
-	var kind: Kind = Kind.RANGED
-	var source: MagicSource = null
 	if wand != null:
-		var effect: MysticEffectData = Wands.get_effect(wand)
-		if effect == null:
-			Journal.nothing_happened(actor)
-			push_warning("Wand %s has no effect for its mystic modifier"
-					% wand.get_display_name())
-			return
-		source = MagicSource.from_wand(wand, effect)
-		if (effect.get_target_kind() == Helper.SpellTarget.AREA
-				and wand.has_charges()):
-			kind = Kind.MAGIC_AREA
-		elif (not wand.has_charges()
-				or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
-			# SELF and empty wands confirm on the caster's tile only.
-			kind = Kind.MAGIC_CONFIRM
-		else:
-			kind = Kind.MAGIC_DIRECTION
+		_begin_wand_session(actor, wand)
+		return
+	_begin_session(actor, Kind.RANGED, null)
+
+
+## Starts aiming one specific equipped [param wand] for [param entity],
+## as the inventory Action menu's Zap choice does. Unlike
+## [method start_ranged] the wand is never re-resolved, so zapping the
+## right-clicked wand works even alongside a bow loadout or other wands.
+func start_wand(entity: Entity, wand: Wand) -> void:
+	if _active:
+		return
+	if not _universe or not _universe.can_start_aim():
+		return
+	if (not is_instance_valid(entity) or not is_instance_valid(wand)
+			or entity != _universe.current_player_entity
+			or not Wands.get_equipped_wands(entity).has(wand)):
+		return
+	_begin_wand_session(entity, wand)
+
+
+## Begins the aim session for [param wand] wielded by [param actor]:
+## area effects with charges aim a blast centre, DIRECTION effects aim
+## a direction, and everything else (SELF and empty wands) confirms on
+## the caster's tile only.
+func _begin_wand_session(actor: Entity, wand: Wand) -> void:
+	var effect: MysticEffectData = Wands.get_effect(wand)
+	if effect == null:
+		Journal.nothing_happened(actor)
+		push_warning("Wand %s has no effect for its mystic modifier"
+				% wand.get_display_name())
+		return
+	var source: MagicSource = MagicSource.from_wand(wand, effect)
+	var kind: Kind = Kind.MAGIC_DIRECTION
+	if (effect.get_target_kind() == Helper.SpellTarget.AREA
+			and wand.has_charges()):
+		kind = Kind.MAGIC_AREA
+	elif (not wand.has_charges()
+			or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
+		# SELF and empty wands confirm on the caster's tile only.
+		kind = Kind.MAGIC_CONFIRM
 	_begin_session(actor, kind, source)
 
 

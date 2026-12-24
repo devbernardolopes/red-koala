@@ -144,8 +144,16 @@ func _test_item_menu() -> void:
 	var ring: Item = _make_item(ring_data)
 	var gold_a: Item = _make_item(gold_data)
 	var gold_b: Item = _make_item(gold_data)
+	# Directional (not area) so entering aim needs no mouse preview.
+	var lightning_data: WandData = load(
+			"res://resources/items/wands/wand_of_lighting.tres") as WandData
+	var equipped_wand: Wand = Wand.new()
+	equipped_wand.data = lightning_data
+	equipped_wand.charges = 3
+	equipped_wand.is_equipped = true
+	actor.equipment[main_hand] = [equipped_wand]
 	actor.inventory = [flask_full, book, scroll, sword, ring, gold_a,
-		equipped_sword]
+		equipped_sword, equipped_wand]
 
 	_expect(flask_full.liquid_amount == 100,
 			"A flask filled from authored potion data should be full.")
@@ -165,6 +173,19 @@ func _test_item_menu() -> void:
 	universe.hud = hud
 	universe.turn_manager = turn_manager
 	universe.current_player_entity = actor
+	# Zap resolution enters an aim session, so wire the controller and a
+	# level/board (Universe.board reads through the active level).
+	var aim: AimController = AimController.new()
+	add_child(aim)
+	aim.setup(universe)
+	universe.aim_controller = aim
+	var level: Level = Level.new()
+	var board: Board = Board.new()
+	board.name = "Board"
+	level.add_child(board)
+	level.board = board
+	add_child(level)
+	universe.active_level = level
 	hud.item_menu_requested.connect(universe._on_item_menu_requested)
 	hud.choice_activated.connect(universe._on_choice_activated)
 
@@ -179,6 +200,8 @@ func _test_item_menu() -> void:
 			equipped_sword, true)
 	_resolve_unequip(universe, hud, turn_manager, actions, actor,
 			equipped_sword, false)
+	_resolve_wand_zap(universe, hud, turn_manager, actions, actor,
+			equipped_wand, aim)
 	_resolve_simple_choice(universe, hud, turn_manager, actions, actor,
 			flask_full, &"drink", [&"drink", &"drop", &"throw", &"info", &"cancel"])
 	_resolve_simple_choice(universe, hud, turn_manager, actions, actor,
@@ -200,6 +223,8 @@ func _test_item_menu() -> void:
 		Journal.speaker = null
 	hud.free()
 	universe.free()
+	aim.free()
+	level.free()
 	turn_manager.free()
 	actions.free()
 	actor.free()
@@ -213,6 +238,7 @@ func _test_item_menu() -> void:
 	ring.free()
 	gold_a.free()
 	gold_b.free()
+	equipped_wand.free()
 	stack_item.free()
 
 
@@ -274,6 +300,31 @@ func _test_choices(actor: Entity, flask_full: GlassFlask,
 				ItemActions.Source.INVENTORY))
 				== [&"equip", &"drop", &"throw", &"info"],
 			"A carried ring should offer Equip, Drop and Info.")
+	var fireball_data: WandData = load(
+			"res://resources/items/wands/wand_of_fireball.tres") as WandData
+	_expect(fireball_data != null, "Wand menu content should load.")
+	if fireball_data:
+		var equipped_wand: Wand = Wand.new()
+		equipped_wand.data = fireball_data
+		equipped_wand.charges = 0
+		equipped_wand.is_equipped = true
+		var carried_wand: Wand = Wand.new()
+		carried_wand.data = fireball_data
+		carried_wand.charges = 3
+		_expect(_metas(ItemActions.get_choices(actor, equipped_wand,
+					ItemActions.Source.INVENTORY))
+					== [&"zap", &"unequip", &"throw", &"info"],
+				"An equipped wand should offer Zap even while empty.")
+		_expect(_metas(ItemActions.get_choices(actor, equipped_wand,
+					ItemActions.Source.GROUND))
+					== [&"take", &"throw", &"info"],
+				"A ground wand should not offer Zap.")
+		_expect(_metas(ItemActions.get_choices(actor, carried_wand,
+					ItemActions.Source.INVENTORY))
+					== [&"equip", &"drop", &"throw", &"info"],
+				"A carried but unequipped wand should not offer Zap.")
+		equipped_wand.free()
+		carried_wand.free()
 
 
 func _resolve_inventory_equip(universe: Universe, hud: Hud,
@@ -314,6 +365,27 @@ func _resolve_unequip(universe: Universe, hud: Hud,
 			and not hud.has_confirmation(),
 			"Unequip should spend a turn only when it acted (succeeds=%s)."
 			% str(succeeds))
+
+
+func _resolve_wand_zap(universe: Universe, hud: Hud,
+		turn_manager: CountingTurnManager, actions: MenuActionRecorder,
+		actor: Entity, wand: Wand, aim: AimController) -> void:
+	_reset_recorder(actions)
+	_begin_turn(turn_manager, actions, actor)
+	_right_click(hud, _row_center(hud.inventory_panel, wand))
+	_expect(hud.has_confirmation()
+			and _panel_metas(hud.action_panel)
+					== [&"zap", &"unequip", &"throw", &"info", &"cancel"],
+			"The equipped wand menu should list Zap first.")
+	var spent_before: int = turn_manager.spent_actions
+	universe._on_choice_activated(&"zap")
+	_expect(aim.is_active()
+			and aim.get_kind() == AimController.Kind.MAGIC_DIRECTION
+			and turn_manager.spent_actions == spent_before
+			and not hud.has_confirmation(),
+			"Choosing Zap should enter the wand's directional aim, "
+			+ "spending nothing yet.")
+	aim.cancel()
 
 
 func _resolve_simple_choice(universe: Universe, hud: Hud,

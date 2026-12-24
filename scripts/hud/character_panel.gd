@@ -160,6 +160,52 @@ func tab_index_at(_position: Vector2) -> int:
 	return tab_bar.get_tab_idx_at_point(tab_position)
 
 
+## The Skills or Properties entry under [param position] on the current
+## tab, for a right-click Info request: {"kind": &"skill", "skill": ...}
+## or {"kind": &"property", "property": ..., "sources": [...]}, each
+## with the sheet's entity under "entity" (null when none). Empty when
+## the panel is collapsed or hidden, the Stats tab is showing, or no
+## entry row contains the point.
+func entry_at(position: Vector2) -> Dictionary:
+	if _collapsed or not visible:
+		return {}
+	var current_tab: int = _tabs.current_tab
+	var container: VBoxContainer = null
+	if current_tab == 1:
+		container = _skills
+	elif current_tab == 2:
+		container = _properties
+	else:
+		return {}
+	var sheet_entity: Entity = _entity if is_instance_valid(_entity) else null
+	for child: Node in container.get_children():
+		if child == _skills_empty or child == _properties_empty:
+			continue
+		var row: Control = child as Control
+		if row == null or not row.get_global_rect().has_point(position):
+			continue
+		if current_tab == 1:
+			if not row.has_meta("skill_data"):
+				return {}
+			return {
+				"kind": &"skill",
+				"skill": row.get_meta("skill_data") as SkillData,
+				"entity": sheet_entity,
+			}
+		if not row.has_meta("property_data"):
+			return {}
+		var sources: Array = []
+		if row.has_meta("property_sources"):
+			sources = row.get_meta("property_sources")
+		return {
+			"kind": &"property",
+			"property": row.get_meta("property_data") as PropertyData,
+			"sources": sources,
+			"entity": sheet_entity,
+		}
+	return {}
+
+
 func set_current_tab(index: int) -> void:
 	if _tabs.get_tab_count() == 0:
 		return
@@ -244,6 +290,8 @@ func _refresh_properties(entity: Entity) -> void:
 			details = " (%s)" % ", ".join(source_details)
 		label.text = _data_name(property) + details
 		label.theme_type_variation = &"HudCharacterProperty"
+		label.set_meta("property_data", property)
+		label.set_meta("property_sources", source_details)
 		_properties.add_child(label)
 
 
@@ -267,12 +315,15 @@ func _refresh_skills(entity: Entity) -> void:
 		var level: int = entity.get_skill_level(skill)
 		var tier: SkillLevelData = SkillProgression.tier_for(level)
 		var tier_name: String = _data_name(tier)
-		_skills.add_child(_make_skill_row(_data_name(skill), level, tier_name))
+		_skills.add_child(_make_skill_row(
+				skill, _data_name(skill), level, tier_name))
 
 
-func _make_skill_row(skill_name: String, level: int, tier_name: String) -> HBoxContainer:
+func _make_skill_row(skill: SkillData, skill_name: String, level: int,
+		tier_name: String) -> HBoxContainer:
 	var row: HBoxContainer = HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_meta("skill_data", skill)
 	var name_label: Label = Label.new()
 	name_label.text = skill_name
 	name_label.theme_type_variation = &"HudCharacterProperty"

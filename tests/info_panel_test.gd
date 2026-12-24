@@ -170,6 +170,9 @@ func _test_info_panel() -> void:
 	universe.turn_manager = turn_manager
 	universe.current_player_entity = actor
 	hud.item_menu_requested.connect(universe._on_item_menu_requested)
+	hud.spell_menu_requested.connect(universe._on_spell_menu_requested)
+	hud.character_entry_info_requested.connect(
+			universe._on_character_entry_info_requested)
 	hud.choice_activated.connect(universe._on_choice_activated)
 	hud.info_dismissed_by_click.connect(universe._on_info_dismissed_by_click)
 
@@ -186,6 +189,8 @@ func _test_info_panel() -> void:
 			hud, universe, turn_manager, actions, actor, sword, gold_stack)
 	await _test_ground_stack_opening(
 			hud, universe, turn_manager, actions, actor, gold_stack, gold_data)
+	await _test_character_and_spell_menus(hud, universe, turn_manager, actions,
+			actor)
 
 	if Journal.speaker == actor:
 		Journal.speaker = null
@@ -344,6 +349,234 @@ func _test_builder_rows(sword: Item, sword_data: WeaponData,
 			and String(flask_rows.get("Material", ""))
 					== flask_data.material.name,
 			"Flask rows should describe the flask container, not its liquid.")
+
+	# Spell rows: the effect the viewer would cast, derived from the
+	# authored spell through the same pick casting uses.
+	var acid_spell: SpellData = load(
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
+	var fireball_spell: SpellData = load(
+			"res://resources/spells/evocation/fireball.tres") as SpellData
+	var evocation_skill: SkillData = load(
+			"res://resources/skills/evocation.tres") as SkillData
+	var reflection_property: PropertyData = load(
+			"res://resources/properties/reflection.tres") as PropertyData
+	var flight_property: PropertyData = load(
+			"res://resources/properties/flight.tres") as PropertyData
+	_expect(acid_spell != null and fireball_spell != null
+			and evocation_skill != null and reflection_property != null
+			and flight_property != null,
+			"Spell, skill and property info content should load.")
+	if (acid_spell and fireball_spell and evocation_skill
+			and reflection_property and flight_property):
+		var acid_effect: SpellSkillLevel = Spells.get_effect(acid_spell, actor)
+		var acid_info: Dictionary = SpellInfoBuilder.build(acid_spell, actor)
+		var acid_rows: Dictionary = _rows_map(acid_info)
+		var expected_amount: String = "%dd%d" % [
+				acid_effect.dice, acid_effect.sides]
+		if acid_effect.bonus > 0:
+			expected_amount += "+%d" % acid_effect.bonus
+		elif acid_effect.bonus < 0:
+			expected_amount += "%d" % acid_effect.bonus
+		var expected_damage_type: DamageData = acid_effect.damage_type
+		if not expected_damage_type:
+			expected_damage_type = acid_spell.damage_type
+		var expected_range: String = (
+				"%d tiles" % acid_effect.min_range
+				if acid_effect.min_range == acid_effect.max_range
+				else "%d-%d tiles" % [
+						acid_effect.min_range, acid_effect.max_range])
+		_expect(String(acid_info.get("title", "")) == acid_spell.name
+				and String(acid_rows.get("School", ""))
+						== acid_spell.school.name
+				and String(acid_rows.get("Mana cost", ""))
+						== "%d MP" % acid_spell.mana_cost
+				and String(acid_rows.get("Casting ability", ""))
+						== String(acid_spell.casting_ability)
+				and String(acid_rows.get("Kind", "")) == "Damage"
+				and String(acid_rows.get("Target", "")) == "Direction"
+				and String(acid_rows.get("Amount", "")) == expected_amount
+				and String(acid_rows.get("Range", "")) == expected_range
+				and String(acid_rows.get("Damage type", ""))
+						== expected_damage_type.name
+				and String(acid_rows.get("Reflectable", "")) == "Yes",
+				"Spell rows should describe the viewer's authored effect.")
+		if acid_effect.damage_element:
+			_expect(String(acid_rows.get("Element", ""))
+					== acid_effect.damage_element.name,
+					"The spell element row should name the effect element.")
+		var fireball_effect: SpellSkillLevel = Spells.get_effect(
+				fireball_spell, actor)
+		var fireball_rows: Dictionary = _rows_map(
+				SpellInfoBuilder.build(fireball_spell, actor))
+		_expect(String(fireball_rows.get("Target", "")) == "Area"
+				and String(fireball_rows.get("Area radius", ""))
+						== "%d tiles" % fireball_effect.area_radius
+				and String(fireball_rows.get("Saving throw", ""))
+						== "%s (DC %d)" % [fireball_effect.save_ability,
+								Combat.spell_save_dc(
+										actor, fireball_spell.casting_ability)]
+				and not fireball_rows.has("Reflectable"),
+				"Area spell rows should show radius, save DC, no reflection.")
+
+		# Skill rows: authored category plus the viewer's level and tier.
+		var skill_value: int = SkillProgression.tier_for(0).value
+		actor.skills[evocation_skill] = skill_value
+		var expected_category: String = "Utility"
+		match evocation_skill.category:
+			Helper.SkillCategory.DEFENSIVE:
+				expected_category = "Defensive"
+			Helper.SkillCategory.OFFENSIVE:
+				expected_category = "Offensive"
+			Helper.SkillCategory.MYSTICAL:
+				expected_category = "Mystical"
+		var skill_rows: Dictionary = _rows_map(
+				SkillInfoBuilder.build(evocation_skill, actor))
+		_expect(String(skill_rows.get("Category", "")) == expected_category
+				and String(skill_rows.get("Level", "")) == str(skill_value)
+				and String(skill_rows.get("Tier", ""))
+						== SkillProgression.tier_for(skill_value).name,
+				"Skill rows should show category, viewer level and tier.")
+
+		# Property rows: description, power bonus when authored, sources.
+		var reflection_info: Dictionary = PropertyInfoBuilder.build(
+				reflection_property, ["Ring of Testing", "3 turns"])
+		var reflection_rows: Dictionary = _rows_map(reflection_info)
+		_expect(String(reflection_info.get("title", ""))
+					== reflection_property.name
+				and String(reflection_rows.get("Description", ""))
+						== reflection_property.description
+				and not reflection_rows.has("Power bonus")
+				and String(reflection_rows.get("Active sources", ""))
+						== "Ring of Testing, 3 turns",
+				"Property rows should show description and active sources.")
+		var flight_rows: Dictionary = _rows_map(
+				PropertyInfoBuilder.build(flight_property))
+		var flight_percent: int = int(
+				round(flight_property.power_bonus * 100.0))
+		var expected_bonus: String = (
+				"+%d%%" % flight_percent
+				if flight_percent >= 0 else "%d%%" % flight_percent)
+		_expect(String(flight_rows.get("Power bonus", "")) == expected_bonus,
+				"A priced property should show its power bonus percent.")
+
+
+## Right-click Info for Character entries (free, no turn needed) and
+## the Grimoire spell menu (dimmed Cast while unaffordable, Cast into
+## aim and Info when chosen).
+func _test_character_and_spell_menus(hud: Hud, universe: InfoTestUniverse,
+		turn_manager: CountingTurnManager, actions: InfoActionRecorder,
+		actor: Entity) -> void:
+	var acid_spell: SpellData = load(
+			"res://resources/spells/evocation/acid_stream.tres") as SpellData
+	var evocation_skill: SkillData = load(
+			"res://resources/skills/evocation.tres") as SkillData
+	var reflection_property: PropertyData = load(
+			"res://resources/properties/reflection.tres") as PropertyData
+	_expect(acid_spell != null and evocation_skill != null
+			and reflection_property != null,
+			"Character/spell menu content should load.")
+	if not acid_spell or not evocation_skill or not reflection_property:
+		return
+	# The bare test universe needs an aim controller and board for Cast.
+	if universe.aim_controller == null:
+		var aim: AimController = AimController.new()
+		universe.add_child(aim)
+		aim.setup(universe)
+		universe.aim_controller = aim
+	if universe.board == null:
+		# Universe.board reads through the active level (see Universe).
+		var level: Level = Level.new()
+		var board: Board = Board.new()
+		board.name = "Board"
+		level.add_child(board)
+		level.board = board
+		universe.add_child(level)
+		universe.active_level = level
+
+	# Character Properties entry: Info opens even during a CPU turn.
+	actor.added_properties = [reflection_property]
+	hud.set_character(actor)
+	hud.character_panel.set_collapsed(false)
+	hud.character_panel.set_current_tab(2)
+	# Another entity holding the turn: Info must still open, proving the
+	# character path has no player-turn check. (State stays PLAYER so
+	# the in-tree turn manager does not try to run a CPU turn.)
+	var other_actor: Entity = Entity.new()
+	turn_manager.current_actor = other_actor
+	await _wait_for_layout()
+	var property_center: Vector2 = _character_row_center(
+			hud.character_panel._properties)
+	_right_click(hud, property_center)
+	_expect(hud.has_info_panel()
+			and hud.info_panel.get_title_text() == reflection_property.name,
+			"Right-clicking a Properties entry should open its Info panel.")
+	hud.close_info_panel()
+	other_actor.free()
+
+	# Character Skills entry: same free Info path.
+	actor.skills[evocation_skill] = SkillProgression.tier_for(0).value
+	hud.set_character(actor)
+	hud.character_panel.set_current_tab(1)
+	await _wait_for_layout()
+	var skill_center: Vector2 = _character_row_center(
+			hud.character_panel._skills)
+	_right_click(hud, skill_center)
+	_expect(hud.has_info_panel()
+			and hud.info_panel.get_title_text() == evocation_skill.name,
+			"Right-clicking a Skills entry should open its Info panel.")
+	hud.close_info_panel()
+
+	# Grimoire menu while unaffordable: Cast dimmed, refusal keeps the
+	# panel open, Info still opens for free.
+	actor.known_spells = [acid_spell]
+	actor.mana_points = acid_spell.mana_cost - 1
+	hud.set_grimoire(actor)
+	hud.grimoire_panel.set_collapsed(false)
+	_begin_turn(turn_manager, actions, actor)
+	await _wait_for_layout()
+	_right_click(hud, _meta_row_center(hud.grimoire_panel, acid_spell))
+	_expect(hud.has_confirmation()
+			and universe._confirmation_kind
+					== Universe.ConfirmationKind.SPELL_ACTION
+			and _panel_metas(hud.action_panel)
+					== [&"cast", &"info", &"cancel"],
+			"Right-clicking a Grimoire row should open Cast/Info/Cancel.")
+	_expect(bool(hud.action_panel.get_rows()[0].get("dim", false)),
+			"Cast should be dimmed while the spell is unaffordable.")
+	universe._on_choice_activated(&"cast")
+	_expect(hud.has_confirmation() and not hud.has_info_panel()
+			and not universe.aim_controller.is_active(),
+			"Choosing dimmed Cast should refuse and keep the panel open.")
+	universe._on_choice_activated(&"info")
+	_expect(not hud.has_confirmation() and hud.has_info_panel()
+			and hud.info_panel.get_title_text() == acid_spell.name,
+			"Choosing Info should open the spell Info panel.")
+	hud.close_info_panel()
+
+	# Affordable now: Cast enters the spell's aim session.
+	actor.mana_points = acid_spell.mana_cost + 50
+	_begin_turn(turn_manager, actions, actor)
+	await _wait_for_layout()
+	_right_click(hud, _meta_row_center(hud.grimoire_panel, acid_spell))
+	_expect(hud.has_confirmation()
+			and not bool(hud.action_panel.get_rows()[0].get("dim", true)),
+			"Cast should be enabled once the spell is affordable.")
+	universe._on_choice_activated(&"cast")
+	_expect(not hud.has_confirmation()
+			and universe.aim_controller.is_active()
+			and universe.aim_controller.get_kind()
+					== AimController.Kind.MAGIC_DIRECTION,
+			"Choosing Cast should enter directional aim for the spell.")
+	universe.aim_controller.cancel()
+
+
+## Centre of the first labelled row in a Character tab container.
+func _character_row_center(container: VBoxContainer) -> Vector2:
+	for child: Node in container.get_children():
+		var row: Control = child as Control
+		if row != null and row.visible and row.get_global_rect().size.y > 0:
+			return row.get_global_rect().get_center()
+	return Vector2(-9999, -9999)
 
 
 func _test_opening(hud: Hud, universe: InfoTestUniverse,
