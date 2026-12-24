@@ -93,9 +93,7 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
 [ext_resource type="Resource" uid="uid://cn80lvj7b2y3t" path="res://resources/classes/test_class.tres" id="91_wvjwn"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="93_55aew"]
-[ext_resource type="Resource" uid="uid://8smvvdpyipw4" path="res://resources/properties/jumping.tres" id="95_7yedq"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
-[ext_resource type="Resource" uid="uid://bcgw5hqe7c4ok" path="res://resources/properties/phasing.tres" id="99_p2rwu"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -505,8 +503,6 @@ ability_adjust = SubResource("Resource_m2qgp")
 level = 8
 fov = 6
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
-added_properties = Array[ExtResource("13_qy4h0")]([ExtResource("20_e5bmj"), ExtResource("95_7yedq"), ExtResource("99_p2rwu")])
-is_phasing = true
 walkable = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
