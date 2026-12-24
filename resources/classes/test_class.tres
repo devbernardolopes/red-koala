@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="6_c1mb1"]
 [ext_resource type="Resource" uid="uid://whgppot0todb" path="res://resources/spells/evocation/magic_missile.tres" id="6_idgtt"]
 [ext_resource type="Resource" uid="uid://bjab4rwtj1ow4" path="res://resources/spells/enchantment/slow.tres" id="7_4i3as"]
+[ext_resource type="Resource" uid="uid://epaferaq4gmb" path="res://resources/properties/reflection.tres" id="7_audsu"]
 [ext_resource type="Script" uid="uid://b5q85cmjkxgc5" path="res://resources/class_data.gd" id="7_rdhru"]
 [ext_resource type="Resource" uid="uid://yw6f5dbngtct" path="res://resources/resistances/fire.tres" id="7_sbx4f"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="8_m7x4t"]
@@ -45,6 +46,11 @@ metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 script = ExtResource("3_f4cyb")
 level = 3
 resistance = ExtResource("7_sbx4f")
+metadata/_custom_type_script = "uid://lh1ytw61wdfy"
+
+[sub_resource type="Resource" id="Resource_ooqmr"]
+script = ExtResource("3_f4cyb")
+property = ExtResource("7_audsu")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 
 [sub_resource type="Resource" id="Resource_tvg26"]
@@ -129,7 +135,7 @@ distribution = Array[ExtResource("1_u32md")]([ExtResource("2_xseih")])
 save_proficiencies = Array[ExtResource("1_u32md")]([ExtResource("save_dex"), ExtResource("2_xseih")])
 hp_progression = SubResource("Resource_tvg26")
 mana_progression = SubResource("Resource_otwg8")
-feats = Array[ExtResource("3_f4cyb")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_s1hl3")])
+feats = Array[ExtResource("3_f4cyb")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_s1hl3"), SubResource("Resource_ooqmr")])
 skills = Array[ExtResource("8_m7x4t")]([SubResource("Resource_ttm3f"), SubResource("Resource_vqu7h"), SubResource("Resource_2fbdv"), SubResource("Resource_m1cnu"), SubResource("Resource_i5y3o"), SubResource("Resource_f4un8"), SubResource("Resource_ko367"), SubResource("Resource_s53rm"), SubResource("Resource_sab7q"), SubResource("Resource_jsf4d")])
 known_spells = Array[ExtResource("5_fn4xk")]([ExtResource("6_idgtt"), ExtResource("7_4i3as"), ExtResource("8_y8siq"), ExtResource("9_vj60s"), ExtResource("10_5mtqt"), ExtResource("11_sbx4f"), ExtResource("12_4ohg4")])
 id = &"test_class"

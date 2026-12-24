@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3 uid="uid://epaferaq4gmb"]
+
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_har1y"]
+[ext_resource type="Texture2D" uid="uid://cnvwfqo0r7i2k" path="res://assets/properties/shield-reflect.svg" id="2_har1y"]
+
+[resource]
+script = ExtResource("1_har1y")
+visual = ExtResource("2_har1y")
+id = &"reflection"
+name = "Reflection"
+description = "Gaze and beam attacks are reflected back at the caster."
+metadata/_custom_type_script = "uid://cwd2d08k5cedt"
