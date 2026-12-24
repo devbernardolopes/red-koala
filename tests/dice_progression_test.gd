@@ -13,6 +13,7 @@ func _run() -> void:
 	_test_catch_up_matches_level_ups()
 	_test_class_wins()
 	_test_null_progressions()
+	_test_natural_regeneration()
 	_test_gain_xp()
 	_test_authored_progressions()
 	_report_and_finish()
@@ -116,6 +117,64 @@ func _test_null_progressions() -> void:
 	entity._level_up()
 	_expect(entity.max_hit_points == 4 and entity.max_mana_points == 0,
 			"Null progressions should keep granting the minimum HP gain only.")
+	entity.free()
+
+
+func _test_natural_regeneration() -> void:
+	# CON 18 (+4) and WIS 8 (-1) give different intervals, so this also
+	# pins mana regeneration to WIS rather than reusing the HP interval.
+	var entity_data: EntityData = _make_kind(
+			_make_progression(50, 0, 0, 0), _make_progression(40, 0, 0, 2),
+			18, 8)
+	var entity: Entity = _make_entity(entity_data, null, 5)
+	var hp_interval: int = Combat.regen_interval(
+			entity.get_ability_modifier(&"CON"))
+	var mana_interval: int = Combat.regen_interval(
+			entity.get_ability_modifier(&"WIS"))
+	var amount: int = Combat.regen_amount(entity.level)
+	_expect(hp_interval != mana_interval,
+			"The regeneration fixture should separate the CON and WIS intervals.")
+	_expect(amount > 0 and entity.max_hit_points > amount
+			and entity.max_mana_points > amount,
+			"The regeneration fixture should leave room below both pools.")
+	entity.hit_points = entity.max_hit_points - amount
+	entity.mana_points = entity.max_mana_points - amount
+	for _tick: int in range(hp_interval - 1):
+		entity.tick_regeneration()
+	_expect(entity.hit_points == entity.max_hit_points - amount
+			and entity.mana_points == entity.max_mana_points - amount,
+			"Neither pool should regenerate before its interval elapses.")
+	entity.tick_regeneration()
+	_expect(entity.hit_points == entity.max_hit_points
+			and entity.hp_regen_progress == 0,
+			"HP should regenerate by the tick amount at the CON interval.")
+	_expect(entity.mana_points == entity.max_mana_points - amount
+			and entity.mana_regen_progress == hp_interval,
+			"Mana should still be accumulating towards the WIS interval.")
+	for _tick: int in range(mana_interval - hp_interval):
+		entity.tick_regeneration()
+	_expect(entity.mana_points == entity.max_mana_points
+			and entity.mana_regen_progress == 0,
+			"Mana should regenerate by the tick amount at the WIS interval.")
+	for _tick: int in range(3):
+		entity.tick_regeneration()
+	_expect(entity.hit_points == entity.max_hit_points
+			and entity.mana_points == entity.max_mana_points
+			and entity.hp_regen_progress == 0
+			and entity.mana_regen_progress == 0,
+			"Full pools should stay full with both counters held at zero.")
+	entity.hit_points = entity.max_hit_points - amount
+	entity.mana_points = entity.max_mana_points - amount
+	entity.hp_regen_progress = 3
+	entity.mana_regen_progress = 4
+	entity.is_phasing = true
+	entity.tick_regeneration()
+	_expect(entity.hit_points == entity.max_hit_points - amount
+			and entity.mana_points == entity.max_mana_points - amount
+			and entity.hp_regen_progress == 3
+			and entity.mana_regen_progress == 4,
+			"Phasing should inhibit regeneration without advancing or "
+			+ "resetting either counter.")
 	entity.free()
 
 
