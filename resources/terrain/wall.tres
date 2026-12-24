@@ -2,8 +2,10 @@
 
 [ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
 [ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="2_1mmbt"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="2_lihur"]
 [ext_resource type="Resource" uid="uid://qqk4jnudnyl0" path="res://resources/terrain/rubble.tres" id="2_rubble"]
 [ext_resource type="Resource" uid="uid://dvgdaww7c0qj2" path="res://resources/materials/rock.tres" id="3_i5l3b"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="3_iryqb"]
 
 [resource]
 script = ExtResource("1_terrain")
@@ -13,7 +15,7 @@ is_structure = true
 tile_source_id = 0
 material = ExtResource("3_i5l3b")
 breakable = true
-max_hp = 30
+max_hp = 300
 broken_into = ExtResource("2_rubble")
 id = &"wall"
 name = "Wall"

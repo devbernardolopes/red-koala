@@ -16,6 +16,7 @@ category = ExtResource("2_6g5am")
 damage_type = ExtResource("3_tjluu")
 damage_dice = 2
 attack_bonus = -2
+reach = 2
 weight = 3.75
 base_monetary_value = 6.0
 essence = 0.05

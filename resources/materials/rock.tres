@@ -1,11 +1,18 @@
 [gd_resource type="Resource" script_class="MaterialData" format=3 uid="uid://dvgdaww7c0qj2"]
 
-[ext_resource type="Script" uid="uid://cagxxxea2d3c8" path="res://resources/damage_data.gd" id="1_23bkg"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="1_d8f8l"]
 [ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="3_w6c5v"]
 
 [resource]
 script = ExtResource("1_d8f8l")
+damage_modifiers = Dictionary[StringName, int]({
+&"bludgeon": 25,
+&"fire": 100,
+&"force": 25,
+&"magical": 100,
+&"pierce": 100,
+&"slash": 100
+})
 id = &"rock"
 name = "Rock"
 metadata/_custom_type_script = "uid://conaxrapxg6n6"

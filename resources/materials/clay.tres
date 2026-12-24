@@ -7,7 +7,9 @@
 script = ExtResource("3_x780b")
 damage_modifiers = Dictionary[StringName, int]({
 &"bludgeon": -100,
+&"fire": 100,
 &"force": -100,
+&"magical": 50,
 &"pierce": 50,
 &"slash": 50
 })
