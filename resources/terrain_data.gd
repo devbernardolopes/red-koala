@@ -38,3 +38,7 @@ extends BaseData
 ## [member broken_into] for kinds with no entry. Trees leave a plain
 ## stump normally and a charred stump when fire destroys them.
 @export var broken_into_by_kind: Dictionary[StringName, TerrainData] = {}
+## Whether a reflectable projectile that stops at this terrain (as the
+## effective terrain of its cell) is reflected back along its incoming
+## line instead of damaging the terrain. See [method Board.is_reflexive_at].
+@export var reflexive: bool = false

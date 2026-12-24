@@ -26,6 +26,7 @@ max_range = 6
 dice = 2
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_34tiv"]
@@ -38,6 +39,7 @@ max_range = 7
 dice = 3
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_7u4aa"]
@@ -50,6 +52,7 @@ max_range = 9
 dice = 4
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_om8n5"]
@@ -62,6 +65,7 @@ max_range = 11
 dice = 5
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_viw76"]
@@ -74,6 +78,7 @@ max_range = 13
 dice = 6
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_yjpxa"]
@@ -86,6 +91,7 @@ max_range = 15
 dice = 7
 sides = 2
 damage_element = ExtResource("3_21d7b")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]

@@ -35,6 +35,11 @@ signal concealed_changed(is_concealed: bool)
 ## and whose flammability decides whether it can burn, as on terrain.
 @export var object_material: MaterialData = null
 @export var pushable: bool = false
+## Whether a reflectable projectile that stops at this element is reflected
+## back along its incoming line instead of damaging it. Only consulted at
+## the cell where a trace stops; a walkable element the projectile passes
+## through never reflects. See [method Board.is_reflexive_at].
+@export var reflexive: bool = false
 @export var drops: Array[Item] = []
 ## Whether this node is concealed: hidden from the player even when no fog of
 ## war tile obscures it. Concealment is presentation and player-knowledge

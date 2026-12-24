@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://k51wv50061dm"]
+
+[ext_resource type="Script" uid="uid://ou65crxpulmo" path="res://tests/reflection_test.gd" id="1_test"]
+
+[node name="ReflectionTest" type="Node" unique_id=120634758]
+script = ExtResource("1_test")

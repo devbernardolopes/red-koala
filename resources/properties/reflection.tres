@@ -8,5 +8,5 @@ script = ExtResource("1_har1y")
 visual = ExtResource("2_har1y")
 id = &"reflection"
 name = "Reflection"
-description = "Gaze and beam attacks are reflected back at the caster."
+description = "Projectiles that can be reflected are sent back along their incoming line instead of harming this entity."
 metadata/_custom_type_script = "uid://cwd2d08k5cedt"

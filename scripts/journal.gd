@@ -136,6 +136,16 @@ func magic_hit(actor: Entity, source: MagicSource, target: Entity,
 					_source_name(source, true), damage])
 
 
+func magic_reflected(actor: Entity, source: MagicSource,
+		reflector_name: String) -> void:
+	_add_for(actor,
+			"%s %s %s, but it is reflected by %s" % [_actor_name(actor),
+					_source_verb(source), _source_name(source), reflector_name],
+			"%s %s %s, but it is reflected by %s" % [_rich_actor_name(actor),
+					_source_verb(source), _source_name(source, true),
+					_escape_bbcode(reflector_name)])
+
+
 func magic_saved(actor: Entity, source: MagicSource, target: Entity,
 		damage: int, save_total: int, dc: int) -> void:
 	_add_for(actor,

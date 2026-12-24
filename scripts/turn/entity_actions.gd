@@ -3407,6 +3407,7 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	var projectile: Projectile = null
 	var has_blocked: bool = false
 	var blocked_cell: Vector2i = Vector2i.ZERO
+	var bounces: Array = []
 	if is_self:
 		hit_target = entity
 	else:
@@ -3416,16 +3417,26 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 				and Level.of(entity) == Level.of(universe.current_player_entity)):
 			animator.play_attack(Vector2(dir))
 		var origin: Vector2i = resolved_board.get_origin(entity)
-		var trace: Dictionary = resolved_board.trace_projectile(
-				origin, dir, effect.roll_range(), entity)
+		# A reflectable effect traces every leg of its flight up front
+		# (see Board.trace_reflecting_projectile); the committed path,
+		# bounces and final outcome all land together at impact.
+		var trace: Dictionary = (
+				resolved_board.trace_reflecting_projectile(
+						origin, dir, effect.roll_range(), entity)
+				if effect.reflectable
+				else resolved_board.trace_projectile(
+						origin, dir, effect.roll_range(), entity))
 		hit_target = trace.get("hit") as Entity
 		var landing: Vector2i = trace.get("landing") as Vector2i
 		has_blocked = trace.has("blocked")
 		blocked_cell = trace.get("blocked", Vector2i.ZERO)
+		bounces = trace.get("bounces", [])
 		# Cells the effect actually crossed: everything past the
 		# caster's cell up to and including where the trace stopped.
+		# A reflecting trace's path holds every leg in flight order.
 		traversed_cells = (trace.get("path") as Array).slice(1)
-		projectile = _spawn_magic_projectile(entity, source, origin, landing, dir)
+		projectile = _spawn_magic_projectile(entity, source, origin, landing,
+				dir, trace.get("path", []) if effect.reflectable else [])
 	Journal.magic_used(entity, source)
 	last_attack_killed = false
 	# The damage amount is rolled and committed now; damage, hit lines,
@@ -3438,14 +3449,15 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 		_defer_impact(projectile, func() -> void:
 				_apply_magic_damage_impact(entity, source, amount,
 						hit_target, traversed_cells,
-						blocked_cell, has_blocked))
+						blocked_cell, has_blocked, bounces))
 	else:
 		last_attack_killed = _apply_magic_damage_impact(
 				entity, source, amount, hit_target, traversed_cells,
-				blocked_cell, has_blocked)
+				blocked_cell, has_blocked, bounces)
 
 
-## The impact half of [method _resolve_magic_damage]: applies the damage
+## The impact half of [method _resolve_magic_damage]: journals each
+## reflection in [param bounces] (in flight order), then applies the damage
 ## rolled at cast time to [param hit_target], with its journal lines,
 ## on-hit transients, slain line and XP, then fires the effect element's
 ## volatile triggers over [param traversed_cells]. A caster freed or
@@ -3456,10 +3468,16 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 		amount: int, hit_target: Entity, traversed_cells: Array,
 		blocked_cell: Vector2i = Vector2i.ZERO,
-		has_blocked: bool = false) -> bool:
+		has_blocked: bool = false, bounces: Array = []) -> bool:
 	if not is_instance_valid(caster) or caster.is_dead:
 		return false
 	var effect: MagicEffectData = source.effect
+	# Reflection lines land with the impact, in flight order, before the
+	# final outcome line: the whole multi-leg flight was committed at
+	# cast time, so bounces have no moment of their own to journal at.
+	for bounce: Dictionary in bounces:
+		Journal.magic_reflected(caster, source,
+				String(bounce.get("reflector_name", "something")))
 	var killed: bool = false
 	if is_instance_valid(hit_target) and not hit_target.is_dead:
 		var dealt: int = (hit_target.take_typed_damage(
@@ -3504,6 +3522,13 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 	var trigger_cells: Array = traversed_cells.duplicate()
 	if has_blocked:
 		trigger_cells.append(blocked_cell)
+	# A reflected flight also fires on each reflexive face it bounced
+	# off, including a final bounce that exhausted the flight's range.
+	for bounce: Dictionary in bounces:
+		var bounce_blocked: Vector2i = bounce.get(
+				"blocked_cell", Vector2i.ZERO)
+		if bounce_blocked != Vector2i.ZERO:
+			trigger_cells.append(bounce_blocked)
 	Volatiles.apply_path_triggers(Level.of(caster), trigger_cells,
 			effect.damage_element, effect)
 	return killed
@@ -3703,12 +3728,13 @@ func _resolve_magic_teleport(entity: Entity, source: MagicSource,
 
 
 func _spawn_magic_projectile(entity: Entity, source: MagicSource,
-		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i) -> Projectile:
+		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i,
+		flight_path: Array = []) -> Projectile:
 	var effect: MagicEffectData = source.effect
 	return _spawn_projectile_visual(entity, source.projectile_scene, origin_tile,
 			landing_tile, dir,
 			effect.damage_element if effect else null,
-			source.get_display_name())
+			source.get_display_name(), flight_path)
 
 
 ## Whether any committed projectile impact is still in flight. The turn
@@ -3778,7 +3804,8 @@ func _disconnect_impact_entry(entry: Dictionary) -> void:
 
 ## Spawns one visual-only [Projectile] from [param scene] flying from
 ## [param origin_tile] to [param landing_tile] under the entity level's
-## projectiles node. It only actually flies on the player's current
+## projectiles node, or along [param flight_path] (every tile of a
+## reflected flight, in order) when one is given. It only actually flies on the player's current
 ## level; anywhere else it is freed immediately and null is returned,
 ## since callers resolve hits themselves there. Returns the flying
 ## projectile, whose `arrived` signal lands the committed hit, or null
@@ -3787,7 +3814,8 @@ func _disconnect_impact_entry(entry: Dictionary) -> void:
 func _spawn_projectile_visual(entity: Entity, scene: PackedScene,
 		origin_tile: Vector2i, landing_tile: Vector2i, dir: Vector2i,
 		element: ResistanceData = null,
-		display_name: String = "projectile") -> Projectile:
+		display_name: String = "projectile",
+		flight_path: Array = []) -> Projectile:
 	if scene == null:
 		push_warning("%s: no projectile scene" % display_name)
 		return null
@@ -3810,15 +3838,26 @@ func _spawn_projectile_visual(entity: Entity, scene: PackedScene,
 			entity_level
 			and universe
 			and entity_level == Level.of(universe.current_player_entity))
-	if should_play_flight and landing_tile != origin_tile:
+	if should_play_flight and (landing_tile != origin_tile
+			or flight_path.size() > 1):
 		var parent_2d: Node2D = parent_node as Node2D
-		var from_world: Vector2 = entity_level.to_global(
-				Board.tile_to_world(origin_tile))
-		var to_world: Vector2 = entity_level.to_global(
-				Board.tile_to_world(landing_tile))
-		# fly() moves in its parent's local space, so convert globals back.
-		projectile.fly(parent_2d.to_local(from_world),
-				parent_2d.to_local(to_world), dir)
+		if flight_path.size() > 1:
+			# fly_along() moves in its parent's local space, so convert
+			# globals back, one waypoint per tile of the flight.
+			var waypoints: Array = []
+			for path_tile: Variant in flight_path:
+				var tile_world: Vector2 = entity_level.to_global(
+						Board.tile_to_world(path_tile))
+				waypoints.append(parent_2d.to_local(tile_world))
+			projectile.fly_along(waypoints)
+		else:
+			var from_world: Vector2 = entity_level.to_global(
+					Board.tile_to_world(origin_tile))
+			var to_world: Vector2 = entity_level.to_global(
+					Board.tile_to_world(landing_tile))
+			# fly() moves in its parent's local space, so convert globals back.
+			projectile.fly(parent_2d.to_local(from_world),
+					parent_2d.to_local(to_world), dir)
 		return projectile
 	projectile.queue_free()
 	return null

@@ -589,12 +589,160 @@ func _is_trace_solid(tile: Vector2i, pass_teleportable: bool) -> bool:
 	return false
 
 
+## Whether [param cell] reflects a reflectable projectile that stops
+## there: its effective terrain is reflexive, or a non-entity element
+## standing there is. Consulted only at a trace's stopping cell (a
+## blocked cell, or the cell of a hit entity handled by the reflection
+## property), never for cells a projectile merely passes through.
+func is_reflexive_at(cell: Vector2i) -> bool:
+	var terrain: TerrainData = get_terrain(cell)
+	if terrain and terrain.reflexive:
+		return true
+	for element: Base in get_elements_at(cell):
+		if (is_instance_valid(element) and not (element is Entity)
+				and element.reflexive):
+			return true
+	return false
+
+
 ## Traces a ranged projectile without mutating the board or items. When
 ## a solid cell within range stops the trace, the result also carries
 ## that cell as "blocked"; reaching max range, hitting an entity, or a
 ## diagonal corner block sets no "blocked" key.
 func trace_projectile(origin: Vector2i, direction: Vector2i,
 		max_distance: int, shooter: Entity) -> Dictionary:
+	var excluded: Array = []
+	if is_instance_valid(shooter):
+		excluded.append(shooter)
+	return _trace_leg(origin, direction, max_distance, excluded)
+
+
+## Traces a reflectable projectile without mutating the board or items:
+## like [method trace_projectile], except that whenever a leg stops at a
+## reflexive cell ([method is_reflexive_at]) or on a living entity with
+## the reflection property, the projectile reverses along its incoming
+## line instead of ending there, and the trace continues from that
+## stopping point. The whole flight shares the single rolled
+## [param max_distance] budget: every entered tile consumes one step and
+## bouncing off a blocked face consumes one further step, so each bounce
+## strictly shrinks the remaining budget and the trace always terminates,
+## even between adjacent reflectors. The shooter is excluded only on the
+## first leg, so a reflected projectile can travel back and hit them; a
+## reflector entity is excluded on the leg leaving it.
+##
+## The result carries the usual "landing", "hit", "path" and final
+## "blocked" (only when the last leg stopped at a solid cell), with
+## "path" holding every leg's cells in flight order, plus "bounces": one
+## dictionary per reversal, in order, with "entity" (the reflecting
+## entity, or null), "blocked_cell" (the reflexive cell bounced off, or
+## [constant Vector2i.ZERO] for an entity), "cell" (the tile the
+## projectile turned at) and "reflector_name". A bounce that exhausts
+## the budget ends the flight at the reflector with no final hit or
+## blocked cell.
+func trace_reflecting_projectile(origin: Vector2i, direction: Vector2i,
+		max_distance: int, shooter: Entity) -> Dictionary:
+	var full_path: Array = [origin]
+	var bounces: Array = []
+	var result: Dictionary = {
+		"landing": origin,
+		"hit": null,
+		"path": full_path,
+		"bounces": bounces,
+	}
+	var normalized: Vector2i = Vector2i(
+			int(direction.x > 0) - int(direction.x < 0),
+			int(direction.y > 0) - int(direction.y < 0))
+	if normalized == Vector2i.ZERO:
+		return result
+	var remaining: int = maxi(max_distance, 0)
+	var current_origin: Vector2i = origin
+	var current_direction: Vector2i = normalized
+	var excluded: Array = []
+	if is_instance_valid(shooter):
+		excluded.append(shooter)
+	while remaining > 0:
+		var leg: Dictionary = _trace_leg(
+				current_origin, current_direction, remaining, excluded)
+		var leg_path: Array = leg.get("path", [])
+		for leg_cell: Variant in leg_path.slice(1):
+			# A leg leaving a blocked face starts on that face's cell, so
+			# its first entered tile repeats the previous leg's landing;
+			# keep the flight path free of consecutive repeats.
+			if full_path.back() == leg_cell:
+				continue
+			full_path.append(leg_cell)
+		var consumed: int = maxi(0, leg_path.size() - 1)
+		var hit_target: Entity = leg.get("hit") as Entity
+		var blocked_cell: Vector2i = leg.get("blocked", Vector2i.ZERO)
+		var has_blocked: bool = leg.has("blocked")
+		var entity_bounces: bool = (hit_target != null
+				and hit_target.has_property_id(&"reflection"))
+		var blocked_bounces: bool = (hit_target == null and has_blocked
+				and is_reflexive_at(blocked_cell))
+		if not entity_bounces and not blocked_bounces:
+			result["landing"] = leg.get("landing", current_origin)
+			result["hit"] = hit_target
+			if has_blocked:
+				result["blocked"] = blocked_cell
+			return result
+		if blocked_bounces:
+			# Reaching the blocked face itself costs a step, so a flight
+			# between adjacent reflectors still spends budget on every
+			# bounce and cannot loop forever at zero travel.
+			consumed += 1
+		remaining -= consumed
+		var bounce: Dictionary = {
+			"entity": hit_target if entity_bounces else null,
+			"blocked_cell": blocked_cell if blocked_bounces else Vector2i.ZERO,
+			"cell": leg.get("landing", current_origin),
+			"reflector_name": _reflector_name_at(
+					blocked_cell if blocked_bounces else leg.get("landing", current_origin),
+					hit_target if entity_bounces else null),
+		}
+		bounces.append(bounce)
+		if remaining <= 0:
+			result["landing"] = leg.get("landing", current_origin)
+			return result
+		# The return leg starts at the reflector itself: for a blocked
+		# face that is the blocked cell (so a caster standing on the
+		# previous landing tile is stepped onto and hit), for an entity
+		# the tile the flight entered to reach it.
+		current_origin = blocked_cell if blocked_bounces else leg.get(
+				"landing", current_origin)
+		current_direction = -current_direction
+		excluded = [hit_target] if entity_bounces else []
+	return result
+
+
+## Display name of the reflector at [param cell]: [param entity] when it
+## is the bouncing entity, else the reflexive terrain there, else the
+## first reflexive element standing there.
+func _reflector_name_at(cell: Vector2i, entity: Entity) -> String:
+	if entity:
+		var entity_name: String = entity.get_display_name()
+		return entity_name if not entity_name.is_empty() else String(entity.name)
+	var terrain: TerrainData = get_terrain(cell)
+	if terrain and terrain.reflexive:
+		return _terrain_display_name(terrain)
+	for element: Base in get_elements_at(cell):
+		if (is_instance_valid(element) and not (element is Entity)
+				and element.reflexive):
+			return element.get_display_name()
+	return "something"
+
+
+## Display name for a terrain resource, falling back to its id.
+static func _terrain_display_name(terrain: TerrainData) -> String:
+	if terrain.name.is_empty():
+		return String(terrain.id).replace("_", " ").capitalize()
+	return terrain.name
+
+
+## One straight projectile leg: the stepping of [method trace_projectile]
+## with [param excluded_entities] (instead of only the shooter) skipped
+## as targets. Excluded entities still occupy their cells in the path.
+func _trace_leg(origin: Vector2i, direction: Vector2i, max_distance: int,
+		excluded_entities: Array) -> Dictionary:
 	var normalized: Vector2i = Vector2i(
 			int(direction.x > 0) - int(direction.x < 0),
 			int(direction.y > 0) - int(direction.y < 0))
@@ -621,7 +769,8 @@ func trace_projectile(origin: Vector2i, direction: Vector2i,
 		for element: Base in get_elements_at(next_tile):
 			if element is Entity:
 				var candidate: Entity = element as Entity
-				if (is_instance_valid(candidate) and candidate != shooter
+				if (is_instance_valid(candidate)
+						and not excluded_entities.has(candidate)
 						and not candidate.is_dead):
 					living_target = candidate
 					break

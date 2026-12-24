@@ -44,6 +44,12 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 @export var teleport_item: bool = false
 ## Only applies when [member kind] is TELEPORT.
 @export var teleport_entity: bool = false
+## Whether a projectile flying this effect is reflected back along its
+## incoming line when it stops at a reflexive element or terrain, or hits
+## an entity with the reflection property, instead of applying its damage
+## there. Only DAMAGE effects reaching a target by projectile flight can
+## reflect; any other kind or target is a config error (see [method validate]).
+@export var reflectable: bool = false
 @export_category("Transient")
 ## Volatiles this effect may leave on cells its path crosses, rolled
 ## per traversed cell after that cell's interaction triggers. Only
@@ -120,6 +126,10 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 					"AREA save ability '%s' is not an ability code." % save_ability)
 		if area_radius < 0:
 			errors.append("AREA radius cannot be negative.")
+	if reflectable and (kind != Kind.DAMAGE
+			or get_target_kind() != Helper.SpellTarget.DIRECTION):
+		errors.append(
+				"reflectable needs a DAMAGE effect with DIRECTION target.")
 	if not path_volatiles.is_empty() and kind != Kind.DAMAGE:
 		errors.append(
 				"path_volatiles needs a DAMAGE effect (only damage has a path).")
@@ -145,6 +155,9 @@ func _validate_property(property: Dictionary) -> void:
 	elif (property_name == &"dice" or property_name == &"sides"
 			or property_name == &"bonus"):
 		hide_in_editor = kind != Kind.DAMAGE and kind != Kind.HEALING
+	elif property_name == &"reflectable":
+		hide_in_editor = (kind != Kind.DAMAGE
+				or get_target_kind() != Helper.SpellTarget.DIRECTION)
 	elif property_name == &"path_volatiles":
 		hide_in_editor = kind != Kind.DAMAGE
 	elif property_name == &"min_range" or property_name == &"max_range":

@@ -28,6 +28,7 @@ sides = 4
 bonus = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_34tiv"]
@@ -41,6 +42,7 @@ dice = 6
 sides = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_7u4aa"]
@@ -54,6 +56,7 @@ dice = 8
 sides = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_om8n5"]
@@ -67,6 +70,7 @@ dice = 10
 sides = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_viw76"]
@@ -80,6 +84,7 @@ dice = 12
 sides = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_yjpxa"]
@@ -93,6 +98,7 @@ dice = 14
 sides = 4
 damage_type = ExtResource("1_g30w4")
 damage_element = ExtResource("3_g30w4")
+reflectable = true
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]
