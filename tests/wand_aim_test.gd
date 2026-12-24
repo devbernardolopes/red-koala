@@ -205,8 +205,10 @@ func _test_zap_wand(healing_data: WandData, fireball_data: WandData) -> void:
 
 	_begin_action(actions, entity, board)
 	Journal.clear()
-	_expect(actions.zap_wand(entity, charged_wand, Vector2i.RIGHT),
-			"A charged damage wand should zap successfully.")
+	# The Wand of Fireball is an AREA effect now: it zaps by centre, not
+	# direction (zap_wand_at). Centre on the wielder's own tile.
+	_expect(actions.zap_wand_at(entity, charged_wand, board.get_origin(entity)),
+			"A charged area wand should zap successfully at a centre.")
 	_expect(actions.has_acted(),
 			"A charged zap should spend the turn.")
 	_expect(charged_wand.get_charges() == 1 and charged_wand.has_been_used,

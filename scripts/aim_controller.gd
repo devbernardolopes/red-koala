@@ -19,6 +19,7 @@ enum Kind {
 	RANGED,
 	MAGIC_DIRECTION,
 	MAGIC_CONFIRM,
+	MAGIC_AREA,
 	THROW,
 	JUMP,
 	REACH,
@@ -30,6 +31,10 @@ const JUMP_OVERLAY_COLOR: Color = Color(0.55, 0.95, 0.55, 0.82)
 
 ## Highlight color for reach lines, distinct from the other pools.
 const REACH_OVERLAY_COLOR: Color = Color(0.95, 0.85, 0.55, 0.82)
+
+## Blast preview colors: affected cells, and the distinct centre cell.
+const AREA_OVERLAY_COLOR: Color = Color(1.0, 0.7, 0.1, 0.8)
+const AREA_CENTRE_OVERLAY_COLOR: Color = Color(1.0, 1.0, 0.65, 0.95)
 
 ## The eight aim directions, in overlay assignment order.
 const DIRECTIONS: Array[Vector2i] = [
@@ -63,6 +68,8 @@ var _jump_overlays: Array[MouseTileOverlay] = []
 var _jump_plans: Dictionary[Vector2i, Dictionary] = {}
 ## Reach line highlights, grown lazily like the throw pool.
 var _reach_overlays: Array[MouseTileOverlay] = []
+## Blast preview highlights, grown lazily up to the blast's cell count.
+var _area_overlays: Array[MouseTileOverlay] = []
 
 
 ## Binds the controller to its universe. Called by [Universe._init] so
@@ -147,10 +154,12 @@ func start_ranged() -> void:
 					% wand.get_display_name())
 			return
 		source = MagicSource.from_wand(wand, effect)
-		if (not wand.has_charges()
+		if (effect.get_target_kind() == Helper.SpellTarget.AREA
+				and wand.has_charges()):
+			kind = Kind.MAGIC_AREA
+		elif (not wand.has_charges()
 				or effect.get_target_kind() != Helper.SpellTarget.DIRECTION):
-			# TODO(area): the real area overlay comes with area effects;
-			# SELF, AREA and empty wands confirm on the caster's tile only.
+			# SELF and empty wands confirm on the caster's tile only.
 			kind = Kind.MAGIC_CONFIRM
 		else:
 			kind = Kind.MAGIC_DIRECTION
@@ -159,7 +168,8 @@ func start_ranged() -> void:
 
 ## Starts aiming the selected spell from the Grimoire. Direction spells
 ## get the 8-neighbour overlay plus the caster's own tile (self-target);
-## everything else confirms on the caster's tile only.
+## area spells get point aiming with a blast preview; everything else
+## confirms on the caster's tile only.
 func start_spell(spell: SpellData) -> void:
 	if not spell:
 		return
@@ -178,10 +188,11 @@ func start_spell(spell: SpellData) -> void:
 		Journal.nothing_happened(actor)
 		return
 	var source: MagicSource = MagicSource.from_spell(spell, effect)
-	var kind: Kind = (
-			Kind.MAGIC_CONFIRM
-			if effect.get_target_kind() != Helper.SpellTarget.DIRECTION
-			else Kind.MAGIC_DIRECTION)
+	var kind: Kind = Kind.MAGIC_CONFIRM
+	if effect.get_target_kind() == Helper.SpellTarget.AREA:
+		kind = Kind.MAGIC_AREA
+	elif effect.get_target_kind() == Helper.SpellTarget.DIRECTION:
+		kind = Kind.MAGIC_DIRECTION
 	_begin_session(actor, kind, source)
 
 
@@ -268,6 +279,9 @@ func cancel() -> void:
 	for reach_overlay: MouseTileOverlay in _reach_overlays:
 		if is_instance_valid(reach_overlay):
 			reach_overlay.visible = false
+	for area_overlay: MouseTileOverlay in _area_overlays:
+		if is_instance_valid(area_overlay):
+			area_overlay.visible = false
 
 
 ## Handles one input event while active. Returns true when the event was
@@ -328,7 +342,8 @@ func handle_click(clicked_tile: Vector2i) -> void:
 	if _valid_tiles.has(clicked_tile):
 		var confirm_style: bool = (
 				_kind == Kind.MAGIC_CONFIRM
-				or (_kind == Kind.MAGIC_DIRECTION
+				or ((_kind == Kind.MAGIC_DIRECTION
+						or _kind == Kind.MAGIC_AREA)
 						and clicked_tile == _actor_origin()))
 		_perform_commit(clicked_tile, confirm_style)
 	else:
@@ -396,7 +411,8 @@ func _begin_session(actor: Entity, kind: Kind, source: MagicSource,
 	_resolver = Callable(self, "_resolve_none")
 	var origin: Vector2i = _universe.board.get_origin(actor)
 	_has_interact_tile = (
-			kind == Kind.MAGIC_CONFIRM or kind == Kind.MAGIC_DIRECTION)
+			kind == Kind.MAGIC_CONFIRM or kind == Kind.MAGIC_DIRECTION
+			or kind == Kind.MAGIC_AREA)
 	_interact_tile = origin
 	match kind:
 		Kind.RANGED:
@@ -407,6 +423,9 @@ func _begin_session(actor: Entity, kind: Kind, source: MagicSource,
 			_resolver = Callable(self, "_resolve_adjacent")
 		Kind.MAGIC_CONFIRM:
 			_valid_tiles[origin] = true
+		Kind.MAGIC_AREA:
+			_fill_area_tiles(actor, source.effect.max_range if source else 0)
+			_resolver = Callable(self, "_resolve_area_direction")
 		Kind.THROW:
 			_fill_throw_tiles(actor, throw_item)
 			_resolver = Callable(self, "_resolve_throw")
@@ -569,6 +588,45 @@ func _resolve_reach(direction: Vector2i) -> Array:
 	return [false, Vector2i.ZERO]
 
 
+## Every tile within Chebyshev [param max_range] of [param actor]'s origin
+## with a clear line of sight from it: the valid blast centres for an area
+## effect. The caster's own tile, entity-occupied tiles and sight-blocking
+## tiles (a wall face to detonate against) are all valid centres.
+func _fill_area_tiles(actor: Entity, max_range: int) -> void:
+	var board: Board = _universe.board
+	if not board:
+		return
+	var origin: Vector2i = board.get_origin(actor)
+	var resolved_range: int = maxi(max_range, 0)
+	for dx: int in range(-resolved_range, resolved_range + 1):
+		for dy: int in range(-resolved_range, resolved_range + 1):
+			var tile: Vector2i = origin + Vector2i(dx, dy)
+			if board.has_line_of_sight(origin, tile):
+				_valid_tiles[tile] = true
+
+
+## Area-direction resolver (keyboard aim): the blast centre is where a
+## projectile trace in [param direction] stops — the blocking cell when
+## the trace stops at a solid cell, else its landing tile at full range.
+## A trace blocked on the very first step (no travelled path) refuses, so
+## a direction key never centres a blast on the caster's own wall by
+## accident; the interact key still centres on the caster deliberately.
+func _resolve_area_direction(direction: Vector2i) -> Array:
+	if not _source or not _source.effect or not _universe or not _universe.board:
+		return [false, Vector2i.ZERO]
+	var origin: Vector2i = _actor_origin()
+	var trace: Dictionary = _universe.board.trace_projectile(
+			origin, direction, _source.effect.max_range, _actor)
+	var path: Array = trace.get("path", [])
+	if trace.has("blocked"):
+		if path.size() <= 1:
+			return [false, Vector2i.ZERO]
+		return [true, trace.get("blocked", Vector2i.ZERO)]
+	if path.size() <= 1:
+		return [false, Vector2i.ZERO]
+	return [true, trace.get("landing", Vector2i.ZERO)]
+
+
 ## The jump direction [param tile] belongs to (its adjacent or target
 ## tile), or ZERO when the tile is neither.
 func _jump_direction_for_tile(tile: Vector2i) -> Vector2i:
@@ -597,6 +655,12 @@ func _commit_by_kind(tile: Vector2i) -> bool:
 				return actions.zap_wand(_actor, _source.wand, direction)
 			if _source and _source.kind == MagicSource.Kind.SPELL:
 				return actions.cast_spell(_actor, _source.spell, direction)
+			return false
+		Kind.MAGIC_AREA:
+			if _source and _source.kind == MagicSource.Kind.WAND:
+				return actions.zap_wand_at(_actor, _source.wand, tile)
+			if _source and _source.kind == MagicSource.Kind.SPELL:
+				return actions.cast_spell_at(_actor, _source.spell, tile)
 			return false
 		Kind.THROW:
 			if not is_instance_valid(_throw_item):
@@ -660,6 +724,9 @@ func _update_overlays() -> void:
 	for reach_overlay: MouseTileOverlay in _reach_overlays:
 		if is_instance_valid(reach_overlay):
 			reach_overlay.visible = false
+	for area_overlay: MouseTileOverlay in _area_overlays:
+		if is_instance_valid(area_overlay):
+			area_overlay.visible = false
 	if (not _active or not is_instance_valid(_actor)
 			or not _universe or not _universe.board
 			or not _universe.active_level):
@@ -675,7 +742,33 @@ func _update_overlays() -> void:
 		_update_overlay_pool(_valid_tiles.keys(), _reach_overlays,
 				Callable(self, "_grow_reach_overlay"))
 		return
+	if _kind == Kind.MAGIC_AREA:
+		_update_area_preview()
+		return
 	_update_overlay_pool(_valid_tiles.keys(), _ranged_overlays, Callable())
+
+
+## Shows the blast a commit at the hovered tile would resolve: exactly
+## [method Board.area_cells] for that centre, first cell (the centre, BFS
+## order) tinted distinctly. No preview while the cursor rests on no
+## valid centre.
+func _update_area_preview() -> void:
+	if not _source or not _source.effect:
+		return
+	var centre: Vector2i = _universe._world_tile_at_cursor()
+	if not _valid_tiles.has(centre):
+		return
+	var effect: MagicEffectData = _source.effect
+	var cells: Array[Vector2i] = _universe.board.area_cells(
+			centre, effect.area_radius, effect.area_shape)
+	_update_overlay_pool(cells, _area_overlays,
+			Callable(self, "_grow_area_overlay"))
+	for index: int in range(_area_overlays.size()):
+		var overlay: MouseTileOverlay = _area_overlays[index]
+		if is_instance_valid(overlay):
+			overlay.overlay_color = (
+					AREA_CENTRE_OVERLAY_COLOR if index == 0
+					else AREA_OVERLAY_COLOR)
 
 
 ## Shows [param tiles] through [param pool], growing the pool through
@@ -721,6 +814,24 @@ func _grow_reach_overlay() -> void:
 	reach_overlay.visible = false
 	add_child(reach_overlay)
 	_reach_overlays.append(reach_overlay)
+
+
+## Grows the blast preview pool by one, capped at the current effect's
+## blast cell count (a circle fits inside its bounding square).
+func _grow_area_overlay() -> void:
+	var cap: int = 1
+	if _source and _source.effect:
+		var side: int = 2 * maxi(_source.effect.area_radius, 0) + 1
+		cap = side * side
+	if _area_overlays.size() >= cap:
+		return
+	var area_overlay: MouseTileOverlay = MouseTileOverlay.new()
+	area_overlay.name = "AreaTileOverlay%d" % _area_overlays.size()
+	area_overlay.z_index = 101
+	area_overlay.overlay_color = AREA_OVERLAY_COLOR
+	area_overlay.visible = false
+	add_child(area_overlay)
+	_area_overlays.append(area_overlay)
 
 
 func _command_pressed(event: InputEvent) -> bool:

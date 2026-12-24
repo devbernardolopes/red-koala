@@ -2422,19 +2422,48 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 		_defer_impact(projectile, func() -> void:
 				_apply_ranged_impact(entity, target, profile,
 						blocked_cell, has_blocked, structure_kind,
-						structure_element))
+						structure_element, projectile_weapon, landing))
 	elif is_instance_valid(target):
 		# Item ranged keeps its historical untyped damage and no on-hit
 		# effects; its profile grants_skill, so skill exercise is unchanged.
+		var target_origin: Vector2i = resolved_board.get_origin(target)
 		last_attack_killed = _resolve_attack_outcome(
 				entity, target, profile, false, false)
+		if projectile_weapon.explosion_radius > 0:
+			_detonate_explosion(entity, target_origin, projectile_weapon,
+					projectile.get_display_name())
 	elif has_blocked:
 		_apply_ranged_impact(entity, target, profile,
-				blocked_cell, has_blocked, structure_kind, structure_element)
+				blocked_cell, has_blocked, structure_kind, structure_element,
+				projectile_weapon, landing)
+	elif projectile_weapon.explosion_radius > 0:
+		# No flight visual, no target, no blocker: the payload still
+		# detonates where the shot lands (at maximum range).
+		_detonate_explosion(entity, landing, projectile_weapon,
+				projectile.get_display_name())
 
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## Detonates an explosive projectile's payload centred on [param centre]:
+## rolls the explosion dice once at impact and applies the blast with a
+## DC derived from the shooter (8 + proficiency + DEX modifier, the spell
+## formula at DEX). [param source_text] names the blast in the journal.
+## Returns whether anyone was killed by it.
+func _detonate_explosion(shooter: Entity, centre: Vector2i,
+		weapon: WeaponData, source_text: String = "") -> bool:
+	if (not is_instance_valid(shooter) or shooter.is_dead or weapon == null
+			or weapon.explosion_radius <= 0):
+		return false
+	var amount: int = Dice.roll(weapon.explosion_damage_dice,
+			weapon.explosion_damage_sides, weapon.explosion_damage_bonus)
+	return _apply_blast(shooter, centre, weapon.explosion_radius,
+			weapon.explosion_shape, amount, weapon.explosion_damage_type,
+			weapon.explosion_damage_element, weapon.explosion_save_ability,
+			Combat.spell_save_dc(shooter, &"DEX"), [], null, null,
+			source_text)
 
 
 ## The deferred impact of an item ranged shot: resolves the attack roll
@@ -2449,12 +2478,20 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 func _apply_ranged_impact(shooter: Entity, target: Entity,
 		profile: AttackProfile, blocked_cell: Vector2i = Vector2i.ZERO,
 		has_blocked: bool = false, structure_kind: StringName = &"physical",
-		structure_element: ResistanceData = null) -> bool:
+		structure_element: ResistanceData = null,
+		explosion_weapon: WeaponData = null,
+		landing_cell: Vector2i = Vector2i.ZERO) -> bool:
 	if not is_instance_valid(shooter) or shooter.is_dead:
 		return false
+	var killed: bool = false
+	var blast_centre: Vector2i = landing_cell
 	if is_instance_valid(target) and not target.is_dead:
-		return _resolve_attack_outcome(shooter, target, profile, false, false)
-	if has_blocked:
+		var target_board: Board = _board_for(shooter)
+		if target_board:
+			blast_centre = target_board.get_origin(target)
+		killed = _resolve_attack_outcome(shooter, target, profile, false, false)
+	elif has_blocked:
+		blast_centre = blocked_cell
 		var resolved_board: Board = _board_for(shooter)
 		if resolved_board:
 			# An object in front takes the hit before the terrain behind it.
@@ -2471,7 +2508,18 @@ func _apply_ranged_impact(shooter: Entity, target: Entity,
 							structure_kind)
 			Volatiles.apply_path_triggers(
 					Level.of(shooter), [blocked_cell], structure_element)
-	return false
+	# An explosive payload detonates after the primary outcome, centred
+	# on the primary target, the blocked cell, or the landing cell.
+	if (explosion_weapon != null and explosion_weapon.explosion_radius > 0
+			and is_instance_valid(shooter) and not shooter.is_dead):
+		var source_text: String = (
+				profile.weapon.get_display_name()
+				if profile and is_instance_valid(profile.weapon)
+				else explosion_weapon.name)
+		if _detonate_explosion(shooter, blast_centre, explosion_weapon,
+				source_text):
+			killed = true
+	return killed
 
 
 ## Fires one natural ranged attack of [param entity] in [param direction],
@@ -2736,6 +2784,29 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 		else:
 			_apply_thrown_structure_impact(entity, resolved_board,
 					blocked_cell, throw_profile, throw_kind, throw_element)
+	# An explosive projectile detonates wherever the throw lands (on the
+	# entity it hit, the cell it stopped at, or its landing cell), and the
+	# thrown copy is consumed by the detonation.
+	if thrown_weapon and thrown_weapon.explosion_radius > 0:
+		var blast_centre: Vector2i = landing
+		if is_instance_valid(hit_target) and not hit_target.is_dead:
+			blast_centre = resolved_board.get_origin(hit_target)
+		elif has_blocked:
+			blast_centre = blocked_cell
+		var source_text: String = thrown_item.get_display_name()
+		var detonate := func() -> void:
+			if not is_instance_valid(entity) or entity.is_dead:
+				return
+			_detonate_explosion(entity, blast_centre, thrown_weapon,
+					source_text)
+			if is_instance_valid(thrown_item):
+				if resolved_board.get_all_elements().has(thrown_item):
+					resolved_board.unregister(thrown_item)
+				thrown_item.queue_free()
+		if flight_tween:
+			_defer_impact(thrown_item, detonate)
+		else:
+			detonate.call()
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
@@ -2875,7 +2946,7 @@ func _spawn_flask_break_decals(broken_level: Level, landing: Vector2i,
 
 ## Zaps an equipped wand. An empty wand still costs the turn and reveals its
 ## charge count. Healing, damage and teleport effects resolve here; area
-## effects are not implemented yet.
+## effects resolve through [method zap_wand_at] instead.
 func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 	if not _can_act(entity):
 		return false
@@ -2900,9 +2971,7 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 		Journal.nothing_happened(entity)
 		return false
 	if effect.get_target_kind() == Helper.SpellTarget.AREA:
-		# TODO(area-volatile-triggers): when area effects resolve, call
-		# Volatiles.apply_path_triggers over every affected cell.
-		push_warning("zap_wand: area wand effects are not implemented")
+		push_warning("zap_wand: area wand effects need a centre (zap_wand_at)")
 		Journal.nothing_happened(entity)
 		return false
 	var source: MagicSource = MagicSource.from_wand(wand, effect)
@@ -2951,7 +3020,8 @@ func zap_wand(entity: Entity, wand: Wand, direction: Vector2i) -> bool:
 
 
 ## Casts [param spell] in [param direction]. Mana and the turn are spent only
-## when the effect actually resolves; area effects are not implemented yet.
+## when the effect actually resolves; area effects resolve through
+## [method cast_spell_at] instead.
 func cast_spell(entity: Entity, spell: SpellData,
 		direction: Vector2i) -> bool:
 	if not _can_act(entity):
@@ -2983,9 +3053,7 @@ func cast_spell(entity: Entity, spell: SpellData,
 		Journal.nothing_happened(entity)
 		return false
 	if effect.get_target_kind() == Helper.SpellTarget.AREA:
-		# TODO(area-volatile-triggers): when area effects resolve, call
-		# Volatiles.apply_path_triggers over every affected cell.
-		push_warning("cast_spell: area spell effects are not implemented")
+		push_warning("cast_spell: area spell effects need a centre (cast_spell_at)")
 		Journal.nothing_happened(entity)
 		return false
 	if _stun_blocks(entity):
@@ -3034,6 +3102,186 @@ func cast_spell(entity: Entity, spell: SpellData,
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## Zaps an equipped wand's AREA effect centred on [param centre]. Gates
+## and spending mirror [method zap_wand] (stun, empty-wand reveal, effects
+## must be AREA, centre validity, then the charge), and the blast itself
+## resolves through [method _resolve_magic_area]. Refusals spend nothing.
+func zap_wand_at(entity: Entity, wand: Wand, centre: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if (not is_instance_valid(wand)
+			or not Wands.get_equipped_wands(entity).has(wand)):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	if entity.tile_size != 1:
+		return false
+	if _stun_blocks(entity):
+		return true
+	if not wand.has_charges():
+		wand.mark_used()
+		Journal.wand_empty(entity, wand)
+		_acted = true
+		last_cost = TurnManager.ACTION_COST
+		return true
+	var effect: MysticEffectData = Wands.get_effect(wand)
+	if effect == null:
+		Journal.nothing_happened(entity)
+		return false
+	if effect.get_target_kind() != Helper.SpellTarget.AREA:
+		push_warning("zap_wand_at: wand %s has no area effect"
+				% wand.get_display_name())
+		Journal.nothing_happened(entity)
+		return false
+	var source: MagicSource = MagicSource.from_wand(wand, effect)
+	if not _is_valid_magic_area(entity, source, centre, resolved_board):
+		Journal.nothing_happened(entity)
+		return false
+	if not wand.consume_charge():
+		return false
+	_resolve_magic_area(entity, source, centre, resolved_board)
+	# As in zap_wand: a self-kill may already have resolved this turn.
+	if entity.is_dead and _actor != entity:
+		return true
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	_after_item_change()
+	return true
+
+
+## Casts [param spell]'s AREA effect centred on [param centre]. Gates and
+## spending mirror [method cast_spell] (knows, speak, confusion, mana, the
+## effect must be AREA, stun, centre validity, then the mana), and the
+## blast itself resolves through [method _resolve_magic_area]. Refusals
+## spend nothing.
+func cast_spell_at(entity: Entity, spell: SpellData,
+		centre: Vector2i) -> bool:
+	if not _can_act(entity):
+		return false
+	if not Spells.knows(spell, entity):
+		return false
+	var resolved_board: Board = _board_for(entity)
+	if not resolved_board:
+		return false
+	if entity.tile_size != 1:
+		return false
+	if not entity.can_speak_with_body():
+		entity.show_floating_label("CAN'T SPEAK")
+		Journal.cant_speak(entity)
+		return false
+	if entity.has_property_id(&"confusion"):
+		entity.show_floating_label("CONFUSED")
+		Journal.confused(entity)
+		return false
+	if not Spells.can_afford(spell, entity):
+		Journal.spell_no_mana(entity, spell)
+		return false
+	var effect: SpellSkillLevel = Spells.get_effect(spell, entity)
+	if effect == null:
+		push_warning("cast_spell_at: spell %s has no usable effect"
+				% spell.name)
+		Journal.nothing_happened(entity)
+		return false
+	if effect.get_target_kind() != Helper.SpellTarget.AREA:
+		push_warning("cast_spell_at: spell %s has no area effect"
+				% source_display_name(spell))
+		Journal.nothing_happened(entity)
+		return false
+	if _stun_blocks(entity):
+		return true
+	var source: MagicSource = MagicSource.from_spell(spell, effect)
+	if not _is_valid_magic_area(entity, source, centre, resolved_board):
+		Journal.nothing_happened(entity)
+		return false
+	if not entity.spend_mana(spell.mana_cost):
+		return false
+	_resolve_magic_area(entity, source, centre, resolved_board)
+	# As in cast_spell: a self-kill may already have resolved this turn
+	# (and grants the dead caster no school XP).
+	if entity.is_dead and _actor != entity:
+		return true
+	if spell.school != null:
+		entity.exercise_skill(spell.school, SPELL_CAST_SKILL_XP)
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Display name of a spell for warnings: its authored name, else a
+## de-underscored id, else a generic label.
+func source_display_name(spell: SpellData) -> String:
+	if not spell:
+		return "a spell"
+	if not spell.name.is_empty():
+		return spell.name
+	if not String(spell.id).is_empty():
+		return String(spell.id).replace("_", " ")
+	return "an unnamed spell"
+
+
+## Whether [param centre] can host [param source]'s blast from
+## [param entity]: the source must be an AREA effect, the centre within
+## its Chebyshev casting range ([member MagicEffectData.max_range] from
+## the caster's origin) and in clear line of sight. Pure check.
+func _is_valid_magic_area(entity: Entity, source: MagicSource,
+		centre: Vector2i, resolved_board: Board) -> bool:
+	if not source or not source.effect:
+		return false
+	if source.effect.get_target_kind() != Helper.SpellTarget.AREA:
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var delta: Vector2i = centre - origin
+	if maxi(absi(delta.x), absi(delta.y)) > maxi(source.effect.max_range, 0):
+		return false
+	return resolved_board.has_line_of_sight(origin, centre)
+
+
+## Resolves an AREA effect centred on [param centre]: faces (and lunges)
+## toward the centre unless it is the caster's own tile, rolls the damage
+## amount and derives the DC now (spell formula by casting ability, wand
+## formula by base + proficiency), journals the cast, then applies the
+## blast through [method _apply_blast] — deferred until the projectile
+## visual lands on the centre when one flies, immediate otherwise.
+func _resolve_magic_area(entity: Entity, source: MagicSource,
+		centre: Vector2i, resolved_board: Board) -> void:
+	var effect: MagicEffectData = source.effect
+	AudioManager.play(Helper.LASER_LARGE_004)
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var is_self: bool = centre == origin
+	var dir: Vector2i = Vector2i(
+			int(centre.x > origin.x) - int(centre.x < origin.x),
+			int(centre.y > origin.y) - int(centre.y < origin.y))
+	if not is_self:
+		entity.face(dir)
+		var animator: VisualAnimator = entity.get_visual()
+		if (animator and universe
+				and Level.of(entity) == Level.of(universe.current_player_entity)):
+			animator.play_attack(Vector2(dir))
+	var amount: int = effect.roll()
+	var save_dc: int = (
+			Combat.wand_save_dc(entity, effect)
+			if source.kind == MagicSource.Kind.WAND
+			else Combat.spell_save_dc(entity, (
+					source.spell.casting_ability if source.spell else &"INT")))
+	var projectile: Projectile = null
+	if not is_self:
+		projectile = _spawn_magic_projectile(
+				entity, source, origin, centre, dir)
+	Journal.magic_used(entity, source)
+	if projectile:
+		_defer_impact(projectile, func() -> void:
+				_apply_blast(entity, centre, effect.area_radius,
+						effect.area_shape, amount, effect.damage_type,
+						effect.damage_element, effect.save_ability, save_dc,
+						effect.transients, source, effect))
+	else:
+		last_attack_killed = _apply_blast(entity, centre, effect.area_radius,
+				effect.area_shape, amount, effect.damage_type,
+				effect.damage_element, effect.save_ability, save_dc,
+				effect.transients, source, effect)
 
 
 func _resolve_magic_healing(entity: Entity, source: MagicSource) -> void:
