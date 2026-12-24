@@ -639,6 +639,14 @@ func show_object_info(target_object: Base) -> void:
 	show_info_data(ObjectInfoBuilder.build(target_object))
 
 
+## Opens the modal showing [param sign]'s carved message (reading it is
+## free, like Info; see [SignInfoBuilder]).
+func show_sign_info(sign: Sign) -> void:
+	if not is_instance_valid(sign):
+		return
+	show_info_data(SignInfoBuilder.build(sign))
+
+
 func close_info_panel() -> void:
 	if is_instance_valid(info_panel):
 		info_panel.close_info()

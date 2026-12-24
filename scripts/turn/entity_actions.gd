@@ -163,9 +163,18 @@ func interact_with_object(
 	if not _can_act(entity) or not is_instance_valid(target):
 		return false
 	var resolved_board: Board = _board_for(entity)
+	# Reading/inspecting a sign is the one interaction allowed at a
+	# distance: while any sign cell is in the reader's lit field of view,
+	# adjacency is waived (the sign revalidates visibility and literacy
+	# when the choice resolves). Everything else still requires contact.
+	var is_sign_read_or_info: bool = target is Sign and (
+			action_id == Sign.ACTION_READ or action_id == Sign.ACTION_INFO)
+	var distance_visible: bool = is_sign_read_or_info and (
+			target as Sign).is_visible_to(entity)
 	if (not resolved_board
 			or not resolved_board.get_all_elements().has(target)
-			or not resolved_board.is_footprints_adjacent(entity, target)):
+			or (not resolved_board.is_footprints_adjacent(entity, target)
+			and not distance_visible)):
 		return false
 	# Blinking is an action-layer move, not door state: route it here so the
 	# acted flag and the blocked outcome are owned in one place.
@@ -178,7 +187,9 @@ func interact_with_object(
 			return true
 		if not target.perform_interaction(entity, action_id):
 			return false
-		_acted = true
+		# Reading a sign is free (an Info-style panel, mostly opened by
+		# the Universe): it never spends the action, at any distance.
+		_acted = not is_sign_read_or_info
 		return true
 	return false
 

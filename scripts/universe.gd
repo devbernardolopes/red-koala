@@ -957,6 +957,26 @@ func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 		# Right-clicking another entity does nothing for now: no approach,
 		# no attack prompt. It will open an Action panel in a later phase.
 		return
+	# A sign already in the player's lit field of view is read (or
+	# inspected) in place, without walking to it: only the distance-safe
+	# choices are offered here. Adjacent signs fall through to the normal
+	# approach flow below, which prompts with Break included.
+	if (target is Sign and board
+			and not board.is_footprints_adjacent(current_player_entity, target)):
+		var clicked_sign: Sign = target as Sign
+		if clicked_sign.is_visible_to(current_player_entity):
+			var sign_choices: Array[Dictionary] = []
+			if clicked_sign.can_read(current_player_entity):
+				sign_choices.append({"text": "Read", "meta": Sign.ACTION_READ})
+			sign_choices.append({"text": "Info", "meta": Sign.ACTION_INFO})
+			_cancel_held_move()
+			_confirmation_kind = ConfirmationKind.INTERACTION
+			_confirmation_payload = {
+				"entity": current_player_entity,
+				"target": target,
+			}
+			hud.show_choices(clicked_sign.get_display_name(), sign_choices)
+			return
 	if (is_instance_valid(target)
 			and not target.get_interaction_choices(
 					current_player_entity).is_empty()):
@@ -2081,6 +2101,21 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if is_instance_valid(object_info_target):
 			_open_object_info(object_info_target)
 		return
+	# Reading a sign is free like Info (no turn, no XP): dismiss the menu
+	# and open its message modal, revalidating at resolution that the
+	# sign still stands, the reader can still read it, and it is still
+	# in their lit field of view.
+	if (kind == ConfirmationKind.INTERACTION
+			and choice is StringName and StringName(choice) == &"read"):
+		var read_target: Base = payload.get("target") as Base
+		var read_actor: Entity = payload.get("entity") as Entity
+		_dismiss_confirmation()
+		if read_target is Sign and is_instance_valid(read_actor):
+			var read_sign: Sign = read_target as Sign
+			if (read_sign.can_read(read_actor)
+					and read_sign.is_visible_to(read_actor)):
+				_open_sign_info(read_sign)
+		return
 	_dismiss_confirmation()
 	if kind == ConfirmationKind.TERRAIN_ACTION:
 		if not choice is StringName:
@@ -2485,6 +2520,17 @@ func _refresh_pending_interaction_choices(actor: Entity) -> void:
 	if choices.is_empty():
 		_dismiss_confirmation()
 		return
+	# A sign panel opened at a distance must not regain its Break choice
+	# on refresh: breaking still requires walking up to it.
+	if target is Sign and board and not board.is_footprints_adjacent(actor, target):
+		var filtered_choices: Array[Dictionary] = []
+		for choice: Dictionary in choices:
+			if choice.get("meta") != Sign.ACTION_BREAK:
+				filtered_choices.append(choice)
+		choices = filtered_choices
+		if choices.is_empty():
+			_dismiss_confirmation()
+			return
 	hud.show_choices(target.get_display_name(), choices)
 
 
@@ -2662,6 +2708,19 @@ func _open_object_info(target_object: Base) -> void:
 		follow_camera.cancel_pan()
 	if hud:
 		hud.show_object_info(target_object)
+
+
+## Opens the modal showing [param sign]'s carved message. Cancels any held
+## move or click-to-move and leaves aim mode, and spends no turn.
+func _open_sign_info(sign: Sign) -> void:
+	if not is_instance_valid(sign):
+		return
+	_cancel_held_move()
+	aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if hud:
+		hud.show_sign_info(sign)
 
 
 ## The info modal was dismissed by an outside click: swallow the second

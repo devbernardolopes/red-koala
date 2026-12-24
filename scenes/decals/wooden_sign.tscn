@@ -10,6 +10,7 @@ size = Vector2(64, 64)
 
 [node name="WoodenSign" type="Area2D" unique_id=361141480]
 script = ExtResource("1_rqh1p")
+walkable = false
 max_hp = 10
 object_material = ExtResource("4_wood")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"

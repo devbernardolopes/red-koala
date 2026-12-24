@@ -198,6 +198,7 @@ target_stairs_id = &"red_dungeon_up_01"
 
 [node name="WoodenSign" parent="Decals" unique_id=361141480 instance=ExtResource("10_uaxf7")]
 position = Vector2(4320, 4320)
+message = "Traveler, take heed! Beyond this post the mold breathes its spores.\nStrike it from afar, or burn it where it stands —\nbut mind the wooden signs: burnt wood tells no tales."
 
 [node name="Goals" type="Node2D" parent="." unique_id=2000791855]
 
