@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://c012wqrgk6fcj"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_l3e0m"]
+[ext_resource type="Resource" uid="uid://q1rilh5ha8sh" path="res://resources/entities/arachnids/giant_spider.tres" id="2_eu7xr"]
+[ext_resource type="Texture2D" uid="uid://dcvs8bmmmfq2q" path="res://assets/entities/arachnids/giant-spider.png" id="3_qf4d2"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_22bq7"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="5_jc6ko"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_up2v5"]
+size = Vector2(64, 64)
+
+[node name="GiantSpider" type="Area2D" unique_id=1466572014]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_l3e0m")
+display_name = "Giant Spider"
+skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
+facing = 2
+team = 3
+data = ExtResource("2_eu7xr")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1979184470]
+shape = SubResource("RectangleShape2D_up2v5")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=181870156]
+texture = ExtResource("3_qf4d2")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=388108211]
+script = ExtResource("4_22bq7")
+behavior_tree = ExtResource("5_jc6ko")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

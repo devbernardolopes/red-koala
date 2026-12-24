@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://2572lkdt35p8"]
+
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_upitc"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="2_2tns0"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="3_sksen"]
+[ext_resource type="Resource" uid="uid://dvgdaww7c0qj2" path="res://resources/materials/rock.tres" id="5_jv4hw"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="6_eelhr"]
+
+[resource]
+script = ExtResource("1_upitc")
+walkable = false
+blocks_sight = true
+is_structure = true
+tile_source_id = 3
+tile_atlas_coords = Vector2i(10, 1)
+material = ExtResource("5_jv4hw")
+breakable = true
+max_hp = 100
+id = &"gray_small_brick_wall"
+name = "Brick Wall"
+description = "A sturdy wall made of rock bricks."

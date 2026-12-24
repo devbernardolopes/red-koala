@@ -6,31 +6,34 @@
 [ext_resource type="Resource" uid="uid://cjor08j843nu" path="res://resources/damages/pierce.tres" id="3_pierce"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_entity"]
 [ext_resource type="Script" uid="uid://dym6vx76xldc4" path="res://resources/attack_affliction.gd" id="5_0mohd"]
-[ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_race"]
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="6_dice"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="7_j57f1"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="7_u4app"]
+[ext_resource type="Resource" uid="uid://ceoujg3hvrisd" path="res://resources/races/arachnid.tres" id="9_etwjm"]
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_u4app"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="11_etwjm"]
 
 [sub_resource type="Resource" id="Resource_abilities"]
 script = ExtResource("1_abil")
-strength = 14
-dexterity = 18
-constitution = 12
-intelligence = 2
-wisdom = 12
+strength = 13
+dexterity = 19
+constitution = 11
+intelligence = 11
+wisdom = 4
 charisma = 2
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="Resource_hp"]
 script = ExtResource("6_dice")
-base = 16
-dice_sides = 8
+base = 22
+dice_sides = 6
+fixed_bonus = 1
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
 [sub_resource type="Resource" id="Resource_mana"]
 script = ExtResource("6_dice")
-base = 4
-dice_sides = 2
+base = 0
+dice_count = 0
 metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 
 [sub_resource type="Resource" id="Resource_bite"]
@@ -45,13 +48,13 @@ metadata/_custom_type_script = "uid://dp5bab64eybjk"
 
 [resource]
 script = ExtResource("4_entity")
-race = ExtResource("5_race")
+race = ExtResource("9_etwjm")
 diet = ExtResource("2_diet")
 base_abilities = SubResource("Resource_abilities")
 hp_progression = SubResource("Resource_hp")
 mana_progression = SubResource("Resource_mana")
-weight = 250.0
-speed = 8.0
+weight = 150.0
+speed = 6.0
 natural_attacks = Array[ExtResource("1_attack")]([SubResource("Resource_bite")])
 id = &"giant_spider"
 name = "Giant Spider"

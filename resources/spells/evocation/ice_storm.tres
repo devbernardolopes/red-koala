@@ -26,14 +26,14 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("4_vv8le")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 1
 max_range = 6
 dice = 4
 sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_34tiv"]
@@ -41,14 +41,14 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("6_vdkml")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 4
 max_range = 9
 dice = 6
 sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_jubwx"]
@@ -63,8 +63,6 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("7_t7j3c")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 5
 max_range = 10
 dice = 8
@@ -72,6 +70,8 @@ sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
 transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_jubwx")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
@@ -86,8 +86,6 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("11_8lagy")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 6
 max_range = 11
 dice = 10
@@ -95,6 +93,8 @@ sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
 transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_5l4ya")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_tvg26"]
@@ -109,8 +109,6 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("12_ydctn")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 7
 max_range = 12
 dice = 12
@@ -118,6 +116,8 @@ sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
 transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_tvg26")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_ypg6w"]
@@ -132,8 +132,6 @@ script = ExtResource("2_0magi")
 skill_level = ExtResource("13_gxrm7")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 8
 max_range = 13
 dice = 14
@@ -141,12 +139,13 @@ sides = 4
 damage_type = ExtResource("1_ur57l")
 damage_element = ExtResource("3_ur57l")
 transients = Array[ExtResource("5_4u6tb")]([SubResource("Resource_ypg6w")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]
 script = ExtResource("16_uvf3e")
 school = ExtResource("15_6quty")
-casting_ability = &"INT"
 damage_type = ExtResource("1_ur57l")
 effects = Array[ExtResource("2_0magi")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
 visual = ExtResource("17_ypg6w")

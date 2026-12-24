@@ -32,8 +32,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("4_yvxte")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 1
 max_range = 6
 dice = 6
@@ -41,6 +39,8 @@ sides = 6
 damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_34tiv"]
@@ -48,8 +48,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("6_ksepp")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 4
 max_range = 9
 dice = 6
@@ -57,6 +55,8 @@ sides = 6
 damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
@@ -71,8 +71,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("7_43eno")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 5
 max_range = 10
 dice = 8
@@ -81,6 +79,8 @@ damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
 transients = Array[ExtResource("5_xg2jb")]([SubResource("Resource_5l4ya")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_kcoj5"]
@@ -95,8 +95,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("8_g1lj3")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 6
 max_range = 11
 dice = 10
@@ -105,6 +103,8 @@ damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
 transients = Array[ExtResource("5_xg2jb")]([SubResource("Resource_kcoj5")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_jubwx"]
@@ -119,8 +119,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("9_o4iit")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 7
 max_range = 12
 dice = 12
@@ -129,6 +127,8 @@ damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
 transients = Array[ExtResource("5_xg2jb")]([SubResource("Resource_jubwx")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [sub_resource type="Resource" id="Resource_tvg26"]
@@ -143,8 +143,6 @@ script = ExtResource("2_7qy2v")
 skill_level = ExtResource("10_0qejw")
 kind = 3
 target_kind = 1
-area_radius = 2
-area_shape = 1
 min_range = 8
 max_range = 13
 dice = 14
@@ -153,12 +151,13 @@ damage_type = ExtResource("1_oy0ml")
 damage_element = ExtResource("3_h2onx")
 path_volatiles = Array[ExtResource("18_spawn")]([SubResource("VolatileSpawn_blaze")])
 transients = Array[ExtResource("5_xg2jb")]([SubResource("Resource_tvg26")])
+area_radius = 2
+area_shape = 1
 metadata/_custom_type_script = "uid://b8usc37r16aid"
 
 [resource]
 script = ExtResource("13_maqdx")
 school = ExtResource("12_wpsbu")
-casting_ability = &"INT"
 damage_type = ExtResource("1_oy0ml")
 effects = Array[ExtResource("2_7qy2v")]([SubResource("Resource_m2qgp"), SubResource("Resource_34tiv"), SubResource("Resource_7u4aa"), SubResource("Resource_om8n5"), SubResource("Resource_viw76"), SubResource("Resource_yjpxa")])
 visual = ExtResource("17_yvxte")
