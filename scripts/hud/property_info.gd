@@ -1,8 +1,9 @@
 class_name PropertyInfoBuilder
 extends RefCounted
 
-## Builds the info-panel data for one [PropertyData]: a title, no visual
-## preview, and sections of label/value rows. The panel itself stays
+## Builds the info-panel data for one [PropertyData]: a title, the
+## property's authored visual when it has one, and sections of
+## label/value rows. The panel itself stays
 ## content-agnostic (see [HudInfoPanel]); later element types add their
 ## own builder with the same shape.
 ##
@@ -51,6 +52,7 @@ static func build(property: PropertyData,
 		]})
 	return {
 		"title": _display_name(property), "visual": null,
+		"visual_texture": property.visual,
 		"sections": sections,
 	}
 

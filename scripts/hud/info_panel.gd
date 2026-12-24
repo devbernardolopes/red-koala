@@ -31,6 +31,7 @@ const PANEL_WIDTH: float = 440.0
 var _is_open: bool = false
 var _rows_data: Array[Dictionary] = []
 var _visual_item: Item = null
+var _visual_texture: Texture2D = null
 var _tile_visual: TextureRect = null
 ## Bumped on every show so a deferred body sizing from an earlier show
 ## cannot apply to the current content.
@@ -52,29 +53,42 @@ func _ready() -> void:
 		viewport.size_changed.connect(_apply_height_cap)
 
 
-## Shows [param title_text], previews [param visual_item] when given (or
-## the tileset tile at [param visual_tile_atlas_coords] in source
-## [param visual_tile_source_id] of [param visual_tile_set] when no item
-## is given) and lays out [param sections]: each section is a dictionary
-## with an optional "title" and "rows" of {"label": ..., "value": ...}
-## pairs.
+## Shows [param title_text], previews [param visual_item] when given,
+## else [param visual_texture] when given (tinted through the spell-icon
+## shader when [param visual_accent_color] has alpha, drawn plain
+## otherwise), else the tileset tile at [param visual_tile_atlas_coords]
+## in source [param visual_tile_source_id] of [param visual_tile_set].
+## Then lays out [param sections]: each section is a dictionary with an
+## optional "title" and "rows" of {"label": ..., "value": ...} pairs.
 func show_info(title_text: String, visual_item: Item = null,
 		sections: Array = [], visual_tile_set: TileSet = null,
 		visual_tile_source_id: int = -1,
-		visual_tile_atlas_coords: Vector2i = Vector2i.ZERO) -> void:
+		visual_tile_atlas_coords: Vector2i = Vector2i.ZERO,
+		visual_texture: Texture2D = null,
+		visual_accent_color: Color = Color(0, 0, 0, 0)) -> void:
 	_title_label.text = title_text
 	_visual_item = visual_item
+	_visual_texture = visual_texture
 	var showed_visual: bool = false
 	if is_instance_valid(visual_item):
 		_visual.setup(visual_item)
 		_visual.visible = true
 		_hide_tile_visual()
 		showed_visual = true
+	elif visual_texture != null and visual_accent_color.a > 0.0:
+		_visual.setup_texture(visual_texture, visual_accent_color)
+		_visual.visible = true
+		_hide_tile_visual()
+		showed_visual = true
 	else:
 		_visual.clear()
 		_visual.visible = false
-		showed_visual = _show_tile_visual(
-				visual_tile_set, visual_tile_source_id, visual_tile_atlas_coords)
+		if visual_texture != null:
+			showed_visual = _show_plain_texture(visual_texture)
+		else:
+			showed_visual = _show_tile_visual(
+					visual_tile_set, visual_tile_source_id,
+					visual_tile_atlas_coords)
 	_visual_row.visible = showed_visual
 	_rebuild_sections(sections)
 	visible = true
@@ -87,7 +101,8 @@ func show_info(title_text: String, visual_item: Item = null,
 
 ## Shows the dictionary a content builder produced (see
 ## [ItemInfoBuilder.build] and [TerrainInfoBuilder.build]): "title",
-## "visual" and "sections", plus an optional tileset tile preview.
+## "visual" and "sections", plus an optional tileset tile preview or
+## "visual_texture" (with an optional "visual_accent" tint).
 func show_info_data(data: Dictionary) -> void:
 	var visual_item: Item = data.get("visual") as Item
 	var sections: Array = data.get("sections", [])
@@ -96,7 +111,9 @@ func show_info_data(data: Dictionary) -> void:
 	var tile_atlas_coords: Vector2i = data.get(
 			"tile_atlas_coords", Vector2i.ZERO)
 	show_info(String(data.get("title", "")), visual_item, sections,
-			tile_set, tile_source_id, tile_atlas_coords)
+			tile_set, tile_source_id, tile_atlas_coords,
+			data.get("visual_texture") as Texture2D,
+			data.get("visual_accent", Color(0, 0, 0, 0)))
 
 
 ## Draws the tile at [param atlas_coords] from atlas source
@@ -123,6 +140,24 @@ func _show_tile_visual(tile_set: TileSet, source_id: int,
 	_tile_visual.custom_minimum_size = (
 			visual_size if visual_size != Vector2.ZERO
 			else Vector2(region_size))
+	_tile_visual.visible = true
+	return true
+
+
+## Draws [param texture] plain (no shader tint) in the visual row,
+## scaled into the same box a preview item or tile gets. Returns
+## whether a texture was shown.
+func _show_plain_texture(texture: Texture2D) -> bool:
+	if not _tile_visual or not texture:
+		return false
+	_tile_visual.texture = texture
+	_tile_visual.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tile_visual.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tile_visual.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var visual_size: Vector2 = _visual.custom_minimum_size
+	_tile_visual.custom_minimum_size = (
+			visual_size if visual_size != Vector2.ZERO
+			else texture.get_size())
 	_tile_visual.visible = true
 	return true
 
@@ -179,6 +214,11 @@ func get_rows() -> Array[Dictionary]:
 ## The item being previewed, or null when the panel shows no visual.
 func get_visual_item() -> Item:
 	return _visual_item if is_instance_valid(_visual_item) else null
+
+
+## The texture being previewed, or null when none was given.
+func get_visual_texture() -> Texture2D:
+	return _visual_texture
 
 
 func _rebuild_sections(sections: Array) -> void:

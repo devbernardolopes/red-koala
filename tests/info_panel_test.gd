@@ -398,8 +398,12 @@ func _test_builder_rows(sword: Item, sword_data: WeaponData,
 				and String(acid_rows.get("Range", "")) == expected_range
 				and String(acid_rows.get("Damage type", ""))
 						== expected_damage_type.name
-				and String(acid_rows.get("Reflectable", "")) == "Yes",
-				"Spell rows should describe the viewer's authored effect.")
+				and String(acid_rows.get("Reflectable", "")) == "Yes"
+				and acid_info.get("visual_texture") == acid_spell.visual
+				and acid_info.get("visual_accent")
+						== acid_spell.school.accent_color,
+				"Spell rows should describe the viewer's authored effect, "
+				+ "with its icon and school accent.")
 		if acid_effect.damage_element:
 			_expect(String(acid_rows.get("Element", ""))
 					== acid_effect.damage_element.name,
@@ -443,6 +447,8 @@ func _test_builder_rows(sword: Item, sword_data: WeaponData,
 		var reflection_rows: Dictionary = _rows_map(reflection_info)
 		_expect(String(reflection_info.get("title", ""))
 					== reflection_property.name
+				and reflection_info.get("visual_texture")
+						== reflection_property.visual
 				and String(reflection_rows.get("Description", ""))
 						== reflection_property.description
 				and not reflection_rows.has("Power bonus")
@@ -510,6 +516,11 @@ func _test_character_and_spell_menus(hud: Hud, universe: InfoTestUniverse,
 	_expect(hud.has_info_panel()
 			and hud.info_panel.get_title_text() == reflection_property.name,
 			"Right-clicking a Properties entry should open its Info panel.")
+	_expect(hud.info_panel.get_visual_texture() == reflection_property.visual
+			and hud.info_panel._tile_visual.visible
+			and hud.info_panel._tile_visual.texture
+					== reflection_property.visual,
+			"The property Info panel should preview its authored visual.")
 	hud.close_info_panel()
 	other_actor.free()
 
@@ -551,6 +562,10 @@ func _test_character_and_spell_menus(hud: Hud, universe: InfoTestUniverse,
 	_expect(not hud.has_confirmation() and hud.has_info_panel()
 			and hud.info_panel.get_title_text() == acid_spell.name,
 			"Choosing Info should open the spell Info panel.")
+	_expect(hud.info_panel.get_visual_texture() == acid_spell.visual
+			and hud.info_panel._visual.visible
+			and hud.info_panel._visual._icon != null,
+			"The spell Info panel should preview its tinted icon.")
 	hud.close_info_panel()
 
 	# Affordable now: Cast enters the spell's aim session.

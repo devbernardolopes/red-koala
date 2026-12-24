@@ -1,8 +1,9 @@
 class_name SpellInfoBuilder
 extends RefCounted
 
-## Builds the info-panel data for one [SpellData]: a title, no visual
-## preview, and sections of label/value rows. The panel itself stays
+## Builds the info-panel data for one [SpellData]: a title, the spell's
+## icon tinted with its school accent, and sections of label/value rows.
+## The panel itself stays
 ## content-agnostic (see [HudInfoPanel]); items use [ItemInfoBuilder]
 ## with the same shape.
 ##
@@ -37,7 +38,11 @@ static func build(spell: SpellData, viewer: Entity = null) -> Dictionary:
 		if not effect_rows.is_empty():
 			sections.append({"title": "Effect", "rows": effect_rows})
 	return {
-		"title": _display_name(spell), "visual": null, "sections": sections,
+		"title": _display_name(spell), "visual": null,
+		"visual_texture": spell.visual,
+		"visual_accent": (
+				spell.school.accent_color if spell.school else Color.WHITE),
+		"sections": sections,
 	}
 
 
