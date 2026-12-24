@@ -7,8 +7,9 @@ extends RefCounted
 ## (subject to the stack cap). Inventory items are never affected.
 ##
 ## TODO(burn-inventory): burning carried items.
-## TODO(burnable-world-objects): crates, doors and chests once they
-## carry a material; [method is_burnable] already takes any [Base].
+## TODO(burnable-world-objects): crates, doors and chests burning over
+## time (phase 6c); they already carry a material, so [method
+## material_for] answers for any [Base].
 
 static var _checking: bool = false
 static var _flesh_material: MaterialData = null
@@ -17,7 +18,8 @@ static var _blaze_data: VolatileData = null
 
 ## The material [param element] burns as: items through their item
 ## data (a flask counts as its glass container, never its liquid),
-## corpses as flesh. Anything else has no material yet.
+## corpses as flesh, and every other element (doors, chests, crates,
+## signs) through its own authored [member Base.object_material].
 static func material_for(element: Base) -> MaterialData:
 	if element is Corpse:
 		if not _flesh_material:
@@ -27,7 +29,7 @@ static func material_for(element: Base) -> MaterialData:
 	if element is Item:
 		var item_data: ItemData = (element as Item).get_item_data()
 		return item_data.material if item_data else null
-	return null
+	return element.object_material
 
 
 ## Whether the element's material is flammable on its own.

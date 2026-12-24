@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://c3qydl7pwehlw" path="res://scripts/decals/wooden_chest.gd" id="1_1ji0s"]
 [ext_resource type="Resource" uid="uid://dydbjaq2xelfb" path="res://resources/locks/wooden_chest.tres" id="2_lock"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="3_wood"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wooden_chest"]
 size = Vector2(64, 64)
@@ -14,7 +15,8 @@ monitorable = false
 script = ExtResource("1_1ji0s")
 walkable = false
 lock_data = ExtResource("2_lock")
-break_dc = 12
+max_hp = 12
+object_material = ExtResource("3_wood")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1590979049]

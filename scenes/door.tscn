@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://drxw7g2rf63jd" path="res://scripts/door.gd" id="1_hpvv5"]
 [ext_resource type="Texture2D" uid="uid://c3g4pv3vyiqrj" path="res://assets/decals/door-closed-01.png" id="2_83dcw"]
 [ext_resource type="PackedScene" uid="uid://cbbvyuv2beagl" path="res://scenes/wall.tscn" id="2_uvdjg"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="3_wood"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_door"]
 size = Vector2(64, 64)
@@ -15,8 +16,8 @@ monitorable = false
 script = ExtResource("1_hpvv5")
 walkable = false
 blocks_sight = true
-break_dc = 15
-flammable = true
+max_hp = 18
+object_material = ExtResource("3_wood")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1729880710]

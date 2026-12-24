@@ -22,10 +22,11 @@ func apply_reporting(entity: Entity, board: Board, cell: Vector2i,
 		return 0
 	var amount: int = Dice.roll(dice_count, dice_sides, bonus)
 	var dealt: int = entity.take_typed_damage(amount, damage_type.id, null)
-	if damage_type.id == &"fire" and board:
+	if board:
 		for element: Base in board.get_elements_at(cell):
-			if element is Door and (element as Door).flammable:
-				(element as Door).destroy_object()
+			if (is_instance_valid(element) and element.is_breakable()
+					and not (element is Entity)):
+				element.damage_object_typed(amount, damage_type.id, null)
 	if dealt <= 0 or not report:
 		return dealt
 	Journal.terrain_damage(entity, journal_source_name(board, cell), dealt)

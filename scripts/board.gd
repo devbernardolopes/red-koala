@@ -284,6 +284,19 @@ func is_breakable_structure(cell: Vector2i) -> bool:
 	return terrain != null and terrain.breakable and terrain.max_hp > 0
 
 
+## The first breakable object with hit points left standing on [param cell]
+## (a door, chest, crate, ...), or null. This is the object counterpart of
+## [method is_breakable_structure]: deliberate strikes, projectile impacts
+## and aiming all ask here so an object in front of a structure takes the
+## hit first.
+func get_damageable_object_at(cell: Vector2i) -> Base:
+	for element: Base in get_elements_at(cell):
+		if (is_instance_valid(element) and element.is_breakable()
+				and not (element is Entity)):
+			return element
+	return null
+
+
 ## Whether [param terrain] itself is a breakable terrain of a
 ## flammable material (a tree): the structures that catch fire, burn
 ## and spread flame (phase 5b), driven by data alone. Static for the
@@ -447,13 +460,10 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
 		return result
 	var scaled: int = amount
-	if terrain.material and kind_id != &"":
-		var modifier: int = clampi(
-				terrain.material.damage_modifiers.get(kind_id, 0), -200, 100)
-		if modifier >= 100:
+	if terrain.material:
+		scaled = terrain.material.scale_damage(amount, kind_id)
+		if scaled <= 0:
 			return result
-		scaled = maxi(
-				1, roundi(float(amount) * float(100 - modifier) / 100.0))
 	var stage_before: int = get_damage_stage(cell)
 	var kind_before: StringName = get_last_damage_kind(cell)
 	_terrain_damage[cell] = get_terrain_damage(cell) + scaled
@@ -796,7 +806,7 @@ func can_reach_adjacent_attack(a: Base, b: Base) -> bool:
 ## [param allow_breakable_target] is an opt-in for deliberate strikes
 ## against a target standing on a breakable structure cell (phasing,
 ## say): it lets that target cell be projectile solid when it is a
-## breakable structure. It defaults off, so AI, pathing and ordinary
+## breakable structure or damageable object. It defaults off, so AI, pathing and ordinary
 ## entity attacks against solid cells stay strict.
 func can_reach_attack(a: Base, b: Base, reach: int,
 		allow_breakable_target: bool = false) -> bool:
@@ -838,7 +848,8 @@ func reach_line_clear(from_cell: Vector2i, to_cell: Vector2i,
 			int(delta.y > 0) - int(delta.y < 0))
 	if (is_projectile_solid(to_cell)
 			and not (allow_breakable_target
-					and is_breakable_structure(to_cell))):
+					and (is_breakable_structure(to_cell)
+					or get_damageable_object_at(to_cell) != null))):
 		return false
 	var previous: Vector2i = from_cell
 	for step_index: int in range(distance):

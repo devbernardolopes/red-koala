@@ -631,6 +631,14 @@ func show_terrain_info(terrain: TerrainData, damage: int = 0,
 			shown_tile_source_id, shown_tile_atlas_coords))
 
 
+## Opens the modal for the breakable object [param target_object] (a door,
+## chest, crate, ...), with no visual preview.
+func show_object_info(target_object: Base) -> void:
+	if not is_instance_valid(target_object):
+		return
+	show_info_data(ObjectInfoBuilder.build(target_object))
+
+
 func close_info_panel() -> void:
 	if is_instance_valid(info_panel):
 		info_panel.close_info()

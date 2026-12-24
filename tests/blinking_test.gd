@@ -55,17 +55,17 @@ func _test_blinking() -> void:
 	Journal.speaker = actor
 
 	_expect(
-			_metas(door.get_interaction_choices(actor)) == [&"open"],
-			"Without blinking, a closed door should only offer Open.")
+			_metas(door.get_interaction_choices(actor)) == [&"open", &"info"],
+			"Without blinking, a closed door should only offer Open and Info.")
 
 	var blinking: PropertyData = _grant_property(actor, &"blinking")
 	_expect(
-			_metas(door.get_interaction_choices(actor)) == [&"open", &"blink"],
+			_metas(door.get_interaction_choices(actor)) == [&"open", &"blink", &"info"],
 			"With blinking, Blink through should follow Open.")
 
 	board.place(actor, Vector2i(1, 2))
 	_expect(
-			_metas(door.get_interaction_choices(actor)) == [&"open"],
+			_metas(door.get_interaction_choices(actor)) == [&"open", &"info"],
 			"A diagonal actor should not be offered Blink through.")
 	board.place(actor, Vector2i(1, 1))
 
@@ -120,7 +120,7 @@ func _test_blinking() -> void:
 	board.place(actor, Vector2i(1, 1))
 	door.perform_interaction(actor, Door.ACTION_OPEN)
 	_expect(
-			_metas(door.get_interaction_choices(actor)) == [&"close"],
+			_metas(door.get_interaction_choices(actor)) == [&"close", &"info"],
 			"An open door should not offer Blink through.")
 	actions.begin_turn(actor)
 	_expect(
@@ -167,8 +167,8 @@ func _test_blinking() -> void:
 	var locked_door: Door = _make_door(level, board, Vector2i(2, 6), 1, true)
 	board.place(actor, Vector2i(1, 6))
 	_expect(
-			_metas(locked_door.get_interaction_choices(actor)) == [&"blink"],
-			"A keyless actor facing a locked door should only get Blink.")
+			_metas(locked_door.get_interaction_choices(actor)) == [&"blink", &"info"],
+			"A keyless actor facing a locked door should only get Blink and Info.")
 	actions.begin_turn(actor)
 	_expect(
 			actions.interact_with_object(actor, locked_door, Door.ACTION_BLINK),

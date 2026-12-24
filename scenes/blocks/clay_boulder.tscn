@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_c08c3"]
 [ext_resource type="Texture2D" uid="uid://dxmmpwocdya0" path="res://assets/blocks/clay_boulder.png" id="2_0nj16"]
+[ext_resource type="Resource" uid="uid://cg5svvd6qa7to" path="res://resources/materials/clay.tres" id="3_clay"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(64, 64)
@@ -14,6 +15,8 @@ monitorable = false
 script = ExtResource("1_c08c3")
 walkable = false
 pushable = true
+max_hp = 20
+object_material = ExtResource("3_clay")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2128424329]
 shape = SubResource("RectangleShape2D_crate")

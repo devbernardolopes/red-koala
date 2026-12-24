@@ -24,8 +24,16 @@ signal concealed_changed(is_concealed: bool)
 		blocks_sight = v
 		blocks_sight_changed.emit()
 @export var lock_data: LockData = null
-@export var break_dc: int = 0
-@export var flammable: bool = false
+## Hit points of a breakable object; reaching 0 destroys it (see
+## [method damage_object_typed]). 0 means unbreakable. Setting it (re)syncs
+## [member current_hp] to the new maximum, for authored scenes and tests.
+@export var max_hp: int = 0:
+	set(value):
+		max_hp = value
+		current_hp = value
+## Material whose damage modifiers scale typed damage against this object
+## and whose flammability decides whether it can burn, as on terrain.
+@export var object_material: MaterialData = null
 @export var pushable: bool = false
 @export var drops: Array[Item] = []
 ## Whether this node is concealed: hidden from the player even when no fog of
@@ -63,6 +71,8 @@ var visual: VisualAnimator = null
 ## Authored light position, so visual offsets can be added without drifting.
 var light_base_position: Vector2 = Vector2.ZERO
 var lock_state: LockState = null
+## Hit points left; [member max_hp]'s setter keeps it synced while intact.
+var current_hp: int = 0
 var _visual_state_nodes: Dictionary[StringName, Node2D] = {}
 
 
@@ -184,8 +194,25 @@ func _sync_walkability() -> void:
 		walkable = not lock_state.locked
 
 
+## Whether this object can still take breaking damage: it has hit points
+## to lose and has not already been destroyed.
 func is_breakable() -> bool:
-	return break_dc > 0
+	return max_hp > 0 and current_hp > 0
+
+
+## Hit points left, or 0 when there are none to lose.
+func get_current_hp() -> int:
+	return current_hp if max_hp > 0 else 0
+
+
+## Whether this object is undamaged (or unbreakable).
+func is_intact() -> bool:
+	return max_hp <= 0 or current_hp >= max_hp
+
+
+## Whether this object's material can burn.
+func is_flammable() -> bool:
+	return object_material != null and object_material.flammable
 
 
 func has_equipped_key_for_lock(actor: Entity) -> bool:
@@ -210,28 +237,37 @@ func attempt_unlock(actor: Entity) -> bool:
 	return true
 
 
-func attempt_break(actor: Entity) -> bool:
-	if break_dc <= 0:
-		return false
-	var modifier: int = actor.get_ability_modifier(&"STR")
-	var roll: Dictionary = Dice.roll_d20(modifier)
-	if roll["total"] >= break_dc:
-		Journal.object_broken(self, actor)
-		_on_break_success(actor)
-		return true
-	Journal.object_break_failed(self, actor, roll["natural"], break_dc)
-	if (lock_state and lock_state.trapped_armed
-			and lock_data and lock_data.trap):
-		lock_state.trapped_armed = false
-		detonate_trap(actor)
-	return false
+## Applies [param amount] damage of kind [param kind_id] (a [DamageData] or
+## [ResistanceData] id, empty for untyped) to this object, scaled by its
+## material's modifiers (see [method MaterialData.scale_damage]). Returns
+## the outcome: how much damage was dealt after scaling ("dealt", 0 when
+## immune or nothing took damage) and whether the object was destroyed
+## ("destroyed"). The one damage entry point every source shares, mirroring
+## [method Board.damage_terrain_typed].
+func damage_object_typed(amount: int, kind_id: StringName,
+		source: Entity = null) -> Dictionary:
+	var result: Dictionary = {"dealt": 0, "destroyed": false}
+	if amount <= 0 or not is_breakable():
+		return result
+	var scaled: int = amount
+	if object_material:
+		scaled = object_material.scale_damage(amount, kind_id)
+		if scaled <= 0:
+			return result
+	current_hp = maxi(0, current_hp - scaled)
+	result["dealt"] = scaled
+	if current_hp <= 0:
+		result["destroyed"] = true
+		_on_object_destroyed(source)
+	return result
 
 
-func _on_break_success(actor: Entity) -> void:
-	if lock_data and lock_data.trap:
-		detonate_trap(actor)
-	else:
-		destroy_object()
+## Runs when damage destroys this object: journals the break and destroys
+## it. Subclasses with a lasting broken state (doors, chests, signs)
+## override this instead of [method destroy_object].
+func _on_object_destroyed(source: Entity = null) -> void:
+	Journal.object_broken(self, source)
+	destroy_object()
 
 
 func detonate_trap(_source: Entity = null) -> void:
@@ -257,21 +293,31 @@ func detonate_trap(_source: Entity = null) -> void:
 		destroy_object()
 
 
+## Spawns this object's authored [member drops] as ground items on its cell.
+## Split out of [method destroy_object] so objects that stay in place as
+## broken debris (chests) can drop their contents without freeing themselves.
+func _spawn_drops() -> void:
+	var level: Level = Level.of(self)
+	if not level or not level.board:
+		return
+	var origin: Vector2i = level.board.get_origin(self)
+	for item: Item in drops:
+		if not is_instance_valid(item):
+			continue
+		if item.get_parent():
+			item.get_parent().remove_child(item)
+		item.position = Board.tile_to_world(origin)
+		if level.items_node:
+			level.items_node.add_child(item)
+		else:
+			level.add_child(item)
+		level.board.register(item)
+
+
 func destroy_object() -> void:
 	var level: Level = Level.of(self)
+	_spawn_drops()
 	if level and level.board:
-		var origin: Vector2i = level.board.get_origin(self)
-		for item: Item in drops:
-			if not is_instance_valid(item):
-				continue
-			if item.get_parent():
-				item.get_parent().remove_child(item)
-			item.position = Board.tile_to_world(origin)
-			if level.items_node:
-				level.items_node.add_child(item)
-			else:
-				level.add_child(item)
-			level.board.register(item)
 		level.board.unregister(self)
 	queue_free()
 

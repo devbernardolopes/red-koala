@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dguvt206if6cd" path="res://scripts/crate.gd" id="1_b66cd"]
 [ext_resource type="Texture2D" uid="uid://ctlwhiiok0tnq" path="res://resources/lights/radial_light.tres" id="2_dwt0d"]
 [ext_resource type="Texture2D" uid="uid://cr7ew8axx5skn" path="res://assets/blocks/wooden_crate.png" id="2_kn6iu"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="3_wood"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_crate"]
 size = Vector2(64, 64)
@@ -15,6 +16,8 @@ monitorable = false
 script = ExtResource("1_b66cd")
 walkable = false
 pushable = true
+max_hp = 10
+object_material = ExtResource("3_wood")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2128424329]
 shape = SubResource("RectangleShape2D_crate")

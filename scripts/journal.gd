@@ -672,13 +672,17 @@ func object_broken(source: Node, actor: Entity = null) -> void:
 			_object_name(source)])
 
 
-func object_break_failed(source: Node, actor: Entity = null,
-		natural: int = 0, dc: int = 0) -> void:
-	_add_for(actor, "%s failed to break %s (rolled %d vs DC %d)" % [
+func object_hit(actor: Entity, object_name: String, amount: int) -> void:
+	_add_for(actor, "%s hits %s for %d damage" % [
 			_actor_name(actor),
-			_object_name(source),
-			natural,
-			dc])
+			object_name,
+			amount])
+
+
+func object_no_effect(actor: Entity, object_name: String) -> void:
+	_add_for(actor, "%s hits %s, but it had no effect" % [
+			_actor_name(actor),
+			object_name])
 
 
 func _object_name(source: Node) -> String:

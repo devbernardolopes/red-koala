@@ -178,6 +178,7 @@ func get_interaction_choices(actor: Entity) -> Array[Dictionary]:
 		choices.append({"text": "Blink through", "meta": ACTION_BLINK})
 	if is_breakable():
 		choices.append({"text": "Break", "meta": ACTION_BREAK})
+	choices.append({"text": "Info", "meta": &"info"})
 	return choices
 
 
@@ -227,8 +228,10 @@ func perform_interaction(actor: Entity, action_id: StringName) -> bool:
 		ACTION_BREAK:
 			if not is_breakable():
 				return false
-			attempt_break(actor)
-			return true
+			var actions = _entity_actions()
+			if not actions:
+				return false
+			return actions.break_object(actor, self)
 	return false
 
 
@@ -280,10 +283,11 @@ func _set_wall_visible(_visible: bool) -> void:
 	_sync_walkability()
 
 
-func _on_break_success(actor: Entity) -> void:
+func _on_object_destroyed(source: Entity = null) -> void:
+	Journal.object_broken(self, source)
 	_set_broken()
 	if lock_data and lock_data.trap:
-		detonate_trap(actor)
+		detonate_trap(source)
 
 
 func destroy_object() -> void:

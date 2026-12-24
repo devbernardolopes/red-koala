@@ -1204,13 +1204,13 @@ func _make_book_data() -> BookData:
 	return book
 
 
-func _make_door(origin: Vector2i, locked: bool, break_dc_value: int) -> Door:
+func _make_door(origin: Vector2i, locked: bool, max_hp_value: int) -> Door:
 	var door: Door = Door.new()
 	var wall: Wall = Wall.new()
 	wall.name = "Wall"
 	door.add_child(wall)
 	door.tile_size = 1
-	door.break_dc = break_dc_value
+	door.max_hp = max_hp_value
 	if locked:
 		door.lock_data = _lock_data
 	_level.add_child(door)

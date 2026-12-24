@@ -424,13 +424,14 @@ func _begin_throw_session(entity: Entity, item: Item,
 	_begin_session(entity, Kind.THROW, null, item, source)
 
 
-## Whether [param tile] holds a breakable structure terrain a shot or
-## effect can stop at and damage, worth aiming at even though the tile
-## itself is projectile-solid.
+## Whether [param tile] holds a breakable structure terrain or a damageable
+## object a shot or effect can stop at and damage, worth aiming at even
+## though the tile itself is projectile-solid.
 func _is_breakable_structure(board: Board, tile: Vector2i) -> bool:
 	if not board:
 		return false
-	return board.is_breakable_structure(tile)
+	return (board.is_breakable_structure(tile)
+			or board.get_damageable_object_at(tile) != null)
 
 
 ## Adjacent actual tiles a direction may commit to, projectile-solid

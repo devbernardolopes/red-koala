@@ -239,9 +239,7 @@ func break_object(entity: Entity, target: Base) -> bool:
 		return false
 	if _stun_blocks(entity):
 		return true
-	target.attempt_break(entity)
-	_acted = true
-	return true
+	return _strike_object(entity, target)
 
 
 func break_terrain(entity: Entity, cell: Vector2i) -> bool:
@@ -311,6 +309,22 @@ func _apply_terrain_damage(entity: Entity, cell: Vector2i,
 	return destroyed
 
 
+## Applies [param amount] damage of kind [param kind_id] to [param target]
+## through [method Base.damage_object_typed] (material scaling), journalling
+## the dealt amount (or no effect). The broken line is journalled by the
+## object's own destruction hook. Returns whether it was destroyed. The one
+## apply-and-journal path for objects that terrain damage mirrors.
+func _apply_object_damage(entity: Entity, target: Base, amount: int,
+		kind_id: StringName) -> bool:
+	var outcome: Dictionary = target.damage_object_typed(amount, kind_id, entity)
+	var dealt: int = int(outcome.get("dealt", 0))
+	if dealt > 0:
+		Journal.object_hit(entity, target.get_display_name(), dealt)
+	else:
+		Journal.object_no_effect(entity, target.get_display_name())
+	return bool(outcome.get("destroyed", false))
+
+
 ## The profile a terrain strike at [param required_reach] from
 ## [param entity] uses. Adjacent strikes keep the ordinary melee choice
 ## ([method Combat.attack_profile]: first equipped weapon, else a
@@ -370,6 +384,48 @@ func _strike_terrain(entity: Entity, cell: Vector2i, resolved_board: Board,
 	for _strike_index: int in range(maxi(1, profile.strikes)):
 		destroyed = _apply_terrain_damage(entity, cell, resolved_board,
 				terrain, _roll_profile_damage(entity, profile), kind_id)
+		if destroyed:
+			break
+	last_attack_killed = destroyed
+	_acted = true
+	last_cost = TurnManager.ACTION_COST
+	return true
+
+
+## Strikes the breakable object [param target] with [param entity]'s melee
+## profile, exactly as [method _strike_terrain] strikes terrain: one fumble
+## roll, the attack lunge, then every strike hits automatically for its
+## rolled damage (kind from the profile), stopping when the object breaks.
+## Beyond adjacent contact the profile must come from an equipped weapon
+## whose reach covers the distance (see [method _terrain_strike_profile]);
+## with none, nothing is spent and false is returned. Gates (paralysis,
+## stun) are the caller's, as for terrain.
+func _strike_object(entity: Entity, target: Base) -> bool:
+	var resolved_board: Board = _board_for(entity)
+	if (not resolved_board or not is_instance_valid(target)
+			or not target.is_breakable()
+			or not resolved_board.get_all_elements().has(target)):
+		return false
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var target_origin: Vector2i = resolved_board.get_origin(target)
+	var required_reach: int = Board.footprint_distance(
+			origin, entity.tile_size, target_origin, target.tile_size) + 1
+	var profile: AttackProfile = _terrain_strike_profile(
+			entity, required_reach)
+	if profile == null:
+		return false
+	if _fumble_blocks(entity, profile.weapon):
+		return true
+	entity.face(target_origin - origin)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(target_origin - origin))
+	var kind_id: StringName = _profile_damage_kind(profile)
+	var destroyed: bool = false
+	for _strike_index: int in range(maxi(1, profile.strikes)):
+		destroyed = _apply_object_damage(entity, target,
+				_roll_profile_damage(entity, profile), kind_id)
 		if destroyed:
 			break
 	last_attack_killed = destroyed
@@ -2067,8 +2123,9 @@ func _attack_reach(entity: Entity, profile: AttackProfile) -> int:
 ## attacked through [method attack] (gates and fumble included, rolled
 ## once); a visible non-hostile occupant asks for attack confirmation
 ## first, as a bump would; an unseen occupant is touch-sensed and
-## struck. Otherwise a breakable structure on the tile takes the strike
-## through [method _strike_terrain] (the gates above are
+## struck. Otherwise a breakable object takes the strike through
+## [method _strike_object], else a breakable structure through
+## [method _strike_terrain] (the gates above are
 ## [method break_terrain]'s), and an empty tile wastes the action on
 ## empty air. The target cell may be a breakable structure: tiles in
 ## between and diagonal corners still block, and an unbreakable wall
@@ -2108,6 +2165,9 @@ func strike_tile(entity: Entity, tile: Vector2i) -> bool:
 		else:
 			target.mark_touch_sensed_by(entity)
 		return attack(entity, target, null, true)
+	var object_target: Base = resolved_board.get_damageable_object_at(tile)
+	if object_target:
+		return _strike_object(entity, object_target)
 	var terrain: TerrainData = resolved_board.get_terrain(tile)
 	if terrain and terrain.breakable and terrain.max_hp > 0:
 		return _strike_terrain(entity, tile, resolved_board, terrain)
@@ -2263,7 +2323,6 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	var landing: Vector2i = trace.get("landing") as Vector2i
 	var has_blocked: bool = trace.has("blocked")
 	var blocked_cell: Vector2i = trace.get("blocked", Vector2i.ZERO)
-
 	if (projectile.is_equipped
 			and projectile.mystic_modifier == Helper.MysticModifier.CURSED):
 		Journal.refused_removal(projectile, entity)
@@ -2387,13 +2446,20 @@ func _apply_ranged_impact(shooter: Entity, target: Entity,
 	if has_blocked:
 		var resolved_board: Board = _board_for(shooter)
 		if resolved_board:
-			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
-			if terrain and terrain.breakable and terrain.max_hp > 0:
-				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
-						terrain, _roll_profile_damage(shooter, profile),
-						structure_kind)
-				Volatiles.apply_path_triggers(
-						Level.of(shooter), [blocked_cell], structure_element)
+			# An object in front takes the hit before the terrain behind it.
+			var object_target: Base = resolved_board.get_damageable_object_at(
+					blocked_cell)
+			if object_target:
+				_apply_object_damage(shooter, object_target,
+						_roll_profile_damage(shooter, profile), structure_kind)
+			else:
+				var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+				if terrain and terrain.breakable and terrain.max_hp > 0:
+					_apply_terrain_damage(shooter, blocked_cell, resolved_board,
+							terrain, _roll_profile_damage(shooter, profile),
+							structure_kind)
+			Volatiles.apply_path_triggers(
+					Level.of(shooter), [blocked_cell], structure_element)
 	return false
 
 
@@ -2498,11 +2564,18 @@ func _apply_natural_ranged_impact(shooter: Entity, target: Entity,
 	elif has_blocked:
 		var resolved_board: Board = _board_for(shooter)
 		if resolved_board:
-			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
-			if terrain and terrain.breakable and terrain.max_hp > 0:
-				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
-						terrain, _roll_profile_damage(shooter, profile),
+			var object_target: Base = resolved_board.get_damageable_object_at(
+					blocked_cell)
+			if object_target:
+				_apply_object_damage(shooter, object_target,
+						_roll_profile_damage(shooter, profile),
 						_profile_damage_kind(profile))
+			else:
+				var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+				if terrain and terrain.breakable and terrain.max_hp > 0:
+					_apply_terrain_damage(shooter, blocked_cell, resolved_board,
+							terrain, _roll_profile_damage(shooter, profile),
+							_profile_damage_kind(profile))
 	# Triggers fire over the crossed path and, when the shot stopped
 	# at a structure, on that cell too (dousing a burning tree).
 	var trigger_cells: Array = path_cells.duplicate()
@@ -2657,16 +2730,22 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 	return true
 
 
-## The structure impact of a thrown weapon: damages the breakable
-## terrain at [param cell] with [param profile]'s roll when the throw
-## lands, then fires the item element's volatile trigger on that
-## cell alone. A thrower freed or dead meanwhile cancels it. Returns
-## whether the terrain was destroyed.
+## The structure/object impact of a thrown weapon: damages the breakable
+## object at [param cell] (or the breakable terrain behind it) with
+## [param profile]'s roll when the throw lands, then fires the item
+## element's volatile trigger on that cell alone. A thrower freed or dead
+## meanwhile cancels it. Returns whether the target was destroyed.
 func _apply_thrown_structure_impact(shooter: Entity, resolved_board: Board,
 		cell: Vector2i, profile: AttackProfile, kind_id: StringName,
 		element: ResistanceData = null) -> bool:
 	if not is_instance_valid(shooter) or shooter.is_dead or not resolved_board:
 		return false
+	var object_target: Base = resolved_board.get_damageable_object_at(cell)
+	if object_target:
+		var object_destroyed: bool = _apply_object_damage(shooter, object_target,
+				_roll_profile_damage(shooter, profile), kind_id)
+		Volatiles.apply_path_triggers(Level.of(shooter), [cell], element)
+		return object_destroyed
 	var terrain: TerrainData = resolved_board.get_terrain(cell)
 	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
 		return false
@@ -3144,15 +3223,20 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 	elif has_blocked:
 		var resolved_board: Board = _board_for(caster)
 		if resolved_board:
-			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
-			if terrain and terrain.breakable and terrain.max_hp > 0:
-				var kind_id: StringName = &"physical"
-				if effect.damage_element:
-					kind_id = effect.damage_element.id
-				elif effect.damage_type:
-					kind_id = effect.damage_type.id
-				_apply_terrain_damage(caster, blocked_cell, resolved_board,
-						terrain, amount, kind_id)
+			var kind_id: StringName = &"physical"
+			if effect.damage_element:
+				kind_id = effect.damage_element.id
+			elif effect.damage_type:
+				kind_id = effect.damage_type.id
+			var object_target: Base = resolved_board.get_damageable_object_at(
+					blocked_cell)
+			if object_target:
+				_apply_object_damage(caster, object_target, amount, kind_id)
+			else:
+				var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+				if terrain and terrain.breakable and terrain.max_hp > 0:
+					_apply_terrain_damage(caster, blocked_cell, resolved_board,
+							terrain, amount, kind_id)
 	# The effect's element fires volatile interactions over the cells
 	# it crossed (cold clears Blaze/Steam), including the impact cell
 	# and excluding the caster's; a ray stopped by a structure also
@@ -3435,7 +3519,11 @@ func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
 				if universe:
 					universe._cancel_held_move()
 				return true
-		if element.is_locked() and can_prompt_for_element:
+		# Locked prompts apply only while intact: a damaged locked object
+		# is struck directly by the bump instead (see [method bump]); its
+		# trap still detonates when the strike destroys it.
+		if (element.is_locked() and can_prompt_for_element
+				and element.is_intact()):
 			if element.has_equipped_key_for_lock(entity):
 				lock_confirmation_requested.emit(entity, element)
 				if universe:
@@ -3447,7 +3535,15 @@ func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
 					if universe:
 						universe._cancel_held_move()
 			return true
-		if element.is_breakable() and can_prompt_for_element:
+		# Only an undamaged, non-pushable object prompts for breaking here:
+		# a damaged one is struck directly by the bump (see [method bump]),
+		# and a pushable one (a crate) must still push on bump. The
+		# deliberate interact panel forces prompts through
+		# [param allow_walkable_interaction_prompts].
+		var can_break_prompt: bool = can_prompt_for_element and not (
+				element.pushable and not allow_walkable_interaction_prompts)
+		if (element.is_breakable() and element.is_intact()
+				and can_break_prompt):
 			break_confirmation_requested.emit(entity, element)
 			if universe:
 				universe._cancel_held_move()
@@ -3556,6 +3652,14 @@ func bump(entity: Entity, direction: Vector2i,
 				and resolved_board.get_terrain_damage(target_tile) > 0):
 			return _strike_terrain(
 					entity, target_tile, resolved_board, damaged_terrain)
+		# The same for an already-damaged choice-less object (a door's
+		# choice panel above pre-empts this, as does pushing a crate:
+		# a damaged pushable still pushes instead of being struck).
+		var damaged_object: Base = resolved_board.get_damageable_object_at(
+				target_tile)
+		if (damaged_object and not damaged_object.is_intact()
+				and not damaged_object.pushable):
+			return _strike_object(entity, damaged_object)
 	if (entity.is_playable and not allow_hazard
 			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
 		var hazard_terrain: TerrainData = resolved_board.get_terrain(target_tile)

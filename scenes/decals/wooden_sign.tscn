@@ -3,12 +3,15 @@
 [ext_resource type="Script" uid="uid://b84qu46yaj75" path="res://scripts/decals/sign.gd" id="1_rqh1p"]
 [ext_resource type="Texture2D" uid="uid://camwi6f14eihq" path="res://assets/decals/wooden-sign.png" id="2_rqh1p"]
 [ext_resource type="Texture2D" uid="uid://cp1vknupve0xe" path="res://assets/decals/broken-wooden-sign.png" id="3_ryii0"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="4_wood"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_0cuhl"]
 size = Vector2(64, 64)
 
 [node name="WoodenSign" type="Area2D" unique_id=361141480]
 script = ExtResource("1_rqh1p")
+max_hp = 10
+object_material = ExtResource("4_wood")
 metadata/_custom_type_script = "uid://b06rmnpgqswiu"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1926114866]

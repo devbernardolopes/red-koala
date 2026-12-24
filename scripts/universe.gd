@@ -79,6 +79,7 @@ enum ConfirmationKind {
 	SELF_ACTION,
 	JUMP_HAZARD,
 	TERRAIN_ACTION,
+	OBJECT_ACTION,
 }
 
 enum PathMoveKind {
@@ -961,6 +962,11 @@ func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 					current_player_entity).is_empty()):
 		_start_path_move(tile, target)
 		return
+	# A breakable object without interaction choices (a chest, a crate)
+	# gets its own panel instead of the terrain one.
+	if is_instance_valid(target) and target.max_hp > 0:
+		_open_object_action_panel(tile, target)
+		return
 	_open_terrain_action_panel(tile)
 
 
@@ -1089,6 +1095,13 @@ func _open_target_interaction_panel() -> void:
 					and turn_manager.actions.has_acted()):
 				turn_manager.on_player_action()
 			return
+		# The same for an already-damaged choice-less object.
+		var damaged_object: Base = board.get_damageable_object_at(tile)
+		if damaged_object and not damaged_object.is_intact():
+			if (turn_manager.actions.break_object(actor, damaged_object)
+					and turn_manager.actions.has_acted()):
+				turn_manager.on_player_action()
+			return
 
 
 ## Opens the Action panel for the structure terrain on [param tile] (a
@@ -1124,6 +1137,32 @@ func _open_terrain_action_panel(tile: Vector2i) -> void:
 		"cell": tile,
 	}
 	hud.show_choices(terrain.name, choices)
+
+
+## Opens the Action panel for the breakable object [param target] (a chest,
+## a crate, ...): Break when the player can strike it from where they stand
+## (next to it, or within a reach weapon's clear line — the same check the
+## terrain panel uses, re-run at resolution), and Info always. Resolved
+## under [constant ConfirmationKind.OBJECT_ACTION]. Opening cancels any
+## held or click-to-move movement and costs nothing.
+func _open_object_action_panel(tile: Vector2i, target: Base) -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board or not is_instance_valid(target)):
+		return
+	_cancel_held_move()
+	var choices: Array[Dictionary] = []
+	if (target.is_breakable()
+			and _actor_can_break_structure_at(current_player_entity, tile)):
+		choices.append({"text": "Break", "meta": &"break"})
+	choices.append({"text": "Info", "meta": &"info"})
+	_confirmation_kind = ConfirmationKind.OBJECT_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"target": target,
+	}
+	hud.show_choices(target.get_display_name(), choices)
 
 
 ## Whether [param actor]'s footprint touches [param tile] without
@@ -1939,9 +1978,14 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 	var payload: Dictionary = _confirmation_payload.duplicate()
 	if kind == ConfirmationKind.INTERACTION:
 		var interaction_actor: Entity = payload.get("entity") as Entity
-		if (not is_instance_valid(interaction_actor) or not turn_manager
+		# Info is free like item/terrain Info (see below): only the modal
+		# opens, so it needs no turn check. Every other choice does.
+		var choosing_interaction_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_interaction_info
+				and (not is_instance_valid(interaction_actor) or not turn_manager
 				or not turn_manager.is_player_turn()
-				or turn_manager.get_current_actor() != interaction_actor):
+				or turn_manager.get_current_actor() != interaction_actor)):
 			return
 	if (kind == ConfirmationKind.EQUIP_SLOT
 			or kind == ConfirmationKind.SCROLL_TARGET):
@@ -1996,6 +2040,16 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 						or not turn_manager.is_player_turn()
 						or turn_manager.get_current_actor() != terrain_actor)):
 			return
+	if kind == ConfirmationKind.OBJECT_ACTION:
+		var object_actor: Entity = payload.get("entity") as Entity
+		var choosing_object_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_object_info
+				and (not is_instance_valid(object_actor) or not turn_manager
+				or not turn_manager.actions
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != object_actor)):
+			return
 	if (kind == ConfirmationKind.ITEM_ACTION
 			and choice is StringName and StringName(choice) == &"info"):
 		var info_items: Array[Item] = payload.get("items", [])
@@ -2016,6 +2070,17 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		_dismiss_confirmation()
 		_open_terrain_info(terrain_info_cell)
 		return
+	# Object Info is free the same way, whether it came from the object
+	# Action panel or a door's interaction choices: dismiss the menu and
+	# open the modal for the object.
+	if ((kind == ConfirmationKind.OBJECT_ACTION
+			or kind == ConfirmationKind.INTERACTION)
+			and choice is StringName and StringName(choice) == &"info"):
+		var object_info_target: Base = payload.get("target") as Base
+		_dismiss_confirmation()
+		if is_instance_valid(object_info_target):
+			_open_object_info(object_info_target)
+		return
 	_dismiss_confirmation()
 	if kind == ConfirmationKind.TERRAIN_ACTION:
 		if not choice is StringName:
@@ -2033,6 +2098,24 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 						terrain_entity, terrain_cell)
 				and turn_manager.actions.break_terrain(
 						terrain_entity, terrain_cell)):
+			turn_manager.on_player_action()
+		return
+	if kind == ConfirmationKind.OBJECT_ACTION:
+		if not choice is StringName:
+			return
+		var object_action_id: StringName = choice
+		if object_action_id == &"cancel":
+			return
+		var object_entity: Entity = payload.get("entity") as Entity
+		var object_target: Base = payload.get("target") as Base
+		if (not is_instance_valid(object_entity) or not is_instance_valid(object_target)
+				or not turn_manager or not turn_manager.actions or not board):
+			return
+		if (object_action_id == &"break"
+				and _actor_can_break_structure_at(
+						object_entity, board.get_origin(object_target))
+				and turn_manager.actions.break_object(
+						object_entity, object_target)):
 			turn_manager.on_player_action()
 		return
 	if kind == ConfirmationKind.INTERACTION:
@@ -2565,6 +2648,20 @@ func _open_terrain_info(cell: Vector2i) -> void:
 		hud.show_terrain_info(
 				terrain, board.get_terrain_damage(cell), tile_set,
 				shown_source_id, shown_coords)
+
+
+## Opens the info modal for the breakable object [param target_object].
+## Cancels any held move or click-to-move and leaves aim mode, and spends
+## no turn.
+func _open_object_info(target_object: Base) -> void:
+	if not is_instance_valid(target_object):
+		return
+	_cancel_held_move()
+	aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if hud:
+		hud.show_object_info(target_object)
 
 
 ## The info modal was dismissed by an outside click: swallow the second
