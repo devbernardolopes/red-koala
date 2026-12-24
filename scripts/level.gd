@@ -15,6 +15,9 @@ var projectiles_node: Node2D = null
 var crates_node: Node2D = null
 var entities_node: Node2D = null
 var walls_node: TileMapLayer = null
+## Walkable structures (stumps) paint here, under entities, items and
+## volatiles; everything in the tree after this node draws above them.
+var underfoot_node: TileMapLayer = null
 ## Editor-only marker layer: painted cells are unphasable (see
 ## [method Board.resolve_move_mode]). Visible while editing, hidden in
 ## game, and never part of terrain loading, repainting or bounds.
@@ -49,6 +52,7 @@ func ensure_references() -> void:
 	crates_node = get_node_or_null("Crates") as Node2D
 	entities_node = get_node_or_null("Entities") as Node2D
 	walls_node = get_node_or_null("Walls") as TileMapLayer
+	underfoot_node = get_node_or_null("Underfoot") as TileMapLayer
 	unphasable_node = get_node_or_null("Unphasable") as TileMapLayer
 	if unphasable_node and not Engine.is_editor_hint():
 		unphasable_node.visible = false
@@ -196,10 +200,12 @@ func load_terrain() -> void:
 	_loading_terrain = true
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
 	# AboveGround stays purely cosmetic decoration with no board data.
-	# Structures are read from the Walls layer, grounds from Ground; a
-	# structure keeps the ground painted beneath it.
+	# Structures are read from the Walls layer (and the Underfoot layer
+	# for walkable ones, which loads last-but-one so Walls wins a
+	# doubly-painted cell), grounds from Ground; a structure keeps the
+	# ground painted beneath it.
 	var structure_cells: Dictionary[Vector2i, bool] = {}
-	for layer: TileMapLayer in [ground, walls_node]:
+	for layer: TileMapLayer in [ground, underfoot_node, walls_node]:
 		if not layer or not layer.tile_set:
 			continue
 		if layer.tile_set.get_custom_data_layer_by_name("terrain_id") == -1:
@@ -250,50 +256,116 @@ func sync_terrain_view() -> void:
 	if walls_node:
 		for cell: Vector2i in walls_node.get_used_cells():
 			cells[cell] = true
+	if underfoot_node:
+		for cell: Vector2i in underfoot_node.get_used_cells():
+			cells[cell] = true
 	for cell: Vector2i in cells:
 		_sync_terrain_view_cell(cell)
 
 
-## Pre-damages structures whose painted Walls tile is a damage-stage
-## tile, to that stage's threshold, so cracked walls can be authored.
+## The layer a structure paints on: walkable structures (stumps) on
+## the Underfoot layer, below entities/items/volatiles; everything
+## else on Walls, above them. Falls back to whichever layer exists in
+## fixtures that only build one of the two.
+func _structure_layer_for(terrain: TerrainData) -> TileMapLayer:
+	if terrain and terrain.walkable and underfoot_node:
+		return underfoot_node
+	if walls_node:
+		return walls_node
+	return underfoot_node
+
+
+## The [source_id, atlas_coords] painted for [param cell]'s structure
+## on its expected layer (the other structure layer as a fallback), or
+## [-1, ZERO] when nothing is painted there.
+func _painted_structure_tile(cell: Vector2i,
+		terrain: TerrainData) -> Array:
+	var preferred: TileMapLayer = _structure_layer_for(terrain)
+	var fallback: TileMapLayer = (
+			walls_node if preferred == underfoot_node else underfoot_node)
+	for layer: TileMapLayer in [preferred, fallback]:
+		if layer and layer.get_cell_source_id(cell) != -1:
+			return [layer.get_cell_source_id(cell),
+					layer.get_cell_atlas_coords(cell)]
+	return [-1, Vector2i.ZERO]
+
+
+## Records each structure cell's painted variant column on the board
+## and pre-damages structures whose painted tile is a damage-stage
+## tile, to that stage's threshold, so cracked walls and pre-damaged
+## trees can be authored. A stage that takes its column from the
+## painted tile matches by source and row only (any variant column,
+## generic or kind tile), and a kind-tile match also seeds the kind.
 func _seed_staged_structures(structure_cells: Dictionary) -> void:
-	if not walls_node:
+	if not walls_node and not underfoot_node:
 		return
 	for cell_value: Variant in structure_cells.keys():
 		var cell: Vector2i = cell_value as Vector2i
 		var terrain: TerrainData = board.get_structure(cell)
-		if not terrain or terrain.damage_stages.is_empty():
+		if not terrain:
 			continue
-		var painted_source: int = walls_node.get_cell_source_id(cell)
-		var painted_coords: Vector2i = walls_node.get_cell_atlas_coords(cell)
+		var painted: Array = _painted_structure_tile(cell, terrain)
+		var painted_source: int = int(painted[0])
+		var painted_coords: Vector2i = painted[1] as Vector2i
+		if painted_source == -1:
+			continue
+		board.set_structure_variant_column(cell, painted_coords.x)
+		if terrain.damage_stages.is_empty():
+			continue
 		for stage_index: int in range(terrain.damage_stages.size()):
 			var stage: TerrainDamageStage = terrain.damage_stages[stage_index]
 			var stage_source: int = stage.tile_source_id
 			if stage_source < 0:
 				stage_source = terrain.tile_source_id
-			if (painted_source == stage_source
-					and painted_coords == stage.tile_atlas_coords):
-				board.seed_terrain_damage(
-						cell, board.stage_damage_threshold(terrain, stage_index + 1))
+			if painted_source != stage_source:
+				continue
+			var candidates: Array = [[&"", stage.tile_atlas_coords]]
+			for kind_id: StringName in stage.kind_tiles.keys():
+				candidates.append([kind_id, stage.kind_tiles[kind_id]])
+			var matched_kind: StringName = &""
+			var matched: bool = false
+			for candidate: Array in candidates:
+				var tile_coords: Vector2i = candidate[1] as Vector2i
+				var matches: bool = (
+						painted_coords.y == tile_coords.y
+						if stage.column_from_painted_tile
+						else painted_coords == tile_coords)
+				if matches:
+					matched = true
+					matched_kind = candidate[0] as StringName
+					break
+			if matched:
+				board.seed_terrain_damage(cell,
+						board.stage_damage_threshold(terrain, stage_index + 1),
+						matched_kind)
+				break
 
 
-## Repaints [param cell] on both terrain layers: grounds on Ground,
-## structures on Walls (in their current damage-stage tile).
+## Repaints [param cell] on the terrain layers: grounds on Ground,
+## structures on their layer (see [_structure_layer_for]) in their
+## current damage-stage tile, erased from the other structure layer —
+## a destroyed tree's tile leaves Walls as its stump appears on
+## Underfoot, and vice versa.
 func _sync_terrain_view_cell(cell: Vector2i) -> void:
 	ensure_references()
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
 	_paint_terrain_cell(ground, board.get_ground(cell), cell)
 	var structure: TerrainData = board.get_structure(cell)
+	var structure_layer: TileMapLayer = _structure_layer_for(structure)
+	var other_layer: TileMapLayer = (
+			walls_node if structure_layer == underfoot_node
+			else underfoot_node)
 	if structure:
 		var resolved: Dictionary = board.resolve_structure_tile(cell)
 		if bool(resolved.get("keep_variant", false)):
-			_paint_terrain_cell(walls_node, structure, cell)
+			_paint_terrain_cell(structure_layer, structure, cell)
 		else:
-			_paint_terrain_cell(walls_node, structure, cell,
+			_paint_terrain_cell(structure_layer, structure, cell,
 					int(resolved.get("source_id", -1)),
 					resolved.get("atlas_coords", Vector2i.ZERO))
 	else:
 		_paint_terrain_cell(walls_node, null, cell)
+	_paint_terrain_cell(other_layer, null, cell)
 
 
 ## Paints [param terrain] on [param layer] at [param cell] (the tile at

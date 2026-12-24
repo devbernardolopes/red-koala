@@ -538,20 +538,23 @@ func _test_structure_strikes(universe: ReachTestUniverse,
 			+ "refuse against a structure target line.")
 
 	# An unbreakable structure is never a strike target, adjacent or far.
-	var tree_data: TerrainData = load(
-			"res://resources/terrain/tree.tres") as TerrainData
-	_expect(tree_data != null and not tree_data.breakable,
-			"Precondition: the authored tree should be unbreakable.")
-	for tree_cell: Vector2i in [Vector2i(1, 28), Vector2i(2, 28)]:
+	var solid_data: TerrainData = TerrainData.new()
+	solid_data.is_structure = true
+	solid_data.walkable = false
+	solid_data.blocks_sight = true
+	solid_data.breakable = false
+	solid_data.tile_source_id = _wall_data.tile_source_id
+	solid_data.tile_atlas_coords = _wall_data.tile_atlas_coords
+	for solid_cell: Vector2i in [Vector2i(1, 28), Vector2i(2, 28)]:
 		_reset_area(origin)
 		board.place(actor, origin)
-		board.set_terrain(tree_cell, tree_data)
+		board.set_terrain(solid_cell, solid_data)
 		actions.begin_turn(actor)
-		_expect(not actions.strike_tile(actor, tree_cell)
+		_expect(not actions.strike_tile(actor, solid_cell)
 				and not actions.has_acted()
-				and board.get_structure(tree_cell) == tree_data,
-				("Striking the unbreakable tree at %s should refuse "
-				+ "for free.") % tree_cell)
+				and board.get_structure(solid_cell) == solid_data,
+				("Striking the unbreakable structure at %s should "
+				+ "refuse for free.") % solid_cell)
 
 	# A living entity inside the wall is attacked first; the wall takes
 	# nothing. The strict entity reach check stays strict by default.

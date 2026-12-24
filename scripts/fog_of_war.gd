@@ -169,9 +169,11 @@ func _fill_fog_bounds() -> void:
 		return
 	var ground: TileMapLayer = null
 	var walls: TileMapLayer = null
+	var underfoot: TileMapLayer = null
 	if _level:
 		ground = _level.get_node_or_null("Ground") as TileMapLayer
 		walls = _level.walls_node
+		underfoot = _level.underfoot_node
 	var rect: Rect2i = Rect2i()
 	var has_rect: bool = false
 	if ground:
@@ -179,11 +181,12 @@ func _fill_fog_bounds() -> void:
 		if ground_rect.size != Vector2i.ZERO:
 			rect = ground_rect
 			has_rect = true
-	if walls:
-		var walls_rect: Rect2i = walls.get_used_rect()
-		if walls_rect.size != Vector2i.ZERO:
-			rect = walls_rect if not has_rect else rect.merge(walls_rect)
-			has_rect = true
+	for layer: TileMapLayer in [walls, underfoot]:
+		if layer:
+			var layer_rect: Rect2i = layer.get_used_rect()
+			if layer_rect.size != Vector2i.ZERO:
+				rect = layer_rect if not has_rect else rect.merge(layer_rect)
+				has_rect = true
 	if not has_rect:
 		push_warning("FogOfWar found no Ground or Walls from which to size its fog.")
 		return

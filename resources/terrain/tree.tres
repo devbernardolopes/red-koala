@@ -3,6 +3,27 @@
 [ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="1_8vjmk"]
 [ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="2_cwtb6"]
 [ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="2_ya6vi"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="5_stage"]
+[ext_resource type="Resource" path="res://resources/terrain/tree_stump.tres" id="3_stump"]
+[ext_resource type="Resource" path="res://resources/terrain/charred_stump.tres" id="4_charred"]
+
+[sub_resource type="Resource" id="TerrainDamageStage_1"]
+script = ExtResource("5_stage")
+tile_source_id = 4
+tile_atlas_coords = Vector2i(0, 1)
+kind_tiles = Dictionary[StringName, Vector2i]({
+&"fire": Vector2i(0, 3)
+})
+column_from_painted_tile = true
+
+[sub_resource type="Resource" id="TerrainDamageStage_2"]
+script = ExtResource("5_stage")
+tile_source_id = 4
+tile_atlas_coords = Vector2i(0, 2)
+kind_tiles = Dictionary[StringName, Vector2i]({
+&"fire": Vector2i(0, 4)
+})
+column_from_painted_tile = true
 
 [resource]
 script = ExtResource("2_cwtb6")
@@ -11,7 +32,16 @@ blocks_sight = true
 is_structure = true
 tile_source_id = 2
 tile_atlas_coords = Vector2i(0, 0)
+column_from_painted_tile = true
 material = ExtResource("2_ya6vi")
+breakable = true
+max_hp = 30
+damage_stages = Array[ExtResource("5_stage")]([SubResource("TerrainDamageStage_1"), SubResource("TerrainDamageStage_2")])
+broken_into = ExtResource("3_stump")
+broken_into_by_kind = Dictionary[StringName, TerrainData]({
+&"fire": ExtResource("4_charred")
+})
 id = &"tree"
 name = "Tree"
+description = "A leafy tree."
 metadata/_custom_type_script = "uid://g1ukmkeca0o7"

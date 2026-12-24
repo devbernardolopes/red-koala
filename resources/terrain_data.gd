@@ -12,6 +12,12 @@ extends BaseData
 @export var tile_source_id: int = -1
 ## Atlas coordinates of the tile drawn for this terrain.
 @export var tile_atlas_coords: Vector2i = Vector2i.ZERO
+## Whether the drawn tile takes its atlas column from the tile already
+## painted on the cell (the authored variant), with the row coming from
+## [member tile_atlas_coords]. For multi-variant terrains (trees) whose
+## damage stages and remains keep the same variant per cell; see also
+## [member TerrainDamageStage.column_from_painted_tile].
+@export var column_from_painted_tile: bool = false
 @export_range(1.0, 100.0, 0.1) var move_cost: float = 1.0
 @export var material: MaterialData = null
 @export var effects: Array[TerrainEffect] = []
@@ -27,3 +33,8 @@ extends BaseData
 ## fields are ignored.
 @export var drops: Array[LoadoutEntry] = []
 @export var broken_into: TerrainData = null
+## What destruction leaves instead, keyed by the destroying damage
+## kind's id ([DamageData] or [ResistanceData]), falling back to
+## [member broken_into] for kinds with no entry. Trees leave a plain
+## stump normally and a charred stump when fire destroys them.
+@export var broken_into_by_kind: Dictionary[StringName, TerrainData] = {}

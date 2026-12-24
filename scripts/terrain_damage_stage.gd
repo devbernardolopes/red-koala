@@ -18,3 +18,9 @@ extends Resource
 ## Per-damage-kind atlas coordinates for this stage (drawn from the same
 ## atlas source), keyed by the latest damaging kind's id.
 @export var kind_tiles: Dictionary[StringName, Vector2i] = {}
+## Whether the drawn tile takes its atlas column from the tile already
+## painted on the cell (the authored variant), with the row coming from
+## [member tile_atlas_coords] (or the kind tile's row). This must hold
+## across kind switches, so a damaged tree stays recognisably the same
+## one; see also [member TerrainData.column_from_painted_tile].
+@export var column_from_painted_tile: bool = false

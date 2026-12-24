@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3]
+
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_terrain"]
+[ext_resource type="Resource" uid="uid://cq70dywas23ju" path="res://resources/materials/wood.tres" id="2_wood"]
+
+[resource]
+script = ExtResource("1_terrain")
+walkable = true
+blocks_sight = false
+is_structure = true
+tile_source_id = 4
+tile_atlas_coords = Vector2i(0, 5)
+column_from_painted_tile = true
+material = ExtResource("2_wood")
+id = &"tree_stump"
+name = "Tree Stump"
+description = "The stump of a felled tree."
+metadata/_custom_type_script = "uid://g1ukmkeca0o7"

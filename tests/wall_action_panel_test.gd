@@ -243,14 +243,21 @@ func _test_wall_panel() -> void:
 			and board.get_structure(BRICK_CELL) == _brick_data,
 			"Cancelling the wall panel should spend nothing and break nothing.")
 
-	# A non-breakable structure offers Info only, even next door.
+	# A breakable tree next door offers Break like any structure, and
+	# breaking it from the panel spends the turn in place (phase 5a:
+	# trees are breakable now).
 	_reset_scenario(fixture, Vector2i.ZERO)
 	_right_click(fixture, TREE_CELL)
 	_expect(universe._confirmation_kind == Universe.ConfirmationKind.TERRAIN_ACTION
 			and hud.action_panel.title == _tree_data.name
-			and _row_metas(hud) == [&"info", &"cancel"],
-			"Right-clicking a non-breakable structure should offer Info only.")
-	universe._on_choice_activated(&"cancel")
+			and _row_metas(hud) == [&"break", &"info", &"cancel"],
+			"Right-clicking an adjacent breakable tree should offer Break.")
+	universe._on_choice_activated(&"break")
+	_expect(turn_manager.spent_actions == 1
+			and board.get_origin(actor) == Vector2i.ZERO
+			and board.get_terrain_damage(TREE_CELL) > 0,
+			"Breaking the tree from the panel should spend one turn "
+			+ "and damage it without moving.")
 
 	# Plain ground opens no panel.
 	_reset_scenario(fixture, Vector2i.ZERO)

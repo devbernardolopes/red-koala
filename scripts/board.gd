@@ -47,6 +47,13 @@ var _unphasable_cells: Dictionary[Vector2i, bool] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
 ## Latest damage kind applied per cell, for damage-stage tile choice.
 var _terrain_last_kind: Dictionary[Vector2i, StringName] = {}
+## Atlas column of the tile authored/painted on each structure cell,
+## recorded at level load (see [method Level.load_terrain]). Damage
+## stages and remains that take their column from the painted tile
+## (see [member TerrainData.column_from_painted_tile]) read it here, so
+## a cell keeps its variant across kind switches and destruction.
+## Cells with none recorded fall back to the terrain's own column.
+var _structure_variant_columns: Dictionary[Vector2i, int] = {}
 var _default_path_options: PathOptions = null
 
 
@@ -209,10 +216,12 @@ func set_terrain(cell: Vector2i, data: TerrainData) -> void:
 					or _terrain_structure.has(cell))
 			_terrain_ground[cell] = data
 			_terrain_structure.erase(cell)
+			_structure_variant_columns.erase(cell)
 	else:
 		changed = _terrain_ground.has(cell) or _terrain_structure.has(cell)
 		_terrain_ground.erase(cell)
 		_terrain_structure.erase(cell)
+		_structure_variant_columns.erase(cell)
 	_terrain_damage.erase(cell)
 	_terrain_last_kind.erase(cell)
 	if changed:
@@ -237,6 +246,22 @@ func get_ground(cell: Vector2i) -> TerrainData:
 ## The structure terrain on [param cell], if one stands there.
 func get_structure(cell: Vector2i) -> TerrainData:
 	return _terrain_structure.get(cell) as TerrainData
+
+
+## Records the atlas column of the tile painted on [param cell]'s
+## structure, at level load. Kept across damage, kind switches and
+## destruction (stages and remains that take their column from the
+## painted tile read it via [method resolve_structure_tile]); erased
+## when the structure itself is removed (see [method set_terrain]).
+func set_structure_variant_column(cell: Vector2i, column: int) -> void:
+	_structure_variant_columns[cell] = column
+
+
+## The painted atlas column recorded for [param cell]'s structure, or
+## [param fallback] (the terrain's own column, usually) when none was
+## recorded — cells set up without a level paint, as in tests.
+func get_structure_variant_column(cell: Vector2i, fallback: int = 0) -> int:
+	return _structure_variant_columns.get(cell, fallback)
 
 
 ## Whether [param cell]'s effective terrain is a breakable structure
@@ -316,24 +341,44 @@ func get_damage_stage(cell: Vector2i) -> int:
 
 ## Sets [param cell]'s accumulated damage to at least [param amount],
 ## silently (no signals). Used while loading, for authored cells painted
-## with a damage-stage tile.
-func seed_terrain_damage(cell: Vector2i, amount: int) -> void:
+## with a damage-stage tile; [param kind_id] records the kind such a
+## painted tile was damaged by (a scorched stage tile), so the cell
+## resolves to that kind's tile instead of the generic one.
+func seed_terrain_damage(cell: Vector2i, amount: int,
+		kind_id: StringName = &"") -> void:
 	if amount > get_terrain_damage(cell):
 		_terrain_damage[cell] = amount
-		_terrain_last_kind.erase(cell)
+		if kind_id != &"":
+			_terrain_last_kind[cell] = kind_id
+		else:
+			_terrain_last_kind.erase(cell)
 
 
 ## The tile to draw for [param cell]'s structure: a dictionary with
 ## "source_id", "atlas_coords" and "keep_variant". At stage 0 the
 ## terrain's own tile applies and authored painted variants are kept;
 ## damaged, the current stage's tile for the latest damaging kind (or
-## its generic tile) applies.
+## its generic tile) applies. Tiles that take their column from the
+## painted tile (see [member TerrainData.column_from_painted_tile] and
+## [member TerrainDamageStage.column_from_painted_tile]) resolve with
+## the cell's recorded variant column and the resource's row, at every
+## stage and after destruction, so the variant survives kind switches
+## and the remains left behind.
 func resolve_structure_tile(cell: Vector2i) -> Dictionary:
 	var terrain: TerrainData = get_structure(cell)
 	if not terrain:
 		return {}
 	var stage: int = get_damage_stage(cell)
 	if stage <= 0 or stage > terrain.damage_stages.size():
+		var own_coords: Vector2i = terrain.tile_atlas_coords
+		if terrain.column_from_painted_tile:
+			own_coords.x = get_structure_variant_column(
+					cell, terrain.tile_atlas_coords.x)
+			return {
+				"source_id": terrain.tile_source_id,
+				"atlas_coords": own_coords,
+				"keep_variant": false,
+			}
 		return {
 			"source_id": terrain.tile_source_id,
 			"atlas_coords": terrain.tile_atlas_coords,
@@ -342,6 +387,9 @@ func resolve_structure_tile(cell: Vector2i) -> Dictionary:
 	var damage_stage: TerrainDamageStage = terrain.damage_stages[stage - 1]
 	var coords: Vector2i = damage_stage.kind_tiles.get(
 			get_last_damage_kind(cell), damage_stage.tile_atlas_coords)
+	if damage_stage.column_from_painted_tile:
+		coords.x = get_structure_variant_column(
+				cell, terrain.tile_atlas_coords.x)
 	var source_id: int = damage_stage.tile_source_id
 	if source_id < 0:
 		source_id = terrain.tile_source_id
@@ -393,11 +441,18 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 				or (stage_after > 0 and kind_id != &"" and kind_id != kind_before)):
 			terrain_changed.emit(cell)
 		return result
-	# Destroyed: an authored [member TerrainData.broken_into] overrides what
-	# remains, otherwise only the destroyed part goes — a structure reveals
-	# its ground, a ground leaves the cell bare. Drops follow either way.
-	if terrain.broken_into:
-		set_terrain(cell, terrain.broken_into)
+	# Destroyed: what remains is keyed by the destroying kind
+	# ([member TerrainData.broken_into_by_kind] first, then
+	# [member TerrainData.broken_into]); with neither, only the
+	# destroyed part goes — a structure reveals its ground, a ground
+	# leaves the cell bare. Drops follow either way. A structure
+	# replacement keeps the cell's recorded variant column (set_terrain
+	# only erases it when the structure itself goes).
+	var remains: TerrainData = terrain.broken_into_by_kind.get(kind_id)
+	if not remains:
+		remains = terrain.broken_into
+	if remains:
+		set_terrain(cell, remains)
 	else:
 		var changed: bool = false
 		if terrain.is_structure:
@@ -406,6 +461,7 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 			changed = _terrain_ground.erase(cell)
 		_terrain_damage.erase(cell)
 		_terrain_last_kind.erase(cell)
+		_structure_variant_columns.erase(cell)
 		if changed:
 			terrain_changed.emit(cell)
 		tile_changed.emit(cell)

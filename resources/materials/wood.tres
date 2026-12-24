@@ -7,6 +7,12 @@
 
 [resource]
 script = ExtResource("1_ybupd")
+damage_modifiers = Dictionary[StringName, int]({
+&"bludgeon": 50,
+&"fire": -100,
+&"pierce": 50,
+&"slash": -50
+})
 flammable = true
 weakness = Array[ExtResource("3_w0suw")]([ExtResource("4_w0suw")])
 id = &"wood"
