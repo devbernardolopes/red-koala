@@ -201,6 +201,7 @@ metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 [resource]
 script = ExtResource("3_lyan5")
 distribution = Array[ExtResource("1_e4y3l")]([ExtResource("2_58fpr"), ExtResource("3_aqdue"), ExtResource("4_sjgb3")])
+save_proficiencies = Array[ExtResource("3_aqdue")]([ExtResource("3_aqdue"), ExtResource("2_58fpr")])
 hp_progression = SubResource("Resource_58fpr")
 mana_progression = SubResource("Resource_aqdue")
 feats = Array[ExtResource("2_ci23g")]([SubResource("Resource_5l4ya"), SubResource("Resource_pj7eu"), SubResource("Resource_jubwx")])

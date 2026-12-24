@@ -37,6 +37,71 @@ static func proficiency_bonus(level: int) -> int:
 	return 2 + (maxi(level, 1) - 1) / 4
 
 
+## The saving-throw bonus of [param entity] for ability [param code]: its
+## ability modifier, plus the proficiency bonus when it is proficient in
+## that save (see [method Entity.is_save_proficient]). 0 for an invalid
+## entity. Never applies results — see [method roll_saving_throw].
+static func save_bonus(entity: Entity, code: StringName) -> int:
+	if not is_instance_valid(entity):
+		return 0
+	var bonus: int = entity.get_ability_modifier(code)
+	if entity.is_save_proficient(code):
+		bonus += entity.get_proficiency_bonus()
+	return bonus
+
+
+## The saving-throw DC of a spell cast by [param caster] whose casting
+## ability is [param casting_ability]: 8 + proficiency bonus + that
+## ability's modifier. School-skill competency is not added (dice already
+## scale with school tier). An invalid caster reads as DC 8.
+static func spell_save_dc(caster: Entity,
+		casting_ability: StringName = &"INT") -> int:
+	if not is_instance_valid(caster):
+		return 8
+	return (8 + caster.get_proficiency_bonus()
+			+ caster.get_ability_modifier(casting_ability))
+
+
+## The saving-throw DC of a wand [param effect] wielded by [param caster]:
+## its authored [member MagicEffectData.save_dc_base] plus the wielder's
+## proficiency bonus. A base of 0 (unauthored) falls back to the spell
+## formula with Intelligence. An invalid caster adds no proficiency.
+static func wand_save_dc(caster: Entity, effect: MagicEffectData) -> int:
+	var proficiency: int = (
+			caster.get_proficiency_bonus() if is_instance_valid(caster) else 0)
+	if effect and effect.save_dc_base > 0:
+		return effect.save_dc_base + proficiency
+	return spell_save_dc(caster, &"INT")
+
+
+## Rolls a saving throw of [param entity] for ability [param code] against
+## [param dc]: a d20 plus [method save_bonus], succeeding on a total of
+## [param dc] or more. Paralyzed or stunned entities auto-fail STR and DEX
+## saves (reported as "auto_failed", with the would-be bonus as the total
+## and no roll consumed). Returns a dictionary with "natural", "total",
+## "dc", "success" and "auto_failed", for journalling by the caller.
+static func roll_saving_throw(entity: Entity, code: StringName, dc: int,
+		advantage: Helper.DiceAdvantage = Helper.DiceAdvantage.NONE) -> Dictionary:
+	var result: Dictionary = {
+		"natural": 0, "total": 0, "dc": dc,
+		"success": false, "auto_failed": false,
+	}
+	if not is_instance_valid(entity):
+		return result
+	result["total"] = save_bonus(entity, code)
+	if ((code == &"STR" or code == &"DEX")
+			and (entity.has_property_id(&"paralysis")
+			or entity.has_property_id(&"stunned"))):
+		result["auto_failed"] = true
+		return result
+	var roll: Dictionary = Dice.roll_d20(
+			int(result["total"]), advantage)
+	result["natural"] = roll.get("natural", 0)
+	result["total"] = roll.get("total", 0)
+	result["success"] = int(result["total"]) >= dc
+	return result
+
+
 ## 10 plus natural armor, the defense of every equipped armor piece and the
 ## Dexterity modifier, plus the armor skill bonus, minus the encumbrance
 ## penalty. Natural armor always applies in full. Light or no armor uses the

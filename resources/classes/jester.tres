@@ -119,6 +119,7 @@ skill = ExtResource("24_y1xrc")
 [resource]
 script = ExtResource("4_1qixq")
 distribution = Array[ExtResource("1_4jgyq")]([ExtResource("2_1qixq"), ExtResource("3_80ex3"), ExtResource("4_0748j")])
+save_proficiencies = Array[ExtResource("3_80ex3")]([ExtResource("3_80ex3"), ExtResource("2_1qixq")])
 hp_progression = SubResource("DiceProgression_hp")
 mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("5_80ex3")]([SubResource("Resource_qb6bc"), SubResource("Resource_h4vd0"), SubResource("Resource_7bkr8"), SubResource("Resource_uf01r"), SubResource("Resource_ewi85")])

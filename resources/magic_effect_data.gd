@@ -16,9 +16,10 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 		notify_property_list_changed()
 ## Range in tiles for this effect.
 ## If [member target_kind] is SELF, then it doesn't matter.
-## If [member target_kind] is AREA, then it will be a square of length between
-## [member min_range] and [member max_range] in tiles with the
-## caster as its center.
+## If [member target_kind] is AREA, then [member max_range] is the casting
+## range to the blast centre ([member min_range] is ignored) and the blast
+## covers [member area_radius] tiles around that centre (see
+## [method Board.area_cells]).
 ## If [member target_kind] is DIRECTION, then it will be a line of length
 ## between [member min_range] and [member max_range] in tiles with
 ## the caster as its origin.
@@ -50,6 +51,18 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 ## (see [method validate]).
 @export var path_volatiles: Array[VolatileSpawn] = []
 @export var transients: Array[TransientEffectData] = []
+@export_category("Area")
+## Only applies when [member target_kind] is AREA: blast radius in tiles
+## around the centre and its shape (see [member Helper.AreaShape]).
+@export_range(0, 20) var area_radius: int = 0
+@export var area_shape: Helper.AreaShape = Helper.AreaShape.SQUARE
+## Ability targeted entities save with against area damage (see
+## [method Combat.roll_saving_throw]); success takes half damage.
+@export var save_ability: StringName = &"DEX"
+## Authored DC base for wand effects: the wand DC is this plus the
+## wielder's proficiency bonus (see [method Combat.wand_save_dc]). 0 lets
+## the DC derive from the caster like a spell's.
+@export var save_dc_base: int = 0
 
 
 func get_kind() -> Kind:
@@ -99,6 +112,14 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 					and transient_target != Helper.SpellTarget.DIRECTION):
 				errors.append(
 						"TRANSIENT effect must target SELF or DIRECTION.")
+	if target_kind == Helper.SpellTarget.AREA:
+		if kind != Kind.DAMAGE:
+			errors.append("AREA effects must be DAMAGE effects.")
+		if not AbilityScores.CODES.has(save_ability):
+			errors.append(
+					"AREA save ability '%s' is not an ability code." % save_ability)
+		if area_radius < 0:
+			errors.append("AREA radius cannot be negative.")
 	if not path_volatiles.is_empty() and kind != Kind.DAMAGE:
 		errors.append(
 				"path_volatiles needs a DAMAGE effect (only damage has a path).")
@@ -128,6 +149,10 @@ func _validate_property(property: Dictionary) -> void:
 		hide_in_editor = kind != Kind.DAMAGE
 	elif property_name == &"min_range" or property_name == &"max_range":
 		hide_in_editor = get_target_kind() == Helper.SpellTarget.SELF
+	elif (property_name == &"area_radius" or property_name == &"area_shape"
+			or property_name == &"save_ability"
+			or property_name == &"save_dc_base"):
+		hide_in_editor = target_kind != Helper.SpellTarget.AREA
 	if hide_in_editor:
 		property["usage"] = usage & ~PROPERTY_USAGE_EDITOR
 

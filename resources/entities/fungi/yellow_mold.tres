@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_1w02h"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="4_h3fyh"]
 [ext_resource type="Resource" uid="uid://catxvh7yb1803" path="res://resources/resistances/poison.tres" id="5_u4rrp"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="9_c4fuj"]
 
 [sub_resource type="Resource" id="Resource_eys7j"]
 script = ExtResource("1_efuky")

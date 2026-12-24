@@ -2,6 +2,9 @@ class_name ClassData
 extends BaseData
 
 @export var distribution: Array[AbilityData] = []
+## Abilities this class is proficient in saving throws with (see
+## [method Entity.get_save_bonus]).
+@export var save_proficiencies: Array[AbilityData] = []
 ## Hit points over levels: DiceProgression.base at level 1, then one dice
 ## roll per level-up plus the Constitution modifier.
 @export var hp_progression: DiceProgression = null

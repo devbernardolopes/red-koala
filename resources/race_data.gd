@@ -7,6 +7,9 @@ extends BaseData
 @export var corpse_visual: PackedScene = null
 ## Natural talents (properties) for all entities of this race.
 @export var talents: Array[PropertyData] = []
+## Abilities this race is proficient in saving throws with (see
+## [method Entity.get_save_bonus]).
+@export var save_proficiencies: Array[AbilityData] = []
 ## Common shared resistances of this race. Entities can have their own set of
 ## resistances as well.
 @export var resistances: Array[ResistanceEntry] = []

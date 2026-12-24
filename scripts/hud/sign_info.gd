@@ -8,15 +8,15 @@ extends RefCounted
 ## the UI; the object Info panel ([ObjectInfoBuilder]) never shows the text.
 
 
-## The read data for [param sign].
-static func build(sign: Sign) -> Dictionary:
-	if not is_instance_valid(sign):
+## The read data for [param _sign].
+static func build(_sign: Sign) -> Dictionary:
+	if not is_instance_valid(_sign):
 		return {"title": "", "visual": null, "sections": []}
 	return {
-		"title": sign.get_display_name(),
+		"title": _sign.get_display_name(),
 		"visual": null,
 		"sections": [{
 			"title": "Message",
-			"rows": [{"label": "", "value": sign.message, "span": true}],
+			"rows": [{"label": "", "value": _sign.message, "span": true}],
 		}],
 	}

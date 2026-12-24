@@ -38,3 +38,19 @@ extends ItemData
 @export var max_distance: int = 25
 @export var passes_through: int = 0
 @export var bounces: bool = false
+## Explosion on impact: blast radius in tiles (0 = the projectile never
+## explodes) and shape, around the impact cell. See
+## [method Board.area_cells] and the blast resolver in [EntityActions].
+@export_range(0, 20) var explosion_radius: int = 0
+@export var explosion_shape: Helper.AreaShape = Helper.AreaShape.SQUARE
+## Explosion damage, rolled once for every victim in the blast. Kind is
+## [member explosion_damage_element] when set, else
+## [member explosion_damage_type].
+@export var explosion_damage_dice: int = 0
+@export var explosion_damage_sides: int = 6
+@export var explosion_damage_bonus: int = 0
+@export var explosion_damage_type: DamageData = null
+@export var explosion_damage_element: ResistanceData = null
+## Ability victims save with against the explosion (success: half damage);
+## the DC derives from the shooter (see [method Combat.spell_save_dc]).
+@export var explosion_save_ability: StringName = &"DEX"

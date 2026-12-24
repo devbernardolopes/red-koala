@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_c880q"]
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="3_cnxgt"]
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="4_1ismb"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="8_eurk4"]
 
 [sub_resource type="Resource" id="Resource_kyy2w"]
 script = ExtResource("1_5dy54")

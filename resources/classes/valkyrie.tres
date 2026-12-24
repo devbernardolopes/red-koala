@@ -37,6 +37,7 @@
 [ext_resource type="Resource" uid="uid://dfhr157nt13uq" path="res://resources/skills/riding.tres" id="29_v1inv"]
 [ext_resource type="Resource" uid="uid://c2j7nr33pq80n" path="res://resources/skills/spear.tres" id="30_mplo0"]
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="31_aq34l"]
+[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="save_wis"]
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
 script = ExtResource("2_ect87")
@@ -203,6 +204,7 @@ metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 [resource]
 script = ExtResource("5_vhfun")
 distribution = Array[ExtResource("1_cbqty")]([ExtResource("2_f2lwe"), ExtResource("3_ik358"), ExtResource("4_chtr8")])
+save_proficiencies = Array[ExtResource("2_f2lwe")]([ExtResource("2_f2lwe"), ExtResource("save_wis")])
 hp_progression = SubResource("Resource_hxd14")
 mana_progression = SubResource("Resource_7em1d")
 feats = Array[ExtResource("2_ect87")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_tvg26"), SubResource("Resource_41hub"), SubResource("Resource_otwg8")])

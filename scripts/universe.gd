@@ -2710,17 +2710,17 @@ func _open_object_info(target_object: Base) -> void:
 		hud.show_object_info(target_object)
 
 
-## Opens the modal showing [param sign]'s carved message. Cancels any held
+## Opens the modal showing [param _sign]'s carved message. Cancels any held
 ## move or click-to-move and leaves aim mode, and spends no turn.
-func _open_sign_info(sign: Sign) -> void:
-	if not is_instance_valid(sign):
+func _open_sign_info(_sign: Sign) -> void:
+	if not is_instance_valid(_sign):
 		return
 	_cancel_held_move()
 	aim_controller.cancel()
 	if follow_camera:
 		follow_camera.cancel_pan()
 	if hud:
-		hud.show_sign_info(sign)
+		hud.show_sign_info(_sign)
 
 
 ## The info modal was dismissed by an outside click: swallow the second

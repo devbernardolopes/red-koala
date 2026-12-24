@@ -69,6 +69,15 @@ enum SpellTarget {
 	DIRECTION = 2,
 }
 
+## Shape of an area effect around its centre cell (see
+## [method Board.area_cells]). SQUARE measures by Chebyshev distance (the
+## same square metric as field of view); CIRCLE by centre-to-centre
+## Euclidean distance.
+enum AreaShape {
+	SQUARE = 0,
+	CIRCLE = 1,
+}
+
 enum MoveMode {
 	WALK = 1,
 	FLY = 2,

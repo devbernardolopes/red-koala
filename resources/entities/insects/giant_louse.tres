@@ -9,6 +9,7 @@
 [ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_oxnbn"]
 [ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_ognrv"]
 [ext_resource type="Resource" uid="uid://t4cr5ayirqjf" path="res://resources/natural_attacks/giant_louse_bite.tres" id="5_ox4oo"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="9_ox4oo"]
 
 [sub_resource type="Resource" id="Resource_ngu3g"]
 script = ExtResource("1_oxnbn")

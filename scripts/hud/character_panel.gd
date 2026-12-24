@@ -83,6 +83,15 @@ func _disconnect_entity() -> void:
 		_entity.inventory_changed.disconnect(refresh)
 
 
+## One ability label: the score plus its saving-throw bonus, e.g.
+## "DEX 16 (save +5)".
+func _ability_label(entity: Entity, code: StringName) -> String:
+	var bonus: int = entity.get_save_bonus(code)
+	var bonus_text: String = ("+%d" % bonus) if bonus >= 0 else str(bonus)
+	return "%s %d (save %s)" % [
+			String(code), entity.get_ability_score(code), bonus_text]
+
+
 ## Re-reads the current entity, for when its stats may have changed while the
 ## panel was already showing it.
 func refresh() -> void:
@@ -97,12 +106,12 @@ func refresh() -> void:
 	_race_label.text = _data_name(_get_race(entity))
 	_level_label.text = "Level %d" % entity.level
 	_current_xp_label.text = "XP: %d" % entity.xp
-	_strength_label.text = "STR %d" % entity.get_ability_score(&"STR")
-	_dexterity_label.text = "DEX %d" % entity.get_ability_score(&"DEX")
-	_constitution_label.text = "CON %d" % entity.get_ability_score(&"CON")
-	_wisdom_label.text = "WIS %d" % entity.get_ability_score(&"WIS")
-	_intelligence_label.text = "INT %d" % entity.get_ability_score(&"INT")
-	_charisma_label.text = "CHA %d" % entity.get_ability_score(&"CHA")
+	_strength_label.text = _ability_label(entity, &"STR")
+	_dexterity_label.text = _ability_label(entity, &"DEX")
+	_constitution_label.text = _ability_label(entity, &"CON")
+	_wisdom_label.text = _ability_label(entity, &"WIS")
+	_intelligence_label.text = _ability_label(entity, &"INT")
+	_charisma_label.text = _ability_label(entity, &"CHA")
 	_health_label.text = "Health: %d/%d" % [entity.hit_points, entity.max_hit_points]
 	_mana_label.text = "Mana: %d/%d" % [entity.mana_points, entity.max_mana_points]
 	# Final damage ranges of the profiles actually available to the entity

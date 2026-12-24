@@ -136,6 +136,44 @@ func magic_hit(actor: Entity, source: MagicSource, target: Entity,
 					_source_name(source, true), damage])
 
 
+func magic_saved(actor: Entity, source: MagicSource, target: Entity,
+		damage: int, save_total: int, dc: int) -> void:
+	_add_for(actor,
+			"%s saved against %s (rolled %d vs DC %d) and takes %d damage"
+			% [_actor_name(target), _source_name(source), save_total,
+					dc, damage],
+			"%s saved against %s (rolled %d vs DC %d) and takes %d damage"
+			% [_rich_actor_name(target), _source_name(source, true),
+					save_total, dc, damage])
+
+
+func blast_hit(actor: Entity, source_text: String, target: Entity,
+		damage: int) -> void:
+	if target == actor:
+		_add_for(actor,
+				"%s hit themselves with %s for %d damage"
+				% [_actor_name(actor), source_text, damage])
+		return
+	_add_for(actor,
+			"%s hit %s with %s for %d damage"
+			% [_actor_name(actor), _actor_name(target), source_text, damage])
+
+
+func blast_saved(actor: Entity, source_text: String, target: Entity,
+		damage: int, save_total: int, dc: int) -> void:
+	_add_for(actor,
+			"%s saved against %s (rolled %d vs DC %d) and takes %d damage"
+			% [_actor_name(target), source_text, save_total, dc, damage])
+
+
+func blast_no_effect(actor: Entity, source_text: String, target: Entity) -> void:
+	var target_text: String = (
+			"themselves" if target == actor else _actor_name(target))
+	_add_for(actor,
+			"%s hit %s with %s, but it had no effect on %s"
+			% [_actor_name(actor), target_text, source_text, target_text])
+
+
 func magic_affected(actor: Entity, source: MagicSource,
 		target: Entity) -> void:
 	if target == actor:

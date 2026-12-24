@@ -988,6 +988,42 @@ func get_proficiency_bonus() -> int:
 	return Combat.proficiency_bonus(level)
 
 
+## Every ability code this entity is proficient in saving throws with: the
+## union of its class's, its kind's and its race's authored
+## [member ClassData.save_proficiencies] (in that order, de-duplicated).
+## Fresh array; the shared resources are never mutated.
+func get_save_proficiencies() -> Array[StringName]:
+	var result: Array[StringName] = []
+	if entity_class:
+		_append_save_codes(result, entity_class.save_proficiencies)
+	if data is EntityData:
+		var entity_data: EntityData = data as EntityData
+		_append_save_codes(result, entity_data.save_proficiencies)
+		if entity_data.race:
+			_append_save_codes(result, entity_data.race.save_proficiencies)
+	return result
+
+
+func _append_save_codes(result: Array[StringName],
+		proficiencies: Array[AbilityData]) -> void:
+	for ability: AbilityData in proficiencies:
+		if ability and ability.code != &"" and not result.has(ability.code):
+			result.append(ability.code)
+
+
+## Whether this entity adds its proficiency bonus to saving throws of
+## ability [param code] (see [method get_save_proficiencies]).
+func is_save_proficient(code: StringName) -> bool:
+	return get_save_proficiencies().has(code)
+
+
+## This entity's saving-throw bonus for ability [param code]: ability
+## modifier plus proficiency bonus when proficient (see
+## [method Combat.save_bonus]).
+func get_save_bonus(code: StringName) -> int:
+	return Combat.save_bonus(self, code)
+
+
 func get_skill_level(skill: SkillData) -> int:
 	if not skill:
 		return SkillProgression.min_value()

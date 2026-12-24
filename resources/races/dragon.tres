@@ -12,6 +12,8 @@
 [ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="29_natsc"]
 [ext_resource type="Resource" uid="uid://cjemijyl23f63" path="res://resources/natural_attacks/dragon_claw.tres" id="30_dclaw"]
 [ext_resource type="Resource" uid="uid://xh82kh02y8nk" path="res://resources/natural_attacks/dragon_bite.tres" id="31_dbite"]
+[ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="save_dex"]
+[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="save_cha"]
 
 [sub_resource type="Resource" id="Resource_e00c4"]
 script = ExtResource("1_1l6s3")
@@ -33,3 +35,4 @@ natural_attacks = Array[ExtResource("29_natsc")]([ExtResource("30_dclaw"), ExtRe
 id = &"dragon"
 name = "Dragon"
 metadata/_custom_type_script = "uid://c86idpjgqck1t"
+save_proficiencies = Array[ExtResource("save_dex")]([ExtResource("save_dex"), ExtResource("save_cha")])

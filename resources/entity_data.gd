@@ -33,6 +33,9 @@ extends BaseData
 ## for the race of this entity.
 @export var resistances: Array[ResistanceEntry] = []
 @export var properties: Array[PropertyData] = []
+## Abilities this kind is proficient in saving throws with, on top of its
+## race's and class's (see [method Entity.get_save_bonus]).
+@export var save_proficiencies: Array[AbilityData] = []
 ## Optional per-creature-type hit effect material. Overrides the project default,
 ## but a material set directly on [member Entity.hit_material] wins.
 @export var hit_material: ShaderMaterial = null

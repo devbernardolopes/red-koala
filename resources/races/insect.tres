@@ -8,6 +8,7 @@
 [ext_resource type="Script" uid="uid://c86idpjgqck1t" path="res://resources/race_data.gd" id="4_u775r"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_sy0c8"]
 [ext_resource type="Script" uid="uid://conaxrapxg6n6" path="res://resources/material_data.gd" id="6_dtkyr"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="6_u775r"]
 
 [sub_resource type="Resource" id="Resource_vh8v6"]
 script = ExtResource("1_e2pve")

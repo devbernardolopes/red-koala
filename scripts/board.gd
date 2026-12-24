@@ -891,6 +891,58 @@ func blocks_sight(tile: Vector2i) -> bool:
 	return false
 
 
+## Whether [param cell] lies inside the blast [param shape] of the given
+## [param radius] around [param centre]: Chebyshev distance for
+## [constant Helper.AreaShape.SQUARE], centre-to-centre Euclidean distance
+## for [constant Helper.AreaShape.CIRCLE]. Pure metric, no propagation.
+static func is_in_area_shape(centre: Vector2i, cell: Vector2i, radius: int,
+		shape: Helper.AreaShape) -> bool:
+	var delta: Vector2i = cell - centre
+	var resolved_radius: int = maxi(radius, 0)
+	match shape:
+		Helper.AreaShape.CIRCLE:
+			return (delta.x * delta.x + delta.y * delta.y
+					<= resolved_radius * resolved_radius)
+		_:
+			return maxi(absi(delta.x), absi(delta.y)) <= resolved_radius
+
+
+## Every cell a blast centred on [param centre] affects: the cells inside
+## the [param shape] metric that the blast can reach through open space.
+## Breadth-first from the centre in [constant NEIGHBOURS] order: the centre
+## always expands (even when sight-blocking, so a blast against a wall
+## face affects its reachable neighbours), expansion continues only
+## through cells that do not block sight, solid cells inside the shape are
+## included (they take the damage) but do not propagate further, and
+## diagonal steps obey the no-corner-cutting rule. Radius 0 affects only
+## the centre. Aim previews and blast resolution both call this, so what
+## is previewed is exactly what is resolved.
+func area_cells(centre: Vector2i, radius: int,
+		shape: Helper.AreaShape) -> Array[Vector2i]:
+	var result: Array[Vector2i] = [centre]
+	var visited: Dictionary[Vector2i, bool] = {centre: true}
+	var queue: Array[Vector2i] = [centre]
+	var queue_index: int = 0
+	while queue_index < queue.size():
+		var current: Vector2i = queue[queue_index]
+		queue_index += 1
+		for direction: Vector2i in NEIGHBOURS:
+			var next_cell: Vector2i = current + direction
+			if visited.has(next_cell):
+				continue
+			if not is_in_area_shape(centre, next_cell, radius, shape):
+				continue
+			if direction.x != 0 and direction.y != 0:
+				if (blocks_sight(current + Vector2i(direction.x, 0))
+						or blocks_sight(current + Vector2i(0, direction.y))):
+					continue
+			visited[next_cell] = true
+			result.append(next_cell)
+			if not blocks_sight(next_cell):
+				queue.append(next_cell)
+	return result
+
+
 ## Every element currently registered with the board.
 func get_all_elements() -> Array[Base]:
 	var result: Array[Base] = []

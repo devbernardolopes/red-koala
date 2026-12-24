@@ -32,6 +32,8 @@
 [ext_resource type="Resource" uid="uid://rmbt26dfaaij" path="res://resources/skills/staff.tres" id="29_vjvru"]
 [ext_resource type="Resource" uid="uid://cswlaj1jtq4j0" path="res://resources/skills/swimming.tres" id="30_05mtl"]
 [ext_resource type="Resource" uid="uid://4wl3o7hks3mk" path="res://resources/skills/transmutation.tres" id="31_dpfcq"]
+[ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="save_wis"]
+[ext_resource type="Resource" uid="uid://n8jk12gqyvcs" path="res://resources/abilities/charisma.tres" id="save_cha"]
 
 [sub_resource type="Resource" id="Resource_m2qgp"]
 script = ExtResource("2_ags2y")
@@ -200,3 +202,4 @@ id = &"mystic"
 name = "Mystic"
 description = "After many years of intense contemplation these soothsayers are ready to venture into the world. Masters of their own mind, they are capable of acts of formidable willpower."
 metadata/_custom_type_script = "uid://b5q85cmjkxgc5"
+save_proficiencies = Array[ExtResource("save_wis")]([ExtResource("save_wis"), ExtResource("save_cha")])

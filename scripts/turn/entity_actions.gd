@@ -3261,6 +3261,98 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 	return killed
 
 
+## The shared blast impact: [param amount] (rolled once by the caller for
+## every victim) bursts over the cells of [method Board.area_cells] around
+## [param centre]. Every entity there rolls a saving throw of
+## [param save_ability] against [param save_dc] — success halves the damage
+## (floored, then resistance applies), failure takes it full, and only a
+## failed save that dealt damage applies [param transients]. The caster is
+## not exempt. Breakable structures and objects in the blast take full
+## damage with no save, then volatile triggers/spawns fire over the
+## affected cells. Kills other than the caster's own grant slain lines and
+## XP. A caster freed or dead meanwhile cancels the blast entirely (the
+## deferred-impact pattern). [param magic_source] selects the magic
+## journal lines; otherwise [param source_text] names the blast (arrows).
+## Returns whether anyone was killed by it.
+func _apply_blast(caster: Entity, centre: Vector2i, radius: int,
+		shape: Helper.AreaShape, amount: int, damage_type: DamageData,
+		damage_element: ResistanceData, save_ability: StringName,
+		save_dc: int, transients: Array[TransientEffectData],
+		magic_source: MagicSource = null,
+		effect_for_volatiles: MagicEffectData = null,
+		source_text: String = "") -> bool:
+	if not is_instance_valid(caster) or caster.is_dead:
+		return false
+	var resolved_board: Board = _board_for(caster)
+	if not resolved_board:
+		return false
+	var kind_id: StringName = &"physical"
+	if damage_element:
+		kind_id = damage_element.id
+	elif damage_type:
+		kind_id = damage_type.id
+	if source_text.is_empty():
+		source_text = "the blast"
+	var cells: Array[Vector2i] = resolved_board.area_cells(
+			centre, radius, shape)
+	var victims: Array[Entity] = []
+	var objects: Array[Base] = []
+	for cell: Vector2i in cells:
+		for element: Base in resolved_board.get_elements_at(cell):
+			if not is_instance_valid(element):
+				continue
+			if element is Entity:
+				var victim: Entity = element as Entity
+				if not victim.is_dead and not victims.has(victim):
+					victims.append(victim)
+			elif element.is_breakable() and not objects.has(element):
+				objects.append(element)
+	var any_killed: bool = false
+	for victim: Entity in victims:
+		var save_roll: Dictionary = Combat.roll_saving_throw(
+				victim, save_ability, save_dc)
+		var saved: bool = bool(save_roll.get("success", false))
+		var effective: int = (
+				int(floor(float(amount) / 2.0)) if saved else amount)
+		var dealt: int = (
+				victim.take_typed_damage(effective, damage_element.id, caster)
+				if damage_element
+				else victim.take_damage(effective, caster))
+		if magic_source:
+			if dealt <= 0:
+				Journal.magic_no_effect(caster, magic_source, victim)
+			elif saved:
+				Journal.magic_saved(caster, magic_source, victim, dealt,
+						int(save_roll.get("total", 0)), save_dc)
+			else:
+				Journal.magic_hit(caster, magic_source, victim, dealt)
+		else:
+			if dealt <= 0:
+				Journal.blast_no_effect(caster, source_text, victim)
+			elif saved:
+				Journal.blast_saved(caster, source_text, victim, dealt,
+						int(save_roll.get("total", 0)), save_dc)
+			else:
+				Journal.blast_hit(caster, source_text, victim, dealt)
+		if dealt > 0 and not saved and not victim.is_dead:
+			victim.apply_transient_effects(transients, true)
+		if victim.is_dead and victim != caster:
+			Journal.slain(caster, victim)
+			award_kill_xp(caster, victim)
+			any_killed = true
+	for cell: Vector2i in cells:
+		var terrain: TerrainData = resolved_board.get_terrain(cell)
+		if terrain and terrain.breakable and terrain.max_hp > 0:
+			_apply_terrain_damage(caster, cell, resolved_board, terrain,
+					amount, kind_id)
+	for object_target: Base in objects:
+		if is_instance_valid(object_target) and object_target.is_breakable():
+			_apply_object_damage(caster, object_target, amount, kind_id)
+	Volatiles.apply_path_triggers(Level.of(caster), cells, damage_element,
+			effect_for_volatiles)
+	return any_killed
+
+
 func _is_valid_magic_teleport(entity: Entity, source: MagicSource,
 		direction: Vector2i, resolved_board: Board,
 		report_failure: bool = true) -> bool:
