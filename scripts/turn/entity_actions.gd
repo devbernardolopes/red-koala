@@ -3090,7 +3090,8 @@ func _defer_impact(flight_source: Node, impact: Callable) -> void:
 	if flight_source == null:
 		impact.call()
 		return
-	var entry: Dictionary = {"callable": impact, "settled": false}
+	var entry: Dictionary = {
+		"callable": impact, "settled": false, "source": flight_source}
 	_pending_impact_entries.append(entry)
 	_pending_impacts += 1
 	flight_source.connect(&"arrived", _settle_impact.bind(entry))
@@ -3106,9 +3107,27 @@ func _settle_impact(entry: Dictionary) -> void:
 	entry["settled"] = true
 	_pending_impact_entries.erase(entry)
 	_pending_impacts -= 1
+	_disconnect_impact_entry(entry)
 	(entry["callable"] as Callable).call()
 	if _pending_impacts == 0:
 		impacts_settled.emit()
+
+
+## Disconnects [param entry]'s settle callbacks from its flight source, so
+## the connections never outlive the entry. A source node can fly again
+## after landing and recovery (a projectile-only weapon fired from the
+## quiver, recovered, and fired again); without this, the stale connection
+## makes the next [method _defer_impact] connect fail as a duplicate and
+## strands that impact unsettled forever.
+func _disconnect_impact_entry(entry: Dictionary) -> void:
+	var flight_source: Node = entry.get("source") as Node
+	if not is_instance_valid(flight_source):
+		return
+	var settle_callable: Callable = _settle_impact.bind(entry)
+	if flight_source.is_connected(&"arrived", settle_callable):
+		flight_source.disconnect(&"arrived", settle_callable)
+	if flight_source.is_connected(&"tree_exited", settle_callable):
+		flight_source.disconnect(&"tree_exited", settle_callable)
 
 
 ## Spawns one visual-only [Projectile] from [param scene] flying from

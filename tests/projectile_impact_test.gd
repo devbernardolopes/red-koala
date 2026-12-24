@@ -5,6 +5,8 @@ extends Node
 ## hit journal lines, XP and volatiles land only when the projectile
 ## arrives. The turn manager holds the next actor until impacts settle;
 ## shots with no flight (other levels, self-targets) resolve immediately.
+## A recovered projectile-only item (the same node) can be fired again:
+## its first flight's settle connections must not block the second.
 ## Expectations derive from the authored wand/projectile resources and
 ## the synthetic wand's own dice, like the wand zap tests.
 
@@ -63,6 +65,7 @@ func _run() -> void:
 		await _test_off_level_resolves_immediately()
 		await _test_self_target_resolves_immediately()
 		await _test_turn_manager_holds_next_actor()
+		await _test_recovered_projectile_refires()
 
 	for item: Item in _created_items:
 		if is_instance_valid(item):
@@ -252,6 +255,120 @@ func _test_turn_manager_holds_next_actor() -> void:
 			and _turn_manager.current_actor == hero,
 			"The loop should resume and stop at the hero again.")
 	_teardown_world()
+
+
+## A projectile-only weapon fired from the quiver, recovered where it
+## landed (auto-take + auto-equip move the same node through the board,
+## the inventory and the entity's polygon), and fired again: both flights
+## play for real here (no flush), so the second flight only settles if the
+## first flight's settle connections were disconnected on arrival.
+func _test_recovered_projectile_refires() -> void:
+	_setup_world()
+	var quiver: AnatomyData = load(
+			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
+	var brick_scene: PackedScene = load(
+			"res://scenes/items/weapons/clay_brick.tscn") as PackedScene
+	_expect(quiver != null and brick_scene != null,
+			"Quiver and clay brick scene should load.")
+	if not quiver or not brick_scene:
+		_teardown_world()
+		return
+	var brick_race: RaceData = RaceData.new()
+	brick_race.body = BodyData.new()
+	brick_race.body.anatomy = [_main_hand, _offhand, quiver]
+	# The shared hand placeholders cannot take items (the authored races
+	# use flesh hands); this slot is in no item's equipped_on list, so
+	# equip choices stay unchanged while auto-take can schedule.
+	var take_slot: AnatomyData = AnatomyData.new()
+	take_slot.id = &"test_take_slot"
+	take_slot.can_take_items = true
+	brick_race.body.anatomy.append(take_slot)
+	var brick_entity_data: EntityData = EntityData.new()
+	brick_entity_data.race = brick_race
+	var hero: Entity = _make_entity("Aria", brick_entity_data, Vector2i(0, 40))
+	hero.is_playable = true
+	var enemy: Entity = _make_entity("Goblin", _caster_data, Vector2i(0, 50))
+	hero.total_speed = 20.0
+	enemy.total_speed = 10.0
+	var brick: Item = brick_scene.instantiate() as Item
+	hero.inventory.append(brick)
+	_expect(hero.equip(brick) == Entity.EquipResult.EQUIPPED,
+			"Precondition: the brick should equip into the quiver.")
+	_expect(Ranged.can_use(hero),
+			"Precondition: the quivered brick should be fireable.")
+	_observe_from(hero)
+	_universe.levels[&"impact_test"] = _level
+	_turn_manager.instant = true
+	Journal.clear()
+	_turn_manager.start()
+	_expect(_turn_manager.state == TurnManager.State.PLAYER
+			and _turn_manager.current_actor == hero,
+			"The loop should stop at the hero's playable turn.")
+	_expect(_actions.fire_ranged(hero, Vector2i.RIGHT),
+			"The first brick shot should succeed.")
+	_turn_manager.on_player_action()
+	_expect(_actions.has_pending_impacts(),
+			"The first brick flight should be pending.")
+	await _wait_for_impacts_settled()
+	_expect(not _actions.has_pending_impacts(),
+			"The first brick flight should settle on arrival.")
+	_expect(_turn_manager.state == TurnManager.State.PLAYER
+			and _turn_manager.current_actor == hero,
+			"The turn loop should resume after the first flight.")
+	# Recover the landed brick through the real auto-slot path: walk onto
+	# its tile, then run the queued take and equip phases.
+	var landing_tile: Vector2i = _board.get_origin(brick)
+	# The bare test universe has no HUD ground panel for moves to refresh;
+	# detach it while walking (scheduling depends only on the board).
+	var detached_universe = _actions.universe
+	_actions.universe = null
+	var walk_steps: int = 0
+	while _board.get_origin(hero) != landing_tile and walk_steps < 100:
+		_begin_action(hero)
+		if not _actions.move(hero, Vector2i.RIGHT):
+			break
+		_actions.end_turn()
+		walk_steps += 1
+	_actions.universe = detached_universe
+	_expect(_board.get_origin(hero) == landing_tile,
+			"The hero should walk to the brick's landing tile %s, got %s."
+			% [landing_tile, _board.get_origin(hero)])
+	_expect(hero.pending_auto_slot_actions.size() == 1,
+			"Walking onto the brick should queue its auto-take.")
+	_begin_action(hero)
+	_expect(_actions.perform_pending_auto_slot_action(hero),
+			"The queued auto-take should run.")
+	_actions.end_turn()
+	_begin_action(hero)
+	_expect(_actions.perform_pending_auto_slot_action(hero),
+			"The queued auto-equip should run.")
+	_actions.end_turn()
+	_expect(brick.is_equipped
+			and hero.get_equipped_items_in_slot(quiver).has(brick),
+			"The recovered brick should be equipped in the quiver again.")
+	_expect(Ranged.can_use(hero),
+			"The recovered brick should be fireable again.")
+	_begin_action(hero)
+	_expect(_actions.fire_ranged(hero, Vector2i.RIGHT),
+			"The recovered brick should fire a second time.")
+	_turn_manager.on_player_action()
+	_expect(_actions.has_pending_impacts(),
+			"The second brick flight should be pending.")
+	await _wait_for_impacts_settled()
+	_expect(not _actions.has_pending_impacts(),
+			"The second brick flight should settle on arrival instead of "
+			+ "stranding the turn loop.")
+	_expect(_turn_manager.state == TurnManager.State.PLAYER
+			and _turn_manager.current_actor == hero,
+			"The turn loop should resume after the second flight.")
+	_teardown_world()
+
+
+func _wait_for_impacts_settled() -> void:
+	var deadline: int = Time.get_ticks_msec() + 3000
+	while (_actions.has_pending_impacts()
+			and Time.get_ticks_msec() < deadline):
+		await get_tree().process_frame
 
 
 func _setup_world() -> void:
