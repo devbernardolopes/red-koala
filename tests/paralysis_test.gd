@@ -423,7 +423,7 @@ func _test_blink_break_and_hole() -> void:
 	rock.name = "Rock"
 	rock.walkable = false
 	rock.breakable = true
-	rock.break_dc = 50
+	rock.max_hp = 50
 	_board.set_terrain(Vector2i(1, 160), rock)
 	_begin(terrain_actor)
 	Journal.clear()

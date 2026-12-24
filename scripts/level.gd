@@ -126,6 +126,8 @@ func setup(universe: Universe) -> void:
 		board.element_moved.connect(universe._on_element_moved)
 	if not board.terrain_changed.is_connected(_on_board_terrain_changed):
 		board.terrain_changed.connect(_on_board_terrain_changed)
+	if not board.terrain_destroyed.is_connected(_on_board_terrain_destroyed):
+		board.terrain_destroyed.connect(_on_board_terrain_destroyed)
 	if not _elements_loaded:
 		load_elements()
 	if fog_of_war:
@@ -228,6 +230,7 @@ func load_terrain() -> void:
 	if unphasable_node:
 		for cell: Vector2i in unphasable_node.get_used_cells():
 			board.set_unphasable(cell, true)
+	_seed_staged_structures(structure_cells)
 	_loading_terrain = false
 	sync_terrain_view()
 
@@ -251,21 +254,58 @@ func sync_terrain_view() -> void:
 		_sync_terrain_view_cell(cell)
 
 
+## Pre-damages structures whose painted Walls tile is a damage-stage
+## tile, to that stage's threshold, so cracked walls can be authored.
+func _seed_staged_structures(structure_cells: Dictionary) -> void:
+	if not walls_node:
+		return
+	for cell_value: Variant in structure_cells.keys():
+		var cell: Vector2i = cell_value as Vector2i
+		var terrain: TerrainData = board.get_structure(cell)
+		if not terrain or terrain.damage_stages.is_empty():
+			continue
+		var painted_source: int = walls_node.get_cell_source_id(cell)
+		var painted_coords: Vector2i = walls_node.get_cell_atlas_coords(cell)
+		for stage_index: int in range(terrain.damage_stages.size()):
+			var stage: TerrainDamageStage = terrain.damage_stages[stage_index]
+			var stage_source: int = stage.tile_source_id
+			if stage_source < 0:
+				stage_source = terrain.tile_source_id
+			if (painted_source == stage_source
+					and painted_coords == stage.tile_atlas_coords):
+				board.seed_terrain_damage(
+						cell, board.stage_damage_threshold(terrain, stage_index + 1))
+
+
 ## Repaints [param cell] on both terrain layers: grounds on Ground,
-## structures on Walls.
+## structures on Walls (in their current damage-stage tile).
 func _sync_terrain_view_cell(cell: Vector2i) -> void:
 	ensure_references()
 	var ground: TileMapLayer = get_node_or_null("Ground") as TileMapLayer
 	_paint_terrain_cell(ground, board.get_ground(cell), cell)
-	_paint_terrain_cell(walls_node, board.get_structure(cell), cell)
+	var structure: TerrainData = board.get_structure(cell)
+	if structure:
+		var resolved: Dictionary = board.resolve_structure_tile(cell)
+		if bool(resolved.get("keep_variant", false)):
+			_paint_terrain_cell(walls_node, structure, cell)
+		else:
+			_paint_terrain_cell(walls_node, structure, cell,
+					int(resolved.get("source_id", -1)),
+					resolved.get("atlas_coords", Vector2i.ZERO))
+	else:
+		_paint_terrain_cell(walls_node, null, cell)
 
 
-## Paints [param terrain] on [param layer] at [param cell]. A painted tile
-## whose terrain_id already matches [param terrain] is left alone, keeping
-## authored variants; otherwise the resource's tile is painted, or the
-## cell erased when there is no terrain (or no tile to draw).
+## Paints [param terrain] on [param layer] at [param cell] (the tile at
+## [param paint_source_id]/[param paint_atlas_coords] when given, else
+## the resource's own tile). A painted tile whose terrain_id already
+## matches [param terrain] is left alone, keeping authored variants —
+## unless an explicit paint tile is given and the painted tile is not
+## already it (a damage stage repaint). Erases the cell when there is
+## no terrain (or no tile to draw).
 func _paint_terrain_cell(layer: TileMapLayer, terrain: TerrainData,
-		cell: Vector2i) -> void:
+		cell: Vector2i, paint_source_id: int = -1,
+		paint_atlas_coords: Vector2i = Vector2i.ZERO) -> void:
 	if not layer or not layer.tile_set:
 		return
 	if terrain:
@@ -273,9 +313,18 @@ func _paint_terrain_cell(layer: TileMapLayer, terrain: TerrainData,
 		if (tile_data and terrain.id != &""
 				and StringName(str(tile_data.get_custom_data("terrain_id")))
 						== terrain.id):
-			return
-		if terrain.tile_source_id >= 0:
-			layer.set_cell(cell, terrain.tile_source_id, terrain.tile_atlas_coords)
+			if paint_source_id < 0:
+				return
+			if (layer.get_cell_source_id(cell) == paint_source_id
+					and layer.get_cell_atlas_coords(cell) == paint_atlas_coords):
+				return
+		var source_id: int = terrain.tile_source_id
+		var atlas_coords: Vector2i = terrain.tile_atlas_coords
+		if paint_source_id >= 0:
+			source_id = paint_source_id
+			atlas_coords = paint_atlas_coords
+		if source_id >= 0:
+			layer.set_cell(cell, source_id, atlas_coords)
 			return
 		if terrain.id != &"":
 			push_warning("Terrain %s has no tile to draw." % terrain.id)
@@ -286,6 +335,33 @@ func _on_board_terrain_changed(cell: Vector2i) -> void:
 	if not board or _loading_terrain:
 		return
 	_sync_terrain_view_cell(cell)
+
+
+## Turns a destroyed terrain's authored drops into ground items on its
+## cell, merging stacks with matching ground items already there.
+## Runs for every damage source, since [Board] emits it centrally.
+func _on_board_terrain_destroyed(cell: Vector2i, terrain: TerrainData) -> void:
+	if not terrain or terrain.drops.is_empty() or not board:
+		return
+	ensure_references()
+	if not items_node:
+		return
+	for entry: LoadoutEntry in terrain.drops:
+		if not entry:
+			continue
+		for item: Item in LoadoutItems.instantiate_entry(
+				entry, Dice.rng, terrain.name):
+			_place_drop(item, cell)
+
+
+func _place_drop(item: Item, cell: Vector2i) -> void:
+	for element: Base in board.get_elements_at(cell):
+		if element is Item and (element as Item).is_same_stack_as(item):
+			(element as Item).quantity += item.quantity
+			item.free()
+			return
+	items_node.add_child(item)
+	board.place(item, cell)
 
 
 func find_stairs(stairs_id: StringName) -> Stairs:

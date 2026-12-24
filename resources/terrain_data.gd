@@ -16,5 +16,14 @@ extends BaseData
 @export var material: MaterialData = null
 @export var effects: Array[TerrainEffect] = []
 @export var breakable: bool = false
-@export var break_dc: int = 10
+## Hit points of breakable terrain; reaching this total destroys it.
+## A breakable terrain with no hit points cannot be destroyed.
+@export var max_hp: int = 0
+## Visual damage stages, in order: with N stages, stage i (1..N) applies
+## once accumulated damage reaches [code]max_hp * i / (N + 1)[/code].
+@export var damage_stages: Array[TerrainDamageStage] = []
+## Items produced on destruction, on this cell. Only each entry's scene,
+## quantity range, alternatives and per-item overrides apply; its equip
+## fields are ignored.
+@export var drops: Array[LoadoutEntry] = []
 @export var broken_into: TerrainData = null

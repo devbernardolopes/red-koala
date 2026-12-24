@@ -251,17 +251,58 @@ func break_terrain(entity: Entity, cell: Vector2i) -> bool:
 	if not resolved_board:
 		return false
 	var terrain: TerrainData = resolved_board.get_terrain(cell)
-	if not terrain or not terrain.breakable:
+	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
 		return false
 	if _paralysis_blocks(entity):
 		return false
 	if _stun_blocks(entity):
 		return true
-	var roll: Dictionary = Dice.roll_d20(
-			entity.get_ability_modifier(&"STR"))
-	if resolved_board.damage_terrain(cell, roll["total"]):
+	return _strike_terrain(entity, cell, resolved_board, terrain)
+
+
+## Strikes breakable terrain at [param cell] with [param entity]'s melee
+## profile: one fumble roll per action (as attacks), the attack lunge,
+## then every strike of the profile hits automatically, rolling its
+## damage dice plus ability, skill and weapon modifiers — no attack
+## roll, armor class, critical or skill XP. The damage kind is the
+## profile's damage element when it has one, otherwise its damage type;
+## the board scales it by the terrain's material. Gates (paralysis,
+## stun, confusion) are the caller's; [method break_terrain] and the
+## damaged-terrain branch of [method bump] both reach here after theirs.
+func _strike_terrain(entity: Entity, cell: Vector2i, resolved_board: Board,
+		terrain: TerrainData) -> bool:
+	var profile: AttackProfile = Combat.attack_profile(entity, null, _rng)
+	if _fumble_blocks(entity, profile.weapon):
+		return true
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	entity.face(cell - origin)
+	var animator: VisualAnimator = entity.get_visual()
+	if (animator and universe
+			and Level.of(entity) == Level.of(universe.current_player_entity)):
+		animator.play_attack(Vector2(cell - origin))
+	var kind_id: StringName = profile.damage_type
+	if profile.damage_element:
+		kind_id = profile.damage_element.id
+	var destroyed: bool = false
+	for _strike_index: int in range(maxi(1, profile.strikes)):
+		var roll_damage: int = Dice.roll(profile.damage_dice, profile.damage_sides)
+		roll_damage += (entity.get_ability_modifier(profile.ability)
+				+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
+		var outcome: Dictionary = resolved_board.damage_terrain_typed(
+				cell, maxi(roll_damage, 0), kind_id)
+		var dealt: int = int(outcome.get("dealt", 0))
+		if dealt > 0:
+			Journal.terrain_hit(entity, terrain.name, dealt)
+		else:
+			Journal.terrain_no_effect(entity, terrain.name)
+		destroyed = bool(outcome.get("destroyed", false))
+		if destroyed:
+			break
+	if destroyed:
 		Journal.terrain_broken(entity, terrain.name)
+	last_attack_killed = destroyed
 	_acted = true
+	last_cost = TurnManager.ACTION_COST
 	return true
 
 
@@ -3182,7 +3223,11 @@ func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
 				universe._cancel_held_move()
 			return true
 	var breakable_terrain: TerrainData = resolved_board.get_terrain(target_tile)
-	if breakable_terrain and breakable_terrain.breakable:
+	if (breakable_terrain and breakable_terrain.breakable
+			and breakable_terrain.max_hp > 0
+			and resolved_board.get_terrain_damage(target_tile) == 0):
+		# Only an undamaged structure prompts; once damaged, a bump
+		# strikes it directly (see [method bump]).
 		# A blind bump still learns the wall by touch before the prompt,
 		# like every other refused step into it.
 		last_move_learned_blocker = _remember_touched_blockers_for_blind(
@@ -3270,6 +3315,17 @@ func bump(entity: Entity, direction: Vector2i,
 			and prompt_interaction_at(
 					entity, target_tile, allow_walkable_interaction_prompts)):
 		return false
+	# An already-damaged breakable structure is struck directly instead
+	# of prompting again; the destroying strike ends a held move through
+	# [member last_attack_killed], so the entity does not walk on by itself.
+	if (entity.is_playable and allow_interaction_prompts
+			and not phasing_passthrough):
+		var damaged_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+		if (damaged_terrain and damaged_terrain.breakable
+				and damaged_terrain.max_hp > 0
+				and resolved_board.get_terrain_damage(target_tile) > 0):
+			return _strike_terrain(
+					entity, target_tile, resolved_board, damaged_terrain)
 	if (entity.is_playable and not allow_hazard
 			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
 		var hazard_terrain: TerrainData = resolved_board.get_terrain(target_tile)

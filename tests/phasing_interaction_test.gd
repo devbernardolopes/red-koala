@@ -108,7 +108,7 @@ func _test_phasing_interaction() -> void:
 	_synth_wall.walkable = false
 	_synth_wall.blocks_sight = true
 	_synth_wall.breakable = true
-	_synth_wall.break_dc = 1
+	_synth_wall.max_hp = 1
 	_synth_wall.tile_source_id = wall_data.tile_source_id
 	_synth_wall.tile_atlas_coords = wall_data.tile_atlas_coords
 

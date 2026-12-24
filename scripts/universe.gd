@@ -1072,6 +1072,15 @@ func _open_target_interaction_panel() -> void:
 	for tile: Vector2i in [facing_tile, origin]:
 		if turn_manager.actions.prompt_interaction_at(actor, tile, true):
 			return
+		# An already-damaged structure is struck directly, as a bump
+		# would strike it, instead of prompting again.
+		var terrain: TerrainData = board.get_terrain(tile)
+		if (terrain and terrain.breakable and terrain.max_hp > 0
+				and board.get_terrain_damage(tile) > 0):
+			if (turn_manager.actions.break_terrain(actor, tile)
+					and turn_manager.actions.has_acted()):
+				turn_manager.on_player_action()
+			return
 
 
 ## Opens the Action panel for the structure terrain on [param tile] (a
@@ -2516,8 +2525,15 @@ func _open_terrain_info(cell: Vector2i) -> void:
 		if active_level.walls_node:
 			tile_set = active_level.walls_node.tile_set
 	if hud:
+		var resolved: Dictionary = board.resolve_structure_tile(cell)
+		var shown_source_id: int = -1
+		var shown_coords: Vector2i = Vector2i.ZERO
+		if not bool(resolved.get("keep_variant", true)):
+			shown_source_id = int(resolved.get("source_id", -1))
+			shown_coords = resolved.get("atlas_coords", Vector2i.ZERO)
 		hud.show_terrain_info(
-				terrain, board.get_terrain_damage(cell), tile_set)
+				terrain, board.get_terrain_damage(cell), tile_set,
+				shown_source_id, shown_coords)
 
 
 ## The info modal was dismissed by an outside click: swallow the second

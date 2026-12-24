@@ -107,7 +107,7 @@ func _test_wall_panel() -> void:
 	_synthetic = TerrainData.new()
 	_synthetic.is_structure = true
 	_synthetic.breakable = true
-	_synthetic.break_dc = 1
+	_synthetic.max_hp = 1
 	_synthetic.tile_source_id = _brick_data.tile_source_id
 	_synthetic.tile_atlas_coords = _brick_data.tile_atlas_coords
 
@@ -220,8 +220,9 @@ func _test_wall_panel() -> void:
 	_expect(_info_row_value(info_panel, "Material")
 			== _expected_material_name(_wall_data.material),
 			"The wall info panel should show the authored material.")
-	_expect(_info_row_value(info_panel, "Break DC") == str(_wall_data.break_dc),
-			"The wall info panel should show the break DC.")
+	_expect(_info_row_value(info_panel, "HP")
+			== "%d / %d" % [_wall_data.max_hp, _wall_data.max_hp],
+			"The wall info panel should show current / max HP.")
 	_expect(_tile_visual_region(info_panel) == _expected_tile_region(_wall_data),
 			"The wall info panel should preview the wall's tile.")
 	hud.close_info_panel()

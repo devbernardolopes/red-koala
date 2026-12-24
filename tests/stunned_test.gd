@@ -871,7 +871,7 @@ func _test_blink_interact_unlock_break() -> void:
 	rock.name = "Rock"
 	rock.walkable = false
 	rock.breakable = true
-	rock.break_dc = 50
+	rock.max_hp = 50
 	_board.set_terrain(Vector2i(1, 580), rock)
 	_set_chances(1.0, 0.25)
 	_begin(terrain_actor)

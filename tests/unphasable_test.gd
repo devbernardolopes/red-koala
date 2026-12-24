@@ -444,7 +444,7 @@ func _test_destroyed_wall(fixture: Dictionary) -> void:
 			"A phasing bump into an unmarked breakable wall should pass "
 			+ "through with no break prompt.")
 
-	_expect(board.damage_terrain(DESTROY_WALL, _wall_data.break_dc)
+	_expect(board.damage_terrain(DESTROY_WALL, _wall_data.max_hp)
 			and board.get_structure(DESTROY_WALL) == null
 			and board.get_ground(DESTROY_WALL) != null
 			and board.get_ground(DESTROY_WALL)

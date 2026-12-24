@@ -127,12 +127,19 @@ func _test_board_split() -> void:
 	board.set_terrain(cell, brick_data)
 	_terrain_events.clear()
 	_tile_events.clear()
-	_expect(not board.damage_terrain(cell, brick_data.break_dc - 1)
+	_expect(not board.damage_terrain(cell, 1)
 			and board.get_structure(cell) == brick_data
-			and board.get_terrain_damage(cell) == brick_data.break_dc - 1
+			and board.get_terrain_damage(cell) == 1
 			and _terrain_events.is_empty() and _tile_events == [cell],
-			"Partial damage should keep the structure, emit tile_changed "
-			+ "only, and accumulate.")
+			"Partial damage below the first stage should keep the "
+			+ "structure, emit tile_changed only, and accumulate.")
+	_terrain_events.clear()
+	_expect(not board.damage_terrain(cell, brick_data.max_hp - 2)
+			and board.get_structure(cell) == brick_data
+			and board.get_terrain_damage(cell) == brick_data.max_hp - 1
+			and _terrain_events == [cell],
+			"Crossing a damage stage should emit terrain_changed once.")
+	_terrain_events.clear()
 	_expect(board.damage_terrain(cell, 1)
 			and board.get_structure(cell) == null
 			and board.get_ground(cell) == grass_data
@@ -166,12 +173,12 @@ func _test_board_split() -> void:
 	var override_structure: TerrainData = TerrainData.new()
 	override_structure.is_structure = true
 	override_structure.breakable = true
-	override_structure.break_dc = 5
+	override_structure.max_hp = 5
 	override_structure.broken_into = rubble_data
 	var override_cell: Vector2i = Vector2i(1, 0)
 	board.set_terrain(override_cell, floor_data)
 	board.set_terrain(override_cell, override_structure)
-	_expect(board.damage_terrain(override_cell, override_structure.break_dc)
+	_expect(board.damage_terrain(override_cell, override_structure.max_hp)
 			and board.get_structure(override_cell) == null
 			and board.get_ground(override_cell) == rubble_data
 			and board.get_terrain(override_cell) == rubble_data,
@@ -181,10 +188,10 @@ func _test_board_split() -> void:
 	# Destroying a ground with no override leaves the cell bare.
 	var ground_only: TerrainData = TerrainData.new()
 	ground_only.breakable = true
-	ground_only.break_dc = 3
+	ground_only.max_hp = 3
 	var bare_cell: Vector2i = Vector2i(2, 0)
 	board.set_terrain(bare_cell, ground_only)
-	_expect(board.damage_terrain(bare_cell, ground_only.break_dc)
+	_expect(board.damage_terrain(bare_cell, ground_only.max_hp)
 			and board.get_ground(bare_cell) == null
 			and board.get_terrain(bare_cell) == null,
 			"Destroying a ground with no broken_into should leave no terrain.")
@@ -292,7 +299,7 @@ func _test_level_painting() -> void:
 
 	# Destroying the brick structure erases only its (variant) tile and
 	# reveals the painted ground, which stays as painted.
-	_expect(board.damage_terrain(brick_cell, brick_data.break_dc)
+	_expect(board.damage_terrain(brick_cell, brick_data.max_hp)
 			and board.get_structure(brick_cell) == null
 			and board.get_terrain(brick_cell) == floor_data
 			and walls_layer.get_cell_source_id(brick_cell) == -1

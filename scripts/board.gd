@@ -17,6 +17,10 @@ signal tile_changed(tile: Vector2i)
 ## this does not fire for occupancy changes, so terrain views can repaint
 ## from it alone without disturbing painted tile variants.
 signal terrain_changed(cell: Vector2i)
+## A terrain was destroyed on [param cell] by damage. Emitted after the
+## destroyed terrain has been removed/replaced, so handlers (drops) see
+## the cell's new state.
+signal terrain_destroyed(cell: Vector2i, terrain: TerrainData)
 
 ## 8-way neighbours, cardinals first.
 const NEIGHBOURS: Array[Vector2i] = [
@@ -41,6 +45,8 @@ var _terrain_structure: Dictionary[Vector2i, TerrainData] = {}
 ## treated as walking there. Marks never grow the board bounds.
 var _unphasable_cells: Dictionary[Vector2i, bool] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
+## Latest damage kind applied per cell, for damage-stage tile choice.
+var _terrain_last_kind: Dictionary[Vector2i, StringName] = {}
 var _default_path_options: PathOptions = null
 
 
@@ -208,6 +214,7 @@ func set_terrain(cell: Vector2i, data: TerrainData) -> void:
 		_terrain_ground.erase(cell)
 		_terrain_structure.erase(cell)
 	_terrain_damage.erase(cell)
+	_terrain_last_kind.erase(cell)
 	if changed:
 		terrain_changed.emit(cell)
 	tile_changed.emit(cell)
@@ -260,33 +267,142 @@ func get_terrain_damage(cell: Vector2i) -> int:
 	return _terrain_damage.get(cell, 0)
 
 
-func damage_terrain(cell: Vector2i, amount: int) -> bool:
-	if amount <= 0:
-		return false
+## Hit points left on [param cell]'s effective terrain, or 0 when it has
+## none to lose (unbreakable, or no authored hit points).
+func get_terrain_hp(cell: Vector2i) -> int:
 	var terrain: TerrainData = get_terrain(cell)
-	if not terrain or not terrain.breakable:
-		return false
-	var damage: int = get_terrain_damage(cell) + amount
-	_terrain_damage[cell] = damage
-	if damage < terrain.break_dc:
+	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
+		return 0
+	return maxi(0, terrain.max_hp - get_terrain_damage(cell))
+
+
+## The damage kind that last damaged [param cell], or an empty name.
+func get_last_damage_kind(cell: Vector2i) -> StringName:
+	return _terrain_last_kind.get(cell, &"")
+
+
+## Damage at which stage [param stage] (1-based) of [param terrain]
+## applies: the ceiling of [code]max_hp * stage / (stages + 1)[/code].
+func stage_damage_threshold(terrain: TerrainData, stage: int) -> int:
+	if not terrain or terrain.max_hp <= 0 or stage <= 0:
+		return 0
+	var stage_count: int = terrain.damage_stages.size()
+	return (terrain.max_hp * stage + stage_count) / (stage_count + 1)
+
+
+## Damage stage of [param cell]'s effective terrain: 0 while undamaged,
+## else the highest stage whose threshold the accumulated damage reaches.
+func get_damage_stage(cell: Vector2i) -> int:
+	var terrain: TerrainData = get_terrain(cell)
+	if (not terrain or not terrain.breakable or terrain.max_hp <= 0
+			or terrain.damage_stages.is_empty()):
+		return 0
+	var damage: int = get_terrain_damage(cell)
+	var stage: int = 0
+	for stage_index: int in range(terrain.damage_stages.size()):
+		if damage >= stage_damage_threshold(terrain, stage_index + 1):
+			stage = stage_index + 1
+	return stage
+
+
+## Sets [param cell]'s accumulated damage to at least [param amount],
+## silently (no signals). Used while loading, for authored cells painted
+## with a damage-stage tile.
+func seed_terrain_damage(cell: Vector2i, amount: int) -> void:
+	if amount > get_terrain_damage(cell):
+		_terrain_damage[cell] = amount
+		_terrain_last_kind.erase(cell)
+
+
+## The tile to draw for [param cell]'s structure: a dictionary with
+## "source_id", "atlas_coords" and "keep_variant". At stage 0 the
+## terrain's own tile applies and authored painted variants are kept;
+## damaged, the current stage's tile for the latest damaging kind (or
+## its generic tile) applies.
+func resolve_structure_tile(cell: Vector2i) -> Dictionary:
+	var terrain: TerrainData = get_structure(cell)
+	if not terrain:
+		return {}
+	var stage: int = get_damage_stage(cell)
+	if stage <= 0 or stage > terrain.damage_stages.size():
+		return {
+			"source_id": terrain.tile_source_id,
+			"atlas_coords": terrain.tile_atlas_coords,
+			"keep_variant": true,
+		}
+	var damage_stage: TerrainDamageStage = terrain.damage_stages[stage - 1]
+	var coords: Vector2i = damage_stage.kind_tiles.get(
+			get_last_damage_kind(cell), damage_stage.tile_atlas_coords)
+	var source_id: int = damage_stage.tile_source_id
+	if source_id < 0:
+		source_id = terrain.tile_source_id
+	return {
+		"source_id": source_id,
+		"atlas_coords": coords,
+		"keep_variant": false,
+	}
+
+
+## Applies [param amount] damage of kind [param kind_id] (a [DamageData]
+## or [ResistanceData] id, empty for untyped) to [param cell]'s terrain,
+## scaled by its material's modifiers (see [MaterialData]). Returns
+## whether the terrain was destroyed.
+func damage_terrain(cell: Vector2i, amount: int,
+		kind_id: StringName = &"") -> bool:
+	return bool(damage_terrain_typed(cell, amount, kind_id)["destroyed"])
+
+
+## [method damage_terrain] with the outcome: how much damage was dealt
+## after scaling ("dealt", 0 when immune or nothing took damage) and
+## whether the terrain was destroyed ("destroyed").
+func damage_terrain_typed(cell: Vector2i, amount: int,
+		kind_id: StringName = &"") -> Dictionary:
+	var result: Dictionary = {"dealt": 0, "destroyed": false}
+	if amount <= 0:
+		return result
+	var terrain: TerrainData = get_terrain(cell)
+	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
+		return result
+	var scaled: int = amount
+	if terrain.material and kind_id != &"":
+		var modifier: int = clampi(
+				terrain.material.damage_modifiers.get(kind_id, 0), -200, 100)
+		if modifier >= 100:
+			return result
+		scaled = maxi(
+				1, roundi(float(amount) * float(100 - modifier) / 100.0))
+	var stage_before: int = get_damage_stage(cell)
+	var kind_before: StringName = get_last_damage_kind(cell)
+	_terrain_damage[cell] = get_terrain_damage(cell) + scaled
+	if kind_id != &"":
+		_terrain_last_kind[cell] = kind_id
+	result["dealt"] = scaled
+	if get_terrain_damage(cell) < terrain.max_hp:
 		tile_changed.emit(cell)
-		return false
+		var stage_after: int = get_damage_stage(cell)
+		if (stage_after != stage_before
+				or (stage_after > 0 and kind_id != &"" and kind_id != kind_before)):
+			terrain_changed.emit(cell)
+		return result
 	# Destroyed: an authored [member TerrainData.broken_into] overrides what
 	# remains, otherwise only the destroyed part goes — a structure reveals
-	# its ground, a ground leaves the cell bare.
+	# its ground, a ground leaves the cell bare. Drops follow either way.
 	if terrain.broken_into:
 		set_terrain(cell, terrain.broken_into)
-		return true
-	var changed: bool = false
-	if terrain.is_structure:
-		changed = _terrain_structure.erase(cell)
 	else:
-		changed = _terrain_ground.erase(cell)
-	_terrain_damage.erase(cell)
-	if changed:
-		terrain_changed.emit(cell)
-	tile_changed.emit(cell)
-	return true
+		var changed: bool = false
+		if terrain.is_structure:
+			changed = _terrain_structure.erase(cell)
+		else:
+			changed = _terrain_ground.erase(cell)
+		_terrain_damage.erase(cell)
+		_terrain_last_kind.erase(cell)
+		if changed:
+			terrain_changed.emit(cell)
+		tile_changed.emit(cell)
+	result["destroyed"] = true
+	terrain_destroyed.emit(cell, terrain)
+	return result
 
 
 ## Non-copying cell lookup for internal hot paths. Callers must not mutate the

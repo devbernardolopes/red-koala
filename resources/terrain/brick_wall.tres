@@ -2,7 +2,27 @@
 
 [ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="2_5n2ee"]
 [ext_resource type="Resource" uid="uid://cg5svvd6qa7to" path="res://resources/materials/clay.tres" id="3_nkd65"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_mle3w"]
 [ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="4_p85ht"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="5_stage"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="6_loadout"]
+[ext_resource type="PackedScene" uid="uid://brcdq4gxsc810" path="res://scenes/items/weapons/clay_brick.tscn" id="7_brick"]
+
+[sub_resource type="Resource" id="TerrainDamageStage_1"]
+script = ExtResource("5_stage")
+tile_source_id = 3
+tile_atlas_coords = Vector2i(1, 1)
+
+[sub_resource type="Resource" id="TerrainDamageStage_2"]
+script = ExtResource("5_stage")
+tile_source_id = 3
+tile_atlas_coords = Vector2i(2, 1)
+
+[sub_resource type="Resource" id="LoadoutEntry_drops"]
+script = ExtResource("6_loadout")
+scene = ExtResource("7_brick")
+min_quantity = 3
+max_quantity = 6
 
 [resource]
 script = ExtResource("4_p85ht")
@@ -13,7 +33,9 @@ tile_source_id = 3
 tile_atlas_coords = Vector2i(0, 1)
 material = ExtResource("3_nkd65")
 breakable = true
-break_dc = 15
+max_hp = 30
+damage_stages = Array[ExtResource("5_stage")]([SubResource("TerrainDamageStage_1"), SubResource("TerrainDamageStage_2")])
+drops = Array[ExtResource("6_loadout")]([SubResource("LoadoutEntry_drops")])
 id = &"brick_wall"
 name = "Brick Wall"
 description = "A wall made of clay bricks."

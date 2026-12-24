@@ -619,13 +619,16 @@ func show_item_info(item: Item, quantity: int = -1) -> void:
 
 
 ## Opens the modal for [param terrain], previewing its tile from
-## [param tile_set] and showing any [param damage] already taken on the
-## inspected cell.
+## [param tile_set] (the tile currently shown on the inspected cell
+## when [param shown_tile_source_id] is given instead) and showing any
+## [param damage] already taken there.
 func show_terrain_info(terrain: TerrainData, damage: int = 0,
-		tile_set: TileSet = null) -> void:
+		tile_set: TileSet = null, shown_tile_source_id: int = -1,
+		shown_tile_atlas_coords: Vector2i = Vector2i.ZERO) -> void:
 	if not terrain:
 		return
-	show_info_data(TerrainInfoBuilder.build(terrain, damage, tile_set))
+	show_info_data(TerrainInfoBuilder.build(terrain, damage, tile_set,
+			shown_tile_source_id, shown_tile_atlas_coords))
 
 
 func close_info_panel() -> void:

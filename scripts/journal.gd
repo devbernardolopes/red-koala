@@ -618,6 +618,19 @@ func terrain_damage(actor: Entity, terrain_name: String, amount: int) -> void:
 			terrain_name])
 
 
+func terrain_hit(actor: Entity, terrain_name: String, amount: int) -> void:
+	_add_for(actor, "%s hits %s for %d damage" % [
+			_actor_name(actor),
+			terrain_name,
+			amount])
+
+
+func terrain_no_effect(actor: Entity, terrain_name: String) -> void:
+	_add_for(actor, "%s hits %s, but it had no effect" % [
+			_actor_name(actor),
+			terrain_name])
+
+
 func terrain_broken(actor: Entity, terrain_name: String) -> void:
 	_add_for(actor, "%s broke %s" % [
 			_actor_name(actor),
