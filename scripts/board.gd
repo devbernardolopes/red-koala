@@ -817,29 +817,69 @@ static func footprint_distance(a_origin: Vector2i, a_size: int, b_origin: Vector
 
 
 ## Whether the straight line between two tile centres crosses a sight-blocking
-## element. The endpoints themselves are ignored, so a wall the observer is
-## standing on does not hide everything.
+## element. Tiles are unit squares around their centres, and the segment is
+## checked against every tile it enters, including a tile it only clips the
+## corner of. When the line passes exactly through a corner shared by four
+## tiles, the two side tiles count too: either one blocking blocks the
+## diagonal, the same no-corner-cutting rule as [method can_step]. The
+## endpoints themselves are ignored, so a wall the observer is standing on
+## does not hide everything and a wall looked at is still seen.
 func has_line_of_sight(from_tile: Vector2i, to_tile: Vector2i) -> bool:
-	var x: int = from_tile.x
-	var y: int = from_tile.y
-	var dx: int = absi(to_tile.x - x)
-	var dy: int = -absi(to_tile.y - y)
-	var sx: int = 1 if x < to_tile.x else -1
-	var sy: int = 1 if y < to_tile.y else -1
-	var err: int = dx + dy
-	while true:
-		var tile: Vector2i = Vector2i(x, y)
-		if tile != from_tile and tile != to_tile and blocks_sight(tile):
-			return false
-		if x == to_tile.x and y == to_tile.y:
+	if from_tile == to_tile:
+		return true
+	var step_x: int = 1 if to_tile.x > from_tile.x else -1
+	var step_y: int = 1 if to_tile.y > from_tile.y else -1
+	var remaining_x: int = absi(to_tile.x - from_tile.x)
+	var remaining_y: int = absi(to_tile.y - from_tile.y)
+	var current_tile: Vector2i = from_tile
+	# Indices of the next vertical and horizontal grid boundaries the segment
+	# crosses. Their crossing parameters are (2k - 1) / (2 * remaining) along
+	# the segment, compared below with integer cross-multiplication so exact
+	# corner crossings (ties) are detected reliably.
+	var next_x_boundary: int = 1
+	var next_y_boundary: int = 1
+	while current_tile != to_tile:
+		var crosses_x: bool = next_x_boundary <= remaining_x
+		var crosses_y: bool = next_y_boundary <= remaining_y
+		if crosses_x and crosses_y:
+			var x_cross: int = (2 * next_x_boundary - 1) * remaining_y
+			var y_cross: int = (2 * next_y_boundary - 1) * remaining_x
+			if x_cross < y_cross:
+				current_tile.x += step_x
+				next_x_boundary += 1
+				if current_tile != to_tile and blocks_sight(current_tile):
+					return false
+			elif y_cross < x_cross:
+				current_tile.y += step_y
+				next_y_boundary += 1
+				if current_tile != to_tile and blocks_sight(current_tile):
+					return false
+			else:
+				# The segment passes through the corner between the current
+				# tile and the diagonal one, touching both side tiles.
+				var side_x_tile: Vector2i = Vector2i(
+						current_tile.x + step_x, current_tile.y)
+				var side_y_tile: Vector2i = Vector2i(
+						current_tile.x, current_tile.y + step_y)
+				if blocks_sight(side_x_tile) or blocks_sight(side_y_tile):
+					return false
+				current_tile += Vector2i(step_x, step_y)
+				next_x_boundary += 1
+				next_y_boundary += 1
+				if current_tile != to_tile and blocks_sight(current_tile):
+					return false
+		elif crosses_x:
+			current_tile.x += step_x
+			next_x_boundary += 1
+			if current_tile != to_tile and blocks_sight(current_tile):
+				return false
+		elif crosses_y:
+			current_tile.y += step_y
+			next_y_boundary += 1
+			if current_tile != to_tile and blocks_sight(current_tile):
+				return false
+		else:
 			break
-		var e2: int = 2 * err
-		if e2 >= dy:
-			err += dy
-			x += sx
-		if e2 <= dx:
-			err += dx
-			y += sy
 	return true
 
 
