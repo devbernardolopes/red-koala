@@ -35,6 +35,14 @@ const PATH_MOVE_TOUCH_RETRY_LIMIT: int = 16
 ## repeated steps of a held direction key alike. Read on every step, so
 ## toggling it in the inspector during play takes effect on the next step.
 @export var interrupt_movement_on_new_foe: bool = true
+## Chance per world round for each burning cell to ignite each
+## neighbouring flammable structure (phase 5b). Read live by
+## [VolatileSystem] every tick, so playtesting can retune it.
+@export_range(0.0, 1.0) var fire_spread_chance: float = 0.05
+## Fire damage dice a burning structure takes each world round
+## (material-scaled through the board); read live like the spread.
+@export var fire_burn_dice_count: int = 1
+@export var fire_burn_dice_sides: int = 6
 
 var follow_camera: FollowCamera = null
 var active_level: Level = null

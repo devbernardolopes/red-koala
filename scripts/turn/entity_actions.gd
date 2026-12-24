@@ -2335,19 +2335,24 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	if not flight_started and projectile_weapon.gets_destroyed:
 		projectile.queue_free()
 
-	# TODO(ranged-element-triggers): weapon profiles do not carry a
-	# damage element yet, so ranged weapons fire no volatile triggers.
 	# TODO(ranged-path-spawns): ammo/weapon path volatiles come here.
+	# Ranged weapons otherwise fire no volatile triggers along their
+	# path, but a shot stopping at a structure fires its element's
+	# trigger on that cell (see [_apply_ranged_impact]).
 	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
 	var structure_kind: StringName = _item_damage_kind(
 			projectile, projectile_weapon)
+	var structure_element: ResistanceData = projectile.damage_element_override
+	if not structure_element:
+		structure_element = projectile_weapon.damage_element
 	last_attack_killed = false
 	if flight_started:
 		# The attack roll lands with the projectile; last_attack_killed
 		# stays false for the deferred impact.
 		_defer_impact(projectile, func() -> void:
 				_apply_ranged_impact(entity, target, profile,
-						blocked_cell, has_blocked, structure_kind))
+						blocked_cell, has_blocked, structure_kind,
+						structure_element))
 	elif is_instance_valid(target):
 		# Item ranged keeps its historical untyped damage and no on-hit
 		# effects; its profile grants_skill, so skill exercise is unchanged.
@@ -2355,7 +2360,7 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 				entity, target, profile, false, false)
 	elif has_blocked:
 		_apply_ranged_impact(entity, target, profile,
-				blocked_cell, has_blocked, structure_kind)
+				blocked_cell, has_blocked, structure_kind, structure_element)
 
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
@@ -2365,12 +2370,16 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 ## The deferred impact of an item ranged shot: resolves the attack roll
 ## against [param target] when the projectile arrives, or damages the
 ## breakable structure at [param blocked_cell] the trace stopped at (no
-## attack roll, as melee). A shooter freed or dead meanwhile cancels
+## attack roll, as melee), then fires the projectile element's
+## volatile trigger on that cell alone (a cold or water shot douses a
+## burning tree it stopped at; ranged path triggers otherwise stay
+## unfired, as before). A shooter freed or dead meanwhile cancels
 ## the shot; a target freed or dead meanwhile takes no damage. Returns
 ## whether the shot killed an entity; deferred callers ignore it.
 func _apply_ranged_impact(shooter: Entity, target: Entity,
 		profile: AttackProfile, blocked_cell: Vector2i = Vector2i.ZERO,
-		has_blocked: bool = false, structure_kind: StringName = &"physical") -> bool:
+		has_blocked: bool = false, structure_kind: StringName = &"physical",
+		structure_element: ResistanceData = null) -> bool:
 	if not is_instance_valid(shooter) or shooter.is_dead:
 		return false
 	if is_instance_valid(target) and not target.is_dead:
@@ -2383,6 +2392,8 @@ func _apply_ranged_impact(shooter: Entity, target: Entity,
 				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
 						terrain, _roll_profile_damage(shooter, profile),
 						structure_kind)
+				Volatiles.apply_path_triggers(
+						Level.of(shooter), [blocked_cell], structure_element)
 	return false
 
 
@@ -2492,7 +2503,12 @@ func _apply_natural_ranged_impact(shooter: Entity, target: Entity,
 				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
 						terrain, _roll_profile_damage(shooter, profile),
 						_profile_damage_kind(profile))
-	Volatiles.apply_path_triggers(shooter_level, path_cells, damage_element)
+	# Triggers fire over the crossed path and, when the shot stopped
+	# at a structure, on that cell too (dousing a burning tree).
+	var trigger_cells: Array = path_cells.duplicate()
+	if has_blocked:
+		trigger_cells.append(blocked_cell)
+	Volatiles.apply_path_triggers(shooter_level, trigger_cells, damage_element)
 	return killed
 
 
@@ -2610,8 +2626,11 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 		"landing": landing,
 		"direction": dir,
 	}
+	var splash_cells: Array[Vector2i] = [landing]
+	if has_blocked:
+		splash_cells.append(blocked_cell)
 	_resolve_flask_break(entity, thrown_item, entity_level, hit_target, landing,
-			flight_tween)
+			flight_tween, splash_cells)
 	# A thrown weapon (never anything needing a launcher, and never a
 	# flask or other non-weapon) damages a breakable structure it stops
 	# at, when the flight lands. Entity damage is unchanged: throwing
@@ -2622,13 +2641,17 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 				thrown_item, entity)
 		var throw_kind: StringName = _item_damage_kind(
 				thrown_item, thrown_weapon)
+		var throw_element: ResistanceData = thrown_item.damage_element_override
+		if not throw_element:
+			throw_element = thrown_weapon.damage_element
 		if flight_tween:
 			_defer_impact(thrown_item, func() -> void:
 					_apply_thrown_structure_impact(entity, resolved_board,
-							blocked_cell, throw_profile, throw_kind))
+							blocked_cell, throw_profile, throw_kind,
+							throw_element))
 		else:
 			_apply_thrown_structure_impact(entity, resolved_board,
-					blocked_cell, throw_profile, throw_kind)
+					blocked_cell, throw_profile, throw_kind, throw_element)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
@@ -2636,17 +2659,21 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 
 ## The structure impact of a thrown weapon: damages the breakable
 ## terrain at [param cell] with [param profile]'s roll when the throw
-## lands. A thrower freed or dead meanwhile cancels it. Returns whether
-## the terrain was destroyed.
+## lands, then fires the item element's volatile trigger on that
+## cell alone. A thrower freed or dead meanwhile cancels it. Returns
+## whether the terrain was destroyed.
 func _apply_thrown_structure_impact(shooter: Entity, resolved_board: Board,
-		cell: Vector2i, profile: AttackProfile, kind_id: StringName) -> bool:
+		cell: Vector2i, profile: AttackProfile, kind_id: StringName,
+		element: ResistanceData = null) -> bool:
 	if not is_instance_valid(shooter) or shooter.is_dead or not resolved_board:
 		return false
 	var terrain: TerrainData = resolved_board.get_terrain(cell)
 	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
 		return false
-	return _apply_terrain_damage(shooter, cell, resolved_board, terrain,
-			_roll_profile_damage(shooter, profile), kind_id)
+	var destroyed: bool = _apply_terrain_damage(shooter, cell, resolved_board,
+			terrain, _roll_profile_damage(shooter, profile), kind_id)
+	Volatiles.apply_path_triggers(Level.of(shooter), [cell], element)
+	return destroyed
 
 
 ## Landing hook for thrown items: a glass flask (full or empty) may break,
@@ -2656,7 +2683,8 @@ func _apply_thrown_structure_impact(shooter: Entity, resolved_board: Board,
 ## spawning floor decals likewise wait for the flight visual to finish
 ## when one played, so the flight stays visible.
 func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
-		hit_target: Entity, landing: Vector2i, flight_tween: Tween) -> void:
+		hit_target: Entity, landing: Vector2i, flight_tween: Tween,
+		splash_cells: Array[Vector2i] = []) -> void:
 	if not Throwing.should_break_flask(entity, item):
 		return
 	var flask: GlassFlask = item as GlassFlask
@@ -2664,15 +2692,20 @@ func _resolve_flask_break(entity: Entity, item: Item, entity_level: Level,
 	var has_liquid: bool = flask.liquid_amount > 0
 	Journal.flask_broke(entity, flask, hit_target)
 	# A confirmed break of a non-empty flask splashes its triggers on
-	# the break tile, also when it struck an entity there.
+	# the break tile, also when it struck an entity there; a flask
+	# that stopped at a structure splashes that cell too, so water
+	# douses a burning tree it broke against.
 	if has_liquid and flask.data is ConsumableData:
 		var splash_data: ConsumableData = flask.data as ConsumableData
 		var splash_universe: Universe = Universe.of(entity_level) \
 				if entity_level else null
 		if splash_universe and splash_universe.volatile_system:
+			var cells: Array[Vector2i] = splash_cells.duplicate()
+			if cells.is_empty():
+				cells.append(landing)
 			for splash_trigger: StringName in splash_data.splash_triggers:
 				splash_universe.volatile_system.trigger(
-						entity_level, [landing], splash_trigger)
+						entity_level, cells, splash_trigger)
 	if (is_instance_valid(hit_target) and has_liquid
 			and flask.data is ConsumableData):
 		var liquid_data: ConsumableData = flask.data as ConsumableData
@@ -3122,8 +3155,13 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 						terrain, amount, kind_id)
 	# The effect's element fires volatile interactions over the cells
 	# it crossed (cold clears Blaze/Steam), including the impact cell
-	# and excluding the caster's. Elementless effects trigger nothing.
-	Volatiles.apply_path_triggers(Level.of(caster), traversed_cells,
+	# and excluding the caster's; a ray stopped by a structure also
+	# fires on that cell, so cold douses a burning tree it hits.
+	# Elementless effects trigger nothing.
+	var trigger_cells: Array = traversed_cells.duplicate()
+	if has_blocked:
+		trigger_cells.append(blocked_cell)
+	Volatiles.apply_path_triggers(Level.of(caster), trigger_cells,
 			effect.damage_element, effect)
 	return killed
 

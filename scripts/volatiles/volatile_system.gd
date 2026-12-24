@@ -20,6 +20,12 @@ var universe: Universe = null
 var _connected_boards: Array[Board] = []
 ## Live applications, keyed by entity: {"total", "source_name", "depth"}.
 var _applications: Dictionary[Entity, Dictionary] = {}
+var _blaze_data: VolatileData = null
+## True while [method tick_round] runs: aftermath Blazes created by a
+## burning structure collapsing during the tick skip that tick's
+## countdown, so their rolled rounds all lie ahead of them.
+var _in_tick_round: bool = false
+var _aftermath_no_countdown: Dictionary[Volatile, bool] = {}
 ## TODO(save): volatiles are children of their level and persist with
 ## it; if levels ever serialize, store each volatile's data path and
 ## remaining turns.
@@ -36,6 +42,9 @@ func connect_board(board: Board) -> void:
 	board.element_moved.connect(_on_element_moved)
 	board.element_registered.connect(_on_element_registered)
 	board.element_unregistered.connect(_on_element_unregistered)
+	board.structure_ignited.connect(_on_structure_ignited.bind(board))
+	board.terrain_destroyed_by_kind.connect(
+			_on_terrain_destroyed_by_kind.bind(board))
 	for element: Base in board.get_all_elements():
 		_connect_entity(element)
 
@@ -51,9 +60,14 @@ func spawn(level: Level, cell: Vector2i, data: VolatileData,
 	if not level or not level.board or not data or not data.scene:
 		return null
 	var board: Board = level.board
-	if not _in_bounds(board, cell) or _is_barrier_cell(board, cell):
+	if not _in_bounds(board, cell) or _is_barrier_cell(board, cell, data):
 		return null
 	var existing: Array[Volatile] = _instances_of(board, cell, data)
+	# A burning structure never stacks above one Blaze: re-igniting a
+	# cell that is already alight returns the standing flames.
+	if (_is_blaze_data(data) and board.is_flammable_breakable_structure(cell)
+			and not existing.is_empty()):
+		return existing[0]
 	var rolled_duration: int = _roll_spawn_duration(data, duration_min,
 			duration_max)
 	if data.stack_mode == VolatileData.StackMode.REFRESH:
@@ -76,6 +90,12 @@ func spawn(level: Level, cell: Vector2i, data: VolatileData,
 		volatile.name = "%s_%d_%d" % [String(data.id), cell.x, cell.y]
 	level.get_volatiles_node().add_child(volatile)
 	board.place(volatile, cell)
+	# Fire on a standing structure draws over it: Walls sits above
+	# ground volatiles in the level tree, so lift a burning
+	# structure's Blaze overhead (its data layer is still GROUND for
+	# when the structure falls; see the destruction handler).
+	if _is_burning_structure_volatile(board, volatile):
+		volatile.z_index = VolatileData.OVERHEAD_Z_INDEX
 	if not _connected_boards.has(board):
 		# Registration normally applies on-enter (see
 		# _on_element_registered); do it directly for unconnected boards.
@@ -150,6 +170,7 @@ func _cell_visible(level: Level, cell: Vector2i) -> bool:
 func remove(volatile: Volatile) -> void:
 	if not is_instance_valid(volatile):
 		return
+	_aftermath_no_countdown.erase(volatile)
 	var level: Level = Level.of(volatile)
 	if level and level.board:
 		level.board.unregister(volatile)
@@ -215,12 +236,18 @@ func end_application(entity: Entity) -> void:
 
 
 ## Advances every volatile on every active level by one world round:
-## perennial volatiles stand, others lose a turn and are removed at
-## zero. Called once per round, after all per-actor round effects.
+## burning structures burn and spread (phase 5b), perennial
+## volatiles stand, others lose a turn and are removed at zero.
+## Called once per round, after all per-actor round effects. The
+## burning snapshot is taken before anything in the tick can ignite,
+## so cells lit during the round neither burn nor spread until the
+## next one, and fire cannot chain across the map in a single tick.
 func tick_round() -> void:
+	_in_tick_round = true
 	for level: Level in _active_levels():
 		if not is_instance_valid(level) or not level.board:
 			continue
+		var snapshot: Dictionary = _snapshot_burning(level)
 		# Scrolls exposed to Steam may turn blank this round, before
 		# any duration decrements.
 		_apply_item_effects(level)
@@ -234,6 +261,7 @@ func tick_round() -> void:
 					burn_cells[cell] = true
 		for cell: Vector2i in burn_cells:
 			Burning.check_cell(level, cell)
+		_tick_burning_structures(level, snapshot)
 		var volatiles: Array[Volatile] = []
 		for element: Base in level.board.get_all_elements():
 			if element is Volatile:
@@ -241,9 +269,80 @@ func tick_round() -> void:
 		for volatile: Volatile in volatiles:
 			if not is_instance_valid(volatile) or volatile.is_perennial():
 				continue
+			# A structure's own flames do not count down while it
+			# stands; an aftermath Blaze born this very tick keeps
+			# its full rolled rounds ahead of it.
+			if _aftermath_no_countdown.has(volatile):
+				_aftermath_no_countdown.erase(volatile)
+				continue
+			if _is_burning_structure_volatile(level.board, volatile):
+				continue
 			volatile.remaining_turns -= 1
 			if volatile.remaining_turns <= 0:
 				remove(volatile)
+	_in_tick_round = false
+
+
+## The Blaze cells standing at the start of a tick: every cell
+## holding a Blaze ("sources", for spreading) and the subset whose
+## Blaze stands on a flammable breakable structure ("structures",
+## for burning damage). {"sources": [...], "structures": [...]}.
+func _snapshot_burning(level: Level) -> Dictionary:
+	var board: Board = level.board
+	var sources: Array[Vector2i] = []
+	var structures: Array[Vector2i] = []
+	for element: Base in board.get_all_elements():
+		if not element is Volatile:
+			continue
+		var volatile: Volatile = element as Volatile
+		var data: VolatileData = volatile.get_volatile_data()
+		if not data or data.id != &"blaze":
+			continue
+		for cell: Vector2i in Board.footprint_cells(
+				board.get_origin(volatile), volatile.tile_size):
+			if not sources.has(cell):
+				sources.append(cell)
+			if (board.is_flammable_breakable_structure(cell)
+					and not structures.has(cell)):
+				structures.append(cell)
+	return {"sources": sources, "structures": structures}
+
+
+## One tick of structure burning and fire spread over a snapshot
+## taken at tick start: each burning structure takes the universe's
+## burn-dice fire damage (material-scaled by the board; a collapse
+## journals when visible), then each snapshot Blaze cell rolls the
+## universe's spread chance against every neighbouring flammable
+## structure. Cells lit here are not in the snapshot, so they wait
+## until next round to burn or spread (rule 4).
+func _tick_burning_structures(level: Level, snapshot: Dictionary) -> void:
+	var board: Board = level.board
+	var burn_count: int = universe.fire_burn_dice_count if universe else 1
+	var burn_sides: int = universe.fire_burn_dice_sides if universe else 6
+	for cell: Vector2i in snapshot.get("structures", []):
+		if not board.is_flammable_breakable_structure(cell):
+			continue
+		if _blaze_instances(board, cell).is_empty():
+			continue
+		var terrain_name: String = board.get_terrain(cell).name
+		var outcome: Dictionary = board.damage_terrain_typed(
+				cell, Dice.roll(burn_count, burn_sides), &"fire")
+		if bool(outcome.get("destroyed", false)) and _cell_visible(level, cell):
+			Journal.add("%s burns down." % terrain_name)
+	var spread_chance: float = (
+			universe.fire_spread_chance if universe else 0.05)
+	for source: Vector2i in snapshot.get("sources", []):
+		if _blaze_instances(board, source).is_empty():
+			continue
+		for neighbour: Vector2i in Board.NEIGHBOURS:
+			var target: Vector2i = source + neighbour
+			if not board.is_flammable_breakable_structure(target):
+				continue
+			if not _blaze_instances(board, target).is_empty():
+				continue
+			if Dice.rng.randf() >= spread_chance:
+				continue
+			_ignite_cell(level, target)
 
 
 func _on_element_registered(element: Base) -> void:
@@ -460,16 +559,127 @@ func _instances_of(board: Board, cell: Vector2i,
 ## A cell refuses a volatile when its terrain is unwalkable or a
 ## non-walkable element other than an entity or a volatile stands
 ## there (entities are allowed: spawning under someone is entering).
-func _is_barrier_cell(board: Board, cell: Vector2i) -> bool:
+## The one terrain exception is fire on a flammable breakable
+## structure: Blaze (and its interaction result Steam, so a burning
+## tree can be doused in place) may stand on the unwalkable structure
+## cell. Every other barrier still refuses.
+func _is_barrier_cell(board: Board, cell: Vector2i,
+		data: VolatileData = null) -> bool:
 	var terrain: TerrainData = board.get_terrain(cell)
 	if terrain and not terrain.walkable:
-		return true
+		if not (data and _is_fire_volatile_data(data)
+				and Board.terrain_is_flammable_breakable(terrain)):
+			return true
 	for element: Base in board.get_elements_at(cell):
 		if element is Entity or element is Volatile:
 			continue
 		if not element.walkable:
 			return true
 	return false
+
+
+## Whether [param data] is the Blaze volatile (by authored id, as the
+## burning rules key off it throughout this system).
+func _is_blaze_data(data: VolatileData) -> bool:
+	return data != null and data.id == &"blaze"
+
+
+## Whether [param data] is Blaze or a volatile Blaze reacts into
+## (Steam), the ones allowed onto a flammable structure cell.
+func _is_fire_volatile_data(data: VolatileData) -> bool:
+	return data != null and (data.id == &"blaze" or data.id == &"steam")
+
+
+## The shared Blaze definition, loaded once.
+func _get_blaze_data() -> VolatileData:
+	if not _blaze_data:
+		_blaze_data = load(
+				"res://resources/volatiles/blaze.tres") as VolatileData
+	return _blaze_data
+
+
+## Every Blaze instance standing on [param cell].
+func _blaze_instances(board: Board, cell: Vector2i) -> Array[Volatile]:
+	var result: Array[Volatile] = []
+	for volatile: Volatile in board.get_volatiles_at(cell):
+		var data: VolatileData = volatile.get_volatile_data()
+		if data and data.id == &"blaze":
+			result.append(volatile)
+	return result
+
+
+## Whether [param volatile] is a Blaze standing on a still-standing
+## flammable breakable structure: a structure's own flames, which
+## neither count down nor stack while the structure stands.
+func _is_burning_structure_volatile(board: Board,
+		volatile: Volatile) -> bool:
+	if not is_instance_valid(volatile) or not _is_blaze_data(
+			volatile.get_volatile_data()):
+		return false
+	for cell: Vector2i in Board.footprint_cells(
+			board.get_origin(volatile), volatile.tile_size):
+		if board.is_flammable_breakable_structure(cell):
+			return true
+	return false
+
+
+## Sets [param cell]'s flammable structure alight: spawns its Blaze
+## (never stacking over one already burning) and journals the
+## catching when the cell is visible. Returns whether a new Blaze
+## was spawned.
+func _ignite_cell(level: Level, cell: Vector2i) -> bool:
+	if not level or not level.board:
+		return false
+	var board: Board = level.board
+	if not board.is_flammable_breakable_structure(cell):
+		return false
+	if not _blaze_instances(board, cell).is_empty():
+		return false
+	var terrain_name: String = board.get_terrain(cell).name
+	var spawned: Volatile = spawn(level, cell, _get_blaze_data())
+	if spawned and _cell_visible(level, cell):
+		Journal.add("%s catches fire." % terrain_name)
+	return spawned != null
+
+
+## Board fire damage left a structure standing: it catches fire.
+func _on_structure_ignited(cell: Vector2i, board: Board) -> void:
+	var level: Level = Level.of(board)
+	if level:
+		_ignite_cell(level, cell)
+
+
+## A flammable breakable structure was destroyed: fire leaves a
+## normal Blaze burning on the remains for its usual rounds (a
+## burning cell's own flames convert, duration re-rolled, back to
+## ground draw order); anything else removes its flames.
+func _on_terrain_destroyed_by_kind(cell: Vector2i, terrain: TerrainData,
+		kind_id: StringName, board: Board) -> void:
+	if not Board.terrain_is_flammable_breakable(terrain):
+		return
+	var level: Level = Level.of(board)
+	if not level:
+		return
+	var blazes: Array[Volatile] = _blaze_instances(board, cell)
+	if kind_id == &"fire":
+		var blaze_data: VolatileData = _get_blaze_data()
+		if not blaze_data:
+			return
+		if blazes.is_empty():
+			var spawned: Volatile = spawn(level, cell, blaze_data)
+			if spawned and _in_tick_round:
+				_aftermath_no_countdown[spawned] = true
+		else:
+			var kept: Volatile = blazes[0]
+			for extra: Volatile in blazes.slice(1):
+				remove(extra)
+			kept.remaining_turns = blaze_data.roll_duration()
+			kept.z_index = blaze_data.z_index_for_layer()
+			if _in_tick_round:
+				_aftermath_no_countdown[kept] = true
+	else:
+		for blaze: Volatile in blazes:
+			remove(blaze)
 
 
 func _in_bounds(board: Board, cell: Vector2i) -> bool:

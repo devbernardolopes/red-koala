@@ -21,6 +21,17 @@ signal terrain_changed(cell: Vector2i)
 ## destroyed terrain has been removed/replaced, so handlers (drops) see
 ## the cell's new state.
 signal terrain_destroyed(cell: Vector2i, terrain: TerrainData)
+## A terrain was destroyed on [param cell] by damage of kind
+## [param kind_id]. Emitted right after [signal terrain_destroyed];
+## burning aftermath (what a destroyed flammable structure leaves
+## burning) keys off the destroying kind.
+signal terrain_destroyed_by_kind(cell: Vector2i, terrain: TerrainData,
+		kind_id: StringName)
+## Fire damage left the flammable breakable structure on [param cell]
+## standing but damaged: it should catch fire (see VolatileSystem).
+## Emitted from the central damage path, so every fire source —
+## melee, ranged, thrown, magic and burning itself — ignites alike.
+signal structure_ignited(cell: Vector2i)
 
 ## 8-way neighbours, cardinals first.
 const NEIGHBOURS: Array[Vector2i] = [
@@ -273,6 +284,21 @@ func is_breakable_structure(cell: Vector2i) -> bool:
 	return terrain != null and terrain.breakable and terrain.max_hp > 0
 
 
+## Whether [param terrain] itself is a breakable terrain of a
+## flammable material (a tree): the structures that catch fire, burn
+## and spread flame (phase 5b), driven by data alone. Static for the
+## destroyed-terrain checks, where the cell already shows its remains.
+static func terrain_is_flammable_breakable(terrain: TerrainData) -> bool:
+	return (terrain != null and terrain.breakable and terrain.max_hp > 0
+			and terrain.material != null and terrain.material.flammable)
+
+
+## Whether [param cell]'s effective terrain is flammable breakable
+## (see [method terrain_is_flammable_breakable]).
+func is_flammable_breakable_structure(cell: Vector2i) -> bool:
+	return terrain_is_flammable_breakable(get_terrain(cell))
+
+
 ## Marks or unmarks [param cell] as unphasable (see [Level] loading):
 ## whether a phasing mover may pass through it. Marks have no other
 ## effect and do not grow the board bounds.
@@ -440,6 +466,10 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 		if (stage_after != stage_before
 				or (stage_after > 0 and kind_id != &"" and kind_id != kind_before)):
 			terrain_changed.emit(cell)
+		# Fire damage that leaves a flammable structure standing sets
+		# it alight; handlers decide what that means (VolatileSystem).
+		if kind_id == &"fire" and terrain_is_flammable_breakable(terrain):
+			structure_ignited.emit(cell)
 		return result
 	# Destroyed: what remains is keyed by the destroying kind
 	# ([member TerrainData.broken_into_by_kind] first, then
@@ -467,6 +497,7 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 		tile_changed.emit(cell)
 	result["destroyed"] = true
 	terrain_destroyed.emit(cell, terrain)
+	terrain_destroyed_by_kind.emit(cell, terrain, kind_id)
 	return result
 
 
