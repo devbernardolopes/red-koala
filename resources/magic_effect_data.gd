@@ -45,7 +45,7 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 ## Only applies when [member kind] is TELEPORT.
 @export var teleport_entity: bool = false
 ## Whether a projectile flying this effect is reflected back along its
-## incoming line when it stops at a reflexive element or terrain, or hits
+## incoming line when it stops at a reflective element or terrain, or hits
 ## an entity with the reflection property, instead of applying its damage
 ## there. Only DAMAGE effects reaching a target by projectile flight can
 ## reflect; any other kind or target is a config error (see [method validate]).

@@ -38,8 +38,8 @@ static func build(terrain: TerrainData, damage: int = 0,
 	terrain_rows.append(_row("Walkable", "Yes" if terrain.walkable else "No"))
 	terrain_rows.append(_row(
 			"Blocks sight", "Yes" if terrain.blocks_sight else "No"))
-	if terrain.reflexive:
-		terrain_rows.append(_row("Reflexive", "Yes"))
+	if terrain.reflective:
+		terrain_rows.append(_row("Reflective", "Yes"))
 	if terrain.walkable and terrain.move_cost != 1.0:
 		terrain_rows.append(_row("Move cost", str(terrain.move_cost)))
 	if terrain.breakable:

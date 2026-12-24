@@ -3522,7 +3522,7 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 	var trigger_cells: Array = traversed_cells.duplicate()
 	if has_blocked:
 		trigger_cells.append(blocked_cell)
-	# A reflected flight also fires on each reflexive face it bounced
+	# A reflected flight also fires on each reflective face it bounced
 	# off, including a final bounce that exhausted the flight's range.
 	for bounce: Dictionary in bounces:
 		var bounce_blocked: Vector2i = bounce.get(

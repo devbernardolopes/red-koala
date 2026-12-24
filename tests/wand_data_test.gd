@@ -15,12 +15,12 @@ func _run() -> void:
 			"res://resources/items/wands/wand_of_teleportation.tres") as WandData
 	var fireball_data: WandData = load(
 			"res://resources/items/wands/wand_of_fireball.tres") as WandData
-	var lighting_data: WandData = load(
-			"res://resources/items/wands/wand_of_lighting.tres") as WandData
+	var lightning_data: WandData = load(
+			"res://resources/items/wands/wand_of_lightning.tres") as WandData
 	_expect(healing_data != null, "Wand of Healing data should load.")
 	_expect(teleport_data != null, "Wand of Teleportation data should load.")
 	_expect(fireball_data != null, "Wand of Fireball data should load.")
-	_expect(lighting_data != null, "Wand of Lighting data should load.")
+	_expect(lightning_data != null, "Wand of Lightning data should load.")
 
 	if healing_data:
 		_expect(healing_data.effects.size() == 3,
@@ -65,20 +65,25 @@ func _run() -> void:
 				Helper.MysticModifier.BLESSED, 8, 4, "Fireball blessed")
 		_expect_kind(fireball_data, MagicEffectData.Kind.DAMAGE,
 				"Wand of Fireball")
-	if lighting_data:
-		_expect(lighting_data.effects.size() == 3,
-				"Wand of Lighting should have three effects.")
-		_expect_effect_for(lighting_data, Helper.MysticModifier.CURSED,
-				Helper.MysticModifier.CURSED, 5, 2, "Lighting cursed")
-		_expect_effect_for(lighting_data, Helper.MysticModifier.NONE,
-				Helper.MysticModifier.NONE, 6, 2, "Lighting none")
-		_expect_effect_for(lighting_data, Helper.MysticModifier.BLESSED,
-				Helper.MysticModifier.BLESSED, 7, 2, "Lighting blessed")
-		_expect_kind(lighting_data, MagicEffectData.Kind.DAMAGE,
-				"Wand of Lighting")
+	if lightning_data:
+		_expect(lightning_data.effects.size() == 3,
+				"Wand of Lightning should have three effects.")
+		_expect_effect_for(lightning_data, Helper.MysticModifier.CURSED,
+				Helper.MysticModifier.CURSED, 5, 2, "Lightning cursed")
+		_expect_effect_for(lightning_data, Helper.MysticModifier.NONE,
+				Helper.MysticModifier.NONE, 6, 2, "Lightning none")
+		_expect_effect_for(lightning_data, Helper.MysticModifier.BLESSED,
+				Helper.MysticModifier.BLESSED, 7, 2, "Lightning blessed")
+		_expect_kind(lightning_data, MagicEffectData.Kind.DAMAGE,
+				"Wand of Lightning")
+		for effect: MysticEffectData in lightning_data.effects:
+			_expect(effect != null and effect.reflectable
+					and effect.get_target_kind()
+							== Helper.SpellTarget.DIRECTION,
+					"Every Lightning effect should be reflectable.")
 
 	for wand_data: WandData in [
-			healing_data, teleport_data, fireball_data, lighting_data]:
+			healing_data, teleport_data, fireball_data, lightning_data]:
 		if wand_data:
 			for effect: MysticEffectData in wand_data.effects:
 				if effect:

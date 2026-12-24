@@ -28,8 +28,8 @@ static func build(target_object: Base) -> Dictionary:
 			"Blocks sight", "Yes" if target_object.blocks_sight else "No"))
 	if target_object.is_flammable():
 		object_rows.append(_row("Flammable", "Yes"))
-	if target_object.reflexive:
-		object_rows.append(_row("Reflexive", "Yes"))
+	if target_object.reflective:
+		object_rows.append(_row("Reflective", "Yes"))
 	if target_object.lock_state != null:
 		object_rows.append(_row(
 				"Locked", "Yes" if target_object.is_locked() else "No"))

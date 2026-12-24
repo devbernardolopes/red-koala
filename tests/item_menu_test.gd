@@ -146,7 +146,7 @@ func _test_item_menu() -> void:
 	var gold_b: Item = _make_item(gold_data)
 	# Directional (not area) so entering aim needs no mouse preview.
 	var lightning_data: WandData = load(
-			"res://resources/items/wands/wand_of_lighting.tres") as WandData
+			"res://resources/items/wands/wand_of_lightning.tres") as WandData
 	var equipped_wand: Wand = Wand.new()
 	equipped_wand.data = lightning_data
 	equipped_wand.charges = 3

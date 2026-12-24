@@ -1,7 +1,7 @@
 extends Node
 
 ## Reflectable projectiles (Phase 2): a DAMAGE effect authored
-## reflectable that stops at a reflexive terrain or element, or hits an
+## reflectable that stops at a reflective terrain or element, or hits an
 ## entity with the reflection property, reverses along its incoming line
 ## inside the single rolled range budget instead of harming the reflector.
 ## Non-reflectable effects against the same reflectors, and reflectable
@@ -72,15 +72,15 @@ func _run() -> void:
 		_level.ensure_references()
 		_actions = EntityActions.new()
 		add_child(_actions)
-		_test_reflexive_wall_reflects()
-		_test_plain_spell_damages_reflexive_wall()
+		_test_reflective_wall_reflects()
+		_test_plain_spell_damages_reflective_wall()
 		_test_reflectable_damages_plain_wall()
 		_test_reflective_entity_reflects()
 		_test_plain_spell_damages_reflective_entity()
 		_test_budget_exhausted_at_wall()
-		_test_falls_short_of_reflexive_wall()
+		_test_falls_short_of_reflective_wall()
 		_test_adjacent_ping_pong_terminates()
-		_test_reflexive_crate_reflects()
+		_test_reflective_crate_reflects()
 		_test_reflectable_wand_reflects()
 
 	if is_instance_valid(_actions):
@@ -136,6 +136,18 @@ func _test_authored_content() -> void:
 		for effect: SpellSkillLevel in spell.effects:
 			_expect(effect != null and not effect.reflectable,
 					"No %s effect should be reflectable." % spell.name)
+	var lightning_wand: WandData = load(
+			"res://resources/items/wands/wand_of_lightning.tres") as WandData
+	_expect(lightning_wand != null and not lightning_wand.effects.is_empty(),
+			"Wand of Lightning should load with effects.")
+	if lightning_wand:
+		for effect: MysticEffectData in lightning_wand.effects:
+			_expect(effect != null and effect.reflectable
+					and effect.get_kind() == MagicEffectData.Kind.DAMAGE
+					and effect.get_target_kind()
+							== Helper.SpellTarget.DIRECTION,
+					"Every Wand of Lightning effect (each mystic "
+					+ "modifier) should be reflectable.")
 
 
 func _test_validate() -> void:
@@ -160,18 +172,18 @@ func _test_validate() -> void:
 			"A reflectable HEALING effect should be rejected.")
 
 
-func _test_reflexive_wall_reflects() -> void:
+func _test_reflective_wall_reflects() -> void:
 	var spell: SpellData = _make_damage_spell("Reflecting Bolt", 6, true)
 	var caster: Entity = _make_caster("Aria", Vector2i(0, 0), [spell])
 	_place_wall(Vector2i(3, 0), true)
 	_begin_action(caster)
 	Journal.clear()
 	_expect(_actions.cast_spell(caster, spell, Vector2i.RIGHT),
-			"A reflectable cast at a reflexive wall should succeed.")
+			"A reflectable cast at a reflective wall should succeed.")
 	_expect(caster.hit_points < caster.max_hit_points,
 			"The reflected bolt should hit the caster on its return.")
 	_expect(_board.get_terrain_hp(Vector2i(3, 0)) == _brick_data.max_hp,
-			"The reflexive wall should take no damage.")
+			"The reflective wall should take no damage.")
 	_expect(_reflections_journalled() == 1
 			and Journal.entries.has(
 					"Aria cast Reflecting Bolt, but it is reflected by "
@@ -180,18 +192,18 @@ func _test_reflexive_wall_reflects() -> void:
 			+ str(Journal.entries))
 
 
-func _test_plain_spell_damages_reflexive_wall() -> void:
+func _test_plain_spell_damages_reflective_wall() -> void:
 	var spell: SpellData = _make_damage_spell("Plain Bolt", 6, false)
 	var caster: Entity = _make_caster("Aria", Vector2i(0, 10), [spell])
 	_place_wall(Vector2i(3, 10), true)
 	_begin_action(caster)
 	Journal.clear()
 	_expect(_actions.cast_spell(caster, spell, Vector2i.RIGHT),
-			"A plain cast at a reflexive wall should succeed.")
+			"A plain cast at a reflective wall should succeed.")
 	_expect(caster.hit_points == caster.max_hit_points,
 			"A plain bolt should not return to the caster.")
 	_expect(_board.get_terrain_hp(Vector2i(3, 10)) < _brick_data.max_hp,
-			"A plain bolt should damage the reflexive wall.")
+			"A plain bolt should damage the reflective wall.")
 	_expect(_reflections_journalled() == 0,
 			"A plain bolt should never journal a reflection.")
 
@@ -263,13 +275,13 @@ func _test_budget_exhausted_at_wall() -> void:
 	_expect(caster.hit_points == caster.max_hit_points,
 			"A bolt with no budget left should not reach the caster.")
 	_expect(_board.get_terrain_hp(Vector2i(3, 50)) == _brick_data.max_hp,
-			"The reflexive wall should take no damage.")
+			"The reflective wall should take no damage.")
 	_expect(_reflections_journalled() == 1 and Journal.entries.size() == 2,
 			"Cast and one reflection should journal, with no hit, got: "
 			+ str(Journal.entries))
 
 
-func _test_falls_short_of_reflexive_wall() -> void:
+func _test_falls_short_of_reflective_wall() -> void:
 	var spell: SpellData = _make_damage_spell("Reflecting Bolt", 4, true)
 	var caster: Entity = _make_caster("Aria", Vector2i(0, 60), [spell])
 	_place_wall(Vector2i(5, 60), true)
@@ -284,7 +296,7 @@ func _test_falls_short_of_reflexive_wall() -> void:
 
 
 func _test_adjacent_ping_pong_terminates() -> void:
-	# A reflective caster wedged between two reflexive walls: every leg
+	# A reflective caster wedged between two reflective walls: every leg
 	# travels at most the wall face (1 step), so only the shared budget
 	# can end the flight. Range 6 buys exactly six bounces.
 	var spell: SpellData = _make_damage_spell("Reflecting Bolt", 6, true)
@@ -303,18 +315,18 @@ func _test_adjacent_ping_pong_terminates() -> void:
 			"The flight should fizzle at the caster, never hitting them.")
 	_expect(_board.get_terrain_hp(Vector2i(0, 70)) == _brick_data.max_hp
 			and _board.get_terrain_hp(Vector2i(2, 70)) == _brick_data.max_hp,
-			"Neither reflexive wall should take damage.")
+			"Neither reflective wall should take damage.")
 	_expect(_reflections_journalled() == 6,
 			"Range 6 should buy exactly six one-step bounces, got: "
 			+ str(Journal.entries))
 
 
-func _test_reflexive_crate_reflects() -> void:
+func _test_reflective_crate_reflects() -> void:
 	var spell: SpellData = _make_damage_spell("Reflecting Bolt", 6, true)
 	var caster: Entity = _make_caster("Aria", Vector2i(0, 80), [spell])
 	var crate: Crate = Crate.new()
 	crate.walkable = false
-	crate.reflexive = true
+	crate.reflective = true
 	crate.max_hp = 20
 	_level.add_child(crate)
 	_board.place(crate, Vector2i(3, 80))
@@ -322,11 +334,11 @@ func _test_reflexive_crate_reflects() -> void:
 	_begin_action(caster)
 	Journal.clear()
 	_expect(_actions.cast_spell(caster, spell, Vector2i.RIGHT),
-			"A reflectable cast at a reflexive crate should succeed.")
+			"A reflectable cast at a reflective crate should succeed.")
 	_expect(caster.hit_points < caster.max_hit_points,
 			"The reflected bolt should hit the caster on its return.")
 	_expect(crate.get_current_hp() == crate.max_hp,
-			"The reflexive crate should take no damage.")
+			"The reflective crate should take no damage.")
 	_expect(_reflections_journalled() == 1,
 			"The crate reflection should journal exactly once, got: "
 			+ str(Journal.entries))
@@ -411,9 +423,9 @@ func _make_wand_data() -> WandData:
 	return wand_data
 
 
-func _place_wall(cell: Vector2i, reflexive_value: bool) -> void:
+func _place_wall(cell: Vector2i, reflective_value: bool) -> void:
 	var wall: TerrainData = _brick_data.duplicate(true) as TerrainData
-	wall.reflexive = reflexive_value
+	wall.reflective = reflective_value
 	_board.set_terrain(cell, wall)
 
 

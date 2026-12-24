@@ -38,8 +38,8 @@ signal concealed_changed(is_concealed: bool)
 ## Whether a reflectable projectile that stops at this element is reflected
 ## back along its incoming line instead of damaging it. Only consulted at
 ## the cell where a trace stops; a walkable element the projectile passes
-## through never reflects. See [method Board.is_reflexive_at].
-@export var reflexive: bool = false
+## through never reflects. See [method Board.is_reflective_at].
+@export var reflective: bool = false
 @export var drops: Array[Item] = []
 ## Whether this node is concealed: hidden from the player even when no fog of
 ## war tile obscures it. Concealment is presentation and player-knowledge

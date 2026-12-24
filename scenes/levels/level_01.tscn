@@ -47,7 +47,7 @@
 [ext_resource type="PackedScene" uid="uid://pp2pl6uj1y6t" path="res://scenes/items/armors/standard_helmet.tscn" id="45_8405h"]
 [ext_resource type="Resource" uid="uid://d2lnpjfgqch56" path="res://resources/items/armors/helmet.tres" id="46_mq8rv"]
 [ext_resource type="PackedScene" uid="uid://dk1ypv4eywlq1" path="res://scenes/items/wands/iron_wand.tscn" id="47_syaoa"]
-[ext_resource type="Resource" uid="uid://b4fmq8hb37lrv" path="res://resources/items/wands/wand_of_lighting.tres" id="48_uvhx5"]
+[ext_resource type="Resource" uid="uid://b4fmq8hb37lrv" path="res://resources/items/wands/wand_of_lightning.tres" id="48_uvhx5"]
 [ext_resource type="PackedScene" uid="uid://5k3t1x432u5g" path="res://scenes/items/weapons/arrow.tscn" id="49_uvhx5"]
 [ext_resource type="PackedScene" uid="uid://bhukngb6y1gko" path="res://scenes/items/weapons/bow.tscn" id="50_3jppf"]
 [ext_resource type="PackedScene" uid="uid://cpqgf5bdmociw" path="res://scenes/items/weapons/explosive_arrow.tscn" id="51_yfn7s"]

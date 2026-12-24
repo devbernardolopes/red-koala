@@ -590,17 +590,17 @@ func _is_trace_solid(tile: Vector2i, pass_teleportable: bool) -> bool:
 
 
 ## Whether [param cell] reflects a reflectable projectile that stops
-## there: its effective terrain is reflexive, or a non-entity element
+## there: its effective terrain is reflective, or a non-entity element
 ## standing there is. Consulted only at a trace's stopping cell (a
 ## blocked cell, or the cell of a hit entity handled by the reflection
 ## property), never for cells a projectile merely passes through.
-func is_reflexive_at(cell: Vector2i) -> bool:
+func is_reflective_at(cell: Vector2i) -> bool:
 	var terrain: TerrainData = get_terrain(cell)
-	if terrain and terrain.reflexive:
+	if terrain and terrain.reflective:
 		return true
 	for element: Base in get_elements_at(cell):
 		if (is_instance_valid(element) and not (element is Entity)
-				and element.reflexive):
+				and element.reflective):
 			return true
 	return false
 
@@ -619,7 +619,7 @@ func trace_projectile(origin: Vector2i, direction: Vector2i,
 
 ## Traces a reflectable projectile without mutating the board or items:
 ## like [method trace_projectile], except that whenever a leg stops at a
-## reflexive cell ([method is_reflexive_at]) or on a living entity with
+## reflective cell ([method is_reflective_at]) or on a living entity with
 ## the reflection property, the projectile reverses along its incoming
 ## line instead of ending there, and the trace continues from that
 ## stopping point. The whole flight shares the single rolled
@@ -634,7 +634,7 @@ func trace_projectile(origin: Vector2i, direction: Vector2i,
 ## "blocked" (only when the last leg stopped at a solid cell), with
 ## "path" holding every leg's cells in flight order, plus "bounces": one
 ## dictionary per reversal, in order, with "entity" (the reflecting
-## entity, or null), "blocked_cell" (the reflexive cell bounced off, or
+## entity, or null), "blocked_cell" (the reflective cell bounced off, or
 ## [constant Vector2i.ZERO] for an entity), "cell" (the tile the
 ## projectile turned at) and "reflector_name". A bounce that exhausts
 ## the budget ends the flight at the reflector with no final hit or
@@ -678,7 +678,7 @@ func trace_reflecting_projectile(origin: Vector2i, direction: Vector2i,
 		var entity_bounces: bool = (hit_target != null
 				and hit_target.has_property_id(&"reflection"))
 		var blocked_bounces: bool = (hit_target == null and has_blocked
-				and is_reflexive_at(blocked_cell))
+				and is_reflective_at(blocked_cell))
 		if not entity_bounces and not blocked_bounces:
 			result["landing"] = leg.get("landing", current_origin)
 			result["hit"] = hit_target
@@ -715,18 +715,18 @@ func trace_reflecting_projectile(origin: Vector2i, direction: Vector2i,
 
 
 ## Display name of the reflector at [param cell]: [param entity] when it
-## is the bouncing entity, else the reflexive terrain there, else the
-## first reflexive element standing there.
+## is the bouncing entity, else the reflective terrain there, else the
+## first reflective element standing there.
 func _reflector_name_at(cell: Vector2i, entity: Entity) -> String:
 	if entity:
 		var entity_name: String = entity.get_display_name()
 		return entity_name if not entity_name.is_empty() else String(entity.name)
 	var terrain: TerrainData = get_terrain(cell)
-	if terrain and terrain.reflexive:
+	if terrain and terrain.reflective:
 		return _terrain_display_name(terrain)
 	for element: Base in get_elements_at(cell):
 		if (is_instance_valid(element) and not (element is Entity)
-				and element.reflexive):
+				and element.reflective):
 			return element.get_display_name()
 	return "something"
 
