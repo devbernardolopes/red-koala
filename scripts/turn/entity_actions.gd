@@ -311,21 +311,55 @@ func _apply_terrain_damage(entity: Entity, cell: Vector2i,
 	return destroyed
 
 
+## The profile a terrain strike at [param required_reach] from
+## [param entity] uses. Adjacent strikes keep the ordinary melee choice
+## ([method Combat.attack_profile]: first equipped weapon, else a
+## weighted natural attack, else unarmed). Beyond adjacent contact the
+## damage must come from an equipped weapon whose reach covers the
+## distance — never a natural attack or a shorter weapon reached past —
+## so the first equipped melee weapon covering the distance wins, or
+## null when none does.
+func _terrain_strike_profile(entity: Entity,
+		required_reach: int) -> AttackProfile:
+	if required_reach <= 1:
+		return Combat.attack_profile(entity, null, _rng)
+	for item: Item in entity.get_equipped_items():
+		if not is_instance_valid(item) or not (item.data is WeaponData):
+			continue
+		var weapon_data: WeaponData = item.data as WeaponData
+		# Launcher-required projectiles are not wielded melee (see
+		# [method Combat.first_equipped_weapon], whose pick this extends).
+		if weapon_data.ranged and weapon_data.requires_weapon:
+			continue
+		if maxi(1, weapon_data.reach) >= required_reach:
+			return Combat.weapon_profile(item, entity)
+	return null
+
+
 ## Strikes breakable terrain at [param cell] with [param entity]'s melee
 ## profile: one fumble roll per action (as attacks), the attack lunge,
 ## then every strike of the profile hits automatically, rolling its
 ## damage dice plus ability, skill and weapon modifiers — no attack
 ## roll, armor class, critical or skill XP. The damage kind is the
 ## profile's damage element when it has one, otherwise its damage type;
-## the board scales it by the terrain's material. Gates (paralysis,
+## the board scales it by the terrain's material. Beyond adjacent
+## contact the profile is the first equipped weapon covering the
+## distance (see [method _terrain_strike_profile]); with none, nothing
+## is spent and false is returned. Gates (paralysis,
 ## stun, confusion) are the caller's; [method break_terrain] and the
-## damaged-terrain branch of [method bump] both reach here after theirs.
+## damaged-terrain branch of [method bump] both reach here after theirs,
+## as does the terrain branch of [method strike_tile].
 func _strike_terrain(entity: Entity, cell: Vector2i, resolved_board: Board,
 		terrain: TerrainData) -> bool:
-	var profile: AttackProfile = Combat.attack_profile(entity, null, _rng)
+	var origin: Vector2i = resolved_board.get_origin(entity)
+	var required_reach: int = Board.footprint_distance(
+			origin, entity.tile_size, cell, 1) + 1
+	var profile: AttackProfile = _terrain_strike_profile(
+			entity, required_reach)
+	if profile == null:
+		return false
 	if _fumble_blocks(entity, profile.weapon):
 		return true
-	var origin: Vector2i = resolved_board.get_origin(entity)
 	entity.face(cell - origin)
 	var animator: VisualAnimator = entity.get_visual()
 	if (animator and universe
@@ -1959,8 +1993,13 @@ func _choose_equip_slot(entity: Entity,
 ## attack may land several strikes per action (see
 ## [member AttackProfile.strikes]); the facing, reach check, energy cost and
 ## kill handling still happen once per attack.
+## [param allow_breakable_target] is for deliberate strikes
+## ([method strike_tile] only): it lets a target standing on a breakable
+## structure cell (phasing inside a wall, say) be reached past the
+## strict entity check. Every other caller keeps the strict default.
 func attack(entity: Entity, target: Entity,
-		profile: AttackProfile = null) -> bool:
+		profile: AttackProfile = null,
+		allow_breakable_target: bool = false) -> bool:
 	if not _can_act(entity):
 		return false
 	if not is_instance_valid(target) or target == entity or target.is_dead:
@@ -1969,7 +2008,8 @@ func attack(entity: Entity, target: Entity,
 	if not resolved_board:
 		return false
 	if not resolved_board.can_reach_attack(
-			entity, target, _attack_reach(entity, profile)):
+			entity, target, _attack_reach(entity, profile),
+			allow_breakable_target):
 		return false
 	if _paralysis_blocks(entity):
 		return false
@@ -1996,7 +2036,8 @@ func attack(entity: Entity, target: Entity,
 	for _strike_index: int in range(maxi(1, _profile.strikes)):
 		if (not is_instance_valid(target) or target.is_dead
 				or not resolved_board.can_reach_attack(
-						entity, target, _attack_reach(entity, _profile))):
+						entity, target, _attack_reach(entity, _profile),
+						allow_breakable_target)):
 			break
 		killed = _resolve_strike(entity, target, _profile)
 		if killed:
@@ -2026,8 +2067,12 @@ func _attack_reach(entity: Entity, profile: AttackProfile) -> int:
 ## attacked through [method attack] (gates and fumble included, rolled
 ## once); a visible non-hostile occupant asks for attack confirmation
 ## first, as a bump would; an unseen occupant is touch-sensed and
-## struck. An empty tile wastes the action on empty air. Returns
-## whether the action was spent.
+## struck. Otherwise a breakable structure on the tile takes the strike
+## through [method _strike_terrain] (the gates above are
+## [method break_terrain]'s), and an empty tile wastes the action on
+## empty air. The target cell may be a breakable structure: tiles in
+## between and diagonal corners still block, and an unbreakable wall
+## stays an invalid target. Returns whether the action was spent.
 func strike_tile(entity: Entity, tile: Vector2i) -> bool:
 	if not _can_act(entity):
 		return false
@@ -2036,7 +2081,7 @@ func strike_tile(entity: Entity, tile: Vector2i) -> bool:
 		return false
 	var origin: Vector2i = resolved_board.get_origin(entity)
 	if not resolved_board.reach_line_clear(
-			origin, tile, entity.get_melee_reach()):
+			origin, tile, entity.get_melee_reach(), true):
 		return false
 	if _paralysis_blocks(entity):
 		return false
@@ -2062,7 +2107,10 @@ func strike_tile(entity: Entity, tile: Vector2i) -> bool:
 				return false
 		else:
 			target.mark_touch_sensed_by(entity)
-		return attack(entity, target)
+		return attack(entity, target, null, true)
+	var terrain: TerrainData = resolved_board.get_terrain(tile)
+	if terrain and terrain.breakable and terrain.max_hp > 0:
+		return _strike_terrain(entity, tile, resolved_board, terrain)
 	var empty_profile: AttackProfile = Combat.attack_profile(
 			entity, null, _rng)
 	if _fumble_blocks(entity, empty_profile.weapon):

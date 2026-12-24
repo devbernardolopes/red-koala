@@ -239,6 +239,15 @@ func get_structure(cell: Vector2i) -> TerrainData:
 	return _terrain_structure.get(cell) as TerrainData
 
 
+## Whether [param cell]'s effective terrain is a breakable structure
+## (a wall, say): breakable with hit points to lose. This is the one
+## predicate deliberate strikes, aiming and the terrain panel share,
+## so an unbreakable wall is never a strike target.
+func is_breakable_structure(cell: Vector2i) -> bool:
+	var terrain: TerrainData = get_terrain(cell)
+	return terrain != null and terrain.breakable and terrain.max_hp > 0
+
+
 ## Marks or unmarks [param cell] as unphasable (see [Level] loading):
 ## whether a phasing mover may pass through it. Marks have no other
 ## effect and do not grow the board bounds.
@@ -697,7 +706,13 @@ func can_reach_adjacent_attack(a: Base, b: Base) -> bool:
 ## cell at distance 2..reach with a clear line (see
 ## [method reach_line_clear]). AI and path logic keep using the adjacent
 ## check; this is the reach-aware API for deliberate strikes.
-func can_reach_attack(a: Base, b: Base, reach: int) -> bool:
+## [param allow_breakable_target] is an opt-in for deliberate strikes
+## against a target standing on a breakable structure cell (phasing,
+## say): it lets that target cell be projectile solid when it is a
+## breakable structure. It defaults off, so AI, pathing and ordinary
+## entity attacks against solid cells stay strict.
+func can_reach_attack(a: Base, b: Base, reach: int,
+		allow_breakable_target: bool = false) -> bool:
 	if not a or not b:
 		return false
 	if can_reach_adjacent_attack(a, b):
@@ -706,7 +721,8 @@ func can_reach_attack(a: Base, b: Base, reach: int) -> bool:
 		return false
 	for a_cell: Vector2i in footprint_cells(get_origin(a), a.tile_size):
 		for b_cell: Vector2i in footprint_cells(get_origin(b), b.tile_size):
-			if reach_line_clear(a_cell, b_cell, reach):
+			if reach_line_clear(a_cell, b_cell, reach,
+					allow_breakable_target):
 				return true
 	return false
 
@@ -715,9 +731,13 @@ func can_reach_attack(a: Base, b: Base, reach: int) -> bool:
 ## (one of the 8 directions, distance 1..[param reach]) is clear for a
 ## reach strike: every tile strictly between must not be projectile
 ## solid, and each diagonal step obeys the no-corner-cutting rule from
-## [method trace_projectile]. Creatures in between do not block.
+## [method trace_projectile]. Creatures in between do not block. With
+## [param allow_breakable_target], the target cell itself may be a
+## breakable structure (see [method is_breakable_structure]) even though
+## it is projectile solid; tiles in between and corner tiles still must
+## not be solid, so the structure ends its line.
 func reach_line_clear(from_cell: Vector2i, to_cell: Vector2i,
-		reach: int) -> bool:
+		reach: int, allow_breakable_target: bool = false) -> bool:
 	var delta: Vector2i = to_cell - from_cell
 	if delta == Vector2i.ZERO:
 		return false
@@ -729,7 +749,9 @@ func reach_line_clear(from_cell: Vector2i, to_cell: Vector2i,
 	var step_dir: Vector2i = Vector2i(
 			int(delta.x > 0) - int(delta.x < 0),
 			int(delta.y > 0) - int(delta.y < 0))
-	if is_projectile_solid(to_cell):
+	if (is_projectile_solid(to_cell)
+			and not (allow_breakable_target
+					and is_breakable_structure(to_cell))):
 		return false
 	var previous: Vector2i = from_cell
 	for step_index: int in range(distance):

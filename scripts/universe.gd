@@ -1085,11 +1085,14 @@ func _open_target_interaction_panel() -> void:
 
 ## Opens the Action panel for the structure terrain on [param tile] (a
 ## wall tile, say): Break when the terrain is breakable and the player
-## stands next to it, and Info always. Resolved under
-## [constant ConfirmationKind.TERRAIN_ACTION]. Opening cancels any held
-## or click-to-move movement and costs nothing; a wall tile the player
-## itself stands on (phasing) never reaches here, because right-clicking
-## the player's own tile opens the self panel instead.
+## can strike it from where it stands (next to it, or within a reach
+## weapon's clear line), and Info always. Resolved under
+## [constant ConfirmationKind.TERRAIN_ACTION]; the reach check runs
+## again at resolution (see [method _actor_can_break_structure_at]).
+## Opening cancels any held or click-to-move movement and costs
+## nothing; a wall tile the player itself stands on (phasing) never
+## reaches here, because right-clicking the player's own tile opens
+## the self panel instead.
 func _open_terrain_action_panel(tile: Vector2i) -> void:
 	if (not is_instance_valid(current_player_entity) or not turn_manager
 			or not turn_manager.actions or not turn_manager.is_player_turn()
@@ -1103,7 +1106,8 @@ func _open_terrain_action_panel(tile: Vector2i) -> void:
 		return
 	_cancel_held_move()
 	var choices: Array[Dictionary] = []
-	if terrain.breakable and _actor_adjacent_to_tile(current_player_entity, tile):
+	if (terrain.breakable and terrain.max_hp > 0
+			and _actor_can_break_structure_at(current_player_entity, tile)):
 		choices.append({"text": "Break", "meta": &"break"})
 	choices.append({"text": "Info", "meta": &"info"})
 	_confirmation_kind = ConfirmationKind.TERRAIN_ACTION
@@ -1125,6 +1129,24 @@ func _actor_adjacent_to_tile(actor: Entity, tile: Vector2i) -> bool:
 		return false
 	return (Board.footprint_gap(origin, actor.tile_size, tile, 1)
 			== Vector2i.ZERO)
+
+
+## Whether [param actor] can break the structure on [param tile] from
+## where it stands, for the terrain Action panel: next to the tile (the
+## historical bump reach), or within its melee reach on a clear line
+## whose target may be the breakable structure itself (see
+## [method Board.reach_line_clear]). Checked both when the panel's
+## Break choice is built and when it is resolved, so a stale panel
+## cannot strike from out of reach. The strike itself goes through
+## [method EntityActions.break_terrain] and does not move the actor.
+func _actor_can_break_structure_at(actor: Entity, tile: Vector2i) -> bool:
+	if not is_instance_valid(actor) or not board:
+		return false
+	if _actor_adjacent_to_tile(actor, tile):
+		return true
+	var origin: Vector2i = board.get_origin(actor)
+	return board.reach_line_clear(
+			origin, tile, actor.get_melee_reach(), true)
 
 
 func _visible_items_at(tile: Vector2i) -> Array[Item]:
@@ -1999,7 +2021,8 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.actions):
 			return
 		if (terrain_action_id == &"break"
-				and _actor_adjacent_to_tile(terrain_entity, terrain_cell)
+				and _actor_can_break_structure_at(
+						terrain_entity, terrain_cell)
 				and turn_manager.actions.break_terrain(
 						terrain_entity, terrain_cell)):
 			turn_manager.on_player_action()

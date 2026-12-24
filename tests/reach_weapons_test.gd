@@ -34,6 +34,7 @@ var failures: PackedStringArray = []
 var _attack_confirmations: int = 0
 var _floor_data: TerrainData = null
 var _wall_data: TerrainData = null
+var _brick_data: TerrainData = null
 var _board: Board = null
 var _equipment_items: Array[Item] = []
 
@@ -65,6 +66,7 @@ func _test_reach_weapons() -> void:
 	_floor_data = load(
 			"res://resources/terrain/dungeon_floor.tres") as TerrainData
 	_wall_data = load("res://resources/terrain/wall.tres") as TerrainData
+	_brick_data = load("res://resources/terrain/brick_wall.tres") as TerrainData
 	var spear_data: WeaponData = load(
 			"res://resources/items/weapons/spear.tres") as WeaponData
 	var bullwhip_data: WeaponData = load(
@@ -79,13 +81,13 @@ func _test_reach_weapons() -> void:
 			"res://resources/properties/invisibility.tres") as PropertyData
 	var door_scene: PackedScene = load("res://scenes/door.tscn") as PackedScene
 	_expect(main_hand != null and quiver != null and _floor_data != null
-			and _wall_data != null and spear_data != null
+			and _wall_data != null and _brick_data != null and spear_data != null
 			and bullwhip_data != null and sword_data != null
 			and bow_data != null and arrow_data != null
 			and invisibility_prop != null and door_scene != null,
 			"Reach test content should load.")
 	if (not main_hand or not quiver or not _floor_data or not _wall_data
-			or not spear_data or not bullwhip_data or not sword_data
+			or not _brick_data or not spear_data or not bullwhip_data or not sword_data
 			or not bow_data or not arrow_data or not invisibility_prop
 			or not door_scene):
 		return
@@ -171,6 +173,8 @@ func _test_reach_weapons() -> void:
 			actions, actor, level, entities_node, invisibility_prop)
 	_test_bump_unchanged(actions, actor, level, entities_node, spear)
 	_test_gates(actions, actor, level, entities_node, main_hand, spear_data)
+	_test_structure_strikes(universe, turn_manager, actions, actor, level,
+			entities_node, main_hand, spear_data)
 	await _test_mouse_and_path(
 			universe, hud, turn_manager, actions, actor, level, entities_node,
 			main_hand, quiver, bow_data, arrow_data)
@@ -461,6 +465,469 @@ func _test_gates(actions: EntityActions, actor: Entity, level: Level,
 	fumbler.free()
 
 
+func _test_structure_strikes(universe: ReachTestUniverse,
+		turn_manager: CountingTurnManager, actions: EntityActions,
+		actor: Entity, level: Level, entities_node: Node2D,
+		main_hand: AnatomyData, spear_data: WeaponData) -> void:
+	var board: Board = _board
+	var origin: Vector2i = Vector2i(0, 28)
+	# Wire terrain drops for the destruction case below.
+	if not level.items_node:
+		var items_node: Node2D = Node2D.new()
+		items_node.name = "Items"
+		level.add_child(items_node)
+		level.items_node = items_node
+	if not board.terrain_destroyed.is_connected(
+			level._on_board_terrain_destroyed):
+		board.terrain_destroyed.connect(level._on_board_terrain_destroyed)
+
+	# The spear strikes the authored brick wall at distances 1 and 2 in
+	# every direction, in place, through the terrain damage path.
+	for direction: Vector2i in Board.NEIGHBOURS:
+		for distance: int in [1, 2]:
+			_reset_area(origin)
+			board.place(actor, origin)
+			var target: Vector2i = origin + direction * distance
+			board.set_terrain(target, _brick_data)
+			# The authored spear can legitimately roll no damage
+			# (untrained, 1d6-1), so strike until damage lands.
+			var damaged: bool = false
+			for _attempt: int in range(8):
+				actions.begin_turn(actor)
+				Journal.clear()
+				actions.strike_tile(actor, target)
+				if board.get_terrain_damage(target) > 0:
+					damaged = true
+					break
+			_expect(damaged
+					and actions.has_acted()
+					and board.get_origin(actor) == origin
+					and _journal_contains("hits " + _brick_data.name),
+					("A reach strike should damage the brick wall in "
+					+ "direction %s at distance %d.")
+					% [direction, distance])
+
+	# A structure between blocks the strike to the one beyond it.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(1, 28), _brick_data)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	actions.begin_turn(actor)
+	_expect(not actions.strike_tile(actor, Vector2i(2, 28))
+			and not actions.has_acted()
+			and board.get_terrain_damage(Vector2i(1, 28)) == 0
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0,
+			"A strike through a breakable structure should refuse.")
+
+	# Diagonal corners still block: first step, then the second.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(1, 28), _brick_data)
+	actions.begin_turn(actor)
+	_expect(not actions.strike_tile(actor, Vector2i(2, 30))
+			and not actions.has_acted(),
+			"A strike cutting the first diagonal corner should refuse "
+			+ "against a structure target line.")
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(2, 29), _brick_data)
+	actions.begin_turn(actor)
+	_expect(not actions.strike_tile(actor, Vector2i(2, 30))
+			and not actions.has_acted(),
+			"A strike cutting the second diagonal corner should "
+			+ "refuse against a structure target line.")
+
+	# An unbreakable structure is never a strike target, adjacent or far.
+	var tree_data: TerrainData = load(
+			"res://resources/terrain/tree.tres") as TerrainData
+	_expect(tree_data != null and not tree_data.breakable,
+			"Precondition: the authored tree should be unbreakable.")
+	for tree_cell: Vector2i in [Vector2i(1, 28), Vector2i(2, 28)]:
+		_reset_area(origin)
+		board.place(actor, origin)
+		board.set_terrain(tree_cell, tree_data)
+		actions.begin_turn(actor)
+		_expect(not actions.strike_tile(actor, tree_cell)
+				and not actions.has_acted()
+				and board.get_structure(tree_cell) == tree_data,
+				("Striking the unbreakable tree at %s should refuse "
+				+ "for free.") % tree_cell)
+
+	# A living entity inside the wall is attacked first; the wall takes
+	# nothing. The strict entity reach check stays strict by default.
+	for wall_distance: int in [1, 2]:
+		_reset_area(origin)
+		board.place(actor, origin)
+		var wall_cell: Vector2i = origin + Vector2i.RIGHT * wall_distance
+		board.set_terrain(wall_cell, _brick_data)
+		var inside_foe: Entity = _make_foe(entities_node, "Inside")
+		board.place(inside_foe, wall_cell)
+		if wall_distance == 2:
+			_expect(not board.can_reach_attack(actor, inside_foe, 2),
+					"The default entity reach check should stay "
+					+ "strict against an entity inside a wall.")
+		var foe_hp: int = inside_foe.hit_points
+		var damaged_foe: bool = false
+		for _attempt: int in range(12):
+			actions.begin_turn(actor)
+			actions.strike_tile(actor, wall_cell)
+			if inside_foe.hit_points < foe_hp:
+				damaged_foe = true
+				break
+		_expect(damaged_foe
+				and board.get_terrain_damage(wall_cell) == 0,
+				("Striking an occupied wall cell at distance %d should "
+				+ "attack the entity inside, not the wall.")
+				% wall_distance)
+		board.unregister(inside_foe)
+		inside_foe.free()
+
+	_test_structure_weapon_choice(actions, entities_node, main_hand,
+			spear_data)
+	_test_structure_gates(actions, entities_node, main_hand, origin,
+			spear_data)
+	_test_structure_aim(universe, turn_manager, actions, actor, origin,
+			entities_node, main_hand)
+
+	# Repeated ranged strikes cross a damage stage, destroy the brick
+	# wall and drop its authored bricks, ground revealed.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	var saw_stage: bool = false
+	var strikes: int = 0
+	while board.get_structure(Vector2i(2, 28)) != null and strikes < 60:
+		actions.begin_turn(actor)
+		actions.strike_tile(actor, Vector2i(2, 28))
+		strikes += 1
+		if (board.get_structure(Vector2i(2, 28)) != null
+				and board.get_damage_stage(Vector2i(2, 28)) == 1):
+			saw_stage = true
+	var dropped: int = _clay_brick_quantity_at(Vector2i(2, 28))
+	var drop_entry: LoadoutEntry = _brick_data.drops[0]
+	_expect(saw_stage and strikes > 1
+			and board.get_structure(Vector2i(2, 28)) == null
+			and board.get_ground(Vector2i(2, 28)) == _floor_data
+			and dropped >= drop_entry.min_quantity
+			and dropped <= drop_entry.max_quantity,
+			"Ranged strikes should stage, destroy and drop the "
+			+ "authored brick wall.")
+
+
+func _test_structure_weapon_choice(actions: EntityActions,
+		entities_node: Node2D, main_hand: AnatomyData,
+		spear_data: WeaponData) -> void:
+	var board: Board = _board
+	var origin: Vector2i = Vector2i(0, 28)
+	var slash_data: DamageData = load(
+			"res://resources/damages/slash.tres") as DamageData
+	var pierce_data: DamageData = load(
+			"res://resources/damages/pierce.tres") as DamageData
+	_expect(slash_data != null and pierce_data != null,
+			"Structure weapon-choice content should load.")
+	if not slash_data or not pierce_data:
+		return
+	# Exact-damage synthetics on a material that doubles slash and
+	# halves pierce, so the weapon used is legible from the damage:
+	# the synthetic spear deals 1, the synthetic sword would deal 22.
+	var synth_material: MaterialData = MaterialData.new()
+	synth_material.damage_modifiers = {&"slash": -100, &"pierce": 50}
+	var synth_terrain: TerrainData = TerrainData.new()
+	synth_terrain.is_structure = true
+	synth_terrain.walkable = false
+	synth_terrain.blocks_sight = true
+	synth_terrain.breakable = true
+	synth_terrain.max_hp = 100
+	synth_terrain.tile_source_id = _brick_data.tile_source_id
+	synth_terrain.tile_atlas_coords = _brick_data.tile_atlas_coords
+	synth_terrain.material = synth_material
+	var synth_spear: WeaponData = WeaponData.new()
+	synth_spear.reach = 2
+	synth_spear.damage_dice = 1
+	synth_spear.damage_sides = 1
+	synth_spear.damage_bonus = 1
+	synth_spear.damage_type = pierce_data
+	var synth_sword: WeaponData = WeaponData.new()
+	synth_sword.damage_dice = 1
+	synth_sword.damage_sides = 1
+	synth_sword.damage_bonus = 10
+	synth_sword.damage_type = slash_data
+	var offhand: AnatomyData = load(
+			"res://resources/bodyparts/shared/offhand.tres") as AnatomyData
+	_expect(offhand != null, "The offhand anatomy should load.")
+	if not offhand:
+		return
+
+	# Spear in the primary hand, short sword in the offhand: the
+	# distance-2 strike damages with the spear (1), not the sword (22).
+	var mixed: Entity = _make_actor(entities_node, main_hand, offhand,
+			"Mixed")
+	_equip_direct(mixed, main_hand, synth_spear)
+	_equip_direct(mixed, offhand, synth_sword)
+	_reset_area(origin)
+	board.place(mixed, origin)
+	board.set_terrain(Vector2i(2, 28), synth_terrain)
+	actions.begin_turn(mixed)
+	_expect(mixed.get_melee_reach() == 2
+			and actions.strike_tile(mixed, Vector2i(2, 28))
+			and actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 1,
+			"A mixed loadout should damage at distance 2 with the "
+			+ "reach weapon, never the shorter one.")
+	board.unregister(mixed)
+	mixed.free()
+
+	# Short sword primary, spear in the offhand: break_terrain past
+	# adjacent contact picks the covering spear, not the primary sword.
+	var reversed_mixed: Entity = _make_actor(entities_node, main_hand,
+			offhand, "Reversed")
+	_equip_direct(reversed_mixed, main_hand, synth_sword)
+	_equip_direct(reversed_mixed, offhand, synth_spear)
+	_reset_area(origin)
+	board.place(reversed_mixed, origin)
+	board.set_terrain(Vector2i(2, 28), synth_terrain)
+	actions.begin_turn(reversed_mixed)
+	_expect(reversed_mixed.get_melee_reach() == 1
+			and actions.break_terrain(reversed_mixed, Vector2i(2, 28))
+			and actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 1,
+			"Beyond adjacent, terrain damage should come from the "
+			+ "weapon whose reach covers the distance.")
+	board.unregister(reversed_mixed)
+	reversed_mixed.free()
+
+	# A natural attacker (no weapon) never damages at distance 2, by
+	# strike or break, but keeps its adjacent natural damage.
+	var claw_attack: NaturalAttackData = NaturalAttackData.new()
+	claw_attack.damage_dice = 1
+	claw_attack.damage_sides = 1
+	claw_attack.damage_bonus = 10
+	claw_attack.damage_type = slash_data
+	var natural: Entity = _make_actor(entities_node, main_hand, main_hand,
+			"Claws")
+	(natural.data as EntityData).race.natural_attacks = [claw_attack]
+	_reset_area(origin)
+	board.place(natural, origin)
+	board.set_terrain(Vector2i(2, 28), synth_terrain)
+	actions.begin_turn(natural)
+	_expect(not actions.strike_tile(natural, Vector2i(2, 28))
+			and not actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0,
+			"A natural attack should never strike a structure at "
+			+ "distance 2.")
+	actions.begin_turn(natural)
+	_expect(not actions.break_terrain(natural, Vector2i(2, 28))
+			and not actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0,
+			"Break past adjacent should refuse without a covering "
+			+ "weapon.")
+	_reset_area(origin)
+	board.place(natural, origin)
+	board.set_terrain(Vector2i(1, 28), synth_terrain)
+	actions.begin_turn(natural)
+	_expect(actions.strike_tile(natural, Vector2i(1, 28))
+			and actions.has_acted()
+			and board.get_terrain_damage(Vector2i(1, 28)) == 22,
+			"An adjacent natural strike should keep dealing its "
+			+ "natural damage.")
+	board.unregister(natural)
+	natural.free()
+
+
+func _test_structure_gates(actions: EntityActions, entities_node: Node2D,
+		main_hand: AnatomyData, origin: Vector2i,
+		spear_data: WeaponData) -> void:
+	var board: Board = _board
+	# Paralysis refuses a structure strike for free.
+	var paralyzed: Entity = _make_actor(entities_node, main_hand, main_hand,
+			"Still")
+	paralyzed.add_property(load(
+			"res://resources/properties/paralysis.tres") as PropertyData)
+	var spear_p: Item = _make_equipment_item(spear_data)
+	paralyzed.inventory = [spear_p]
+	paralyzed.equip(spear_p)
+	_reset_area(origin)
+	board.place(paralyzed, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	actions.begin_turn(paralyzed)
+	_expect(not actions.strike_tile(paralyzed, Vector2i(2, 28))
+			and not actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0,
+			"Paralysis should refuse a structure strike for free.")
+	board.unregister(paralyzed)
+	paralyzed.free()
+
+	# Stun spends (and loses) the structure strike exactly once.
+	var stunned: Entity = _make_actor(entities_node, main_hand, main_hand,
+			"Dazed")
+	stunned.add_property(load(
+			"res://resources/properties/stunned.tres") as PropertyData)
+	var spear_s: Item = _make_equipment_item(spear_data)
+	stunned.inventory = [spear_s]
+	stunned.equip(spear_s)
+	_reset_area(origin)
+	board.place(stunned, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	actions.stun_chance = 1.0
+	actions.begin_turn(stunned)
+	_expect(actions.strike_tile(stunned, Vector2i(2, 28))
+			and actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0,
+			"Stun should spend (and lose) a structure strike.")
+	actions.stun_chance = 0.25
+	board.unregister(stunned)
+	stunned.free()
+
+	# Fumble drops the spear and voids the structure strike.
+	var fumbler: Entity = _make_actor(entities_node, main_hand, main_hand,
+			"Clumsy")
+	fumbler.add_property(load(
+			"res://resources/properties/fumbling.tres") as PropertyData)
+	var spear_f: Item = _make_equipment_item(spear_data)
+	fumbler.inventory = [spear_f]
+	fumbler.equip(spear_f)
+	_reset_area(origin)
+	board.place(fumbler, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	actions.fumble_chance = 1.0
+	actions.begin_turn(fumbler)
+	_expect(actions.strike_tile(fumbler, Vector2i(2, 28))
+			and actions.has_acted()
+			and board.get_terrain_damage(Vector2i(2, 28)) == 0
+			and not fumbler.inventory.has(spear_f)
+			and board.get_elements_at(origin).has(spear_f),
+			"Fumble should drop the spear and void the structure "
+			+ "strike.")
+	actions.fumble_chance = 0.25
+	board.unregister(fumbler)
+	fumbler.free()
+	board.unregister(spear_f)
+
+
+func _test_structure_aim(universe: ReachTestUniverse,
+		turn_manager: CountingTurnManager, actions: EntityActions,
+		actor: Entity, origin: Vector2i, entities_node: Node2D,
+		main_hand: AnatomyData) -> void:
+	var board: Board = _board
+	var quiver: AnatomyData = load(
+			"res://resources/bodyparts/shared/quiver.tres") as AnatomyData
+	# A breakable wall at distance 2 is highlighted and clickable, the
+	# direction key resolves to it, and firing damages it in place.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	_begin(universe, turn_manager, actions, actor)
+	universe.aim_controller.start_reach()
+	_expect(universe.aim_controller.is_active()
+			and universe.aim_controller.get_valid_tiles().has(
+					Vector2i(2, 28))
+			and universe.aim_controller.get_valid_tiles().has(
+					Vector2i(1, 28)),
+			"Reach aim should highlight the breakable wall at "
+			+ "distance 2.")
+	var resolved: Array = universe.aim_controller.resolve_direction(
+			Vector2i.RIGHT)
+	_expect(not resolved.is_empty() and bool(resolved[0])
+			and (resolved[1] as Vector2i) == Vector2i(2, 28),
+			"The direction key should resolve to the breakable "
+			+ "structure ending the line.")
+	universe.aim_controller.fire_direction(Vector2i.RIGHT)
+	_expect(_journal_contains("hits " + _brick_data.name)
+			and board.get_origin(actor) == origin
+			and not universe.aim_controller.is_active(),
+			"Firing at the wall should strike it without moving.")
+
+	# A breakable wall at distance 1 ends its line in aim too.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(1, 28), _brick_data)
+	_begin(universe, turn_manager, actions, actor)
+	universe.aim_controller.start_reach()
+	resolved = universe.aim_controller.resolve_direction(Vector2i.RIGHT)
+	_expect(universe.aim_controller.get_valid_tiles().has(Vector2i(1, 28))
+			and not universe.aim_controller.get_valid_tiles().has(
+					Vector2i(2, 28))
+			and not resolved.is_empty() and bool(resolved[0])
+			and (resolved[1] as Vector2i) == Vector2i(1, 28),
+			"A wall at distance 1 should be the aim line's end.")
+	universe.aim_controller.cancel()
+
+	# A visible hostile nearer than the wall keeps direction priority.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	var foe: Entity = _make_foe(entities_node, "Goblin")
+	board.place(foe, Vector2i(1, 28))
+	_begin(universe, turn_manager, actions, actor)
+	universe.aim_controller.start_reach()
+	resolved = universe.aim_controller.resolve_direction(Vector2i.RIGHT)
+	_expect(not resolved.is_empty() and bool(resolved[0])
+			and (resolved[1] as Vector2i) == Vector2i(1, 28),
+			"A nearer visible hostile should keep direction "
+			+ "priority over the structure behind it.")
+	universe.aim_controller.cancel()
+	board.unregister(foe)
+	foe.free()
+
+	# A non-hostile nearer does not: the structure is resolved instead.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(2, 28), _brick_data)
+	var friend: Entity = _make_actor(entities_node, main_hand, quiver,
+			"Friend")
+	friend.team = Helper.EntityTeam.FRIEND
+	board.place(friend, Vector2i(1, 28))
+	_begin(universe, turn_manager, actions, actor)
+	universe.aim_controller.start_reach()
+	resolved = universe.aim_controller.resolve_direction(Vector2i.RIGHT)
+	_expect(not resolved.is_empty() and bool(resolved[0])
+			and (resolved[1] as Vector2i) == Vector2i(2, 28),
+			"A nearer non-hostile should not take priority over "
+			+ "the structure.")
+	universe.aim_controller.cancel()
+	board.unregister(friend)
+	friend.free()
+
+	# A hostile behind the wall is not resolved through it.
+	_reset_area(origin)
+	board.place(actor, origin)
+	board.set_terrain(Vector2i(1, 28), _brick_data)
+	foe = _make_foe(entities_node, "Behind")
+	board.place(foe, Vector2i(2, 28))
+	_begin(universe, turn_manager, actions, actor)
+	universe.aim_controller.start_reach()
+	resolved = universe.aim_controller.resolve_direction(Vector2i.RIGHT)
+	_expect(not resolved.is_empty() and bool(resolved[0])
+			and (resolved[1] as Vector2i) == Vector2i(1, 28),
+			"The structure should end the line before the hostile "
+			+ "behind it.")
+	universe.aim_controller.cancel()
+	board.unregister(foe)
+	foe.free()
+
+
+func _equip_direct(entity: Entity, part: AnatomyData,
+		item_data: WeaponData) -> Item:
+	var item: Item = Item.new()
+	item.data = item_data
+	_equipment_items.append(item)
+	var slot_items: Array = entity.equipment.get(part, [])
+	slot_items.append(item)
+	entity.equipment[part] = slot_items
+	item.is_equipped = true
+	return item
+
+
+func _clay_brick_quantity_at(cell: Vector2i) -> int:
+	var total: int = 0
+	for element: Base in _board.get_elements_at(cell):
+		if (element is Item
+				and (element as Item).get_item_data() != null
+				and (element as Item).get_item_data().id == &"clay_brick"):
+			total += (element as Item).quantity
+	return total
+
+
 func _test_mouse_and_path(universe: ReachTestUniverse, hud: Hud,
 		turn_manager: CountingTurnManager, actions: EntityActions,
 		actor: Entity, level: Level, entities_node: Node2D,
@@ -564,16 +1031,17 @@ func _test_panel_and_aim(universe: ReachTestUniverse, hud: Hud,
 			and universe.aim_controller._reach_overlays[0].overlay_color
 					== AimController.REACH_OVERLAY_COLOR,
 			"Reach aim should mark every line tile within reach.")
-	# A wall mid-line removes that tile and everything beyond it.
+	# A breakable wall mid-line stays a valid target itself (to strike)
+	# but ends its line, and corner-cuts the two diagonal lines.
 	universe.aim_controller.cancel()
 	_begin(universe, turn_manager, actions, actor)
 	board.set_terrain(Vector2i(1, 24), _wall_data)
 	universe.aim_controller.start_reach()
-	_expect(not universe.aim_controller.get_valid_tiles().has(Vector2i(1, 24))
+	_expect(universe.aim_controller.get_valid_tiles().has(Vector2i(1, 24))
 			and not universe.aim_controller.get_valid_tiles().has(Vector2i(2, 24))
-			and universe.aim_controller.get_valid_tiles().size() == 10,
-			"A blocked line should lose its tiles beyond the blocker (and "
-			+ "the two diagonal lines corner-cut by the wall).")
+			and universe.aim_controller.get_valid_tiles().size() == 11,
+			"A breakable wall should stay a reach target and end its "
+			+ "line (and corner-cut the two diagonal lines).")
 	universe.aim_controller.cancel()
 	board.set_terrain(Vector2i(1, 24), _floor_data)
 

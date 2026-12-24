@@ -2,7 +2,8 @@ extends Node
 
 ## Wall Action panel: right-clicking a visible structure terrain tile
 ## (a wall tile) opens its Action panel at once — Break when the terrain
-## is breakable and the player stands next to it, Info always. Info opens
+## is breakable and the player stands next to it or can strike it within
+## a reach weapon's clear line (phase 4c), Info always. Info opens
 ## the info modal with the terrain's tile preview and authored data, for
 ## free. A phasing player standing on the wall tile itself still gets the
 ## self Action panel instead. Expectations derive from the authored
@@ -37,6 +38,7 @@ class WallPanelTestTurnManager:
 
 
 const WALL_CELL: Vector2i = Vector2i(1, 0)
+const REACH_CELL: Vector2i = Vector2i(0, 2)
 const BRICK_CELL: Vector2i = Vector2i(6, 0)
 const TREE_CELL: Vector2i = Vector2i(1, 1)
 const GROUND_CELL: Vector2i = Vector2i(0, 1)
@@ -271,6 +273,102 @@ func _test_wall_panel() -> void:
 			"Breaking from the panel should spend one turn and reveal "
 			+ "the ground.")
 
+	# Reach panel: with the authored spear (reach 2) equipped, a
+	# breakable wall at distance 2 offers Break, and resolving it
+	# strikes from where the actor stands, without moving.
+	var spear_data: WeaponData = load(
+			"res://resources/items/weapons/spear.tres") as WeaponData
+	_expect(spear_data != null, "The authored spear should load.")
+	if spear_data:
+		var spear_item: Item = Item.new()
+		spear_item.data = spear_data
+		actor.inventory = [spear_item]
+		_expect(actor.equip(spear_item) == Entity.EquipResult.EQUIPPED
+				and actor.get_melee_reach() == spear_data.reach,
+				"Precondition: the spear should equip with its "
+				+ "authored reach.")
+		_reset_scenario(fixture, Vector2i.ZERO)
+		board.set_terrain(REACH_CELL, _floor_data)
+		board.set_terrain(REACH_CELL, _brick_data)
+		_right_click(fixture, REACH_CELL)
+		_expect(universe._confirmation_kind
+						== Universe.ConfirmationKind.TERRAIN_ACTION
+				and hud.action_panel.title == _brick_data.name
+				and _row_metas(hud) == [&"break", &"info", &"cancel"]
+				and not universe._path_move_active
+				and board.get_origin(actor) == Vector2i.ZERO,
+				"Right-clicking a breakable wall within spear reach "
+				+ "should offer Break at once.")
+		universe._on_choice_activated(&"break")
+		_expect(turn_manager.spent_actions == 1
+				and board.get_origin(actor) == Vector2i.ZERO
+				and _journal_has("hits " + _brick_data.name)
+				and not hud.has_confirmation(),
+				"Breaking at reach from the panel should spend one "
+				+ "turn, strike the wall and not move.")
+
+		# A structure between blocks the reach: Info only.
+		_reset_scenario(fixture, Vector2i.ZERO)
+		board.set_terrain(GROUND_CELL, _floor_data)
+		board.set_terrain(GROUND_CELL, _brick_data)
+		board.set_terrain(REACH_CELL, _floor_data)
+		board.set_terrain(REACH_CELL, _brick_data)
+		_right_click(fixture, REACH_CELL)
+		_expect(hud.action_panel.title == _brick_data.name
+				and _row_metas(hud) == [&"info", &"cancel"],
+				"A breakable wall behind another structure should "
+				+ "offer Info only.")
+		universe._on_choice_activated(&"cancel")
+
+		# Beyond the spear's reach: Info only.
+		_reset_scenario(fixture, Vector2i.ZERO)
+		board.set_terrain(Vector2i(0, 3), _floor_data)
+		board.set_terrain(Vector2i(0, 3), _brick_data)
+		_right_click(fixture, Vector2i(0, 3))
+		_expect(_row_metas(hud) == [&"info", &"cancel"],
+				"A breakable wall beyond spear reach should offer "
+				+ "Info only.")
+		universe._on_choice_activated(&"cancel")
+
+		# Resolution re-checks reach: a panel opened in reach cannot
+		# break from out of reach once the actor has moved away.
+		_reset_scenario(fixture, Vector2i.ZERO)
+		board.set_terrain(REACH_CELL, _floor_data)
+		board.set_terrain(REACH_CELL, _brick_data)
+		_right_click(fixture, REACH_CELL)
+		_expect(_row_metas(hud) == [&"break", &"info", &"cancel"],
+				"Precondition: the in-reach panel should offer Break.")
+		board.place(actor, Vector2i(0, 5))
+		universe._on_choice_activated(&"break")
+		_expect(turn_manager.spent_actions == 0
+				and board.get_origin(actor) == Vector2i(0, 5)
+				and board.get_terrain_damage(REACH_CELL) == 0
+				and not hud.has_confirmation(),
+				"Resolving Break from out of reach should strike "
+				+ "nothing and spend nothing.")
+
+		# Reach 1 (unarmed again): distance 2 offers Info only, the
+		# adjacent wall keeps its Break.
+		actor.equip(spear_item)
+		_expect(actor.get_melee_reach() == 1,
+				"Precondition: unequipping the spear should leave "
+				+ "reach 1.")
+		_reset_scenario(fixture, Vector2i.ZERO)
+		board.set_terrain(REACH_CELL, _floor_data)
+		board.set_terrain(REACH_CELL, _brick_data)
+		_right_click(fixture, REACH_CELL)
+		_expect(_row_metas(hud) == [&"info", &"cancel"],
+				"At reach 1, a wall at distance 2 should offer "
+				+ "Info only.")
+		universe._on_choice_activated(&"cancel")
+		board.set_terrain(Vector2i(0, 3), _floor_data)
+		_reset_scenario(fixture, Vector2i.ZERO)
+		_right_click(fixture, WALL_CELL)
+		_expect(_row_metas(hud) == [&"break", &"info", &"cancel"],
+				"At reach 1, an adjacent breakable wall should "
+				+ "keep its Break.")
+		universe._on_choice_activated(&"cancel")
+
 	# A phasing player standing on the wall tile gets the self panel, not
 	# the wall panel.
 	_reset_scenario(fixture, WALL_CELL)
@@ -390,6 +488,13 @@ func _make_entity(entity_data: EntityData, entity_name: String) -> Entity:
 	])
 	entity.add_child(polygon)
 	return entity
+
+
+func _journal_has(fragment: String) -> bool:
+	for entry: String in Journal.entries:
+		if entry.contains(fragment):
+			return true
+	return false
 
 
 func _expect(condition: bool, failure: String) -> void:

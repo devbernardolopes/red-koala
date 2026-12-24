@@ -430,8 +430,7 @@ func _begin_throw_session(entity: Entity, item: Item,
 func _is_breakable_structure(board: Board, tile: Vector2i) -> bool:
 	if not board:
 		return false
-	var terrain: TerrainData = board.get_terrain(tile)
-	return terrain != null and terrain.breakable and terrain.max_hp > 0
+	return board.is_breakable_structure(tile)
 
 
 ## Adjacent actual tiles a direction may commit to, projectile-solid
@@ -529,7 +528,9 @@ func _resolve_jump(direction: Vector2i) -> Array:
 
 
 ## Every tile on the 8 lines within reach whose line from the actor is
-## clear (see [method Board.reach_line_clear]).
+## clear (see [method Board.reach_line_clear]). A breakable structure
+## tile is a valid target even though it is solid, and it ends its
+## line: nothing beyond it is marked.
 func _fill_reach_tiles(actor: Entity) -> void:
 	var board: Board = _universe.board
 	var origin: Vector2i = board.get_origin(actor)
@@ -537,26 +538,32 @@ func _fill_reach_tiles(actor: Entity) -> void:
 	for direction: Vector2i in DIRECTIONS:
 		for distance: int in range(1, reach + 1):
 			var tile: Vector2i = origin + direction * distance
-			if board.reach_line_clear(origin, tile, reach):
+			if board.reach_line_clear(origin, tile, reach, true):
 				_valid_tiles[tile] = true
+				if _is_breakable_structure(board, tile):
+					break
 
 
 ## Reach resolver: the nearest visible hostile on the line within
-## reach, else the farthest clear tile on the line.
+## reach (a hostile nearer than a structure keeps priority), else the
+## first breakable structure on the line, which ends it, else the
+## farthest clear tile on the line.
 func _resolve_reach(direction: Vector2i) -> Array:
 	var board: Board = _universe.board
 	var origin: Vector2i = _actor_origin()
 	var reach: int = _actor.get_melee_reach()
 	for distance: int in range(1, reach + 1):
 		var tile: Vector2i = origin + direction * distance
-		if not board.reach_line_clear(origin, tile, reach):
+		if not board.reach_line_clear(origin, tile, reach, true):
 			break
 		var hostile: Entity = _universe._visible_entity_at(tile)
 		if hostile and Helper.are_hostile(_actor, hostile):
 			return [true, tile]
+		if _is_breakable_structure(board, tile):
+			return [true, tile]
 	for distance: int in range(reach, 0, -1):
 		var tile: Vector2i = origin + direction * distance
-		if board.reach_line_clear(origin, tile, reach):
+		if board.reach_line_clear(origin, tile, reach, true):
 			return [true, tile]
 	return [false, Vector2i.ZERO]
 
