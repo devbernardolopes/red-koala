@@ -483,7 +483,10 @@ func _is_trace_solid(tile: Vector2i, pass_teleportable: bool) -> bool:
 	return false
 
 
-## Traces a ranged projectile without mutating the board or items.
+## Traces a ranged projectile without mutating the board or items. When
+## a solid cell within range stops the trace, the result also carries
+## that cell as "blocked"; reaching max range, hitting an entity, or a
+## diagonal corner block sets no "blocked" key.
 func trace_projectile(origin: Vector2i, direction: Vector2i,
 		max_distance: int, shooter: Entity) -> Dictionary:
 	var normalized: Vector2i = Vector2i(
@@ -506,6 +509,7 @@ func trace_projectile(origin: Vector2i, direction: Vector2i,
 			if is_projectile_solid(orthogonal_x) or is_projectile_solid(orthogonal_y):
 				break
 		if is_projectile_solid(next_tile):
+			result["blocked"] = next_tile
 			break
 		var living_target: Entity = null
 		for element: Base in get_elements_at(next_tile):

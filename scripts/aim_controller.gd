@@ -424,16 +424,29 @@ func _begin_throw_session(entity: Entity, item: Item,
 	_begin_session(entity, Kind.THROW, null, item, source)
 
 
+## Whether [param tile] holds a breakable structure terrain a shot or
+## effect can stop at and damage, worth aiming at even though the tile
+## itself is projectile-solid.
+func _is_breakable_structure(board: Board, tile: Vector2i) -> bool:
+	if not board:
+		return false
+	var terrain: TerrainData = board.get_terrain(tile)
+	return terrain != null and terrain.breakable and terrain.max_hp > 0
+
+
 ## Adjacent actual tiles a direction may commit to, projectile-solid
 ## rules applied, in [constant DIRECTIONS] order (origin last when
-## [param include_origin]).
+## [param include_origin]). A breakable structure tile stays valid even
+## though it is solid, so it can be targeted (including adjacent ones);
+## the diagonal corner rule still applies to it.
 func _fill_adjacent_tiles(origin: Vector2i, include_origin: bool) -> void:
 	var board: Board = _universe.board
 	if not board:
 		return
 	for direction: Vector2i in DIRECTIONS:
 		var tile: Vector2i = origin + direction
-		if board.is_projectile_solid(tile):
+		if (board.is_projectile_solid(tile)
+				and not _is_breakable_structure(board, tile)):
 			continue
 		if direction.x != 0 and direction.y != 0:
 			if (board.is_projectile_solid(origin + Vector2i(direction.x, 0))
@@ -461,6 +474,14 @@ func _fill_throw_tiles(entity: Entity, item: Item) -> void:
 			var tile: Vector2i = tile_value
 			if tile != origin:
 				_valid_tiles[tile] = true
+		# The blocking cell itself is clickable when a thrown weapon
+		# would stop at (and damage) a breakable structure there; tiles
+		# short of it stay valid and reach nothing past the throw's own
+		# trace, so aiming short never hits the wall.
+		if trace.has("blocked"):
+			var blocked_cell: Vector2i = trace.get("blocked", Vector2i.ZERO)
+			if _is_breakable_structure(board, blocked_cell):
+				_valid_tiles[blocked_cell] = true
 
 
 ## Adjacent-tile resolver for ranged and directional-magic sessions.

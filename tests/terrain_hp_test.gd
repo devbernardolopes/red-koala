@@ -372,9 +372,9 @@ func _test_intact_prompt_and_info() -> void:
 	_expect(_info_row_value(info_panel, "HP")
 			== "%d / %d" % [_brick_data.max_hp - damage_now, _brick_data.max_hp],
 			"The info panel should show current / max HP.")
-	_expect(_info_row_value(info_panel, "Weaknesses") == "Bludgeon"
-			and _info_row_value(info_panel, "Resistances")
-					== "Slash (50%), Pierce (50%)",
+	var expected_rows: Array = _expected_modifier_rows(_brick_data.material)
+	_expect(_info_row_value(info_panel, "Weaknesses") == expected_rows[0]
+			and _info_row_value(info_panel, "Resistances") == expected_rows[1],
 			"The info panel should list material weaknesses and "
 			+ "resistances.")
 	_expect(_shown_tile_region(info_panel)
@@ -570,6 +570,23 @@ func _expected_tile_region(source_id: int, atlas_coords: Vector2i) -> Rect2:
 	if region_size == Vector2i.ZERO:
 		region_size = tile_set.tile_size
 	return Rect2(Vector2(atlas_coords * region_size), Vector2(region_size))
+
+
+## [weaknesses, resistances] display strings derived from [param material]'s
+## authored modifiers, in authored order.
+func _expected_modifier_rows(material: MaterialData) -> Array:
+	var weaknesses: Array[String] = []
+	var resistances: Array[String] = []
+	for kind_id: StringName in material.damage_modifiers.keys():
+		var modifier: int = material.damage_modifiers[kind_id]
+		var kind_name: String = String(kind_id).replace("_", " ").capitalize()
+		if modifier < 0:
+			weaknesses.append(kind_name)
+		elif modifier >= 100:
+			resistances.append("%s (immune)" % kind_name)
+		elif modifier > 0:
+			resistances.append("%s (%d%%)" % [kind_name, modifier])
+	return [", ".join(weaknesses), ", ".join(resistances)]
 
 
 func _journal_has(fragment: String) -> bool:

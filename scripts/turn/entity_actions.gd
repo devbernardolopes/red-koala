@@ -260,6 +260,57 @@ func break_terrain(entity: Entity, cell: Vector2i) -> bool:
 	return _strike_terrain(entity, cell, resolved_board, terrain)
 
 
+## One landed strike's damage from [param profile]: its dice plus the
+## ability, skill and weapon modifiers [method Combat.resolve_attack]
+## adds, floored at zero. No attack roll ever contributes.
+func _roll_profile_damage(entity: Entity, profile: AttackProfile) -> int:
+	var damage: int = Dice.roll(profile.damage_dice, profile.damage_sides)
+	damage += (entity.get_ability_modifier(profile.ability)
+			+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
+	return maxi(damage, 0)
+
+
+## The damage kind id of [param profile]: its damage element when it has
+## one, otherwise its damage type.
+func _profile_damage_kind(profile: AttackProfile) -> StringName:
+	if profile and profile.damage_element:
+		return profile.damage_element.id
+	return profile.damage_type if profile else &"physical"
+
+
+## The damage kind id of a fired/thrown [param item]: its element
+## override first, then its weapon data's element, else its damage type.
+func _item_damage_kind(item: Item, weapon_data: WeaponData) -> StringName:
+	if item and item.damage_element_override:
+		return item.damage_element_override.id
+	if weapon_data and weapon_data.damage_element:
+		return weapon_data.damage_element.id
+	if weapon_data and weapon_data.damage_type:
+		return weapon_data.damage_type.id
+	return &"physical"
+
+
+## Applies [param amount] damage of kind [param kind_id] to the terrain
+## at [param cell] through the board (material scaling, stages, drops),
+## journalling the dealt amount (or no effect) and the break. Returns
+## whether the terrain was destroyed. The one apply-and-journal path
+## every damage source (melee, ranged, thrown, magic) shares.
+func _apply_terrain_damage(entity: Entity, cell: Vector2i,
+		resolved_board: Board, terrain: TerrainData, amount: int,
+		kind_id: StringName) -> bool:
+	var outcome: Dictionary = resolved_board.damage_terrain_typed(
+			cell, amount, kind_id)
+	var dealt: int = int(outcome.get("dealt", 0))
+	if dealt > 0:
+		Journal.terrain_hit(entity, terrain.name, dealt)
+	else:
+		Journal.terrain_no_effect(entity, terrain.name)
+	var destroyed: bool = bool(outcome.get("destroyed", false))
+	if destroyed:
+		Journal.terrain_broken(entity, terrain.name)
+	return destroyed
+
+
 ## Strikes breakable terrain at [param cell] with [param entity]'s melee
 ## profile: one fumble roll per action (as attacks), the attack lunge,
 ## then every strike of the profile hits automatically, rolling its
@@ -280,26 +331,13 @@ func _strike_terrain(entity: Entity, cell: Vector2i, resolved_board: Board,
 	if (animator and universe
 			and Level.of(entity) == Level.of(universe.current_player_entity)):
 		animator.play_attack(Vector2(cell - origin))
-	var kind_id: StringName = profile.damage_type
-	if profile.damage_element:
-		kind_id = profile.damage_element.id
+	var kind_id: StringName = _profile_damage_kind(profile)
 	var destroyed: bool = false
 	for _strike_index: int in range(maxi(1, profile.strikes)):
-		var roll_damage: int = Dice.roll(profile.damage_dice, profile.damage_sides)
-		roll_damage += (entity.get_ability_modifier(profile.ability)
-				+ entity.get_skill_bonus(profile.skill) + profile.damage_bonus)
-		var outcome: Dictionary = resolved_board.damage_terrain_typed(
-				cell, maxi(roll_damage, 0), kind_id)
-		var dealt: int = int(outcome.get("dealt", 0))
-		if dealt > 0:
-			Journal.terrain_hit(entity, terrain.name, dealt)
-		else:
-			Journal.terrain_no_effect(entity, terrain.name)
-		destroyed = bool(outcome.get("destroyed", false))
+		destroyed = _apply_terrain_damage(entity, cell, resolved_board,
+				terrain, _roll_profile_damage(entity, profile), kind_id)
 		if destroyed:
 			break
-	if destroyed:
-		Journal.terrain_broken(entity, terrain.name)
 	last_attack_killed = destroyed
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
@@ -2175,6 +2213,8 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 			origin, dir, projectile_weapon.max_distance, entity)
 	var target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
+	var has_blocked: bool = trace.has("blocked")
+	var blocked_cell: Vector2i = trace.get("blocked", Vector2i.ZERO)
 
 	if (projectile.is_equipped
 			and projectile.mystic_modifier == Helper.MysticModifier.CURSED):
@@ -2251,17 +2291,23 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 	# damage element yet, so ranged weapons fire no volatile triggers.
 	# TODO(ranged-path-spawns): ammo/weapon path volatiles come here.
 	var profile: AttackProfile = Ranged.build_profile(entity, loadout)
+	var structure_kind: StringName = _item_damage_kind(
+			projectile, projectile_weapon)
 	last_attack_killed = false
 	if flight_started:
 		# The attack roll lands with the projectile; last_attack_killed
 		# stays false for the deferred impact.
 		_defer_impact(projectile, func() -> void:
-				_apply_ranged_impact(entity, target, profile))
+				_apply_ranged_impact(entity, target, profile,
+						blocked_cell, has_blocked, structure_kind))
 	elif is_instance_valid(target):
 		# Item ranged keeps its historical untyped damage and no on-hit
 		# effects; its profile grants_skill, so skill exercise is unchanged.
 		last_attack_killed = _resolve_attack_outcome(
 				entity, target, profile, false, false)
+	elif has_blocked:
+		_apply_ranged_impact(entity, target, profile,
+				blocked_cell, has_blocked, structure_kind)
 
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
@@ -2269,15 +2315,27 @@ func fire_ranged(entity: Entity, direction: Vector2i) -> bool:
 
 
 ## The deferred impact of an item ranged shot: resolves the attack roll
-## against [param target] when the projectile arrives. A shooter or
-## target freed or dead meanwhile cancels the shot. Returns whether the
-## shot killed; deferred callers ignore it.
+## against [param target] when the projectile arrives, or damages the
+## breakable structure at [param blocked_cell] the trace stopped at (no
+## attack roll, as melee). A shooter freed or dead meanwhile cancels
+## the shot; a target freed or dead meanwhile takes no damage. Returns
+## whether the shot killed an entity; deferred callers ignore it.
 func _apply_ranged_impact(shooter: Entity, target: Entity,
-		profile: AttackProfile) -> bool:
-	if (not is_instance_valid(shooter) or shooter.is_dead
-			or not is_instance_valid(target) or target.is_dead):
+		profile: AttackProfile, blocked_cell: Vector2i = Vector2i.ZERO,
+		has_blocked: bool = false, structure_kind: StringName = &"physical") -> bool:
+	if not is_instance_valid(shooter) or shooter.is_dead:
 		return false
-	return _resolve_attack_outcome(shooter, target, profile, false, false)
+	if is_instance_valid(target) and not target.is_dead:
+		return _resolve_attack_outcome(shooter, target, profile, false, false)
+	if has_blocked:
+		var resolved_board: Board = _board_for(shooter)
+		if resolved_board:
+			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+			if terrain and terrain.breakable and terrain.max_hp > 0:
+				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
+						terrain, _roll_profile_damage(shooter, profile),
+						structure_kind)
+	return false
 
 
 ## Fires one natural ranged attack of [param entity] in [param direction],
@@ -2323,6 +2381,8 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 			origin, dir, reach, entity)
 	var target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
+	var has_blocked: bool = trace.has("blocked")
+	var blocked_cell: Vector2i = trace.get("blocked", Vector2i.ZERO)
 	entity.face(dir)
 	var animator: VisualAnimator = entity.get_visual()
 	if (animator and universe
@@ -2349,11 +2409,12 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 		_defer_impact(projectile, func() -> void:
 				_apply_natural_ranged_impact(entity, target, profile,
 						entity_level, path_cells,
-						chosen_attack.damage_element))
+						chosen_attack.damage_element,
+						blocked_cell, has_blocked))
 	else:
 		last_attack_killed = _apply_natural_ranged_impact(entity, target,
 				profile, entity_level, path_cells,
-				chosen_attack.damage_element)
+				chosen_attack.damage_element, blocked_cell, has_blocked)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
@@ -2367,12 +2428,22 @@ func fire_natural_ranged(entity: Entity, direction: Vector2i,
 ## whether the shot killed; deferred callers ignore it.
 func _apply_natural_ranged_impact(shooter: Entity, target: Entity,
 		profile: AttackProfile, shooter_level: Level, path_cells: Array,
-		damage_element: ResistanceData) -> bool:
+		damage_element: ResistanceData,
+		blocked_cell: Vector2i = Vector2i.ZERO,
+		has_blocked: bool = false) -> bool:
 	if not is_instance_valid(shooter) or shooter.is_dead:
 		return false
 	var killed: bool = false
 	if is_instance_valid(target) and not target.is_dead:
 		killed = _resolve_attack_outcome(shooter, target, profile, true, true)
+	elif has_blocked:
+		var resolved_board: Board = _board_for(shooter)
+		if resolved_board:
+			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+			if terrain and terrain.breakable and terrain.max_hp > 0:
+				_apply_terrain_damage(shooter, blocked_cell, resolved_board,
+						terrain, _roll_profile_damage(shooter, profile),
+						_profile_damage_kind(profile))
 	Volatiles.apply_path_triggers(shooter_level, path_cells, damage_element)
 	return killed
 
@@ -2441,6 +2512,8 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 			origin, dir, distance, entity)
 	var hit_target: Entity = trace.get("hit") as Entity
 	var landing: Vector2i = trace.get("landing") as Vector2i
+	var has_blocked: bool = trace.has("blocked")
+	var blocked_cell: Vector2i = trace.get("blocked", Vector2i.ZERO)
 
 	var from_inventory: bool = entity.inventory.has(item)
 	if (from_inventory and item.is_equipped
@@ -2491,9 +2564,41 @@ func throw_item(entity: Entity, item: Item, target_tile: Vector2i) -> bool:
 	}
 	_resolve_flask_break(entity, thrown_item, entity_level, hit_target, landing,
 			flight_tween)
+	# A thrown weapon (never anything needing a launcher, and never a
+	# flask or other non-weapon) damages a breakable structure it stops
+	# at, when the flight lands. Entity damage is unchanged: throwing
+	# is still never an attack.
+	var thrown_weapon: WeaponData = thrown_item.data as WeaponData
+	if (has_blocked and thrown_weapon and not thrown_weapon.requires_weapon):
+		var throw_profile: AttackProfile = Combat.weapon_profile(
+				thrown_item, entity)
+		var throw_kind: StringName = _item_damage_kind(
+				thrown_item, thrown_weapon)
+		if flight_tween:
+			_defer_impact(thrown_item, func() -> void:
+					_apply_thrown_structure_impact(entity, resolved_board,
+							blocked_cell, throw_profile, throw_kind))
+		else:
+			_apply_thrown_structure_impact(entity, resolved_board,
+					blocked_cell, throw_profile, throw_kind)
 	_acted = true
 	last_cost = TurnManager.ACTION_COST
 	return true
+
+
+## The structure impact of a thrown weapon: damages the breakable
+## terrain at [param cell] with [param profile]'s roll when the throw
+## lands. A thrower freed or dead meanwhile cancels it. Returns whether
+## the terrain was destroyed.
+func _apply_thrown_structure_impact(shooter: Entity, resolved_board: Board,
+		cell: Vector2i, profile: AttackProfile, kind_id: StringName) -> bool:
+	if not is_instance_valid(shooter) or shooter.is_dead or not resolved_board:
+		return false
+	var terrain: TerrainData = resolved_board.get_terrain(cell)
+	if not terrain or not terrain.breakable or terrain.max_hp <= 0:
+		return false
+	return _apply_terrain_damage(shooter, cell, resolved_board, terrain,
+			_roll_profile_damage(shooter, profile), kind_id)
 
 
 ## Landing hook for thrown items: a glass flask (full or empty) may break,
@@ -2881,6 +2986,8 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	var hit_target: Entity = null
 	var traversed_cells: Array = []
 	var projectile: Projectile = null
+	var has_blocked: bool = false
+	var blocked_cell: Vector2i = Vector2i.ZERO
 	if is_self:
 		hit_target = entity
 	else:
@@ -2894,6 +3001,8 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 				origin, dir, effect.roll_range(), entity)
 		hit_target = trace.get("hit") as Entity
 		var landing: Vector2i = trace.get("landing") as Vector2i
+		has_blocked = trace.has("blocked")
+		blocked_cell = trace.get("blocked", Vector2i.ZERO)
 		# Cells the effect actually crossed: everything past the
 		# caster's cell up to and including where the trace stopped.
 		traversed_cells = (trace.get("path") as Array).slice(1)
@@ -2905,14 +3014,16 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 	# land only when the projectile arrives (immediately when nothing
 	# flies, and always immediately for a self-target).
 	var has_hit: bool = is_instance_valid(hit_target) and not hit_target.is_dead
-	var amount: int = effect.roll() if has_hit else 0
+	var amount: int = effect.roll() if (has_hit or has_blocked) else 0
 	if projectile:
 		_defer_impact(projectile, func() -> void:
 				_apply_magic_damage_impact(entity, source, amount,
-						hit_target, traversed_cells))
+						hit_target, traversed_cells,
+						blocked_cell, has_blocked))
 	else:
 		last_attack_killed = _apply_magic_damage_impact(
-				entity, source, amount, hit_target, traversed_cells)
+				entity, source, amount, hit_target, traversed_cells,
+				blocked_cell, has_blocked)
 
 
 ## The impact half of [method _resolve_magic_damage]: applies the damage
@@ -2924,7 +3035,9 @@ func _resolve_magic_damage(entity: Entity, source: MagicSource,
 ## whether the caster killed the target; deferred callers ignore it, so
 ## [member last_attack_killed] stays false until held-move melee reads it.
 func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
-		amount: int, hit_target: Entity, traversed_cells: Array) -> bool:
+		amount: int, hit_target: Entity, traversed_cells: Array,
+		blocked_cell: Vector2i = Vector2i.ZERO,
+		has_blocked: bool = false) -> bool:
 	if not is_instance_valid(caster) or caster.is_dead:
 		return false
 	var effect: MagicEffectData = source.effect
@@ -2947,6 +3060,18 @@ func _apply_magic_damage_impact(caster: Entity, source: MagicSource,
 			Journal.slain(caster, hit_target)
 			award_kill_xp(caster, hit_target)
 			killed = true
+	elif has_blocked:
+		var resolved_board: Board = _board_for(caster)
+		if resolved_board:
+			var terrain: TerrainData = resolved_board.get_terrain(blocked_cell)
+			if terrain and terrain.breakable and terrain.max_hp > 0:
+				var kind_id: StringName = &"physical"
+				if effect.damage_element:
+					kind_id = effect.damage_element.id
+				elif effect.damage_type:
+					kind_id = effect.damage_type.id
+				_apply_terrain_damage(caster, blocked_cell, resolved_board,
+						terrain, amount, kind_id)
 	# The effect's element fires volatile interactions over the cells
 	# it crossed (cold clears Blaze/Steam), including the impact cell
 	# and excluding the caster's. Elementless effects trigger nothing.
