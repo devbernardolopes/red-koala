@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="SpellData" format=3 uid="uid://dgx6u8iujx4bx"]
+
+[ext_resource type="Script" uid="uid://b8usc37r16aid" path="res://resources/spell_skill_level.gd" id="1_r4kvs"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="2_aeu8k"]
+[ext_resource type="Script" uid="uid://boxhhhul1r6xn" path="res://resources/volatile_spawn.gd" id="2_visro"]
+[ext_resource type="Resource" uid="uid://b0plon1stmu6r" path="res://resources/skill_levels/unskilled.tres" id="3_xtr4h"]
+[ext_resource type="Script" uid="uid://bqqu4lk3ire3v" path="res://resources/transient_effect_data.gd" id="4_0fncs"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_t8t1v"]
+[ext_resource type="Resource" uid="uid://8smvvdpyipw4" path="res://resources/properties/jumping.tres" id="6_eo8k2"]
+[ext_resource type="Script" uid="uid://bkurooso73yqq" path="res://resources/resistance_data.gd" id="7_l014q"]
+[ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="8_2dpjd"]
+[ext_resource type="Resource" uid="uid://nc4wktex4aqf" path="res://resources/skill_levels/proficient.tres" id="8_l014q"]
+[ext_resource type="Resource" uid="uid://cvftxwf1srm08" path="res://resources/skill_levels/specialist.tres" id="9_2dpjd"]
+[ext_resource type="Resource" uid="uid://bv8681ilgivj1" path="res://resources/skill_levels/expert.tres" id="10_psvf2"]
+[ext_resource type="Resource" uid="uid://csutf2nggevhm" path="res://resources/skill_levels/master.tres" id="11_thxg6"]
+[ext_resource type="Resource" uid="uid://6i4hrimwe48a" path="res://resources/skill_levels/champion.tres" id="12_i1apq"]
+[ext_resource type="Texture2D" uid="uid://g82inxcg3woc" path="res://assets/properties/jump-across.svg" id="15_2dpjd"]
+
+[sub_resource type="Resource" id="Resource_eoo3o"]
+script = ExtResource("4_0fncs")
+min_turns = 152
+max_turns = 167
+properties = Array[ExtResource("5_t8t1v")]([ExtResource("6_eo8k2")])
+metadata/_custom_type_script = "uid://bqqu4lk3ire3v"
+
+[sub_resource type="Resource" id="Resource_2dpjd"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("3_xtr4h")
+kind = 4
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_psvf2"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("8_l014q")
+kind = 4
+min_range = 1
+max_range = 1
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_thxg6"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("9_2dpjd")
+kind = 4
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_i1apq"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("10_psvf2")
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_j2kbl"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("11_thxg6")
+kind = 4
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[sub_resource type="Resource" id="Resource_5wyx8"]
+script = ExtResource("1_r4kvs")
+skill_level = ExtResource("12_i1apq")
+kind = 4
+transients = Array[ExtResource("4_0fncs")]([SubResource("Resource_eoo3o")])
+metadata/_custom_type_script = "uid://b8usc37r16aid"
+
+[resource]
+script = ExtResource("2_aeu8k")
+school = ExtResource("8_2dpjd")
+effects = Array[ExtResource("1_r4kvs")]([SubResource("Resource_2dpjd"), SubResource("Resource_psvf2"), SubResource("Resource_thxg6"), SubResource("Resource_i1apq"), SubResource("Resource_j2kbl"), SubResource("Resource_5wyx8")])
+visual = ExtResource("15_2dpjd")
+mana_cost = 10
+level = 2
+id = &"jumping"
+name = "Jumping"
+metadata/_custom_type_script = "uid://cubeh12efn10j"

@@ -4,7 +4,7 @@
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="2_xseih"]
 [ext_resource type="Script" uid="uid://lh1ytw61wdfy" path="res://resources/feat_data.gd" id="3_f4cyb"]
 [ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="4_0ps1o"]
-[ext_resource type="Resource" uid="uid://8smvvdpyipw4" path="res://resources/properties/jumping.tres" id="4_y8siq"]
+[ext_resource type="Resource" uid="uid://vihq1887xpw0" path="res://resources/properties/quickness.tres" id="4_audsu"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="5_fn4xk"]
 [ext_resource type="Resource" uid="uid://c77d6uo2srdjv" path="res://resources/properties/beatitude.tres" id="5_vj60s"]
 [ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="6_c1mb1"]
@@ -21,7 +21,9 @@
 [ext_resource type="Resource" uid="uid://3dnoltf4ouw6" path="res://resources/spells/evocation/fireball.tres" id="12_4ohg4"]
 [ext_resource type="Resource" uid="uid://catrqh2j0fg12" path="res://resources/skills/abjuration.tres" id="16_s1hl3"]
 [ext_resource type="Resource" uid="uid://cjpqr8k74k6ox" path="res://resources/skills/enchantment.tres" id="17_f4un8"]
+[ext_resource type="Resource" uid="uid://dgx6u8iujx4bx" path="res://resources/spells/abjuration/jumping.tres" id="17_ooqmr"]
 [ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="18_ko367"]
+[ext_resource type="Resource" uid="uid://dmujb12w7gl5h" path="res://resources/spells/abjuration/levitation.tres" id="18_ttm3f"]
 [ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="19_audsu"]
 [ext_resource type="Resource" uid="uid://b3steabdtc56e" path="res://resources/skills/necromancy.tres" id="20_ooqmr"]
 [ext_resource type="Resource" uid="uid://u6phsry7eviq" path="res://resources/skills/literacy.tres" id="25_4ohg4"]
@@ -33,7 +35,7 @@
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
 script = ExtResource("3_f4cyb")
-property = ExtResource("4_y8siq")
+property = ExtResource("4_audsu")
 metadata/_custom_type_script = "uid://lh1ytw61wdfy"
 
 [sub_resource type="Resource" id="Resource_jubwx"]
@@ -137,7 +139,7 @@ hp_progression = SubResource("Resource_tvg26")
 mana_progression = SubResource("Resource_otwg8")
 feats = Array[ExtResource("3_f4cyb")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_s1hl3"), SubResource("Resource_ooqmr")])
 skills = Array[ExtResource("8_m7x4t")]([SubResource("Resource_ttm3f"), SubResource("Resource_vqu7h"), SubResource("Resource_2fbdv"), SubResource("Resource_m1cnu"), SubResource("Resource_i5y3o"), SubResource("Resource_f4un8"), SubResource("Resource_ko367"), SubResource("Resource_s53rm"), SubResource("Resource_sab7q"), SubResource("Resource_jsf4d")])
-known_spells = Array[ExtResource("5_fn4xk")]([ExtResource("6_idgtt"), ExtResource("7_4i3as"), ExtResource("8_y8siq"), ExtResource("9_vj60s"), ExtResource("10_5mtqt"), ExtResource("11_sbx4f"), ExtResource("12_4ohg4")])
+known_spells = Array[ExtResource("5_fn4xk")]([ExtResource("6_idgtt"), ExtResource("7_4i3as"), ExtResource("8_y8siq"), ExtResource("9_vj60s"), ExtResource("10_5mtqt"), ExtResource("11_sbx4f"), ExtResource("12_4ohg4"), ExtResource("17_ooqmr"), ExtResource("18_ttm3f")])
 id = &"test_class"
 name = "Test Class"
 description = "A class that is overpowered used for testing."
