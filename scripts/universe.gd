@@ -343,6 +343,7 @@ func _ready() -> void:
 	hud.ground_items_activated.connect(_on_ground_items_activated)
 	hud.item_menu_requested.connect(_on_item_menu_requested)
 	hud.choice_activated.connect(_on_choice_activated)
+	hud.outside_right_double_click.connect(_on_outside_right_double_click)
 	hud.info_dismissed_by_click.connect(_on_info_dismissed_by_click)
 	world_secondary_clicked.connect(_on_world_secondary_clicked)
 	Journal.speaker = current_player_entity
@@ -563,17 +564,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				# mode. Its first press opens the self (or underfoot
 				# stairs/pad) panel, so those kinds must not swallow the
 				# second press here. Other confirmation kinds keep their
-				# usual behaviour.
+				# usual behaviour. In the live game the HUD consumes the
+				# press first and relays it through
+				# _on_outside_right_double_click; this branch covers events
+				# delivered here directly.
 				var right_double_click_own_tile: bool = (
 						mouse_event.button_index == MOUSE_BUTTON_RIGHT
 						and mouse_event.double_click
-						and (_confirmation_kind == ConfirmationKind.STAIRS
-								or _confirmation_kind == ConfirmationKind.TELEPORT_PAD
-								or _confirmation_kind == ConfirmationKind.SELF_ACTION)
-						and is_instance_valid(current_player_entity)
-						and board
-						and board.get_origin(current_player_entity)
-								== _world_tile_at_cursor())
+						and _right_double_click_enters_ranged())
 				if right_double_click_own_tile:
 					_dismiss_confirmation()
 					aim_controller.start_ranged()
@@ -2650,6 +2648,32 @@ func _on_item_menu_requested(items: Array[Item], source: StringName) -> void:
 
 func _on_choice_activated(choice: Variant) -> void:
 	_resolve_confirmation(choice)
+
+
+## Whether a right double-click on the player's own tile should dismiss
+## the open self/underfoot panel into ranged aim instead of cancelling
+## it: the panel kinds a right-click on the own tile opens.
+func _right_double_click_enters_ranged() -> bool:
+	return ((_confirmation_kind == ConfirmationKind.SELF_ACTION
+			or _confirmation_kind == ConfirmationKind.STAIRS
+			or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
+			and is_instance_valid(current_player_entity)
+			and board
+			and board.get_origin(current_player_entity)
+					== _world_tile_at_cursor())
+
+
+## A right double-click outside the open Action panel, relayed by the
+## HUD (which consumes the press before _unhandled_input can see it).
+## On the player's own tile under a self/underfoot panel it dismisses
+## into ranged aim (start_ranged journals "nothing to shoot" when the
+## actor has no ranged option); anywhere else it is the usual cancel.
+func _on_outside_right_double_click() -> void:
+	if _right_double_click_enters_ranged():
+		_dismiss_confirmation()
+		aim_controller.start_ranged()
+	else:
+		_resolve_confirmation(&"cancel")
 
 
 ## Opens the info modal for [param representative], the first item of the

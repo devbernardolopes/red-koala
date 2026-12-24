@@ -185,6 +185,8 @@ func _test_mouse_stairs_and_pads() -> void:
 	actions.teleport_pad_confirmation_requested.connect(
 			universe._on_teleport_pad_confirmation_requested)
 	hud.choice_activated.connect(universe._on_choice_activated)
+	hud.outside_right_double_click.connect(
+			universe._on_outside_right_double_click)
 	turn_manager.player_action_performed.connect(_record_wait)
 	actions.begin_turn(actor)
 	actions.board = board
@@ -311,6 +313,19 @@ func _test_mouse_stairs_and_pads() -> void:
 			"A right double-click on the own tile should enter ranged mode.")
 	universe.aim_controller.cancel()
 
+	# The same gesture through the HUD, as in the live game: Hud._input
+	# runs before _unhandled_input and used to cancel the panel instead,
+	# so the second press must arrive via the HUD relay.
+	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, false))
+	_expect(hud.has_confirmation(),
+			"Reopening through the universe should show the self panel.")
+	var hud_handled: bool = hud._handle_mouse_click(
+			Vector2(-1, -1), MOUSE_BUTTON_RIGHT, true)
+	_expect(hud_handled and not hud.has_confirmation()
+			and universe.aim_controller.is_active(),
+			"A right double-click through the HUD should enter ranged mode.")
+	universe.aim_controller.cancel()
+
 	# Other confirmation kinds keep swallowing the right double-click.
 	universe._on_attack_confirmation_requested(actor, other)
 	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, true))
@@ -319,6 +334,14 @@ func _test_mouse_stairs_and_pads() -> void:
 			and not universe.aim_controller.is_active(),
 			"A right double-click should not steal an attack confirmation.")
 	universe._dismiss_confirmation()
+
+	# Through the HUD, a right double-click outside another panel is the
+	# usual cancelling dismissal and never enters ranged mode.
+	universe._on_attack_confirmation_requested(actor, other)
+	hud._handle_mouse_click(Vector2(-1, -1), MOUSE_BUTTON_RIGHT, true)
+	_expect(not hud.has_confirmation()
+			and not universe.aim_controller.is_active(),
+			"A right double-click outside an attack panel should cancel via HUD.")
 
 	# A single right-click on the own stairs tile opens the self panel.
 	board.place(actor, Vector2i(0, 2))

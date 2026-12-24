@@ -178,6 +178,8 @@ func _test_self_action_panel() -> void:
 	universe.party = [actor]
 	universe.current_player_entity = actor
 	hud.choice_activated.connect(universe._on_choice_activated)
+	hud.outside_right_double_click.connect(
+			universe._on_outside_right_double_click)
 	actions.stairs_confirmation_requested.connect(
 			universe._on_stairs_confirmation_requested)
 	Journal.speaker = actor
@@ -309,6 +311,18 @@ func _test_double_click_ranged(universe: SelfTestUniverse, hud: Hud,
 	_expect(not hud.has_confirmation()
 			and universe.aim_controller.is_active(),
 			"The second right press should dismiss into ranged mode.")
+	universe.aim_controller.cancel()
+
+	# The live path: the HUD consumes the second press in _input before
+	# _unhandled_input, so it must relay there instead of cancelling.
+	universe._unhandled_input(_mouse_event(MOUSE_BUTTON_RIGHT, false))
+	_expect(hud.has_confirmation(),
+			"The first right press should reopen the self panel.")
+	hud._handle_mouse_click(Vector2(-1, -1), MOUSE_BUTTON_RIGHT, true)
+	_expect(not hud.has_confirmation()
+			and universe.aim_controller.is_active(),
+			"The second right press through the HUD should dismiss into "
+			+ "ranged mode.")
 	universe.aim_controller.cancel()
 
 

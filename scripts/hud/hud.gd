@@ -23,6 +23,10 @@ signal choice_activated(choice: Variant)
 ## Emitted when an outside click dismisses the info panel, so the world
 ## can suppress the second press of that click's double-click.
 signal info_dismissed_by_click
+## Emitted when a right double-click lands outside the open Action panel,
+## so the world can dismiss into ranged aim instead of a plain cancel when
+## the click is on the player's own tile (see Universe).
+signal outside_right_double_click
 signal camera_recenter_requested
 signal wait_requested
 
@@ -251,7 +255,10 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 				choice_activated.emit(action_panel.get_selected_meta())
 			return true
 		if button_index == MOUSE_BUTTON_LEFT or button_index == MOUSE_BUTTON_RIGHT:
-			choice_activated.emit(&"cancel")
+			if button_index == MOUSE_BUTTON_RIGHT and double_click:
+				outside_right_double_click.emit()
+			else:
+				choice_activated.emit(&"cancel")
 		return true
 	for panel: Control in [
 			ground_panel, inventory_panel, grimoire_panel, character_panel,
