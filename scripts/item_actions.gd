@@ -61,7 +61,7 @@ static func stack_amount(item: Item, choice_id: StringName) -> int:
 		&"take_one", &"drop_one":
 			return 1
 		&"take_half", &"drop_half":
-			var half_amount: int = item.quantity / 2
+			var half_amount: int = floori(float(item.quantity) / 2.0)
 			return half_amount if half_amount >= 2 else -1
 	return -1
 

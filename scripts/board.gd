@@ -287,7 +287,7 @@ func stage_damage_threshold(terrain: TerrainData, stage: int) -> int:
 	if not terrain or terrain.max_hp <= 0 or stage <= 0:
 		return 0
 	var stage_count: int = terrain.damage_stages.size()
-	return (terrain.max_hp * stage + stage_count) / (stage_count + 1)
+	return ceili(float(terrain.max_hp * stage) / float(stage_count + 1))
 
 
 ## Damage stage of [param cell]'s effective terrain: 0 while undamaged,
