@@ -11,8 +11,12 @@ extends RefCounted
 ## every affliction (silently, as one batch), clear every active transient
 ## effect, strip one random innate talent and one random innate resistance
 ## (runtime losses recorded on the entity; the shared EntityData/RaceData
-## resources are never edited, and item-granted, added and transient
-## grants are never touched). One Journal entry per category that actually
+## and class resources are never edited, and item-granted, added and transient
+## grants are never touched). Innate here includes the properties and
+## resistances of the entity's unlocked class feats: a stripped property
+## id or feat resistance is lost only from the innate/feat sources, so a
+## property or resistance an equipped item or a potion also grants stays
+## effective through that source. One Journal entry per category that actually
 ## removed something; a category with nothing to remove stays silent.
 static func confused_enchantment(entity: Entity,
 		rng: RandomNumberGenerator = null) -> void:
@@ -33,13 +37,17 @@ static func confused_enchantment(entity: Entity,
 		entity.lost_innate_property_ids.append(talent.id)
 		entity._update_properties()
 		entity.stats_changed.emit()
-	var resistance_entry: ResistanceEntry = _pick_innate_resistance(
-			entity, roller)
-	if resistance_entry:
-		entity.lost_innate_resistances.append(resistance_entry)
+	var resistance_loss: Dictionary = _pick_innate_resistance(entity, roller)
+	if not resistance_loss.is_empty():
+		var lost_entry: ResistanceEntry = resistance_loss.get("entry") as ResistanceEntry
+		var lost_feat: FeatData = resistance_loss.get("feat") as FeatData
+		if lost_entry:
+			entity.lost_innate_resistances.append(lost_entry)
+		elif lost_feat:
+			entity.lost_feat_resistances.append(lost_feat)
 		entity._update_properties()
 		entity.stats_changed.emit()
-		Journal.resistance_lost(entity, resistance_entry.type)
+		Journal.resistance_lost(entity, resistance_loss.get("type") as ResistanceData)
 
 
 ## Title of the selection panel for a targeted scroll behaviour.
@@ -152,7 +160,9 @@ static func stub_refusal(entity: Entity, item: Item) -> void:
 
 
 ## One random innate property of [param entity] that it has not already
-## lost, deduped by id across its entity data and race talents, or null.
+## lost, deduped by id across its entity data, race talents and unlocked
+## class feats, or null. Feats the entity's level has not reached are never
+## candidates, so a future feat grant cannot be stripped early.
 static func _pick_innate_talent(entity: Entity,
 		roller: RandomNumberGenerator) -> PropertyData:
 	var candidates: Array[PropertyData] = []
@@ -164,6 +174,10 @@ static func _pick_innate_talent(entity: Entity,
 		if entity_data.race:
 			_collect_talent_candidates(
 					entity_data.race.talents, entity, candidates, seen)
+	for feat: FeatData in entity.get_unlocked_feats():
+		if feat.property:
+			var feat_properties: Array[PropertyData] = [feat.property]
+			_collect_talent_candidates(feat_properties, entity, candidates, seen)
 	if candidates.is_empty():
 		return null
 	return candidates[roller.randi_range(0, candidates.size() - 1)]
@@ -181,21 +195,38 @@ static func _collect_talent_candidates(
 		candidates.append(property)
 
 
-## One random innate resistance entry of [param entity] it has not
-## already lost (entity data and race entries, by identity), or null.
+## One random innate resistance loss of [param entity] it has not already
+## lost, or an empty Dictionary. Entries (entity data and race, by entry
+## identity) and unlocked class feats granting a resistance (by feat
+## identity) form one uniform pool; the result carries exactly one of
+## "entry"/"feat" plus the lost "type". Feats the entity's level has not
+## reached are never candidates.
 static func _pick_innate_resistance(entity: Entity,
-		roller: RandomNumberGenerator) -> ResistanceEntry:
-	var candidates: Array[ResistanceEntry] = []
+		roller: RandomNumberGenerator) -> Dictionary:
+	var entry_candidates: Array[ResistanceEntry] = []
 	if entity.data is EntityData:
 		var entity_data: EntityData = entity.data as EntityData
 		_collect_resistance_candidates(
-				entity_data.resistances, entity, candidates)
+				entity_data.resistances, entity, entry_candidates)
 		if entity_data.race:
 			_collect_resistance_candidates(
-					entity_data.race.resistances, entity, candidates)
-	if candidates.is_empty():
-		return null
-	return candidates[roller.randi_range(0, candidates.size() - 1)]
+					entity_data.race.resistances, entity, entry_candidates)
+	var feat_candidates: Array[FeatData] = []
+	for feat: FeatData in entity.get_unlocked_feats():
+		if (not feat.resistance or feat.resistance.id == &""
+				or entity.lost_feat_resistances.has(feat)
+				or feat_candidates.has(feat)):
+			continue
+		feat_candidates.append(feat)
+	var total: int = entry_candidates.size() + feat_candidates.size()
+	if total == 0:
+		return {}
+	var pick: int = roller.randi_range(0, total - 1)
+	if pick < entry_candidates.size():
+		var entry: ResistanceEntry = entry_candidates[pick]
+		return {"entry": entry, "feat": null, "type": entry.type}
+	var feat: FeatData = feat_candidates[pick - entry_candidates.size()]
+	return {"entry": null, "feat": feat, "type": feat.resistance}
 
 
 static func _collect_resistance_candidates(

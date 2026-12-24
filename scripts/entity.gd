@@ -110,12 +110,20 @@ var added_resistances: Array[ResistanceEntry] = []
 var active_transient_effects: Array[Dictionary] = []
 ## Innate property ids this entity has lost at runtime (see
 ## [ScrollReading.confused_enchantment]). The shared EntityData/RaceData
-## resources are never edited; collection skips these ids for the
-## entity-data and race-talent sources only.
+## and class resources are never edited; collection skips these ids for
+## the entity-data, race-talent and class-feat sources only, never for
+## item, added or transient grants of the same property.
 var lost_innate_property_ids: Array[StringName] = []
 ## Innate resistance entries lost the same way, held by entry identity
 ## and skipped only for the entity-data and race resistance sources.
 var lost_innate_resistances: Array[ResistanceEntry] = []
+## Class feats whose resistance this entity has lost (see
+## [ScrollReading.confused_enchantment]), held by feat identity and
+## skipped only for the class-feat resistance source. A lost feat
+## property is tracked separately by id in
+## [member lost_innate_property_ids], so losing one side of a feat never
+## loses the other.
+var lost_feat_resistances: Array[FeatData] = []
 ## Afflictions currently carried by this entity, in the order they were added.
 ## Mutated only through [method add_affliction], [method remove_affliction]
 ## and [method clear_afflictions], which emit [signal afflictions_changed].
@@ -464,6 +472,8 @@ func get_expected_max_hit_points() -> int:
 
 ## Rises one level, rolling the active progression's dice. The Constitution
 ## modifier is added to the hit points; the Wisdom modifier to the mana.
+## Properties and resistances refresh afterwards, so class feats whose
+## level this level-up crosses take effect (see [method get_unlocked_feats]).
 func _level_up() -> void:
 	level += 1
 	var gained_hit_points: int = _hp_gain(_hp_progression())
@@ -477,6 +487,7 @@ func _level_up() -> void:
 		"mana_points": gained_mana,
 	})
 	leveled_up.emit(level)
+	_update_properties()
 
 
 func get_move_mode() -> Helper.MoveMode:
@@ -590,7 +601,8 @@ func get_challenge_speed() -> float:
 
 
 ## Whether a non-transient source grants [param property_id] to this entity:
-## its innate properties or race talents, an equipped item, or
+## its innate properties, race talents or unlocked class feats (see
+## [method has_innate_property_id]), an equipped item, or
 ## [member added_properties]. Callers check effective presence first, so a
 ## non-transient grant suppressed from the effective set (immunity or an
 ## unmet anatomy flag) never reaches this question.
@@ -1213,26 +1225,52 @@ func get_jump_refusal() -> String:
 
 
 ## Whether this entity's authored data grants [param property_id] innately.
-## Innate sources are the entity data's own properties and its race talents,
-## minus any this entity has lost at runtime ([member lost_innate_property_ids]).
+## Innate sources are the entity data's own properties, its race talents
+## and the properties of its unlocked class feats, minus any this entity
+## has lost at runtime ([member lost_innate_property_ids]). Feats count
+## as innate here because they are equally permanent: transient and
+## consumable grants of an innate property are no-ops, and item or
+## transient sources of one are not annotated in the panel.
 func has_innate_property_id(property_id: StringName) -> bool:
 	if lost_innate_property_ids.has(property_id):
 		return false
-	if not data is EntityData:
-		return false
-	var entity_data: EntityData = data as EntityData
-	for property: PropertyData in entity_data.properties:
-		if property and property.id == property_id:
-			return true
-	if entity_data.race:
-		for property: PropertyData in entity_data.race.talents:
+	if data is EntityData:
+		var entity_data: EntityData = data as EntityData
+		for property: PropertyData in entity_data.properties:
 			if property and property.id == property_id:
 				return true
+		if entity_data.race:
+			for property: PropertyData in entity_data.race.talents:
+				if property and property.id == property_id:
+					return true
+	for feat: FeatData in get_unlocked_feats():
+		if feat.property and feat.property.id == property_id:
+			return true
 	return false
 
 
+## Every feat of this entity's [member entity_class] the entity's current
+## level has unlocked ([member FeatData.level] at or below [member level]),
+## in authored order. Empty for classless entities. Fresh array: the
+## shared class resource is never mutated. Grants from these feats are
+## derived from the current level wherever properties and resistances
+## are collected, so they apply at placement when the starting level is
+## already past the threshold and revoke when a level loss drops the
+## entity back below it.
+func get_unlocked_feats() -> Array[FeatData]:
+	var result: Array[FeatData] = []
+	if not entity_class:
+		return result
+	for feat: FeatData in entity_class.feats:
+		if feat and feat.level <= level:
+			result.append(feat)
+	return result
+
+
 ## Property entries annotated with equipped item names and active durations.
-## Innate properties intentionally have no secondary source annotations.
+## Entity/race innate properties intentionally have no secondary source
+## annotations; properties granted by an unlocked class feat are annotated
+## as "feat" instead.
 func get_property_sources() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var indices: Dictionary[StringName, int] = {}
@@ -1281,6 +1319,19 @@ func get_property_sources() -> Array[Dictionary]:
 			turns.append(turns_remaining)
 			entry["turns_remaining"] = turns
 			result[source_index] = entry
+
+	for feat: FeatData in get_unlocked_feats():
+		var feat_property: PropertyData = feat.property
+		if (not feat_property or lost_innate_property_ids.has(feat_property.id)
+				or not indices.has(feat_property.id)):
+			continue
+		var feat_source_index: int = indices[feat_property.id]
+		var feat_entry: Dictionary = result[feat_source_index]
+		var feat_details: PackedStringArray = feat_entry["item_names"]
+		if not feat_details.has("feat"):
+			feat_details.append("feat")
+			feat_entry["item_names"] = feat_details
+			result[feat_source_index] = feat_entry
 	return result
 
 
@@ -1493,8 +1544,17 @@ func _update_resistances() -> void:
 		var effect: TransientEffectData = active_effect.get("effect")
 		if effect:
 			_collect_resistance_types(effect.resistances)
-	# TODO: Class feats are authored but not yet unlocked or applied by Entity.
-	# When that feature exists, sum feats whose level <= level here.
+	# Class feats: each unlocked feat adds its resistance_percent (the
+	# shared feat resource is only read; losing one records the feat in
+	# lost_feat_resistances and never touches the feat's property).
+	for feat: FeatData in get_unlocked_feats():
+		if (not feat.resistance or feat.resistance.id == &""
+				or lost_feat_resistances.has(feat)):
+			continue
+		var feat_resistance_id: StringName = feat.resistance.id
+		_resistances[feat_resistance_id] = (
+				_resistances.get(feat_resistance_id, 0)
+				+ feat.resistance_percent)
 	for id: StringName in _resistances:
 		_resistances[id] = clampi(_resistances[id], -200, 100)
 
@@ -1759,7 +1819,8 @@ func get_auto_take_identities(slot: AnatomyData) -> Array[Dictionary]:
 ## Every effective property granted to this entity, deduplicated by
 ## [member BaseData.id]. The order of precedence is
 ## [member EntityData.properties], the race talents of its
-## [member EntityData.race], the properties of every equipped item,
+## [member EntityData.race], the unlocked feats of its
+## [member entity_class], the properties of every equipped item,
 ## [member added_properties], and finally active transient effects. Always
 ## returns a new array, so callers may modify their copy without touching the
 ## shared data resources.
@@ -1781,6 +1842,12 @@ func get_properties() -> Array[PropertyData]:
 		if entity_data.race:
 			_collect_properties(
 					entity_data.race.talents, raw_result, seen,
+					lost_innate_property_ids)
+	for feat: FeatData in get_unlocked_feats():
+		if feat.property:
+			var feat_properties: Array[PropertyData] = [feat.property]
+			_collect_properties(
+					feat_properties, raw_result, seen,
 					lost_innate_property_ids)
 	for item: Item in get_equipped_items():
 		_collect_properties(item.properties, raw_result, seen)
@@ -2406,6 +2473,9 @@ func _lose_one_level() -> bool:
 	xp = int(Helper.LEVEL_CHART.get(level, 0))
 	leveled_down.emit(level)
 	Journal.leveled_down(self, level)
+	# Refresh after the journal line so class feats this level loss
+	# un-crosses revoke (see [method get_unlocked_feats]).
+	_update_properties()
 	return true
 
 
