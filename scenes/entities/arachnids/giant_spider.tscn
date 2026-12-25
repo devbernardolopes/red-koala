@@ -17,6 +17,7 @@ monitorable = false
 script = ExtResource("1_l3e0m")
 display_name = "Giant Spider"
 skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
+fov = 8
 facing = 2
 team = 3
 data = ExtResource("2_eu7xr")

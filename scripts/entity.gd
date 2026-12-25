@@ -153,7 +153,13 @@ var afflictions: Array[AfflictionData] = []
 ## Logical eight-way facing. Vertical facing preserves the latest visual side.
 @export var facing: Helper.Facing = Helper.Facing.SOUTH
 var _visual_facing_right: bool = true
-@export var team: Helper.EntityTeam = Helper.EntityTeam.NEUTRAL
+@export var team: Helper.EntityTeam = Helper.EntityTeam.NEUTRAL:
+	set(v):
+		if v == team:
+			return
+		var previous_team: Helper.EntityTeam = team
+		team = v
+		team_changed.emit(previous_team, v)
 @export_category("Hit effect")
 ## Per-entity override for the damage flash. Falls back to
 ## [member EntityData.hit_material], then to the project default.
@@ -230,6 +236,7 @@ var _properties_initialized: bool = false
 var _loadout_materialized: bool = false
 
 signal inventory_changed
+signal team_changed(previous_team: Helper.EntityTeam, new_team: Helper.EntityTeam)
 signal damaged(amount: int, source: Entity)
 signal died(source: Entity)
 signal leveled_up(new_level: int)

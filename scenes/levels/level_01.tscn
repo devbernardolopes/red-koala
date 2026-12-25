@@ -615,7 +615,6 @@ tile_set = ExtResource("fog_tiles")
 [node name="GiantLouse" parent="Entities" unique_id=1466572014 instance=ExtResource("81_7oxed")]
 position = Vector2(864, 736)
 skin_color = Color(0, 0, 0, 1)
-reflective = null
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=1843592582 instance=ExtResource("80_501ou")]
 position = Vector2(5152, 2080)
@@ -625,107 +624,84 @@ ability_adjust = SubResource("Resource_m2qgp")
 level = 8
 loadout = Array[ExtResource("96_0nkmp")]([SubResource("Resource_5l4ya")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
+reflective = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
 position = Vector2(4000, 5280)
-reflective = null
 
 [node name="YellowMold" parent="Entities" unique_id=1207476563 instance=ExtResource("93_55aew")]
 position = Vector2(5024, 5280)
 team = 3
-reflective = null
 
 [node name="YellowMold2" parent="Entities" unique_id=1087089782 instance=ExtResource("93_55aew")]
 position = Vector2(4960, 5344)
 team = 3
-reflective = null
 
 [node name="YellowMold3" parent="Entities" unique_id=1283880320 instance=ExtResource("93_55aew")]
 position = Vector2(5024, 5408)
 team = 3
-reflective = null
 
 [node name="YellowMold4" parent="Entities" unique_id=1919261061 instance=ExtResource("93_55aew")]
 position = Vector2(4896, 5280)
 team = 3
-reflective = null
 
 [node name="YellowMold5" parent="Entities" unique_id=955917955 instance=ExtResource("93_55aew")]
 position = Vector2(4768, 4576)
 team = 3
-reflective = null
 
 [node name="KingCobra2" parent="Entities" unique_id=1201245654 instance=ExtResource("97_7yedq")]
 position = Vector2(3936, 5280)
-reflective = null
 
 [node name="GiantSpider" parent="Entities" unique_id=1319256559 instance=ExtResource("100_fipv3")]
 position = Vector2(5856, 1504)
-reflective = null
 
 [node name="GiantSpider2" parent="Entities" unique_id=229012539 instance=ExtResource("100_fipv3")]
 position = Vector2(6240, 1696)
-reflective = null
 
 [node name="GiantSpider3" parent="Entities" unique_id=647786980 instance=ExtResource("100_fipv3")]
 position = Vector2(5728, 1632)
-reflective = null
 
 [node name="GiantSpider4" parent="Entities" unique_id=479942259 instance=ExtResource("100_fipv3")]
 position = Vector2(6048, 1824)
-reflective = null
 
 [node name="GiantSpider5" parent="Entities" unique_id=1344517212 instance=ExtResource("100_fipv3")]
 position = Vector2(6112, 2336)
-reflective = null
 
 [node name="GiantSpider9" parent="Entities" unique_id=1824947975 instance=ExtResource("100_fipv3")]
 position = Vector2(5792, 2400)
-reflective = null
 
 [node name="GiantSpider10" parent="Entities" unique_id=379462318 instance=ExtResource("100_fipv3")]
 position = Vector2(5984, 2400)
-reflective = null
 
 [node name="GiantSpider11" parent="Entities" unique_id=1962881579 instance=ExtResource("100_fipv3")]
 position = Vector2(6112, 2528)
-reflective = null
 
 [node name="GiantSpider12" parent="Entities" unique_id=1131890093 instance=ExtResource("100_fipv3")]
 position = Vector2(6304, 2272)
-reflective = null
 
 [node name="GiantSpider13" parent="Entities" unique_id=1464404276 instance=ExtResource("100_fipv3")]
 position = Vector2(6240, 2336)
-reflective = null
 
 [node name="GiantSpider14" parent="Entities" unique_id=445270672 instance=ExtResource("100_fipv3")]
 position = Vector2(6432, 2464)
-reflective = null
 
 [node name="GiantSpider15" parent="Entities" unique_id=1606254734 instance=ExtResource("100_fipv3")]
 position = Vector2(6496, 2400)
-reflective = null
 
 [node name="GiantSpider16" parent="Entities" unique_id=293588272 instance=ExtResource("100_fipv3")]
 position = Vector2(6176, 2208)
-reflective = null
 
 [node name="GiantSpider17" parent="Entities" unique_id=1669381475 instance=ExtResource("100_fipv3")]
 position = Vector2(6432, 2272)
-reflective = null
 
 [node name="GiantSpider6" parent="Entities" unique_id=2120109941 instance=ExtResource("100_fipv3")]
 position = Vector2(5472, 1248)
-reflective = null
 
 [node name="GiantSpider7" parent="Entities" unique_id=1777080992 instance=ExtResource("100_fipv3")]
 position = Vector2(5984, 1440)
-reflective = null
 
 [node name="GiantSpider8" parent="Entities" unique_id=1788225569 instance=ExtResource("100_fipv3")]
 position = Vector2(5984, 1568)
-reflective = null
 
 [node name="HumanFemaleLight2" parent="Entities" unique_id=1473377856 instance=ExtResource("80_501ou")]
 position = Vector2(5088, 1952)
@@ -733,3 +709,5 @@ entity_class = ExtResource("101_p2rwu")
 display_name = "Fiona"
 skin_color = Color(0.9899096, 0.9642398, 0.9454711, 1)
 ability_adjust = SubResource("Resource_larxi")
+level = 12
+reflective = false

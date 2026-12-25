@@ -11,7 +11,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 const INTERRUPT_ACTIONS: Array[StringName] = [
 	&"switch_player_entity", &"wait", &"take", &"drop", &"read", &"interact",
 	&"toggle_inventory", &"toggle_ground", &"toggle_journal",
-	&"toggle_entity", &"toggle_grimoire",
+	&"toggle_entity", &"toggle_grimoire", &"toggle_party",
 	&"character_tab_previous", &"character_tab_next",
 	&"use_stairs", &"action_menu", &"interact_target",
 ]
@@ -129,6 +129,7 @@ var _mouse_tile: Vector2i = Vector2i.ZERO
 @onready var turn_manager: TurnManager = $TurnManager
 
 signal player_entity_changed
+signal party_changed
 signal no_player_left
 signal world_secondary_clicked(tile: Vector2i, target: Base)
 
@@ -260,6 +261,7 @@ func get_or_create_level(level_data: LevelData) -> Level:
 		return null
 	if levels.has(level_data.id):
 		var existing: Level = levels[level_data.id]
+		existing.data = level_data
 		if not existing.is_inside_tree():
 			existing.visible = (
 					is_level_live(existing) and existing == active_level)
@@ -278,6 +280,7 @@ func get_or_create_level(level_data: LevelData) -> Level:
 	if not level:
 		push_warning("Level scene is not a Level: %s" % level_data.scene_path)
 		return null
+	level.data = level_data
 	level.position = Vector2(_next_level_slot * 200000.0, 0.0)
 	level.visible = false
 	_next_level_slot += 1
@@ -346,6 +349,8 @@ func _ready() -> void:
 	hud.spell_menu_requested.connect(_on_spell_menu_requested)
 	hud.character_entry_info_requested.connect(
 			_on_character_entry_info_requested)
+	hud.party_member_requested.connect(_on_party_member_requested)
+	hud.party_panel.collapsed_changed.connect(_on_party_panel_collapsed_changed)
 	hud.choice_activated.connect(_on_choice_activated)
 	hud.outside_right_double_click.connect(_on_outside_right_double_click)
 	hud.info_dismissed_by_click.connect(_on_info_dismissed_by_click)
@@ -370,11 +375,13 @@ func _ready() -> void:
 	_dispel_fog_of_war()
 	if fog_of_war:
 		fog_of_war.refresh()
-	for entity in party:
-		entity.is_playable = true
+	for entity: Entity in party:
+		# Setting the team fires the membership reconciliation, which marks
+		# the entity playable and connects its party signals; the explicit
+		# call afterwards covers members already authored as FRIEND (the
+		# setter is a no-op for an unchanged value, so no signal fires).
 		entity.team = Helper.EntityTeam.FRIEND
-		entity.inventory_changed.connect(_on_inventory_changed.bind(entity))
-		entity.encumbrance_changed.connect(_on_encumbrance_changed.bind(entity))
+		_reconcile_party_membership(entity)
 	follow_camera.target = current_player_entity
 	MusicPlayer.play_music(Helper.FOREBODING_THEME, true)
 	turn_manager.setup(self)
@@ -2484,6 +2491,9 @@ func _update_ground() -> void:
 
 
 func _on_inventory_changed(entity: Entity) -> void:
+	if party.has(entity):
+		# Equipment changes alter the member's Party panel preview.
+		_update_party()
 	if entity == current_player_entity:
 		_update_inventory()
 		_refresh_pending_interaction_choices(entity)
@@ -2493,6 +2503,131 @@ func _on_inventory_changed(entity: Entity) -> void:
 ## Journal note for a party member crossing an encumbrance band.
 func _on_encumbrance_changed(level: Encumbrance.EncumbranceLevel, entity: Entity) -> void:
 	Journal.encumbrance_changed(entity, level)
+
+
+## Reconciles party membership with [param entity]'s team: a living FRIEND
+## is a party member, anyone else is not. This is the single join/leave path
+## (authored seeds, recruitment, defection); death routes through
+## [method _remove_party_member] as well.
+func _reconcile_party_membership(entity: Entity) -> void:
+	if not is_instance_valid(entity):
+		return
+	if entity.is_dead or entity.team != Helper.EntityTeam.FRIEND:
+		if party.has(entity) or entity.has_meta(&"party_joined"):
+			_remove_party_member(entity)
+		return
+	if not party.has(entity):
+		party.append(entity)
+	if not entity.has_meta(&"party_joined"):
+		entity.set_meta(&"party_joined", true)
+		entity.is_playable = true
+		if not entity.inventory_changed.is_connected(
+				_on_inventory_changed.bind(entity)):
+			entity.inventory_changed.connect(_on_inventory_changed.bind(entity))
+		if not entity.encumbrance_changed.is_connected(
+				_on_encumbrance_changed.bind(entity)):
+			entity.encumbrance_changed.connect(
+					_on_encumbrance_changed.bind(entity))
+		_connect_entity(entity)
+	if not is_instance_valid(current_player_entity):
+		# Joining an empty party (recruitment after a wipe) resumes control
+		# with the new member so the game is not left input-dead.
+		_input_disabled = false
+		set_active_player(entity)
+	party_changed.emit()
+	_update_party()
+
+
+## Removes [param entity] from the party: it stops being playable, its party
+## signals disconnect, and control passes to the next member when it held it
+## (or the game-over path runs when nobody is left).
+func _remove_party_member(entity: Entity) -> void:
+	if not is_instance_valid(entity):
+		return
+	if not party.has(entity) and not entity.has_meta(&"party_joined"):
+		return
+	var was_controlled: bool = entity == current_player_entity
+	var next_player: Entity = null
+	if was_controlled:
+		# Party membership is the source of truth (reconciliation removes
+		# members the moment their team changes), so no team re-check here.
+		for member: Entity in party:
+			if (member != entity and is_instance_valid(member)
+					and not member.is_dead):
+				next_player = member
+				break
+	party.erase(entity)
+	if entity.has_meta(&"party_joined"):
+		entity.remove_meta(&"party_joined")
+	entity.is_playable = false
+	if entity.inventory_changed.is_connected(_on_inventory_changed.bind(entity)):
+		entity.inventory_changed.disconnect(_on_inventory_changed.bind(entity))
+	if entity.encumbrance_changed.is_connected(
+			_on_encumbrance_changed.bind(entity)):
+		entity.encumbrance_changed.disconnect(
+				_on_encumbrance_changed.bind(entity))
+	if entity == _stats_entity:
+		_disconnect_stats()
+	# Hand control over before cancelling a held turn: cancelling resumes
+	# the turn loop, which must already see the next controlled member or
+	# it would defer everybody forever looking for a prompt that (from its
+	# point of view) belongs to the member that just left.
+	if was_controlled:
+		if next_player:
+			_activate_level_for_player(next_player)
+		else:
+			_handle_no_player_left()
+	if turn_manager:
+		turn_manager.on_party_membership_removed(entity)
+	party_changed.emit()
+	_update_party()
+
+
+func _handle_no_player_left() -> void:
+	no_player_left.emit()
+	Journal.add("All is lost")
+	_disable_input()
+	current_player_entity = null
+	if follow_camera:
+		follow_camera.target = null
+	if is_instance_valid(hud):
+		hud.set_camera_detached(false)
+		hud.set_character(null)
+		hud.set_inventory([])
+		hud.set_ground([])
+		hud.set_transient_effects([])
+		hud.set_afflictions([])
+
+
+## Pushes the current party (with per-member switch eligibility) to the HUD.
+func _update_party() -> void:
+	if not is_instance_valid(hud):
+		return
+	var members: Array[Entity] = []
+	for member: Entity in party:
+		if is_instance_valid(member) and not member.is_dead:
+			members.append(member)
+	var eligible: Array[Entity] = []
+	if is_instance_valid(turn_manager):
+		for member: Entity in members:
+			if turn_manager.can_control_now(member):
+				eligible.append(member)
+	hud.set_party(members, current_player_entity, eligible)
+
+
+## The Party panel asks to take control of [param entity]; the turn manager
+## decides whether the switch is legal right now (player prompt, member able
+## to act this pass). Anything it refuses is a silent no-op.
+func _on_party_member_requested(entity: Entity) -> void:
+	if not is_instance_valid(entity) or entity == current_player_entity:
+		return
+	if turn_manager:
+		turn_manager.select_party_member(entity)
+
+
+func _on_party_panel_collapsed_changed(is_collapsed: bool) -> void:
+	if not is_collapsed:
+		_update_party()
 
 
 ## Keeps the inventory footer up to date when the active entity's stats change,
@@ -2894,7 +3029,14 @@ func _on_element_moved(element: Base, from_origin: Vector2i, _to_origin: Vector2
 
 
 func _connect_entity(entity: Entity) -> void:
-	if not is_instance_valid(entity) or entity.has_meta(&"death_connected"):
+	if not is_instance_valid(entity):
+		return
+	if not entity.has_meta(&"team_connected"):
+		entity.set_meta(&"team_connected", true)
+		entity.team_changed.connect(
+				func(_previous: Helper.EntityTeam, _new: Helper.EntityTeam) -> void:
+					_reconcile_party_membership(entity))
+	if entity.has_meta(&"death_connected"):
 		return
 	entity.set_meta(&"death_connected", true)
 	entity.died.connect(func(source: Entity) -> void: _on_entity_died(entity, source))
@@ -2930,30 +3072,7 @@ func _on_entity_died(entity: Entity, _source: Entity) -> void:
 		if level_board:
 			level_board.register(corpse)
 	Journal.died(entity)
-	var was_player: bool = entity == current_player_entity
-	var next_player: Entity = null
-	if was_player:
-		for member: Entity in party:
-			if is_instance_valid(member) and member != entity and not member.is_dead:
-				next_player = member
-				break
-	party.erase(entity)
-	if was_player:
-		if next_player:
-			_activate_level_for_player(next_player)
-		else:
-			no_player_left.emit()
-			Journal.add("All is lost")
-			_disable_input()
-			current_player_entity = null
-			if follow_camera:
-				follow_camera.target = null
-			hud.set_camera_detached(false)
-			hud.set_character(null)
-			hud.set_inventory([])
-			hud.set_ground([])
-			hud.set_transient_effects([])
-			hud.set_afflictions([])
+	_remove_party_member(entity)
 	if turn_manager:
 		turn_manager.unregister_actor(entity)
 	var died_entity_level: Level = Level.of(entity)
@@ -3007,6 +3126,7 @@ func set_active_player(entity: Entity) -> void:
 	_update_inventory()
 	_update_ground()
 	_update_character()
+	_update_party()
 	if fog_of_war:
 		fog_of_war.mark_dirty()
 		fog_of_war.refresh()
@@ -3039,6 +3159,7 @@ func transfer_entity(entity: Entity, target_level: Level, arrival: Stairs) -> bo
 	target_level.entities_node.add_child(entity)
 	target_level.board.place(entity, destination_origin)
 	if entity != current_player_entity:
+		_update_party()
 		_refresh_live_levels()
 		return true
 	set_active_player(entity)

@@ -8,9 +8,12 @@ signal player_action_performed(actor: Entity)
 ## Every round each actor accumulates [member Entity.energy] from its speed, up
 ## to [constant MAX_ENERGY]. The actors are sorted by speed and take turns in
 ## passes; a pass gives every actor with enough energy exactly one action.
-## Playable actors wait for the player, everyone else is asked for an action
-## through an optional [BrainComponent]. An actor that produces no action
-## waits, so the loop can never spin forever.
+## Only the controlled party member ([member Universe.current_player_entity])
+## waits for the player; other party members reaching their slot idle there
+## (their pass action stays available until the controlled member acts, then
+## forfeits at pass end). Everyone else is asked for an action through an
+## optional [BrainComponent]. An actor that produces no action waits, so the
+## loop can never spin forever.
 
 enum State {
 	IDLE,
@@ -56,11 +59,12 @@ var _empty_rounds: int = 0
 var _cpu_timer: float = 0.0
 var _preferred_actor: Entity = null
 
-## True while the player chooses the order in which the party acts in this pass.
-var _party_phase: bool = false
-## Playable actors that can still act in this pass, the current one included.
-var _party_pending: Array[Entity] = []
-## Playable actors that already acted in this pass.
+## Party members whose slot passed this pass while another member was
+## controlled. Their pass action is still available via
+## [method select_party_member] until the pass ends, where it forfeits.
+var _deferred_party: Array[Entity] = []
+## Playable actors that already acted (or forfeited) in this pass and so
+## cannot be prompted again until the next pass.
 var _party_done: Array[Entity] = []
 
 
@@ -89,8 +93,7 @@ func start() -> void:
 	_index = 0
 	# Force the first call to _advance() to start a round.
 	_max_passes = 0
-	_party_phase = false
-	_party_pending.clear()
+	_deferred_party.clear()
 	_party_done.clear()
 	for actor: Entity in _order:
 		var brain: BrainComponent = universe.get_brain(actor)
@@ -122,16 +125,15 @@ func refresh_live_actors() -> void:
 	for actor: Entity in _pending_actors.duplicate():
 		if not live_actors.has(actor):
 			_pending_actors.erase(actor)
-	for actor: Entity in _party_pending.duplicate():
+	for actor: Entity in _deferred_party.duplicate():
 		if not live_actors.has(actor):
-			_party_pending.erase(actor)
+			_deferred_party.erase(actor)
 	for actor: Entity in _party_done.duplicate():
 		if not live_actors.has(actor):
 			_party_done.erase(actor)
 	_preferred_actor = universe.current_player_entity
 	for actor: Entity in live_actors:
 		register_actor(actor)
-	_prune_party_pending()
 
 
 func is_player_turn() -> bool:
@@ -177,7 +179,7 @@ func unregister_actor(actor: Entity) -> void:
 		if order_index < _index:
 			_index -= 1
 	_pending_actors.erase(actor)
-	_party_pending.erase(actor)
+	_deferred_party.erase(actor)
 	_party_done.erase(actor)
 	# A current actor that leaves the world (death) must not leave the loop
 	# waiting for an action that can never come.
@@ -246,6 +248,8 @@ func _start_round() -> bool:
 	_max_passes = maxi(1, floori(float(max_energy) / ACTION_COST))
 	_pass = 0
 	_index = 0
+	_deferred_party.clear()
+	_party_done.clear()
 	if max_energy < ACTION_COST:
 		# Nobody can act yet; slow actors simply need more rounds to save up.
 		_empty_rounds += 1
@@ -278,19 +282,13 @@ func _advance() -> void:
 		if not _has_playable_actor():
 			_go_idle()
 			return
-		# The player is still choosing who acts next in this pass.
-		if _party_phase:
-			_prune_party_pending()
-			if not _party_pending.is_empty():
-				_begin_party_member(_party_pending.front())
-				return
-			_party_phase = false
 		if _pass >= _max_passes:
 			if not _start_round():
 				_go_idle()
 				return
 			continue
 		if _index >= _order.size():
+			_forfeit_deferred_party_members()
 			_pass += 1
 			_index = 0
 			_party_done.clear()
@@ -302,9 +300,24 @@ func _advance() -> void:
 		if actor.is_playable:
 			if _party_done.has(actor):
 				continue
-			_start_party_phase()
-			_begin_party_member(actor)
-			return
+			# Prompt the controlled member — or, defensively, the first
+			# playable member when control currently points at nobody
+			# playable (otherwise every playable would defer forever).
+			var controlled: Entity = (
+					universe.current_player_entity if universe else null)
+			var has_controlled: bool = (
+					is_instance_valid(controlled) and controlled.is_playable
+					and universe != null and universe.party.has(controlled))
+			if not has_controlled or actor == controlled:
+				_deferred_party.erase(actor)
+				_begin_party_member(actor)
+				return
+			# Idle party member: defer its pass action until the controlled
+			# member is prompted (the player may switch to it then), or the
+			# pass ends and the action forfeits. The camera never moves.
+			if not _deferred_party.has(actor):
+				_deferred_party.append(actor)
+			continue
 		_begin_actor(actor)
 		if state != State.IDLE:
 			return
@@ -366,6 +379,7 @@ func _begin_actor(actor: Entity) -> void:
 
 
 func _begin_party_member(member: Entity) -> void:
+	_deferred_party.erase(member)
 	current_actor = member
 	_preferred_actor = member
 	actions.begin_turn(member)
@@ -385,19 +399,34 @@ func _begin_party_member(member: Entity) -> void:
 		_advance.call_deferred()
 
 
-func _start_party_phase() -> void:
-	_party_phase = true
-	_party_pending.clear()
-	for member: Entity in universe.party:
-		if (_order.has(member) and _can_act_now(member) and member.is_playable
-				and not _party_done.has(member)):
-			_party_pending.append(member)
-
-
-func _prune_party_pending() -> void:
-	for i: int in range(_party_pending.size() - 1, -1, -1):
-		if not _can_act_now(_party_pending[i]):
-			_party_pending.remove_at(i)
+## Spends the pass action of every deferred idle party member at pass end:
+## queued start-of-turn actions still run, otherwise the member simply
+## waits. Nothing is journaled and the camera never moves — the member was
+## never possessed this pass. This is the seam a future autonomous stance
+## (hold/follow/defend) would replace; scheduling stays untouched.
+func _forfeit_deferred_party_members() -> void:
+	var deferred: Array[Entity] = _deferred_party.duplicate()
+	_deferred_party.clear()
+	for member: Entity in deferred:
+		if not is_instance_valid(member) or member.is_dead:
+			continue
+		if universe and member == universe.current_player_entity:
+			# Controlled members are prompted at their own slot, never
+			# forfeited silently (defensive: a legitimate deferral clears
+			# on switch, so this only fires after a mid-pass control change).
+			continue
+		if _party_done.has(member) or not _can_act_now(member):
+			continue
+		current_actor = member
+		actions.begin_turn(member)
+		state = State.CPU
+		var acted_auto: bool = (
+				_consume_trap_skip(member)
+				or actions.perform_pending_auto_slot_action(member)
+				or actions.has_acted())
+		if not acted_auto and not actions.wait(member):
+			member.energy = 0
+		_resolve_action()
 
 
 func _can_act_now(actor: Entity) -> bool:
@@ -441,7 +470,6 @@ func _resolve_action() -> void:
 		actor.energy = maxi(0, actor.energy - actions.last_cost)
 		if actor.is_playable:
 			_party_done.append(actor)
-	_party_pending.erase(actor)
 	current_actor = null
 	state = State.IDLE
 	# Symptoms run only once no turn is in progress: a lethal symptom
@@ -521,15 +549,71 @@ func _compare_actors(a: Entity, b: Entity) -> bool:
 	return actors.find(a) < actors.find(b)
 
 
+## Whether [param member] can be switched to right now: a living party member
+## in this round's order that has not acted this pass and can afford an
+## action. Deferred idle members qualify — that is the point of deferring.
+func can_control_now(member: Entity) -> bool:
+	return (is_instance_valid(member) and member.is_playable
+			and not member.is_dead and universe != null
+			and universe.party.has(member) and _order.has(member)
+			and not _party_done.has(member) and _can_act_now(member))
+
+
+## Hands the current player prompt to [param member]. Legal only while the
+## player is being prompted; the member acts instead of the previously
+## prompted one this pass, and the previous member's unused pass action
+## forfeits at pass end (unless the player switches back before acting).
+## Costs nothing and spends no energy by itself.
+func select_party_member(member: Entity) -> bool:
+	if state != State.PLAYER or not is_instance_valid(current_actor):
+		return false
+	if not is_instance_valid(member) or member == current_actor:
+		return false
+	if not can_control_now(member):
+		return false
+	_deferred_party.erase(member)
+	if not _deferred_party.has(current_actor):
+		_deferred_party.append(current_actor)
+	_begin_party_member(member)
+	Journal.took_the_lead(member)
+	return true
+
+
 ## Hands the player turn to the next party member that can still act in this
 ## pass. It costs nothing and does not end anybody's turn.
 func cycle_player(step: int = 1) -> bool:
-	if state != State.PLAYER or not _party_phase or _party_pending.size() < 2:
+	if state != State.PLAYER or not is_instance_valid(current_actor):
 		return false
-	var index: int = _party_pending.find(current_actor)
+	if not universe:
+		return false
+	var eligible: Array[Entity] = []
+	for member: Entity in universe.party:
+		if can_control_now(member):
+			eligible.append(member)
+	if eligible.size() < 2:
+		return false
+	var index: int = eligible.find(current_actor)
 	if index < 0:
 		return false
-	var next: Entity = _party_pending[posmod(index + step, _party_pending.size())]
-	_begin_party_member(next)
-	Journal.took_the_lead(next)
-	return true
+	var next: Entity = eligible[posmod(index + step, eligible.size())]
+	return select_party_member(next)
+
+
+## A party member stopped being playable (team change or death): forget its
+## deferred pass action, and if it currently holds the prompt/turn, discard
+## that armed turn without spending and resume the loop from a clean state.
+## The actor stays in the order and will act as a CPU actor from its next
+## slot when it left by team; a dead actor is unregistered separately.
+func on_party_membership_removed(actor: Entity) -> void:
+	_deferred_party.erase(actor)
+	_party_done.erase(actor)
+	if not is_instance_valid(actor) or actor != current_actor:
+		return
+	if state != State.PLAYER and state != State.CPU:
+		return
+	if actions:
+		actions.end_turn()
+	current_actor = null
+	state = State.IDLE
+	set_process(false)
+	_advance()

@@ -3,6 +3,9 @@ extends Node2D
 
 @export var party_members: Array[Entity] = []
 @export var starting_player: Entity = null
+## The [LevelData] this level was instantiated from, assigned by the
+## universe on creation. Null for levels built by hand (tests).
+var data: LevelData = null
 
 var board: Board = null
 var fog_of_war: FogOfWar = null

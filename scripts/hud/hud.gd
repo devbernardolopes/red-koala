@@ -18,6 +18,9 @@ signal inventory_selection_changed(item: Item)
 signal inventory_item_activated(item: Item, button_index: int)
 signal spell_activated(spell: SpellData)
 signal ground_items_activated(items: Array[Item])
+## A Party panel row was activated: the universe/turn manager decides whether
+## control may switch to that member right now.
+signal party_member_requested(entity: Entity)
 signal item_menu_requested(items: Array[Item], source: StringName)
 signal spell_menu_requested(spell: SpellData)
 ## A right-clicked Character Skills/Properties entry, as produced by
@@ -48,6 +51,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var journal_panel: HudPanel = %JournalPanel
 @onready var inventory_panel: HudPanel = %InventoryPanel
 @onready var ground_panel: HudPanel = %GroundPanel
+@onready var party_panel: HudPanel = %PartyPanel
 @onready var character_panel: HudCharacterPanel = %CharacterPanel
 @onready var grimoire_panel: HudPanel = %GrimoirePanel
 @onready var action_panel: HudPanel = %ActionPanel
@@ -59,6 +63,7 @@ const MOVE_ACTIONS: Array[StringName] = [
 @onready var grimoire_button: HudIconButton = %GrimoireButton
 @onready var inventory_button: HudIconButton = %InventoryButton
 @onready var ground_button: HudIconButton = %GroundButton
+@onready var party_button: HudIconButton = %PartyButton
 @onready var transient_effects: HBoxContainer = %TransientEffects
 @onready var affliction_bar: HBoxContainer = %AfflictionBar
 
@@ -90,11 +95,13 @@ func _ready() -> void:
 	_connect_panel_toggle(grimoire_panel, grimoire_button)
 	_connect_panel_toggle(inventory_panel, inventory_button)
 	_connect_panel_toggle(ground_panel, ground_button)
+	_connect_panel_toggle(party_panel, party_button)
 	Journal.entry_added.connect(_on_journal_entry_added)
 	Journal.cleared.connect(_on_journal_cleared)
 	_refresh_journal()
 	_panel_focus_order = [
-		journal_panel, character_panel, grimoire_panel, inventory_panel, ground_panel,
+		journal_panel, character_panel, grimoire_panel, inventory_panel,
+		ground_panel, party_panel,
 	]
 	_set_focus(inventory_panel)
 
@@ -265,8 +272,8 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 				choice_activated.emit(&"cancel")
 		return true
 	for panel: Control in [
-			ground_panel, inventory_panel, grimoire_panel, character_panel,
-			journal_panel]:
+			ground_panel, party_panel, inventory_panel, grimoire_panel,
+			character_panel, journal_panel]:
 		if not panel.visible:
 			continue
 		if panel is HudPanel:
@@ -285,6 +292,11 @@ func _handle_mouse_click(position: Vector2, button_index: int,
 					elif hud_panel == ground_panel:
 						ground_items_activated.emit(
 								_get_row_items(hud_panel, row_index))
+					elif hud_panel == party_panel:
+						var party_member: Entity = (
+								hud_panel.get_selected_meta() as Entity)
+						if party_member:
+							party_member_requested.emit(party_member)
 					elif hud_panel == grimoire_panel and double_click:
 						var activated_spell: SpellData = (
 								hud_panel.get_selected_meta() as SpellData)
@@ -430,6 +442,35 @@ func set_grimoire(entity: Entity) -> void:
 				"dim": entity.mana_points < spell.mana_cost,
 			})
 	grimoire_panel.set_rows(rows, selected_spell)
+
+
+## Replaces the Party rows with [param members], keeping the controlled
+## member ([param controlled]) selected. Members missing from
+## [param eligible_members] (already acted this pass or unable to act) are
+## dimmed: they cannot be switched to right now.
+func set_party(members: Array[Entity], controlled: Entity = null,
+		eligible_members: Array[Entity] = []) -> void:
+	var rows: Array[Dictionary] = []
+	for member: Entity in members:
+		if not is_instance_valid(member) or member.is_dead:
+			continue
+		rows.append(HudItemRows.make_party_row(
+				member, _party_level_name(member),
+				not eligible_members.has(member)))
+	party_panel.set_rows(rows, controlled)
+
+
+func get_selected_party_member() -> Entity:
+	return party_panel.get_selected_meta() as Entity
+
+
+func _party_level_name(member: Entity) -> String:
+	var member_level: Level = Level.of(member)
+	if not member_level:
+		return ""
+	if member_level.data and not member_level.data.name.is_empty():
+		return member_level.data.name
+	return String(member_level.name)
 
 
 func _spell_display_name(spell: SpellData) -> String:
@@ -705,7 +746,7 @@ func mouse_over_panel(position: Vector2) -> bool:
 		return true
 	for panel: Control in [
 			journal_panel, character_panel, grimoire_panel, inventory_panel,
-			ground_panel]:
+			ground_panel, party_panel]:
 		if panel.visible and panel.get_global_rect().has_point(position):
 			return true
 	return false
@@ -752,6 +793,14 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 	if event.is_action_pressed(&"toggle_grimoire"):
 		grimoire_panel.toggle_collapsed()
+		return true
+	if event.is_action_pressed(&"toggle_party"):
+		party_panel.toggle_collapsed()
+		return true
+	if _focused_panel == party_panel and event.is_action_pressed(&"interact"):
+		var party_member: Entity = get_selected_party_member()
+		if party_member:
+			party_member_requested.emit(party_member)
 		return true
 	if character_panel.handle_tab_input(event):
 		return true

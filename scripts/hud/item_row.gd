@@ -16,7 +16,13 @@ func _ready() -> void:
 
 
 ## Fills the row from the dictionary schema documented in [HudPanel].
+## An optional "visual_size" entry sizes the preview cell (default the item
+## cell size); an optional "entity" entry previews that entity instead of an
+## item or spell texture.
 func setup(data: Dictionary) -> void:
+	var visual_size: float = float(data.get("visual_size", HudItemVisual.CELL_SIZE))
+	_visual.preview_size = visual_size
+	_visual.custom_minimum_size = Vector2(visual_size, visual_size)
 	var text: String = String(data.get("text", ""))
 	var label_color: Color = data.get("label_color", Color.WHITE)
 	var use_bbcode: bool = bool(data.get("bbcode", false))
@@ -62,15 +68,19 @@ func setup(data: Dictionary) -> void:
 	if _weight_label.visible:
 		_weight_label.text = "%.1f kg" % weight
 	var visual: Variant = data.get("visual")
+	var entity_visual: Variant = data.get("entity")
 	if visual is Item:
 		_visual.setup(visual as Item)
+	elif entity_visual is Entity:
+		_visual.setup_entity(entity_visual as Entity)
 	elif data.get("spell_icon") is Texture2D:
 		_visual.setup_texture(
 				data.get("spell_icon") as Texture2D,
 				data.get("icon_color", Color.WHITE))
 	else:
 		_visual.clear()
-	_visual.visible = visual is Item or data.get("spell_icon") is Texture2D
+	_visual.visible = (visual is Item or entity_visual is Entity
+			or data.get("spell_icon") is Texture2D)
 	modulate.a = 0.6 if bool(data.get("dim", false)) else 1.0
 	_apply_selection()
 

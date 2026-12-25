@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://dy0lldxotr7m0" path="res://assets/hud/player-time.svg" id="14_wait_icon"]
 [ext_resource type="Texture2D" uid="uid://dif8tce63ypc7" path="res://assets/hud/treasure-map.svg" id="15_map_icon"]
 [ext_resource type="PackedScene" path="res://scenes/hud/info_panel.tscn" id="16_info"]
+[ext_resource type="Texture2D" uid="uid://cskt6w7coqveb" path="res://assets/hud/human-pyramid.svg" id="17_party_icon"]
 
 [node name="Hud" type="CanvasLayer" unique_id=1932912474]
 script = ExtResource("2_hud")
@@ -141,6 +142,13 @@ layout_mode = 2
 title = "Ground"
 start_collapsed = true
 
+[node name="PartyPanel" parent="Root/RightColumn" unique_id=1244471010 instance=ExtResource("1_panel")]
+unique_name_in_owner = true
+layout_mode = 2
+title = "Party"
+body_height = 132.0
+start_collapsed = true
+
 [node name="LeftColumn" type="VBoxContainer" parent="Root" unique_id=145291175]
 layout_mode = 1
 anchors_preset = 2
@@ -242,13 +250,20 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -152.0
+offset_left = -224.0
 offset_top = -80.0
 offset_right = -16.0
 offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_constants/separation = 8
+
+[node name="PartyButton" type="Button" parent="Root/BottomRightButtons" unique_id=487283636]
+unique_name_in_owner = true
+layout_mode = 2
+toggle_mode = true
+icon = ExtResource("17_party_icon")
+script = ExtResource("5_icon_button")
 
 [node name="GroundButton" type="Button" parent="Root/BottomRightButtons" unique_id=487283635]
 unique_name_in_owner = true

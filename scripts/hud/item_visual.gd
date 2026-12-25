@@ -33,10 +33,47 @@ func _ready() -> void:
 ## draws while the flask holds any. Passing [code]null[/code] only clears
 ## it.
 func setup(item: Item) -> void:
-	clear()
 	if not item:
+		clear()
 		return
-	var source_polygons: Array[Polygon2D] = item.get_active_polygons()
+	_setup_polygons(item.get_active_polygons(), item)
+
+
+## Replaces the current preview with [param entity]'s in-game look: every
+## visible polygon under its body polygon (equipped items included, in draw
+## order), flattened like item previews. Level/fog visibility above the body
+## polygon is ignored, so members on other levels still preview. When the
+## body polygon hides behind a visual state, falls back to the entity's own
+## visible state polygons.
+func setup_entity(entity: Entity) -> void:
+	clear()
+	if not is_instance_valid(entity) or not entity.polygon:
+		return
+	var source_polygons: Array[Polygon2D] = []
+	_collect_visible_polygons(entity.polygon, true, source_polygons)
+	if source_polygons.is_empty():
+		for child: Node in entity.get_children():
+			_collect_visible_polygons(child, true, source_polygons)
+	if source_polygons.is_empty():
+		return
+	_setup_polygons(source_polygons, entity.polygon)
+
+
+## Collects the [Polygon2D] descendants of [param node] whose whole local
+## visibility chain from [param node] down is shown, in tree (draw) order.
+func _collect_visible_polygons(node: Node, parent_visible: bool,
+		polygons: Array[Polygon2D]) -> void:
+	var visible_chain: bool = parent_visible
+	if node is CanvasItem:
+		visible_chain = parent_visible and (node as CanvasItem).visible
+	if node is Polygon2D and visible_chain:
+		polygons.append(node as Polygon2D)
+	for child: Node in node.get_children():
+		_collect_visible_polygons(child, visible_chain, polygons)
+
+
+func _setup_polygons(source_polygons: Array[Polygon2D], root: Node) -> void:
+	clear()
 	var polygons: Array[Polygon2D] = []
 	for polygon: Polygon2D in source_polygons:
 		var _duplicate: Polygon2D = polygon.duplicate() as Polygon2D
@@ -47,8 +84,8 @@ func setup(item: Item) -> void:
 			var cloned_child: Node = _duplicate.get_child(0)
 			_duplicate.remove_child(cloned_child)
 			cloned_child.free()
-		_duplicate.transform = _relative_transform(item, polygon)
-		if not _is_nested_polygon(item, polygon):
+		_duplicate.transform = _relative_transform(root, polygon)
+		if not _is_nested_polygon(root, polygon):
 			_duplicate.visible = true
 		polygons.append(_duplicate)
 	if polygons.is_empty():
@@ -104,13 +141,13 @@ func setup_texture(texture: Texture2D, accent_color: Color) -> void:
 	add_child(_icon)
 
 
-## Whether [param polygon] sits below another polygon inside [param item].
+## Whether [param polygon] sits below another polygon inside [param root].
 ## Root polygons (direct children, and quantity-tier polygons) are always
 ## shown in previews, while nested ones keep their authored visibility,
 ## so a flask's liquid only draws while the flask holds any.
-func _is_nested_polygon(item: Item, polygon: Polygon2D) -> bool:
+func _is_nested_polygon(root: Node, polygon: Polygon2D) -> bool:
 	var cursor: Node = polygon.get_parent()
-	while cursor != null and cursor != item:
+	while cursor != null and cursor != root:
 		if cursor is Polygon2D:
 			return true
 		cursor = cursor.get_parent()

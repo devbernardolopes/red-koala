@@ -145,5 +145,20 @@ static func modifier_suffix(item: Item) -> String:
 	return ""
 
 
+## A Party panel row: the member's name over the name of the level it is
+## currently on, previewing the entity itself at a larger cell size.
+## [param dim] marks members that cannot be switched to right now.
+static func make_party_row(entity: Entity, level_name: String = "",
+		dim: bool = false) -> Dictionary:
+	return {
+		"text": entity.get_display_name(),
+		"subtitle": level_name,
+		"meta": entity,
+		"entity": entity,
+		"visual_size": 40.0,
+		"dim": dim,
+	}
+
+
 static func sort_items_by_name(a: Item, b: Item) -> bool:
 	return a.get_display_name().nocasecmp_to(b.get_display_name()) < 0
