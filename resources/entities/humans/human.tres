@@ -12,7 +12,12 @@
 
 [sub_resource type="Resource" id="Resource_kyy2w"]
 script = ExtResource("1_5dy54")
-constitution = 11
+strength = 10
+dexterity = 10
+constitution = 10
+intelligence = 10
+wisdom = 10
+charisma = 10
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="DiceProgression_hp"]

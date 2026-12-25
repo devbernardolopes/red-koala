@@ -151,15 +151,16 @@ func _on_stats_changed() -> void:
 
 
 func _test_starter_content() -> void:
+	# Exact dice and ranges are retuned during playtesting, so this checks
+	# the structural contract every tier must keep instead of pinning the
+	# current numbers: six DAMAGE tiers in DIRECTION, validating cleanly,
+	# with dice, ranges and skill thresholds rising per tier.
 	var force_bolt: SpellData = load(
 			"res://resources/spells/evocation/force_bolt.tres") as SpellData
 	var magic_missile: SpellData = load(
 			"res://resources/spells/evocation/magic_missile.tres") as SpellData
-	var magical_element: ResistanceData = load(
-			"res://resources/resistances/magical.tres") as ResistanceData
-	_expect(force_bolt != null and magic_missile != null
-			and magical_element != null,
-			"Force Bolt, Magic Missile and magical resistance should load.")
+	_expect(force_bolt != null and magic_missile != null,
+			"Force Bolt and Magic Missile should load.")
 	if not force_bolt or not magic_missile:
 		return
 	_expect(force_bolt.effects.size() == 6
@@ -171,33 +172,41 @@ func _test_starter_content() -> void:
 	_expect(force_bolt.damage_type != null
 			and magic_missile.damage_type != null,
 			"Both starter spells should keep their damage types.")
-	_expect(force_bolt.mana_cost == magic_missile.mana_cost,
-			"Both starter spells should keep the default mana cost.")
-	for index: int in range(6):
-		var force_effect: SpellSkillLevel = force_bolt.effects[index]
-		var missile_effect: SpellSkillLevel = magic_missile.effects[index]
-		_expect(force_effect != null and missile_effect != null,
-				"Starter effect %d should exist on both spells." % index)
-		if force_effect:
-			_expect(force_effect.dice == index + 1
-					and force_effect.sides == 4
-					and force_effect.get_target_kind()
+	_expect(force_bolt.mana_cost > 0 and magic_missile.mana_cost > 0,
+			"Both starter spells should cost mana.")
+	var starter_spells: Array[SpellData] = [force_bolt, magic_missile]
+	for spell: SpellData in starter_spells:
+		var previous_dice: int = 0
+		var previous_min_range: int = 0
+		var previous_max_range: int = 0
+		var previous_skill_value: int = 0
+		for index: int in range(spell.effects.size()):
+			var effect: SpellSkillLevel = spell.effects[index]
+			_expect(effect != null,
+					"%s effect %d should exist." % [spell.name, index])
+			if not effect:
+				continue
+			_expect(effect.get_kind() == MagicEffectData.Kind.DAMAGE
+					and effect.get_target_kind()
 					== Helper.SpellTarget.DIRECTION
-					and force_effect.min_range == 2 + index
-					and force_effect.max_range == 5 + index
-					and force_effect.damage_element == null,
-					"Force Bolt effect %d should have placeholder values."
-					% index)
-		if missile_effect:
-			_expect(missile_effect.dice == index + 1
-					and missile_effect.sides == 4
-					and missile_effect.get_target_kind()
-					== Helper.SpellTarget.DIRECTION
-					and missile_effect.min_range == 4 + index
-					and missile_effect.max_range == 8 + index
-					and missile_effect.damage_element == magical_element,
-					"Magic Missile effect %d should have placeholder values."
-					% index)
+					and effect.validate(spell.damage_type).is_empty(),
+					"%s effect %d should be a valid DAMAGE effect."
+					% [spell.name, index])
+			var skill_value: int = (
+					effect.skill_level.value if effect.skill_level else 0)
+			_expect(effect.dice > previous_dice and effect.sides > 0
+					and effect.min_range >= 1
+					and effect.min_range < effect.max_range
+					and effect.min_range >= previous_min_range
+					and effect.max_range >= previous_max_range
+					and effect.skill_level != null
+					and (index == 0 or skill_value > previous_skill_value),
+					"%s effect %d should rise over the previous tier."
+					% [spell.name, index])
+			previous_dice = effect.dice
+			previous_min_range = effect.min_range
+			previous_max_range = effect.max_range
+			previous_skill_value = skill_value
 	var projectile: Projectile = (
 			force_bolt.projectile_scene.instantiate() as Projectile)
 	_expect(projectile != null,
@@ -779,7 +788,9 @@ func _test_spell_and_wand_sequence() -> void:
 
 	_begin_action(caster)
 	Journal.clear()
-	_expect(_actions.zap_wand(caster, wand, Vector2i.RIGHT),
+	# The Wand of Fireball's effect is authored as AREA, so it resolves
+	# through the centred API aimed at the target's tile.
+	_expect(_actions.zap_wand_at(caster, wand, _board.get_origin(target)),
 			"Zapping after casting should succeed.")
 	_expect(wand.get_charges() == 3,
 			"Zapping should consume a wand charge in the sequence.")

@@ -449,71 +449,39 @@ func _test_level01_player_kit() -> void:
 		level.free()
 		return
 
-	# Expectations are derived from the authored entries themselves.
-	var expected_total_min: int = 0
-	var expected_total_max: int = 0
+	# Expectations are derived from the authored entries themselves (the
+	# class kit first, then Neela's own, as materialize_loadout grants
+	# them), so retuning her kit for playtesting does not break this test:
+	# every entry must materialize its authored quantities, equipment and
+	# overrides, whatever items it names.
+	var authored_entries: Array[LoadoutEntry] = []
+	if player.entity_class:
+		for class_entry: LoadoutEntry in player.entity_class.loadout:
+			if class_entry:
+				authored_entries.append(class_entry)
 	for entry: LoadoutEntry in player.loadout:
 		if entry:
-			var entry_min: int = maxi(entry.min_quantity, 1)
-			expected_total_min += entry_min
-			expected_total_max += maxi(entry.max_quantity, entry_min)
-	var gold_entry: LoadoutEntry = _entry_for_scene(player, "gold_piece")
-	var potion_entry: LoadoutEntry = _entry_for_scene(player, "glass_flask")
-	_expect(gold_entry != null and potion_entry != null
-			and potion_entry.item_data != null,
-			"Neela's loadout should author gold and potion entries.")
+			authored_entries.append(entry)
+	_expect(not authored_entries.is_empty(),
+			"Neela's loadout should author at least one entry.")
+	var expected_total_min: int = 0
+	var expected_total_max: int = 0
+	for entry: LoadoutEntry in authored_entries:
+		expected_total_min += _entry_quantity_min(entry)
+		expected_total_max += _entry_quantity_max(entry)
 
 	level.load_elements()
 	var authored_inventory: Array[Item] = player.inventory.duplicate()
 
-	_expect(player.inventory.size() >= expected_total_min
-			and player.inventory.size() <= expected_total_max,
-			"Neela should carry the authored loadout quantities.")
-
-	var gold_items: Array[Item] = _items_with_data_id(player, &"gold_piece")
-	_expect(gold_entry != null
-			and gold_items.size() >= gold_entry.min_quantity
-			and gold_items.size() <= gold_entry.max_quantity,
-			"Neela's gold count should match her authored entry.")
-	_expect(gold_entry != null and player.get_equipped_items_in_slot(
-			_purse).size() == gold_items.size()
-			and gold_items.all(func(gold_item: Item) -> bool:
-				return gold_item.is_equipped and gold_item.mystic_known),
-			"Neela's gold should be equipped in her purse and revealed.")
-
-	var mail_items: Array[Item] = _items_with_data_id(player, &"ring_mail")
-	_expect(mail_items.size() == 1 and mail_items[0].is_equipped
-			and player.get_equipped_items_in_slot(
-					_front_torso).has(mail_items[0]),
-			"Neela's ring mail should be equipped on the front torso.")
-
-	var ax_items: Array[Item] = _items_with_data_id(player, &"ax")
-	_expect(ax_items.size() == 1 and ax_items[0].is_equipped
-			and player.get_equipped_items_in_slot(
-					_main_hand).has(ax_items[0]),
-			"Neela's ax should be equipped in her main hand.")
-
-	var sword_items: Array[Item] = _items_with_data_id(
-			player, &"two_handed_sword")
-	_expect(sword_items.size() == 1 and not sword_items[0].is_equipped,
-			"Neela's two-handed sword should be carried, not equipped.")
-
-	var potions: Array[Item] = []
+	var total_quantity: int = 0
 	for item: Item in player.inventory:
-		if item is GlassFlask:
-			potions.append(item)
-	var potions_ok: bool = potion_entry != null and (
-			potions.size() >= potion_entry.min_quantity
-			and potions.size() <= potion_entry.max_quantity)
-	for potion_item: Item in potions:
-		var flask: GlassFlask = potion_item as GlassFlask
-		potions_ok = potions_ok and (not flask.is_equipped
-				and flask.data == potion_entry.item_data
-				and flask.liquid_amount == 100
-				and flask.mystic_modifier == potion_entry.mystic_modifier)
-	_expect(potions_ok,
-			"Neela's potions should be carried, full, and carry the "
-			+ "authored liquid and modifier.")
+		if item:
+			total_quantity += item.quantity
+	_expect(total_quantity >= expected_total_min
+			and total_quantity <= expected_total_max,
+			"Neela should carry the authored loadout quantities.")
+	for entry: LoadoutEntry in authored_entries:
+		_expect_kit_entry(player, entry)
 
 	level.free()
 	await get_tree().process_frame
@@ -565,12 +533,97 @@ func _items_with_data_id(entity: Entity, data_id: StringName) -> Array[Item]:
 	return result
 
 
-func _entry_for_scene(entity: Entity, path_fragment: String) -> LoadoutEntry:
-	for entry: LoadoutEntry in entity.loadout:
-		if (entry and entry.scene
-				and entry.scene.resource_path.contains(path_fragment)):
-			return entry
-	return null
+func _entry_quantity_min(entry: LoadoutEntry) -> int:
+	if entry.alternatives.is_empty():
+		return maxi(entry.min_quantity, 1)
+	var result: int = 0
+	for alternative: LoadoutEntry in entry.alternatives:
+		if alternative:
+			var alternative_min: int = _entry_quantity_min(alternative)
+			result = (alternative_min if result == 0
+					else mini(result, alternative_min))
+	return maxi(result, 1)
+
+
+func _entry_quantity_max(entry: LoadoutEntry) -> int:
+	if entry.alternatives.is_empty():
+		return maxi(entry.max_quantity, maxi(entry.min_quantity, 1))
+	var result: int = 0
+	for alternative: LoadoutEntry in entry.alternatives:
+		if alternative:
+			result = maxi(result, _entry_quantity_max(alternative))
+	return maxi(result, 1)
+
+
+func _kit_leaf_entries(entry: LoadoutEntry,
+		result: Array[LoadoutEntry]) -> void:
+	if entry.alternatives.is_empty():
+		result.append(entry)
+		return
+	for alternative: LoadoutEntry in entry.alternatives:
+		if alternative:
+			_kit_leaf_entries(alternative, result)
+
+
+func _matching_kit_items(entity: Entity,
+		entry: LoadoutEntry) -> Array[Item]:
+	var result: Array[Item] = []
+	if not entry.scene:
+		return result
+	for item: Item in entity.inventory:
+		if (item and item.scene_file_path == entry.scene.resource_path
+				and (entry.item_data == null or item.data == entry.item_data)):
+			result.append(item)
+	return result
+
+
+## One authored kit entry should materialize exactly one of its concrete
+## leaves (itself, or the picked choice alternative), carrying the
+## authored quantity, equipment and overrides.
+func _expect_kit_entry(entity: Entity, entry: LoadoutEntry) -> void:
+	var leaves: Array[LoadoutEntry] = []
+	_kit_leaf_entries(entry, leaves)
+	var matched_leaves: Array[LoadoutEntry] = []
+	for leaf: LoadoutEntry in leaves:
+		if not _matching_kit_items(entity, leaf).is_empty():
+			matched_leaves.append(leaf)
+	_expect(matched_leaves.size() == 1,
+			("Exactly one concrete entry of %s's loadout should "
+			+ "materialize.") % entity.display_name)
+	if matched_leaves.size() != 1:
+		return
+	var concrete_entry: LoadoutEntry = matched_leaves[0]
+	var items: Array[Item] = _matching_kit_items(entity, concrete_entry)
+	var total_quantity: int = 0
+	for item: Item in items:
+		total_quantity += item.quantity
+	_expect(total_quantity >= maxi(concrete_entry.min_quantity, 1)
+			and total_quantity <= maxi(concrete_entry.max_quantity,
+					maxi(concrete_entry.min_quantity, 1)),
+			"%s should grant its authored quantity."
+			% concrete_entry.scene.resource_path)
+	for item: Item in items:
+		var flask_ok: bool = true
+		if item is GlassFlask and concrete_entry.item_data:
+			var flask: GlassFlask = item as GlassFlask
+			flask_ok = (flask.data == concrete_entry.item_data
+					and flask.liquid_amount == 100)
+		_expect(item.is_equipped == concrete_entry.equipped
+				and item.mystic_modifier == concrete_entry.mystic_modifier
+				and item.enchantment_level
+					== concrete_entry.enchantment_level
+				and flask_ok,
+				"%s should carry its authored overrides."
+				% concrete_entry.scene.resource_path)
+		if concrete_entry.equipped and not concrete_entry.slots.is_empty():
+			_expect(entity.get_equipped_items_in_slot(
+					concrete_entry.slots[0]).has(item),
+					"%s should be equipped in its authored slot."
+					% concrete_entry.scene.resource_path)
+		if concrete_entry.equipped or concrete_entry.identified:
+			_expect(item.mystic_known,
+					"%s should start revealed."
+					% concrete_entry.scene.resource_path)
 
 
 func _expect(condition: bool, failure: String) -> void:

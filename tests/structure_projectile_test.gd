@@ -307,6 +307,14 @@ func _test_structure_projectiles() -> void:
 			_magic_actor, _flight_actor]:
 		_board.place(actor, _actor_start(actor))
 
+	# Proficient with the bow (set after the actors entered the tree, since
+	# _init_values clears skills on ready): unskilled would subtract 1
+	# from the authored arrow's 1d6 damage, so a natural 1 dealt no
+	# structure damage at all and the arrival assertions below failed
+	# about one run in three.
+	if arrow_data.category:
+		_flight_actor.skills[arrow_data.category] = 0
+
 	_test_ranged_source()
 	_test_natural_source()
 	_test_throw_source()

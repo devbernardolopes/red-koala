@@ -293,7 +293,7 @@ func _test_journal_magic_lines(healing: SpellData) -> void:
 	Journal.clear()
 	Journal.magic_no_effect(actor, source, actor)
 	_expect(Journal.entries
-			== ["Aria cast Healing, but it had no effect on Aria."],
+			== ["Aria cast Healing, but it had no effect on themselves."],
 			"A spell with no effect should journal casting it.")
 	Journal.clear()
 	Journal.spell_no_mana(actor, healing)

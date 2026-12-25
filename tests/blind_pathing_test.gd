@@ -429,6 +429,9 @@ func _make_scenario(arena: Rect2i, start: Vector2i, blind_from_start: bool,
 
 	var actor: Entity = Entity.new()
 	actor.walkable = false
+	# The synthetic arena is authored around a radius-4 sight; the Entity
+	# default FOV is now 8, so pin it here rather than chase the default.
+	actor.fov = 4
 	actor.is_playable = true
 	actor.team = Helper.EntityTeam.FRIEND
 	level.add_child(actor)

@@ -718,6 +718,9 @@ func _make_entity(entity_data: EntityData, entity_name: String,
 		playable: bool) -> Entity:
 	var entity: Entity = Entity.new()
 	entity.data = entity_data
+	# Fixture geometry assumes radius-4 sight (e.g. the remembered-wall
+	# retreat); the Entity default FOV is now 8, so pin it here.
+	entity.fov = 4
 	entity.display_name = entity_name
 	entity.is_playable = playable
 	entity.walkable = false
