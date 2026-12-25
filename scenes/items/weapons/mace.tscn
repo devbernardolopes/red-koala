@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://c48eoerfa5o1r"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_rfpey"]
+[ext_resource type="Resource" uid="uid://d4kbig37ex5w3" path="res://resources/items/weapons/mace.tres" id="2_uu7x3"]
+[ext_resource type="Texture2D" uid="uid://blr3wl7ielsv" path="res://assets/items/weapons/mace.png" id="3_uu7x3"]
+[ext_resource type="Texture2D" uid="uid://crutjqaay7awo" path="res://assets/items/weapons/mace-no-shadow.png" id="4_6qocn"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_dagger"]
+size = Vector2(64, 64)
+
+[node name="Mace" type="Area2D" unique_id=1953011227]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_rfpey")
+data = ExtResource("2_uu7x3")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=819423767]
+shape = SubResource("RectangleShape2D_dagger")
+
+[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1401478495]
+texture = ExtResource("3_uu7x3")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="EquippedVisual" type="Node2D" parent="." unique_id=634853259]
+visible = false
+
+[node name="Polygon2D" type="Polygon2D" parent="EquippedVisual" unique_id=130454068]
+texture = ExtResource("4_6qocn")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-94.72, -79.36, -30.720003, -79.36, -30.720003, -15.360001, -94.72, -15.360001)
+uv = PackedVector2Array(11.738349, -36.384808, 41.504807, 20.271683, -15.15168, 50.038143, -44.918144, -6.618348)

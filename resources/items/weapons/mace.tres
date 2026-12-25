@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://d4kbig37ex5w3"]
+
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="1_m5vxf"]
+[ext_resource type="Resource" uid="uid://bedfqch1kwex1" path="res://resources/skills/mace.tres" id="2_qlmml"]
+[ext_resource type="Resource" uid="uid://3fe4y4lv7jpn" path="res://resources/damages/bludgeon.tres" id="3_bpnhi"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_5r1v5"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="5_2cxrx"]
+[ext_resource type="Resource" uid="uid://dl4qtakdlhj52" path="res://resources/materials/iron.tres" id="6_ijojw"]
+[ext_resource type="Script" uid="uid://b2lt5yl2f5k6" path="res://resources/weapon_data.gd" id="7_q4s21"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="8_6oo1a"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="9_a3cei"]
+
+[resource]
+script = ExtResource("7_q4s21")
+category = ExtResource("2_qlmml")
+damage_type = ExtResource("3_bpnhi")
+damage_sides = 6
+damage_bonus = 1
+weight = 1.5
+base_monetary_value = 5.0
+essence = 0.05
+material = ExtResource("6_ijojw")
+equipped_on = Array[ExtResource("4_5r1v5")]([ExtResource("5_2cxrx")])
+can_be_enchanted = true
+id = &"mace"
+name = "Mace"
+description = "A sophisticated bludgeon with a heavy iron head."
+metadata/_custom_type_script = "uid://b2lt5yl2f5k6"
