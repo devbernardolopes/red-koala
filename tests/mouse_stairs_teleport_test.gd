@@ -4,7 +4,7 @@ extends Node
 ## arrival, double-left-click walks then uses them (items first), a single
 ## right-click on the player's own tile opens the self panel, a right
 ## double-click on the own tile still enters ranged mode, a right-click
-## on another entity does nothing, and a queued take stack freed meanwhile
+## on another entity opens its Info-only panel, and a queued take stack freed meanwhile
 ## (merged away or taken by another turn) does not strand the path move.
 
 class MouseTestUniverse:
@@ -277,14 +277,22 @@ func _test_mouse_stairs_and_pads() -> void:
 			and actions.last_cost == TurnManager.ACTION_COST,
 			"The pad use should spend exactly one action.")
 
-	# Right-clicking another entity does nothing at all.
+	# Right-clicking another entity opens its Info-only Action panel:
+	# no approach, no attack prompt, no turn spent.
 	actions.begin_turn(actor)
 	universe._on_world_secondary_clicked(Vector2i(4, 0), other)
 	_expect(not universe._path_move_active
-			and not hud.has_confirmation()
+			and hud.has_confirmation()
+			and universe._confirmation_kind
+					== Universe.ConfirmationKind.ENTITY_ACTION
+			and hud.action_panel.title == other.get_display_name()
+			and _row_texts(hud) == ["Info", "Cancel"]
+			and _row_metas(hud) == [&"info", &"cancel"]
 			and not actions.has_acted()
 			and board.get_origin(actor) == Vector2i(7, 0),
-			"Right-clicking another entity should not move, prompt or spend.")
+			"Right-clicking another entity should open its Info panel "
+			+ "without moving or spending.")
+	universe._dismiss_confirmation()
 
 	_expect(Ranged.can_use(actor),
 			"Precondition: the bow and arrow should enable ranged use.")

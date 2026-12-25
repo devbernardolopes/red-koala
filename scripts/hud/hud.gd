@@ -701,6 +701,14 @@ func show_object_info(target_object: Base) -> void:
 	show_info_data(ObjectInfoBuilder.build(target_object))
 
 
+## Opens the modal for [param entity] with its essential current state
+## (see [EntityInfoBuilder]), with no visual preview.
+func show_entity_info(entity: Entity) -> void:
+	if not is_instance_valid(entity):
+		return
+	show_info_data(EntityInfoBuilder.build(entity))
+
+
 ## Opens the modal showing [param _sign]'s carved message (reading it is
 ## free, like Info; see [SignInfoBuilder]).
 func show_sign_info(_sign: Sign) -> void:

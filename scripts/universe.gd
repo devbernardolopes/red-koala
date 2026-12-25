@@ -81,6 +81,8 @@ enum ConfirmationKind {
 	TERRAIN_ACTION,
 	OBJECT_ACTION,
 	SPELL_ACTION,
+	ENTITY_ACTION,
+	TILE_PICKER,
 }
 
 enum PathMoveKind {
@@ -974,56 +976,286 @@ func _on_world_secondary_clicked(tile: Vector2i, target: Base) -> void:
 	# never let the terrain panel below take that click.
 	if board and board.get_origin(current_player_entity) == tile:
 		return
-	if target is Entity:
-		# Right-clicking another entity does nothing for now: no approach,
-		# no attack prompt. It will open an Action panel in a later phase.
+	var candidates: Array[Dictionary] = _tile_action_candidates(tile)
+	if candidates.size() > 1:
+		_open_tile_picker_panel(tile, candidates)
 		return
-	# A sign already in the player's lit field of view is read (or
-	# inspected) in place, without walking to it: only the distance-safe
-	# choices are offered here. Adjacent signs fall through to the normal
-	# approach flow below, which prompts with Break included.
-	if (target is Sign and board
-			and not board.is_footprints_adjacent(current_player_entity, target)):
-		var clicked_sign: Sign = target as Sign
-		if clicked_sign.is_visible_to(current_player_entity):
-			var sign_choices: Array[Dictionary] = []
-			if clicked_sign.can_read(current_player_entity):
-				sign_choices.append({"text": "Read", "meta": Sign.ACTION_READ})
-			sign_choices.append({"text": "Info", "meta": Sign.ACTION_INFO})
-			_cancel_held_move()
-			_confirmation_kind = ConfirmationKind.INTERACTION
-			_confirmation_payload = {
-				"entity": current_player_entity,
-				"target": target,
-			}
-			hud.show_choices(clicked_sign.get_display_name(), sign_choices)
+	if candidates.size() == 1:
+		_open_tile_candidate_action(tile, candidates[0])
+		return
+	# No candidate was rediscovered on the tile (a caller-supplied target
+	# from a direct call): dispatch the legacy target as before.
+	if is_instance_valid(target):
+		if target is Entity:
+			_open_tile_candidate_action(tile, {"kind": &"entity", "target": target})
 			return
-	if (is_instance_valid(target)
-			and not target.get_interaction_choices(
-					current_player_entity).is_empty()):
-		_start_path_move(tile, target)
-		return
-	# A breakable object without interaction choices (a chest, a crate)
-	# gets its own panel instead of the terrain one.
-	if is_instance_valid(target) and target.max_hp > 0:
-		_open_object_action_panel(tile, target)
-		return
+		if not target.get_interaction_choices(
+				current_player_entity).is_empty():
+			_open_tile_candidate_action(tile, {
+				"kind": &"interaction", "target": target})
+			return
+		if target.max_hp > 0:
+			_open_tile_candidate_action(tile, {"kind": &"object", "target": target})
+			return
 	_open_terrain_action_panel(tile)
 
 
-func _visible_entity_at(tile: Vector2i) -> Entity:
+## Every element on [param tile] a right-click can act on, in picker
+## order: other visible entities, interaction targets (doors, signs),
+## breakable objects, grouped stacks of visible ground items, and the
+## structure terrain. Visibility follows the same predicates the
+## single-target panels used: perception for entities, fog plus
+## visible/not concealed for elements and items, lit structure terrain.
+func _tile_action_candidates(tile: Vector2i) -> Array[Dictionary]:
+	var candidates: Array[Dictionary] = []
 	if (not board or not is_instance_valid(current_player_entity)
 			or (fog_of_war and not fog_of_war.is_tile_visible(tile))):
-		return null
+		return candidates
+	for entity: Entity in _visible_entities_at(tile):
+		candidates.append({"kind": &"entity", "target": entity})
+	for element: Base in board.get_elements_at(tile):
+		if (not is_instance_valid(element)
+				or element == current_player_entity
+				or element is Entity or element is Item
+				or not element.visible or element.concealed):
+			continue
+		if element is Door and (element as Door).is_concealed_by_wall():
+			continue
+		if not element.get_interaction_choices(
+				current_player_entity).is_empty():
+			candidates.append({"kind": &"interaction", "target": element})
+			continue
+		if element.max_hp > 0 and (element.pushable or not element.walkable):
+			candidates.append({"kind": &"object", "target": element})
+	var visible_items: Array[Item] = _visible_items_at(tile)
+	visible_items.sort_custom(HudItemRows.sort_items_by_name)
+	for group: Dictionary in HudItemRows.group_items(
+			visible_items, [], false):
+		candidates.append({
+			"kind": &"item",
+			"items": group.get("items", []),
+			"representative": group.get("item"),
+		})
+	if _visible_structure_terrain_at(tile):
+		candidates.append({"kind": &"terrain"})
+	return candidates
+
+
+## Opens the Action panel for the one right-click candidate [param
+## candidate] on [param tile], revalidating it (still valid, still on
+## the tile, still visible) before dispatching to the panel or approach
+## that candidate has always had. Used both for a lone candidate and
+## when a picker entry is chosen; costs nothing itself.
+func _open_tile_candidate_action(tile: Vector2i, candidate: Dictionary) -> void:
+	if (not is_instance_valid(current_player_entity) or not board):
+		return
+	match StringName(candidate.get("kind", &"")):
+		&"entity":
+			var entity_target: Base = candidate.get("target") as Base
+			if (entity_target is Entity
+					and _visible_entities_at(tile).has(entity_target as Entity)):
+				_open_entity_action_panel(entity_target as Entity)
+		&"item":
+			var candidate_items: Array[Item] = []
+			for item_value: Variant in candidate.get("items", []):
+				if (item_value is Item and is_instance_valid(item_value)
+						and board.get_elements_at(tile).has(item_value as Item)):
+					candidate_items.append(item_value as Item)
+			if not candidate_items.is_empty():
+				_open_ground_item_action_panel(tile, candidate_items)
+		&"interaction":
+			var interaction_target: Base = candidate.get("target") as Base
+			if (not is_instance_valid(interaction_target)
+					or not board.get_elements_at(tile).has(interaction_target)
+					or interaction_target.get_interaction_choices(
+							current_player_entity).is_empty()):
+				return
+			# A sign already in the player's lit field of view is read (or
+			# inspected) in place, without walking to it: only the
+			# distance-safe choices are offered here. Adjacent signs fall
+			# through to the normal approach flow, which prompts on
+			# arrival with Break included.
+			if (interaction_target is Sign
+					and not board.is_footprints_adjacent(
+							current_player_entity, interaction_target)):
+				var clicked_sign: Sign = interaction_target as Sign
+				if clicked_sign.is_visible_to(current_player_entity):
+					var sign_choices: Array[Dictionary] = []
+					if clicked_sign.can_read(current_player_entity):
+						sign_choices.append({
+							"text": "Read", "meta": Sign.ACTION_READ})
+					sign_choices.append({
+						"text": "Info", "meta": Sign.ACTION_INFO})
+					_cancel_held_move()
+					_confirmation_kind = ConfirmationKind.INTERACTION
+					_confirmation_payload = {
+						"entity": current_player_entity,
+						"target": interaction_target,
+					}
+					hud.show_choices(
+							clicked_sign.get_display_name(), sign_choices)
+				return
+			_start_path_move(tile, interaction_target)
+		&"object":
+			var object_target: Base = candidate.get("target") as Base
+			if (is_instance_valid(object_target)
+					and board.get_elements_at(tile).has(object_target)
+					and object_target.max_hp > 0):
+				_open_object_action_panel(tile, object_target)
+		&"terrain":
+			_open_terrain_action_panel(tile)
+
+
+## Opens the picker Action panel listing every candidate on [param
+## tile]: choosing one opens that element's own panel (see
+## [_open_tile_candidate_action]), resolved under
+## [constant ConfirmationKind.TILE_PICKER] with row metas
+## "tile_pick_<index>" into the payload's candidate list. Opening
+## cancels any held or click-to-move movement and costs nothing.
+func _open_tile_picker_panel(tile: Vector2i,
+		candidates: Array[Dictionary]) -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not board or candidates.is_empty()):
+		return
+	_cancel_held_move()
+	var rows: Array[Dictionary] = []
+	for candidate_index: int in candidates.size():
+		var candidate: Dictionary = candidates[candidate_index]
+		var meta: StringName = StringName("tile_pick_%d" % candidate_index)
+		match StringName(candidate.get("kind", &"")):
+			&"entity":
+				var picked_entity: Base = candidate.get("target") as Base
+				rows.append({
+					"text": (
+						picked_entity.get_display_name()
+						if is_instance_valid(picked_entity) else "?"),
+					"subtitle": "Entity",
+					"meta": meta,
+				})
+			&"item":
+				var picked_items: Array[Item] = candidate.get("items", [])
+				var picked_representative: Item = (
+						candidate.get("representative") as Item)
+				if (not is_instance_valid(picked_representative)
+						and not picked_items.is_empty()):
+					picked_representative = picked_items[0]
+				if is_instance_valid(picked_representative):
+					var item_row: Dictionary = HudItemRows.make_group_row({
+						"item": picked_representative,
+						"items": picked_items,
+						"weight": 0.0,
+					}, current_player_entity)
+					item_row["meta"] = meta
+					rows.append(item_row)
+			&"interaction", &"object":
+				var picked_target: Base = candidate.get("target") as Base
+				rows.append({
+					"text": (
+						picked_target.get_display_name()
+						if is_instance_valid(picked_target) else "?"),
+					"subtitle": "Object",
+					"meta": meta,
+				})
+			&"terrain":
+				var terrain: TerrainData = _visible_structure_terrain_at(tile)
+				rows.append({
+					"text": terrain.name if terrain else "Terrain",
+					"subtitle": "Terrain",
+					"meta": meta,
+				})
+	if rows.is_empty():
+		return
+	var structure: TerrainData = _visible_structure_terrain_at(tile)
+	_confirmation_kind = ConfirmationKind.TILE_PICKER
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"cell": tile,
+		"candidates": candidates,
+	}
+	hud.show_choices(structure.name if structure else "Tile", rows)
+
+
+## Opens the Action panel for the other [param target] entity: Info
+## always, free like every Info (see [method _resolve_confirmation]).
+## Resolved under [constant ConfirmationKind.ENTITY_ACTION]. Opening
+## costs nothing.
+func _open_entity_action_panel(target: Entity) -> void:
+	if (not is_instance_valid(current_player_entity) or not turn_manager
+			or not turn_manager.actions or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity
+			or not is_instance_valid(target) or target == current_player_entity):
+		return
+	_cancel_held_move()
+	_confirmation_kind = ConfirmationKind.ENTITY_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"target": target,
+	}
+	hud.show_choices(target.get_display_name(), [
+		{"text": "Info", "meta": &"info"},
+	])
+
+
+## Opens the Action panel for ground [param items] picked by a tile
+## right-click. Items lying on the player's own tile get the full
+## Ground-Panel choices; anywhere else (the usual case, since the own
+## tile opens the self panel) only the distance-safe Info is offered —
+## Take/Drink/Read/Throw require the item on the actor's tile and
+## would silently refuse from afar (see [EntityActions.take_stack]).
+## Resolved under [constant ConfirmationKind.ITEM_ACTION] either way.
+func _open_ground_item_action_panel(tile: Vector2i, items: Array[Item]) -> void:
+	if (not is_instance_valid(current_player_entity) or not board
+			or items.is_empty()):
+		return
+	var valid_items: Array[Item] = []
+	for item: Item in items:
+		if is_instance_valid(item):
+			valid_items.append(item)
+	if valid_items.is_empty():
+		return
+	if board.get_origin(current_player_entity) == tile:
+		_on_item_menu_requested(valid_items, &"ground")
+		return
+	if (not turn_manager or not turn_manager.is_player_turn()
+			or turn_manager.get_current_actor() != current_player_entity):
+		return
+	_cancel_held_move()
+	_confirmation_kind = ConfirmationKind.ITEM_ACTION
+	_confirmation_payload = {
+		"entity": current_player_entity,
+		"items": valid_items,
+		"source": &"ground",
+	}
+	hud.show_choices(valid_items[0].get_panel_name(), [
+		{"text": "Info", "meta": &"info"},
+	])
+
+
+func _visible_entities_at(tile: Vector2i) -> Array[Entity]:
+	var entities: Array[Entity] = []
+	if (not board or not is_instance_valid(current_player_entity)
+			or (fog_of_war and not fog_of_war.is_tile_visible(tile))):
+		return entities
 	for element: Base in board.get_elements_at(tile):
 		if (not element is Entity or element == current_player_entity
 				or not is_instance_valid(element)):
 			continue
 		var entity: Entity = element as Entity
+		# Concealment hides non-party entities from the player even on
+		# lit tiles (the same rule FogOfWar presents with).
+		if entity.concealed and not party.has(entity):
+			continue
 		if (turn_manager and turn_manager.perception
 				and turn_manager.perception.can_see(current_player_entity, entity)):
-			return entity
-	return null
+			entities.append(entity)
+	return entities
+
+
+func _visible_entity_at(tile: Vector2i) -> Entity:
+	var entities: Array[Entity] = _visible_entities_at(tile)
+	return entities.front() if not entities.is_empty() else null
 
 
 ## The structure terrain on [param tile] (a wall, a tree, ...) when the
@@ -2134,6 +2366,28 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				or not turn_manager.is_player_turn()
 				or turn_manager.get_current_actor() != object_actor)):
 			return
+	if kind == ConfirmationKind.ENTITY_ACTION:
+		var entity_actor: Entity = payload.get("entity") as Entity
+		var choosing_entity_info: bool = (
+				choice is StringName and StringName(choice) == &"info")
+		if (not choosing_entity_info
+				and (not is_instance_valid(entity_actor) or not turn_manager
+				or not turn_manager.actions
+				or not turn_manager.is_player_turn()
+				or turn_manager.get_current_actor() != entity_actor)):
+			return
+	# Choosing a tile-picker entry costs nothing itself (the panel it
+	# opens revalidates turn and reach), so only a stale actor refuses;
+	# Cancel always dismisses.
+	if kind == ConfirmationKind.TILE_PICKER:
+		var picker_actor: Entity = payload.get("entity") as Entity
+		var choosing_cancel: bool = (
+				choice is StringName and StringName(choice) == &"cancel")
+		if (not choosing_cancel
+				and (not is_instance_valid(picker_actor) or not turn_manager
+						or not turn_manager.is_player_turn()
+						or turn_manager.get_current_actor() != picker_actor)):
+			return
 	if (kind == ConfirmationKind.ITEM_ACTION
 			and choice is StringName and StringName(choice) == &"info"):
 		var info_items: Array[Item] = payload.get("items", [])
@@ -2175,6 +2429,15 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 		if is_instance_valid(object_info_target):
 			_open_object_info(object_info_target)
 		return
+	# Entity Info is free the same way: dismiss the menu and open the
+	# modal for the entity still standing there.
+	if (kind == ConfirmationKind.ENTITY_ACTION
+			and choice is StringName and StringName(choice) == &"info"):
+		var entity_info_target: Base = payload.get("target") as Base
+		_dismiss_confirmation()
+		if entity_info_target is Entity and is_instance_valid(entity_info_target):
+			_open_entity_info(entity_info_target as Entity)
+		return
 	# Reading a sign is free like Info (no turn, no XP): dismiss the menu
 	# and open its message modal, revalidating at resolution that the
 	# sign still stands, the reader can still read it, and it is still
@@ -2191,6 +2454,20 @@ func _resolve_confirmation(choice: Variant = null) -> void:
 				_open_sign_info(read_sign)
 		return
 	_dismiss_confirmation()
+	if kind == ConfirmationKind.TILE_PICKER:
+		if not choice is StringName:
+			return
+		var pick_text: String = String(choice)
+		if pick_text == &"cancel" or not pick_text.begins_with("tile_pick_"):
+			return
+		var pick_candidates: Array = payload.get("candidates", [])
+		var pick_index: int = pick_text.trim_prefix("tile_pick_").to_int()
+		if pick_index < 0 or pick_index >= pick_candidates.size():
+			return
+		var pick_candidate: Dictionary = pick_candidates[pick_index]
+		var pick_cell: Vector2i = payload.get("cell", Vector2i.ZERO)
+		_open_tile_candidate_action(pick_cell, pick_candidate)
+		return
 	if kind == ConfirmationKind.SPELL_ACTION:
 		if not choice is StringName:
 			return
@@ -3018,6 +3295,20 @@ func _open_terrain_info(cell: Vector2i) -> void:
 		hud.show_terrain_info(
 				terrain, board.get_terrain_damage(cell), tile_set,
 				shown_source_id, shown_coords)
+
+
+## Opens the info modal for [param target_entity] with its essential
+## current state. Cancels any held move or click-to-move and leaves aim
+## mode, and spends no turn.
+func _open_entity_info(target_entity: Entity) -> void:
+	if not is_instance_valid(target_entity):
+		return
+	_cancel_held_move()
+	aim_controller.cancel()
+	if follow_camera:
+		follow_camera.cancel_pan()
+	if hud:
+		hud.show_entity_info(target_entity)
 
 
 ## Opens the info modal for the breakable object [param target_object].
