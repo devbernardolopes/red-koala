@@ -196,9 +196,7 @@ func get_origin(element: Base) -> Vector2i:
 
 func get_elements_at(tile: Vector2i) -> Array[Base]:
 	var result: Array[Base] = []
-	if not _cells.has(tile):
-		return result
-	result.assign(_cells[tile])
+	result.assign(_prune_cell(tile))
 	return result
 
 
@@ -512,15 +510,76 @@ func damage_terrain_typed(cell: Vector2i, amount: int,
 
 
 ## Non-copying cell lookup for internal hot paths. Callers must not mutate the
-## returned array.
+## returned array. Freed elements are pruned first (see [_prune_cell]), so
+## typed iteration over the result can never meet an invalid instance.
 func _get_cell(tile: Vector2i) -> Array:
-	if _cells.has(tile):
-		return _cells[tile]
-	return _empty_cell
+	return _prune_cell(tile)
+
+
+## The live elements of [param tile], dropping any freed instances a missed
+## [method unregister] left behind. Pruning rebuilds the cell (and the
+## origins/entities registries) instead of erasing by freed reference, and
+## warns with the tile so the leaking free path can be found in playtests.
+## Clean cells return their stored array unchanged, keeping hot paths cheap.
+func _prune_cell(tile: Vector2i) -> Array:
+	if not _cells.has(tile):
+		return _empty_cell
+	var elements: Array = _cells[tile]
+	var found_invalid: bool = false
+	for element: Variant in elements:
+		if not is_instance_valid(element):
+			found_invalid = true
+			break
+	if not found_invalid:
+		return elements
+	push_warning((
+			"Board: pruned freed element(s) from cell %s; a free path "
+			+ "skipped unregister().") % tile)
+	var live: Array[Base] = []
+	for element: Variant in elements:
+		if is_instance_valid(element):
+			live.append(element as Base)
+	if live.is_empty():
+		_cells.erase(tile)
+	else:
+		_cells[tile] = live
+	_prune_origins_and_entities()
+	if live.is_empty():
+		return _empty_cell
+	return live
+
+
+## Drops freed instances from the origins and entities registries, returning
+## how many entries were removed. Rebuilds both collections rather than
+## erasing by an invalid reference.
+func _prune_origins_and_entities() -> int:
+	var pruned: int = 0
+	var live_origins: Dictionary[Base, Vector2i] = {}
+	for key: Variant in _origins.keys():
+		if is_instance_valid(key):
+			var typed_key: Base = key as Base
+			live_origins[typed_key] = _origins[typed_key]
+		else:
+			pruned += 1
+	if pruned > 0:
+		_origins = live_origins
+	var live_entities: Array[Entity] = []
+	for entity_value: Variant in _entities:
+		if is_instance_valid(entity_value):
+			live_entities.append(entity_value as Entity)
+		else:
+			pruned += 1
+	if live_entities.size() != _entities.size():
+		_entities = live_entities
+	return pruned
 
 
 ## Every entity currently registered with the board.
 func get_entities() -> Array[Entity]:
+	if _prune_origins_and_entities() > 0:
+		push_warning(
+				"Board: pruned freed element(s) from the entities registry; "
+				+ "a free path skipped unregister().")
 	var result: Array[Entity] = []
 	result.assign(_entities)
 	return result
@@ -1034,8 +1093,13 @@ func blocks_sight(tile: Vector2i) -> bool:
 	var terrain: TerrainData = get_terrain(tile)
 	if terrain and terrain.blocks_sight:
 		return true
-	for element: Base in _get_cell(tile):
-		if element.blocks_sight:
+	# Untyped iteration + validity guard as a second line of defence behind
+	# _prune_cell: assigning a freed instance to a typed loop variable is
+	# itself an error, so the check must happen on the Variant first.
+	for element: Variant in _get_cell(tile):
+		if not is_instance_valid(element):
+			continue
+		if (element as Base).blocks_sight:
 			return true
 	return false
 
@@ -1094,6 +1158,10 @@ func area_cells(centre: Vector2i, radius: int,
 
 ## Every element currently registered with the board.
 func get_all_elements() -> Array[Base]:
+	if _prune_origins_and_entities() > 0:
+		push_warning(
+				"Board: pruned freed element(s) from the origins registry; "
+				+ "a free path skipped unregister().")
 	var result: Array[Base] = []
 	result.assign(_origins.keys())
 	return result
