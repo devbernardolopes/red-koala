@@ -65,6 +65,9 @@ func _run() -> void:
 		await _test_friendly_target_no_effect()
 		await _test_reapplication_resets_duration()
 		await _test_steal_and_expiry_restores()
+		await _test_heart_icon_tints()
+		await _test_break_on_own_team_attack()
+		await _test_no_break_on_hostile_attack()
 
 	for failure: String in failures:
 		push_error(failure)
@@ -263,6 +266,104 @@ func _test_steal_and_expiry_restores() -> void:
 	_teardown_world()
 
 
+func _test_heart_icon_tints() -> void:
+	_setup_world()
+	var friend_caster: Entity = _make_caster("Aria", Vector2i(0, 80),
+			Helper.EntityTeam.FRIEND)
+	friend_caster.is_playable = true
+	_force_save_fail(friend_caster)
+	var foe_caster: Entity = _make_caster("Shaman", Vector2i(2, 80),
+			Helper.EntityTeam.FOE)
+	_force_save_fail(foe_caster)
+	var target: Entity = _make_entity("Goblin", _mindful_data, Vector2i(1, 80))
+	target.team = Helper.EntityTeam.NEUTRAL
+	_force_save_fail(target)
+	var icon: Sprite2D = _charm_icon(target)
+	_expect(icon != null and not icon.visible,
+			"The heart should start hidden.")
+	_expect(_cast(friend_caster, Vector2i.RIGHT),
+			"The playable Charm should land.")
+	_expect(icon.visible
+			and icon.modulate == Entity.CHARM_HEART_COLOR_PLAYABLE,
+			"A playable caster's charm should show the pink heart.")
+	_expect(_cast(foe_caster, Vector2i.LEFT),
+			"The CPU recast should succeed.")
+	_expect(icon.visible
+			and icon.modulate == Entity.CHARM_HEART_COLOR_CPU,
+			"A CPU caster's charm should show the violet heart.")
+	var tier_transient: TransientEffectData = (
+			Spells.get_effect(_charm_spell, foe_caster).transients[0])
+	for _tick: int in range(tier_transient.max_turns + 1):
+		target.tick_transient_effects()
+	_expect(not icon.visible, "The heart should hide when charm expires.")
+	_teardown_world()
+
+
+func _test_break_on_own_team_attack() -> void:
+	_setup_world()
+	var caster: Entity = _make_caster("Aria", Vector2i(0, 90),
+			Helper.EntityTeam.FRIEND)
+	_force_save_fail(caster)
+	var target: Entity = _make_entity("Goblin", _mindful_data, Vector2i(1, 90))
+	target.max_hit_points = 200
+	target.hit_points = 200
+	target.team = Helper.EntityTeam.NEUTRAL
+	_force_save_fail(target)
+	var attacker: Entity = _make_entity("Knight", _mindful_data,
+			Vector2i(1, 91))
+	attacker.team = Helper.EntityTeam.FRIEND
+	attacker.abilities[&"STR"] = 30
+	_expect(_cast(caster, Vector2i.RIGHT), "The Charm should land.")
+	_expect(target.get_effective_team() == Helper.EntityTeam.FRIEND,
+			"The target should count as FRIEND before the attack.")
+	var attempts: int = 0
+	while (target.has_property_id(&"charm") and attempts < 10):
+		_attack(attacker, target, attempts)
+		attempts += 1
+	_expect(target.hit_points < 200,
+			"The own-team attacker should have landed a hit.")
+	_expect(not target.has_property_id(&"charm"),
+			"An own-team hit should break the charm.")
+	_expect(target.get_effective_team() == Helper.EntityTeam.NEUTRAL,
+			"Breaking should restore the authored team as effective.")
+	var icon: Sprite2D = _charm_icon(target)
+	_expect(icon != null and not icon.visible,
+			"The heart should hide when the charm breaks.")
+	var journaled_break: bool = false
+	for line: String in Journal.entries:
+		if line.contains("no longer charmed"):
+			journaled_break = true
+	_expect(journaled_break,
+			"Breaking the charm should journal the break.")
+	_teardown_world()
+
+
+func _test_no_break_on_hostile_attack() -> void:
+	_setup_world()
+	var caster: Entity = _make_caster("Aria", Vector2i(0, 100),
+			Helper.EntityTeam.FRIEND)
+	_force_save_fail(caster)
+	var target: Entity = _make_entity("Goblin", _mindful_data, Vector2i(1, 100))
+	target.max_hit_points = 200
+	target.hit_points = 200
+	target.team = Helper.EntityTeam.NEUTRAL
+	_force_save_fail(target)
+	var attacker: Entity = _make_entity("Orc", _mindful_data, Vector2i(1, 101))
+	attacker.team = Helper.EntityTeam.FOE
+	attacker.abilities[&"STR"] = 30
+	_expect(_cast(caster, Vector2i.RIGHT), "The Charm should land.")
+	var attempts: int = 0
+	while (target.hit_points >= 200 and attempts < 10):
+		_attack(attacker, target, attempts)
+		attempts += 1
+	_expect(target.hit_points < 200,
+			"The hostile attacker should have landed a hit.")
+	_expect(target.has_property_id(&"charm")
+			and target.get_effective_team() == Helper.EntityTeam.FRIEND,
+			"A hostile hit should leave the charm in place.")
+	_teardown_world()
+
+
 ## Pins the save outcome: a CHA 30 caster's DC beats a WIS 3 target on
 ## every die face, so no RNG seeding is needed.
 func _force_save_fail(caster_or_target: Entity) -> void:
@@ -353,6 +454,19 @@ func _make_entity(entity_display_name: String, entity_data: EntityData,
 func _begin_action(actor: Entity) -> void:
 	_actions.begin_turn(actor)
 	_actions.board = _board
+
+
+func _attack(attacker: Entity, target: Entity, attempt: int = 0) -> void:
+	_observe_from(attacker)
+	_begin_action(attacker)
+	Journal.clear()
+	Dice.seed_rng(424242 + attempt)
+	_actions.attack(attacker, target)
+	_actions.flush_pending_impacts()
+
+
+func _charm_icon(target: Entity) -> Sprite2D:
+	return target.get_node_or_null("CharmIcon") as Sprite2D
 
 
 func _turns_remaining(target: Entity) -> int:

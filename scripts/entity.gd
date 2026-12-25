@@ -205,6 +205,13 @@ var trapped_skip_actions: int = 0
 var visible_notifier: VisibleOnScreenNotifier2D = null
 ## World-space hit point and mana bars, created at runtime for non-editor runs.
 var bars: EntityBars = null
+## Heart shown above a charmed entity (see [method get_effective_team]),
+## tinted by who cast the charm: pink for a playable caster, violet for a
+## CPU one. Created at runtime alongside the bars.
+const CHARM_HEART_TEXTURE: Texture2D = preload("res://assets/icons/hearts.svg")
+const CHARM_HEART_COLOR_PLAYABLE: Color = Color(1.0, 0.45, 0.65)
+const CHARM_HEART_COLOR_CPU: Color = Color(0.65, 0.4, 1.0)
+var _charm_icon: Sprite2D = null
 var is_playable: bool = false:
 	set(v):
 		is_playable = v
@@ -346,6 +353,41 @@ func _create_bars() -> void:
 	bars = EntityBars.new()
 	add_child(bars)
 	bars.setup(self)
+	_create_charm_icon()
+
+
+## Creates the heart marking an active team override (charm). Same
+## runtime-only lifetime as the bars; visibility and tint follow the
+## override entry (see [_update_charm_icon]).
+func _create_charm_icon() -> void:
+	if Engine.is_editor_hint() or _charm_icon:
+		return
+	_charm_icon = Sprite2D.new()
+	_charm_icon.name = "CharmIcon"
+	_charm_icon.texture = CHARM_HEART_TEXTURE
+	_charm_icon.scale = Vector2(0.0625, 0.0625)
+	_charm_icon.z_index = 11
+	_charm_icon.visible = false
+	add_child(_charm_icon)
+
+
+## Shows the charm heart while a team override is active, tinted by
+## whether the caster that set it was playable. Called from
+## [_update_properties], the funnel for every transient change.
+func _update_charm_icon() -> void:
+	if not _charm_icon:
+		return
+	var override_index: int = _team_override_index()
+	_charm_icon.visible = override_index >= 0
+	if override_index < 0:
+		return
+	var from_playable: bool = bool(active_transient_effects[override_index].get(
+			"team_override_source_playable", true))
+	_charm_icon.modulate = (CHARM_HEART_COLOR_PLAYABLE if from_playable
+			else CHARM_HEART_COLOR_CPU)
+	var _tile: int = maxi(tile_size, 1)
+	_charm_icon.position = Vector2(
+			0.0, -float(_tile * Helper.LENGTH) * 0.5 - 20.0)
 
 
 func _refresh_bars() -> void:
@@ -654,6 +696,12 @@ func take_damage(amount: int, source: Entity = null) -> int:
 	var dealt: int = previous - hit_points
 	if dealt > 0 and not _damage_labels_suppressed:
 		show_floating_label("-%d" % dealt, Color.RED)
+	# Being attacked by one's own effective team breaks a charm-like
+	# override: the authored team takes over again at once.
+	if (dealt > 0 and hit_points > 0 and is_instance_valid(source)
+			and source != self and _team_override_index() >= 0
+			and source.get_effective_team() == get_effective_team()):
+		_break_team_override()
 	damaged.emit(dealt, source)
 	stats_changed.emit()
 	if hit_points == 0:
@@ -1491,6 +1539,7 @@ func _update_properties() -> void:
 	if is_invisible != was_invisible:
 		clear_touch_sense()
 	_update_mystic_knowledge()
+	_update_charm_icon()
 	if previous_property_ids != current_property_ids:
 		effective_properties_changed.emit(
 				previous_property_ids, current_property_ids)
@@ -2158,6 +2207,7 @@ func apply_transient_effect(effect: TransientEffectData,
 					active_transient_effects[existing_override])
 			override_entry["turns_remaining"] = rolled_turns
 			override_entry["team_override_team"] = int(source.team)
+			override_entry["team_override_source_playable"] = source.is_playable
 			override_entry["fresh"] = true
 			active_transient_effects[existing_override] = override_entry
 			_show_property_block_labels(blocked_labels)
@@ -2183,6 +2233,7 @@ func apply_transient_effect(effect: TransientEffectData,
 		}
 		if wants_team_override:
 			new_entry["team_override_team"] = int(source.team)
+			new_entry["team_override_source_playable"] = source.is_playable
 		active_transient_effects.append(new_entry)
 	_show_property_block_labels(blocked_labels)
 	return true
@@ -2618,6 +2669,22 @@ func _team_override_index() -> int:
 		if active_transient_effects[index].has("team_override_team"):
 			return index
 	return -1
+
+
+## Drops the active team override (charm), restoring the authored team as
+## the effective one. Returns whether an override was removed. Used when
+## an entity counting as the target's own effective team attacks it.
+func _break_team_override() -> bool:
+	var override_index: int = _team_override_index()
+	if override_index < 0:
+		return false
+	active_transient_effects.remove_at(override_index)
+	_update_properties()
+	stats_changed.emit()
+	transient_effects_changed.emit()
+	var who: String = display_name if not display_name.is_empty() else name
+	Journal.add("%s is no longer charmed." % who)
+	return true
 
 
 func get_active_transient_effects() -> Array[Dictionary]:
