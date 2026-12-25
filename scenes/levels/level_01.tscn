@@ -93,7 +93,11 @@
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="87_42icc"]
 [ext_resource type="Resource" uid="uid://cn80lvj7b2y3t" path="res://resources/classes/test_class.tres" id="91_wvjwn"]
 [ext_resource type="PackedScene" uid="uid://d1bx5fmts3hfn" path="res://scenes/entities/fungi/yellow_mold.tscn" id="93_55aew"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="96_0nkmp"]
 [ext_resource type="PackedScene" uid="uid://cbq6xx0k7o2r7" path="res://scenes/entities/snakes/king_cobra.tscn" id="97_7yedq"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="97_fvud7"]
+[ext_resource type="Resource" uid="uid://bfmx0eoljwlo4" path="res://resources/bodyparts/flesh/left_foot.tres" id="98_gvuas"]
+[ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="99_k5lb8"]
 [ext_resource type="PackedScene" uid="uid://c012wqrgk6fcj" path="res://scenes/entities/arachnids/giant_spider.tscn" id="100_fipv3"]
 [ext_resource type="Resource" uid="uid://dhe1ewdox8ew" path="res://resources/classes/necromancer.tres" id="101_p2rwu"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
@@ -113,6 +117,14 @@ charisma = 11
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
+script = ExtResource("96_0nkmp")
+scene = ExtResource("42_mq8rv")
+identified = true
+equipped = true
+slots = Array[ExtResource("97_fvud7")]([ExtResource("98_gvuas"), ExtResource("99_k5lb8")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_larxi"]
 script = ExtResource("64_4kiut")
 strength = 1
 dexterity = 3
@@ -611,6 +623,7 @@ entity_class = ExtResource("91_wvjwn")
 display_name = "Neela"
 ability_adjust = SubResource("Resource_m2qgp")
 level = 8
+loadout = Array[ExtResource("96_0nkmp")]([SubResource("Resource_5l4ya")])
 auto_take = Array[ExtResource("86_vookq")]([ExtResource("87_42icc")])
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
@@ -719,4 +732,4 @@ position = Vector2(5088, 1952)
 entity_class = ExtResource("101_p2rwu")
 display_name = "Fiona"
 skin_color = Color(0.9899096, 0.9642398, 0.9454711, 1)
-ability_adjust = SubResource("Resource_5l4ya")
+ability_adjust = SubResource("Resource_larxi")
