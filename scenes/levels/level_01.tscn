@@ -100,6 +100,7 @@
 [ext_resource type="Resource" uid="uid://dxywivmkh8nx3" path="res://resources/bodyparts/flesh/right_foot.tres" id="99_k5lb8"]
 [ext_resource type="PackedScene" uid="uid://c012wqrgk6fcj" path="res://scenes/entities/arachnids/giant_spider.tscn" id="100_fipv3"]
 [ext_resource type="Resource" uid="uid://dhe1ewdox8ew" path="res://resources/classes/necromancer.tres" id="101_p2rwu"]
+[ext_resource type="PackedScene" uid="uid://p1yx26syfgu8" path="res://scenes/entities/humans/bandit.tscn" id="106_fvud7"]
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="fog_of_war"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="fog_tiles"]
 [ext_resource type="Script" uid="uid://df6wjh2i2aypo" path="res://scripts/level.gd" id="level_script"]
@@ -615,6 +616,7 @@ tile_set = ExtResource("fog_tiles")
 [node name="GiantLouse" parent="Entities" unique_id=1466572014 instance=ExtResource("81_7oxed")]
 position = Vector2(864, 736)
 skin_color = Color(0, 0, 0, 1)
+fov = 4
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=1843592582 instance=ExtResource("80_501ou")]
 position = Vector2(5152, 2080)
@@ -628,29 +630,36 @@ reflective = false
 
 [node name="KingCobra" parent="Entities" unique_id=1767659926 instance=ExtResource("97_7yedq")]
 position = Vector2(4000, 5280)
+fov = 4
 
 [node name="YellowMold" parent="Entities" unique_id=1207476563 instance=ExtResource("93_55aew")]
 position = Vector2(5024, 5280)
+fov = 4
 team = 3
 
 [node name="YellowMold2" parent="Entities" unique_id=1087089782 instance=ExtResource("93_55aew")]
 position = Vector2(4960, 5344)
+fov = 4
 team = 3
 
 [node name="YellowMold3" parent="Entities" unique_id=1283880320 instance=ExtResource("93_55aew")]
 position = Vector2(5024, 5408)
+fov = 4
 team = 3
 
 [node name="YellowMold4" parent="Entities" unique_id=1919261061 instance=ExtResource("93_55aew")]
 position = Vector2(4896, 5280)
+fov = 4
 team = 3
 
 [node name="YellowMold5" parent="Entities" unique_id=955917955 instance=ExtResource("93_55aew")]
 position = Vector2(4768, 4576)
+fov = 4
 team = 3
 
 [node name="KingCobra2" parent="Entities" unique_id=1201245654 instance=ExtResource("97_7yedq")]
 position = Vector2(3936, 5280)
+fov = 4
 
 [node name="GiantSpider" parent="Entities" unique_id=1319256559 instance=ExtResource("100_fipv3")]
 position = Vector2(5856, 1504)
@@ -711,3 +720,6 @@ skin_color = Color(0.9899096, 0.9642398, 0.9454711, 1)
 ability_adjust = SubResource("Resource_larxi")
 level = 12
 reflective = false
+
+[node name="Bandit" parent="Entities" unique_id=111866392 instance=ExtResource("106_fvud7")]
+position = Vector2(5152, 2272)

@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://p1yx26syfgu8"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_v0gh4"]
+[ext_resource type="Resource" uid="uid://d37mgwksvm4dd" path="res://resources/entities/humans/human.tres" id="2_eadpo"]
+[ext_resource type="Texture2D" uid="uid://bdg00u6f2tn10" path="res://assets/entities/humans/bandit.png" id="3_eadpo"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_l8cds"]
+[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="5_sjwjs"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m2qgp"]
+size = Vector2(64, 64)
+
+[node name="Bandit" type="Area2D" unique_id=1843592582]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_v0gh4")
+skin_color = Color(0.93484044, 0.7738101, 0.65196884, 1)
+team = 3
+data = ExtResource("2_eadpo")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=152575345]
+shape = SubResource("RectangleShape2D_m2qgp")
+
+[node name="PolygonBody" type="Node2D" parent="." unique_id=1649443961]
+
+[node name="Core" type="Polygon2D" parent="PolygonBody" unique_id=1878603099]
+texture = ExtResource("3_eadpo")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=1634746254]
+script = ExtResource("4_l8cds")
+behavior_tree = ExtResource("5_sjwjs")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

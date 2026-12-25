@@ -57,6 +57,10 @@ enum Kind { NONE, HEALING, TELEPORT, DAMAGE, TRANSIENT }
 ## (see [method validate]).
 @export var path_volatiles: Array[VolatileSpawn] = []
 @export var transients: Array[TransientEffectData] = []
+## Saving-throw ability the target rolls when a TRANSIENT effect lands,
+## before its transients apply. Empty (the default) means the effect
+## auto-hits, as before. Area DAMAGE uses [member save_ability] instead.
+@export var transient_save_ability: StringName = &""
 @export_category("Area")
 ## Only applies when [member target_kind] is AREA: blast radius in tiles
 ## around the centre and its shape (see [member Helper.AreaShape]).
@@ -118,6 +122,11 @@ func validate(fallback_damage_type: DamageData = null) -> PackedStringArray:
 					and transient_target != Helper.SpellTarget.DIRECTION):
 				errors.append(
 						"TRANSIENT effect must target SELF or DIRECTION.")
+			if (transient_save_ability != &""
+					and not AbilityScores.CODES.has(transient_save_ability)):
+				errors.append(
+						"TRANSIENT save ability '%s' is not an ability code."
+						% transient_save_ability)
 	if target_kind == Helper.SpellTarget.AREA:
 		if kind != Kind.DAMAGE:
 			errors.append("AREA effects must be DAMAGE effects.")
@@ -160,6 +169,8 @@ func _validate_property(property: Dictionary) -> void:
 				or get_target_kind() != Helper.SpellTarget.DIRECTION)
 	elif property_name == &"path_volatiles":
 		hide_in_editor = kind != Kind.DAMAGE
+	elif property_name == &"transient_save_ability":
+		hide_in_editor = kind != Kind.TRANSIENT
 	elif property_name == &"min_range" or property_name == &"max_range":
 		hide_in_editor = get_target_kind() == Helper.SpellTarget.SELF
 	elif (property_name == &"area_radius" or property_name == &"area_shape"

@@ -79,7 +79,7 @@ const LITERACY_SKILL: SkillData = preload("res://resources/skills/literacy.tres"
 #@export var mana_points: int = 1
 ## Field-of view which is a square with size in tiles starting at the entity's
 ## center.
-@export var fov: int = 4
+@export var fov: int = 8
 @export_category("In-Game")
 @export var inventory: Array[Item] = []
 ## Editor-authored starting items, instantiated once by
@@ -2093,10 +2093,17 @@ func drop(item: Item, _ignore_cursed: bool = false) -> bool:
 ## blindness rather than stacking it). When [param roll_probability] is
 ## set the effect only applies on a successful probability roll. Emits no
 ## signals and does not refresh properties; callers use
-## [method apply_transient_effects] for that.
+## [method apply_transient_effects] for that. A team-override effect
+## (see [member TransientEffectData.team_override_to_source]) instead
+## stores/replaces the single override entry: reapplication resets its
+## duration to the rolled turns and its stored team to [param source]'s
+## team (stealing from another team's override), playable entities are
+## immune, and an entity already counting as [param source]'s team with
+## no override active is unaffected (nothing is stored).
 func apply_transient_effect(effect: TransientEffectData,
 		roll_probability: bool = false,
-		consolidate_refresh: bool = false) -> bool:
+		consolidate_refresh: bool = false,
+		source: Entity = null) -> bool:
 	if not effect:
 		return false
 	if roll_probability and Dice.rng.randf() > effect.probability:
@@ -2105,6 +2112,15 @@ func apply_transient_effect(effect: TransientEffectData,
 	var max_turns: int = maxi(0, maxi(effect.min_turns, effect.max_turns))
 	if max_turns <= 0:
 		return false
+	var wants_team_override: bool = (effect.team_override_to_source
+			and is_instance_valid(source))
+	if wants_team_override:
+		if is_playable:
+			_show_property_block_labels(["IMMUNE"])
+			return false
+		if (_team_override_index() < 0
+				and get_effective_team() == source.team):
+			return false
 	var grants_property: bool = false
 	var blocked_labels: Array[String] = []
 	for property: PropertyData in effect.properties:
@@ -2135,6 +2151,17 @@ func apply_transient_effect(effect: TransientEffectData,
 		_show_property_block_labels(blocked_labels)
 		return false
 	var rolled_turns: int = Dice.rng.randi_range(min_turns, max_turns)
+	if wants_team_override:
+		var existing_override: int = _team_override_index()
+		if existing_override >= 0:
+			var override_entry: Dictionary = (
+					active_transient_effects[existing_override])
+			override_entry["turns_remaining"] = rolled_turns
+			override_entry["team_override_team"] = int(source.team)
+			override_entry["fresh"] = true
+			active_transient_effects[existing_override] = override_entry
+			_show_property_block_labels(blocked_labels)
+			return true
 	var consolidated: bool = false
 	for index: int in active_transient_effects.size():
 		var active_effect: Dictionary = active_transient_effects[index]
@@ -2149,11 +2176,14 @@ func apply_transient_effect(effect: TransientEffectData,
 			consolidated = true
 			break
 	if not consolidated:
-		active_transient_effects.append({
+		var new_entry: Dictionary = {
 			"effect": effect,
 			"turns_remaining": rolled_turns,
 			"fresh": true,
-		})
+		}
+		if wants_team_override:
+			new_entry["team_override_team"] = int(source.team)
+		active_transient_effects.append(new_entry)
 	_show_property_block_labels(blocked_labels)
 	return true
 
@@ -2187,17 +2217,22 @@ func _same_transient_signature(first: TransientEffectData,
 ## Applies every non-null effect in [param effects] without filtering by
 ## mystic modifier; the caller has already selected them. Refreshes
 ## properties and emits once when at least one effect was applied or
-## consolidated into an existing entry.
+## consolidated into an existing entry. [param source] is the entity the
+## effects originate from, for team-override effects (see
+## [method apply_transient_effect]); null applies them without an
+## override.
 func apply_transient_effects(effects: Array[TransientEffectData],
 		roll_probability: bool = false,
-		consolidate_refresh: bool = false) -> bool:
+		consolidate_refresh: bool = false,
+		source: Entity = null) -> bool:
 	if not effects:
 		return false
 	var any_applied: bool = false
 	for effect: TransientEffectData in effects:
 		if not effect:
 			continue
-		if apply_transient_effect(effect, roll_probability, consolidate_refresh):
+		if apply_transient_effect(effect, roll_probability,
+				consolidate_refresh, source):
 			any_applied = true
 	if any_applied:
 		_update_properties()
@@ -2561,6 +2596,28 @@ func _remove_transient_properties(
 			active_entry["effect"] = trimmed
 			active_transient_effects[index] = active_entry
 	return removed
+
+
+## The team this entity currently counts as for hostility: the source team
+## stored by an active team-override transient effect (see
+## [member TransientEffectData.team_override_to_source]), or the authored
+## [member team] when none is active. The authored [member team] itself
+## never changes, so party membership is unaffected by an override and
+## expiry simply drops it.
+func get_effective_team() -> Helper.EntityTeam:
+	var override_index: int = _team_override_index()
+	if override_index >= 0:
+		return int(active_transient_effects[override_index].get(
+				"team_override_team", int(team)))
+	return team
+
+
+## Index of the active transient entry carrying a team override, or -1.
+func _team_override_index() -> int:
+	for index: int in active_transient_effects.size():
+		if active_transient_effects[index].has("team_override_team"):
+			return index
+	return -1
 
 
 func get_active_transient_effects() -> Array[Dictionary]:

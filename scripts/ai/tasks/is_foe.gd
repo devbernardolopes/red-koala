@@ -10,6 +10,6 @@ func _generate_name() -> String:
 
 func _tick(_delta: float) -> Status:
 	var entity: Entity = _entity()
-	if entity and entity.team == Helper.EntityTeam.FOE:
+	if entity and entity.get_effective_team() == Helper.EntityTeam.FOE:
 		return SUCCESS
 	return FAILURE

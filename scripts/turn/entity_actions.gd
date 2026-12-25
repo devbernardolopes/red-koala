@@ -2170,7 +2170,7 @@ func strike_tile(entity: Entity, tile: Vector2i) -> bool:
 			if (entity.is_playable
 					and not Helper.are_hostile(entity, target)
 					and not target.is_playable and target.brain
-					and target.team != Helper.EntityTeam.FOE):
+					and target.get_effective_team() != Helper.EntityTeam.FOE):
 				attack_confirmation_requested.emit(entity, target)
 				return false
 		else:
@@ -3342,8 +3342,11 @@ func _resolve_magic_transient(entity: Entity, source: MagicSource,
 		_apply_magic_transient_impact(entity, source, hit_target)
 
 
-## The impact half of [method _resolve_magic_transient]: applies the
-## effect's transients to [param hit_target], journaling the result, or
+## The impact half of [method _resolve_magic_transient]: when the effect
+## authors a transient save, the target rolls it first (success shows
+## RESISTED and journals no effect, like a blocked grant); otherwise the
+## effect's transients apply to [param hit_target] with [param caster] as
+## their source, journaling the result, or
 ## [method Journal.magic_no_effect] when the property gate blocks every
 ## granted property (the gate's own IMMUNE/NO EFFECT labels still show).
 ## A caster or target freed or dead meanwhile cancels silently.
@@ -3353,7 +3356,22 @@ func _apply_magic_transient_impact(caster: Entity, source: MagicSource,
 		return
 	if not is_instance_valid(hit_target) or hit_target.is_dead:
 		return
-	if hit_target.apply_transient_effects(source.effect.transients, true):
+	var save_ability: StringName = source.effect.transient_save_ability
+	if save_ability != &"":
+		var save_dc: int = (
+				Combat.wand_save_dc(caster, source.effect)
+				if source.kind == MagicSource.Kind.WAND
+				else Combat.spell_save_dc(caster, (
+						source.spell.casting_ability
+						if source.spell else &"INT")))
+		var save_result: Dictionary = Combat.roll_saving_throw(
+				hit_target, save_ability, save_dc)
+		if bool(save_result.get("success", false)):
+			hit_target.show_floating_label("RESISTED")
+			Journal.magic_no_effect(caster, source, hit_target)
+			return
+	if hit_target.apply_transient_effects(
+			source.effect.transients, true, false, caster):
 		Journal.magic_affected(caster, source, hit_target)
 	else:
 		Journal.magic_no_effect(caster, source, hit_target)
@@ -4009,7 +4027,7 @@ func bump(entity: Entity, direction: Vector2i,
 			if Helper.are_hostile(entity, target):
 				return attack(entity, target)
 			if (entity.is_playable and not target.is_playable and target.brain
-					and target.team != Helper.EntityTeam.FOE
+					and target.get_effective_team() != Helper.EntityTeam.FOE
 					and allow_interaction_prompts):
 				attack_confirmation_requested.emit(entity, target)
 				return false

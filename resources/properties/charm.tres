@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="PropertyData" format=3]
+
+[ext_resource type="Script" path="res://resources/property_data.gd" id="1_charm"]
+[ext_resource type="Texture2D" path="res://assets/spells/charm.svg" id="2_charm"]
+
+[resource]
+script = ExtResource("1_charm")
+visual = ExtResource("2_charm")
+required_anatomy_flag = &"can_be_charmed"
+missing_anatomy_label = "MINDLESS"
+id = &"charm"
+name = "Charmed"
+description = "You regard your charmer as a friend and will not raise a hand against them or their allies."

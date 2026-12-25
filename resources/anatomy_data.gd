@@ -24,3 +24,4 @@ extends BaseData
 @export var can_drink: bool = false
 @export var can_eat: bool = false
 @export var can_be_confused: bool = false
+@export var can_be_charmed: bool = false

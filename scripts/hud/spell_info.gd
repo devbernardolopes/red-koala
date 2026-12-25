@@ -92,6 +92,13 @@ static func _effect_rows(spell: SpellData, effect: MagicEffectData,
 			save_text += " (DC %d)" % Combat.spell_save_dc(
 					viewer, spell.casting_ability)
 		rows.append(_row("Saving throw", save_text))
+	if (effect.get_kind() == MagicEffectData.Kind.TRANSIENT
+			and effect.transient_save_ability != &""):
+		var save_text: String = String(effect.transient_save_ability)
+		if is_instance_valid(viewer):
+			save_text += " (DC %d)" % Combat.spell_save_dc(
+					viewer, spell.casting_ability)
+		rows.append(_row("Saving throw", save_text))
 	if effect.duration > 0:
 		rows.append(_row("Duration", "%d turns" % effect.duration))
 	var applied_names: Array[String] = []

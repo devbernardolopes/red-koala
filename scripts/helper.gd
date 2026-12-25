@@ -213,13 +213,16 @@ static func level_for_xp(xp: int) -> int:
 	return best
 
 
-## Whether [param a] considers [param b] an enemy. Neutral entities never
+## Whether [param a] considers [param b] an enemy, by effective team
+## (see [method Entity.get_effective_team]). Neutral entities never
 ## initiate hostilities, but they can still be attacked by a foe.
 static func are_hostile(a: Entity, b: Entity) -> bool:
 	if not a or not b or a == b:
 		return false
-	return ((a.team == EntityTeam.FOE and b.team == EntityTeam.FRIEND) 
-			or (a.team == EntityTeam.FRIEND and b.team == EntityTeam.FOE))
+	var a_team: EntityTeam = a.get_effective_team()
+	var b_team: EntityTeam = b.get_effective_team()
+	return ((a_team == EntityTeam.FOE and b_team == EntityTeam.FRIEND)
+			or (a_team == EntityTeam.FRIEND and b_team == EntityTeam.FOE))
 
 
 static func facing_from_direction(direction: Vector2i) -> Facing:

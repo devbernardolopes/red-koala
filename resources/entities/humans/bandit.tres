@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://c63uji2a06tv5"]
+
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_41tom"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="1_237n2"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="2_8buxg"]
+[ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="2_8i1dq"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="3_31rgq"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="3_dmsmm"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="4_sidnb"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="5_41tom"]
+[ext_resource type="Resource" uid="uid://dot46qba5gf2j" path="res://resources/races/human.tres" id="6_i7qpu"]
+
+[sub_resource type="Resource" id="Resource_8i1dq"]
+script = ExtResource("1_41tom")
+strength = 11
+dexterity = 12
+constitution = 12
+intelligence = 10
+wisdom = 10
+charisma = 10
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Resource_dmsmm"]
+script = ExtResource("3_dmsmm")
+base = 11
+dice_count = 2
+dice_sides = 8
+fixed_bonus = 2
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[resource]
+script = ExtResource("5_41tom")
+race = ExtResource("6_i7qpu")
+diet = ExtResource("2_8i1dq")
+base_abilities = SubResource("Resource_8i1dq")
+hp_progression = SubResource("Resource_dmsmm")
+id = &"bandit"
+name = "Bandit"
+description = "Bandits are inexperienced ne'er-do-wells who typically follow the orders of higher-ranking bandits."
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

@@ -6,6 +6,7 @@
 script = ExtResource("1_oyjrc")
 draw_equipped_item_visual = false
 can_be_confused = true
+can_be_charmed = true
 id = &"mind"
 name = "Mind"
 metadata/_custom_type_script = "uid://dovglatpiuiwq"
