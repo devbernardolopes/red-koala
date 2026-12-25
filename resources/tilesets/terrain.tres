@@ -512,6 +512,7 @@ texture_region_size = Vector2i(64, 64)
 13:7/0 = 0
 14:7/0 = 0
 15:7/0 = 0
+15:7/0/custom_data_0 = "grass"
 16:7/0 = 0
 17:7/0 = 0
 18:7/0 = 0

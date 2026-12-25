@@ -122,7 +122,7 @@ func _reusable_cached_path(entity: Entity, board: Board, origin: Vector2i,
 ## Takes the first step of [param path] and keeps the remainder cached for
 ## the next tick. A failed move (a push that cannot land, an interaction
 ## prompt) clears the cache so the next tick replans from the new reality.
-func _step_along(entity: Entity, _board: Board, origin: Vector2i,
+func _step_along(entity: Entity, _board_old: Board, origin: Vector2i,
 		path: Array, _mode: Helper.MoveMode) -> Status:
 	var actions: EntityActions = _actions()
 	var next_tile: Vector2i = path[0]
