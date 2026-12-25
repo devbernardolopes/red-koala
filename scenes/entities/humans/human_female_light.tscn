@@ -13,8 +13,11 @@ monitoring = false
 monitorable = false
 script = ExtResource("1_xqwee")
 skin_color = Color(0.93484044, 0.7738101, 0.65196884, 1)
+fov = 8
 team = 2
 data = ExtResource("2_nheds")
+walkable = false
+reflective = null
 metadata/_custom_type_script = "uid://tdfdon0mic37"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=152575345]

@@ -25,12 +25,14 @@
 [ext_resource type="Resource" uid="uid://qg6b363e8uex" path="res://resources/skills/evocation.tres" id="18_ko367"]
 [ext_resource type="Resource" uid="uid://dmujb12w7gl5h" path="res://resources/spells/abjuration/levitation.tres" id="18_ttm3f"]
 [ext_resource type="Resource" uid="uid://cr7qu0rauogo2" path="res://resources/skills/clerical.tres" id="19_audsu"]
+[ext_resource type="Resource" uid="uid://jj8ckbkybmqh" path="res://resources/spells/enchantment/charm.tres" id="19_vqu7h"]
 [ext_resource type="Resource" uid="uid://b3steabdtc56e" path="res://resources/skills/necromancy.tres" id="20_ooqmr"]
 [ext_resource type="Resource" uid="uid://u6phsry7eviq" path="res://resources/skills/literacy.tres" id="25_4ohg4"]
 [ext_resource type="Resource" uid="uid://tjeknujwwm4" path="res://resources/skills/whip.tres" id="26_s1hl3"]
 [ext_resource type="Resource" uid="uid://bd0d1k2bfj2yh" path="res://resources/skills/polearm.tres" id="27_ko367"]
 [ext_resource type="Resource" uid="uid://c2j7nr33pq80n" path="res://resources/skills/spear.tres" id="28_audsu"]
 [ext_resource type="Resource" uid="uid://okmprhskj4fp" path="res://resources/skills/flail.tres" id="29_ooqmr"]
+[ext_resource type="Resource" uid="uid://cmxhissh3fty2" path="res://resources/skills/conjuration.tres" id="34_2fbdv"]
 [ext_resource type="Resource" uid="uid://1q2bf3f7jmwx" path="res://resources/abilities/dexterity.tres" id="save_dex"]
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
@@ -131,6 +133,12 @@ skill = ExtResource("29_ooqmr")
 starting_level = 200
 metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
 
+[sub_resource type="Resource" id="Resource_p02p1"]
+script = ExtResource("8_m7x4t")
+skill = ExtResource("34_2fbdv")
+starting_level = 200
+metadata/_custom_type_script = "uid://d3gnp4ng0hbna"
+
 [resource]
 script = ExtResource("7_rdhru")
 distribution = Array[ExtResource("1_u32md")]([ExtResource("2_xseih")])
@@ -138,8 +146,8 @@ save_proficiencies = Array[ExtResource("1_u32md")]([ExtResource("save_dex"), Ext
 hp_progression = SubResource("Resource_tvg26")
 mana_progression = SubResource("Resource_otwg8")
 feats = Array[ExtResource("3_f4cyb")]([SubResource("Resource_5l4ya"), SubResource("Resource_jubwx"), SubResource("Resource_s1hl3"), SubResource("Resource_ooqmr")])
-skills = Array[ExtResource("8_m7x4t")]([SubResource("Resource_ttm3f"), SubResource("Resource_vqu7h"), SubResource("Resource_2fbdv"), SubResource("Resource_m1cnu"), SubResource("Resource_i5y3o"), SubResource("Resource_f4un8"), SubResource("Resource_ko367"), SubResource("Resource_s53rm"), SubResource("Resource_sab7q"), SubResource("Resource_jsf4d")])
-known_spells = Array[ExtResource("5_fn4xk")]([ExtResource("6_idgtt"), ExtResource("7_4i3as"), ExtResource("8_y8siq"), ExtResource("9_vj60s"), ExtResource("10_5mtqt"), ExtResource("11_sbx4f"), ExtResource("12_4ohg4"), ExtResource("17_ooqmr"), ExtResource("18_ttm3f")])
+skills = Array[ExtResource("8_m7x4t")]([SubResource("Resource_ttm3f"), SubResource("Resource_vqu7h"), SubResource("Resource_2fbdv"), SubResource("Resource_m1cnu"), SubResource("Resource_i5y3o"), SubResource("Resource_f4un8"), SubResource("Resource_ko367"), SubResource("Resource_s53rm"), SubResource("Resource_sab7q"), SubResource("Resource_jsf4d"), SubResource("Resource_p02p1")])
+known_spells = Array[ExtResource("5_fn4xk")]([ExtResource("6_idgtt"), ExtResource("7_4i3as"), ExtResource("8_y8siq"), ExtResource("9_vj60s"), ExtResource("10_5mtqt"), ExtResource("11_sbx4f"), ExtResource("12_4ohg4"), ExtResource("17_ooqmr"), ExtResource("18_ttm3f"), ExtResource("19_vqu7h")])
 id = &"test_class"
 name = "Test Class"
 description = "A class that is overpowered used for testing."

@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_4ceaf")
 category = 3
-accent_color = Color(1, 0, 0.14901961, 1)
+accent_color = Color(0.87455374, 0, 0.12445616, 1)
 id = &"evocation"
 name = "Evocation"
 metadata/_custom_type_script = "uid://bja1b0sh8xer7"

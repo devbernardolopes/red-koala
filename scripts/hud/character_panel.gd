@@ -166,7 +166,7 @@ func tab_index_at(_position: Vector2) -> int:
 ## with the sheet's entity under "entity" (null when none). Empty when
 ## the panel is collapsed or hidden, the Stats tab is showing, or no
 ## entry row contains the point.
-func entry_at(position: Vector2) -> Dictionary:
+func entry_at(_position: Vector2) -> Dictionary:
 	if _collapsed or not visible:
 		return {}
 	var current_tab: int = _tabs.current_tab
@@ -182,7 +182,7 @@ func entry_at(position: Vector2) -> Dictionary:
 		if child == _skills_empty or child == _properties_empty:
 			continue
 		var row: Control = child as Control
-		if row == null or not row.get_global_rect().has_point(position):
+		if row == null or not row.get_global_rect().has_point(_position):
 			continue
 		if current_tab == 1:
 			if not row.has_meta("skill_data"):

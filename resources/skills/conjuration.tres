@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://cmxhissh3fty2"]
+
+[ext_resource type="Script" uid="uid://bja1b0sh8xer7" path="res://resources/skill_data.gd" id="1_wdpg5"]
+
+[resource]
+script = ExtResource("1_wdpg5")
+category = 3
+accent_color = Color(0.30980393, 0.1254902, 0.49803922, 1)
+id = &"conjuration"
+name = "Conjuration"
+metadata/_custom_type_script = "uid://bja1b0sh8xer7"

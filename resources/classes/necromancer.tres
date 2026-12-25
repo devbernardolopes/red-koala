@@ -9,7 +9,9 @@
 [ext_resource type="Resource" uid="uid://ux22355ctfb2" path="res://resources/abilities/intelligence.tres" id="4_0n1ss"]
 [ext_resource type="Resource" uid="uid://bdcm6tj5p44y7" path="res://resources/properties/vitality.tres" id="6_0n1ss"]
 [ext_resource type="Resource" uid="uid://bjxn4vjd6r8ge" path="res://resources/properties/clairvoyance.tres" id="7_1qwao"]
+[ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="9_jg2sd"]
 [ext_resource type="Script" uid="uid://d3gnp4ng0hbna" path="res://resources/class_skill_data.gd" id="10_class_skill"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="10_e53ff"]
 [ext_resource type="Resource" uid="uid://dcu5s4ga3vifh" path="res://resources/abilities/wisdom.tres" id="save_wis"]
 
 [sub_resource type="Resource" id="Resource_lhblg"]
@@ -39,7 +41,7 @@ metadata/_custom_type_script = "uid://brn1vp6d55gxx"
 [resource]
 script = ExtResource("3_tqi3b")
 distribution = Array[ExtResource("1_gjpcb")]([ExtResource("2_lhblg"), ExtResource("3_tsqll"), ExtResource("4_0n1ss")])
-save_proficiencies = Array[ExtResource("4_0n1ss")]([ExtResource("4_0n1ss"), ExtResource("save_wis")])
+save_proficiencies = Array[ExtResource("1_gjpcb")]([ExtResource("4_0n1ss"), ExtResource("save_wis")])
 hp_progression = SubResource("DiceProgression_hp")
 mana_progression = SubResource("DiceProgression_mana")
 feats = Array[ExtResource("2_baysp")]([SubResource("Resource_lhblg"), SubResource("Resource_tsqll")])
