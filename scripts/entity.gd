@@ -2658,8 +2658,8 @@ func _remove_transient_properties(
 func get_effective_team() -> Helper.EntityTeam:
 	var override_index: int = _team_override_index()
 	if override_index >= 0:
-		return int(active_transient_effects[override_index].get(
-				"team_override_team", int(team)))
+		return active_transient_effects[override_index].get(
+				"team_override_team", int(team)) as Helper.EntityTeam
 	return team
 
 
@@ -2682,7 +2682,7 @@ func _break_team_override() -> bool:
 	_update_properties()
 	stats_changed.emit()
 	transient_effects_changed.emit()
-	var who: String = display_name if not display_name.is_empty() else name
+	var who: String = display_name if not display_name.is_empty() else String(name)
 	Journal.add("%s is no longer charmed." % who)
 	return true
 
