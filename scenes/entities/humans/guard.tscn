@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://cvfh0f5je2jnm"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_dwnnp"]
+[ext_resource type="Resource" uid="uid://d37mgwksvm4dd" path="res://resources/entities/humans/human.tres" id="2_4o4ne"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="2_lu04t"]
+[ext_resource type="PackedScene" uid="uid://fgb6up4u4dbg" path="res://scenes/items/weapons/short_sword.tscn" id="3_2sdrj"]
+[ext_resource type="Script" uid="uid://dovglatpiuiwq" path="res://resources/anatomy_data.gd" id="4_gl4xh"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_iew2y"]
+[ext_resource type="Resource" uid="uid://chy4a6y5hfqn3" path="res://resources/bodyparts/shared/main_hand.tres" id="5_v6tiw"]
+[ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/small_shield.tscn" id="6_x0syq"]
+[ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/shared/offhand.tres" id="7_ug5ne"]
+[ext_resource type="Texture2D" uid="uid://ca1nibbw0w1ig" path="res://assets/entities/humans/guard.png" id="9_3cx5p"]
+[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="11_wxs3v"]
+
+[sub_resource type="Resource" id="Resource_qm726"]
+script = ExtResource("2_lu04t")
+scene = ExtResource("3_2sdrj")
+identified = true
+equipped = true
+slots = Array[ExtResource("4_gl4xh")]([ExtResource("5_v6tiw")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_lu04t"]
+script = ExtResource("2_lu04t")
+scene = ExtResource("6_x0syq")
+identified = true
+equipped = true
+slots = Array[ExtResource("4_gl4xh")]([ExtResource("7_ug5ne")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_m2qgp"]
+size = Vector2(64, 64)
+
+[node name="Bandit" type="Area2D" unique_id=1843592582]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_dwnnp")
+skin_color = Color(0.93484044, 0.7738101, 0.65196884, 1)
+level = 12
+loadout = Array[ExtResource("2_lu04t")]([SubResource("Resource_qm726"), SubResource("Resource_lu04t")])
+facing = 6
+data = ExtResource("2_4o4ne")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=152575345]
+shape = SubResource("RectangleShape2D_m2qgp")
+
+[node name="PolygonBody" type="Node2D" parent="." unique_id=1649443961]
+
+[node name="Core" type="Polygon2D" parent="PolygonBody" unique_id=1878603099]
+color = Color(0.93484044, 0.7738101, 0.65196884, 1)
+texture = ExtResource("9_3cx5p")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="." unique_id=1634746254]
+script = ExtResource("4_iew2y")
+behavior_tree = ExtResource("11_wxs3v")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"
