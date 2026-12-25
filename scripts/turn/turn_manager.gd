@@ -30,12 +30,17 @@ const MAX_ENERGY: int = ACTION_COST * 20
 ## Safety valve for a game where no actor can ever afford another action.
 const MAX_EMPTY_ROUNDS: int = 1000
 
-## Seconds between CPU actions so the player can follow what is happening.
+## Presentation beat (seconds) inserted once per CPU phase — the stretch
+## between player prompts — when a CPU actor visible to the player acts, so
+## the player can register that the world moved. It is deliberately not
+## per actor: with dozens of visible enemies a per-actor delay made every
+## step take seconds. Automated travel (below) usually removes it entirely.
 @export var action_delay: float = 0.1
-## CPU pacing while the player is moved automatically (click-to-move path or
-## held direction; see [method Universe.is_automated_move_active]). The
-## effective delay is never more than [member action_delay], so set it higher
-## than that if automated travel should keep the normal pacing.
+## CPU pacing beat while the player is moved automatically (click-to-move
+## path or held direction; see [method Universe.is_automated_move_active]).
+## The effective delay is never more than [member action_delay], so set it
+## higher than that if automated travel should keep the normal pacing. A
+## value of zero resolves the whole phase inline, in the same frame.
 @export var automated_move_action_delay: float = 0.0
 ## Resolve CPU turns without the pacing delay. Useful while debugging.
 @export var instant: bool = false
@@ -66,6 +71,21 @@ var _deferred_party: Array[Entity] = []
 ## Playable actors that already acted (or forfeited) in this pass and so
 ## cannot be prompted again until the next pass.
 var _party_done: Array[Entity] = []
+## Whether this CPU phase's single presentation beat (see
+## [member action_delay]) has been spent. Reset when the player is
+## prompted, so each stretch between prompts pays it at most once.
+var _presentation_beat_taken: bool = false
+## Player visible-tile set for pacing checks, computed once per CPU phase
+## instead of per actor: [method Perception.visible_tiles] costs a
+## line-of-sight trace per FOV tile, so recomputing it for every actor in
+## the order dominated the phase (hundreds of ms with dozens of actors).
+## Keyed by the player's origin and invalidated at each player prompt;
+## within a phase it only gates pacing, never logic, so a blocker that
+## changes mid-phase (a door opened by a CPU actor) cannot corrupt turns.
+var _player_visible_tiles_cache: Dictionary[Vector2i, bool] = {}
+var _player_visible_cache_owner: Entity = null
+var _player_visible_cache_origin: Vector2i = Vector2i.ZERO
+var _player_visible_cache_valid: bool = false
 
 
 func setup(the_universe: Universe) -> void:
@@ -95,6 +115,8 @@ func start() -> void:
 	_max_passes = 0
 	_deferred_party.clear()
 	_party_done.clear()
+	_presentation_beat_taken = false
+	_player_visible_cache_valid = false
 	for actor: Entity in _order:
 		var brain: BrainComponent = universe.get_brain(actor)
 		if brain:
@@ -372,14 +394,29 @@ func _begin_actor(actor: Entity) -> void:
 			or not _is_visible_to_player(actor)):
 		_run_cpu()
 		return
-	_cpu_timer = action_delay
+	# Visible CPU actors act right after the player in the same logical
+	# order either way; only the presentation beat is paced, once per
+	# phase. A zero effective delay (automated travel) resolves inline
+	# like invisible actors always have, instead of yielding a frame
+	# per actor through the timer round-trip in [_process].
+	var effective_delay: float = action_delay
 	if universe and universe.is_automated_move_active():
-		_cpu_timer = minf(_cpu_timer, automated_move_action_delay)
+		effective_delay = minf(effective_delay, automated_move_action_delay)
+	if effective_delay <= 0.0 or _presentation_beat_taken:
+		_run_cpu()
+		return
+	_presentation_beat_taken = true
+	_cpu_timer = effective_delay
 	set_process(true)
 
 
 func _begin_party_member(member: Entity) -> void:
 	_deferred_party.erase(member)
+	# A player prompt ends the CPU phase: the next phase may spend its
+	# presentation beat again, and its pacing checks recompute the
+	# player's visible tiles against the new board state.
+	_presentation_beat_taken = false
+	_player_visible_cache_valid = false
 	current_actor = member
 	_preferred_actor = member
 	actions.begin_turn(member)
@@ -528,9 +565,26 @@ func _is_visible_to_player(actor: Entity) -> bool:
 	if not is_instance_valid(player):
 		return false
 	var actor_level: Level = Level.of(actor)
-	if not actor_level or actor_level != Level.of(player):
+	var player_level: Level = Level.of(player)
+	if not actor_level or not player_level or actor_level != player_level:
 		return false
-	return perception.is_origin_in_visible_tiles(player, actor)
+	if not player_level.board or not actor_level.board:
+		return false
+	# The player's visible set is identical for every actor in a phase
+	# (the player does not move during CPU turns), so compute it once
+	# and reuse it instead of tracing the whole FOV per actor.
+	var player_origin: Vector2i = player_level.board.get_origin(player)
+	if (not _player_visible_cache_valid
+			or _player_visible_cache_owner != player
+			or _player_visible_cache_origin != player_origin):
+		_player_visible_tiles_cache.clear()
+		for tile: Vector2i in perception.visible_tiles(player):
+			_player_visible_tiles_cache[tile] = true
+		_player_visible_cache_owner = player
+		_player_visible_cache_origin = player_origin
+		_player_visible_cache_valid = true
+	return _player_visible_tiles_cache.has(
+			actor_level.board.get_origin(actor))
 
 
 func _compare_actors(a: Entity, b: Entity) -> bool:

@@ -113,6 +113,16 @@ var _path_visible_hostiles: Array[Entity] = []
 ## merges away on take), and a freed node cannot be read back from a typed
 ## array without raising.
 var _path_move_take_identities: Array[Dictionary] = []
+## Remaining tiles of the current TILE click-to-move route, planned once
+## instead of re-running A* (and rebuilding path options) on every tile.
+## Consumed in order while each next tile stays a legal neighbour step;
+## cleared on cancel, on any failed/unexpected step, and whenever the
+## cached route no longer connects. Blind movers reuse it too: validity
+## for them is geometry only, never a peek at the real board, so planning
+## still cannot leak unseen blockers (see [method _path_options_for]).
+var _path_move_cached_path: Array[Vector2i] = []
+var _path_move_cached_destination: Vector2i = Vector2i.ZERO
+var _path_move_cache_valid: bool = false
 var _mouse_tile_overlay: MouseTileOverlay = null
 ## The aim controller (see [AimController]): owns aim sessions, input,
 ## overlays and validation. Universe only forwards input to it while
@@ -798,6 +808,8 @@ func _cancel_path_move() -> void:
 	_path_move_touch_retries = 0
 	_path_visible_hostiles.clear()
 	_path_move_take_identities.clear()
+	_path_move_cached_path.clear()
+	_path_move_cache_valid = false
 
 
 ## Whether the player is being moved automatically, by a click-to-move path
@@ -1419,6 +1431,9 @@ func _process_path_move(delta: float) -> void:
 						< PATH_MOVE_TOUCH_RETRY_LIMIT):
 			_path_move_touch_retries += 1
 			_path_move_cooldown = HeldMove.REPEAT_INTERVAL
+			# The bump just taught this route a blocker: replan afresh.
+			_path_move_cached_path.clear()
+			_path_move_cache_valid = false
 			return
 		_cancel_path_move()
 		return
@@ -1556,10 +1571,36 @@ func _next_path_move_direction(actor: Entity) -> Vector2i:
 				and absi(hazard_direction.y) <= 1):
 			_path_move_finishing_action = true
 			return hazard_direction
+	return _next_cached_tile_direction(actor, origin)
+
+
+## The next step of a TILE click-to-move: follow the cached route while it
+## still connects (each tile a legal neighbour step from the actor; for
+## non-blind actors also still steppable on the real board, since a tile
+## revealed blocked since planning must replan rather than bump), and
+## replan with [method _find_known_path] only once it stops connecting.
+func _next_cached_tile_direction(actor: Entity,
+		origin: Vector2i) -> Vector2i:
+	if (_path_move_cache_valid
+			and _path_move_cached_destination == _path_move_destination
+			and not _path_move_cached_path.is_empty()):
+		var step: Vector2i = _path_move_cached_path.front() - origin
+		if (step != Vector2i.ZERO and absi(step.x) <= 1 and absi(step.y) <= 1
+				and (_is_blind_actor(actor)
+						or board.can_step(actor, step, actor.get_move_mode()))):
+			_path_move_cached_path.pop_front()
+			return step
+		_path_move_cached_path.clear()
+		_path_move_cache_valid = false
 	var path: Array[Vector2i] = _find_known_path(actor, _path_move_destination)
 	if path.is_empty():
 		return Vector2i.ZERO
-	return path.front() - origin
+	var direction: Vector2i = path.front() - origin
+	_path_move_cached_path = path
+	_path_move_cached_destination = _path_move_destination
+	_path_move_cache_valid = true
+	_path_move_cached_path.pop_front()
+	return direction
 
 
 ## Hostiles [param actor] can currently see, or an empty array when there
@@ -1595,9 +1636,13 @@ func _known_tiles_for(actor: Entity) -> Dictionary[Vector2i, bool]:
 		return known
 	for tile: Vector2i in fog_of_war.get_explored_tiles():
 		known[tile] = true
-	if turn_manager and turn_manager.perception:
-		for tile: Vector2i in turn_manager.perception.visible_tiles(actor):
-			known[tile] = true
+	# Party-visible tiles come from the fog's own lit set (the same source
+	# [_visible_tiles_for] and the remembered blockers use) instead of a
+	# fresh per-actor [method Perception.visible_tiles] trace: path
+	# options are rebuilt per plan, and the trace cost a line-of-sight
+	# walk per FOV tile on every click-to-move step.
+	for tile: Vector2i in fog_of_war.get_visible_tiles():
+		known[tile] = true
 	for tile: Vector2i in Board.footprint_cells(
 			board.get_origin(actor), actor.tile_size):
 		known[tile] = true

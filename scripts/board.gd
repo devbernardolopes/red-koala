@@ -553,6 +553,21 @@ func _prune_cell(tile: Vector2i) -> Array:
 ## how many entries were removed. Rebuilds both collections rather than
 ## erasing by an invalid reference.
 func _prune_origins_and_entities() -> int:
+	# Fast path first: callers ride this on every registry read (per brain
+	# tick), and in clean play nothing is ever pruned — rebuilding both
+	# collections only to compare sizes cost more than the check itself.
+	var found_invalid: bool = false
+	for key: Variant in _origins.keys():
+		if not is_instance_valid(key):
+			found_invalid = true
+			break
+	if not found_invalid:
+		for entity_value: Variant in _entities:
+			if not is_instance_valid(entity_value):
+				found_invalid = true
+				break
+	if not found_invalid:
+		return 0
 	var pruned: int = 0
 	var live_origins: Dictionary[Base, Vector2i] = {}
 	for key: Variant in _origins.keys():
@@ -1080,7 +1095,7 @@ func get_step_cost(mover: Base, cell: Vector2i) -> float:
 	if not terrain:
 		return 1.0
 	var cost: float = terrain.move_cost
-	if mover is Entity:
+	if mover is Entity and not terrain.effects.is_empty():
 		var entity: Entity = mover as Entity
 		for effect: TerrainEffect in terrain.effects:
 			if effect and effect.is_harmful_to(entity):
@@ -1341,6 +1356,12 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 	var search_limit: int = 4096
 	# Adjacent-stop searches have no destination tile to exempt.
 	var exempt_destination: bool = options.exempt_destination and not stop_adjacent
+	# Per-search memoization: expansions re-check the same tiles from many
+	# parents, and the board cannot change during one search, so occupancy
+	# verdicts (keyed by origin + harmful-flag, the only varying input)
+	# and terrain step costs are computed once per tile per search.
+	var occupy_cache: Dictionary[Vector3i, bool] = {}
+	var step_cost_cache: Dictionary[Vector2i, float] = {}
 	while not open_tiles.is_empty() and search_limit > 0:
 		search_limit -= 1
 		var current: Vector2i = _heap_pop(open_tiles, open_scores)
@@ -1370,13 +1391,17 @@ func _find_path(mover: Base, start: Vector2i, target: Vector2i, mode: Helper.Mov
 				continue
 			if not _can_step_from(
 					mover, current, dir, mode, options,
-					target, exempt_destination):
+					target, exempt_destination, occupy_cache):
 				continue
 			var base_step_cost: float = (
 					1.4142135 if dir.x != 0 and dir.y != 0 else 1.0)
 			var terrain_cost: float = 1.0
 			if not (options.memory_only and not options.visible_tiles.has(next)):
-				terrain_cost = get_step_cost(mover, next)
+				if step_cost_cache.has(next):
+					terrain_cost = step_cost_cache[next]
+				else:
+					terrain_cost = get_step_cost(mover, next)
+					step_cost_cache[next] = terrain_cost
 			var step_cost: float = terrain_cost * base_step_cost
 			var tentative: float = g_score.get(current, INF) + step_cost
 			if tentative >= g_score.get(next, INF):
@@ -1451,53 +1476,77 @@ func _heap_swap(tiles: Array[Vector2i], scores: Array[float], a: int, b: int) ->
 
 func _can_step_from(mover: Base, from: Vector2i, dir: Vector2i,
 		mode: Helper.MoveMode, options: PathOptions,
-		exempt_origin: Vector2i, exempt_destination: bool) -> bool:
+		exempt_origin: Vector2i, exempt_destination: bool,
+		occupy_cache: Dictionary[Vector3i, bool] = {}) -> bool:
 	if dir == Vector2i.ZERO:
 		return false
 	if dir.x != 0 and dir.y != 0:
 		return (_can_occupy_for_path(
 						mover, from + Vector2i(dir.x, 0), mode, options, false,
-						exempt_origin, exempt_destination)
+						exempt_origin, exempt_destination, occupy_cache)
 				and _can_occupy_for_path(
 						mover, from + Vector2i(0, dir.y), mode, options, false,
-						exempt_origin, exempt_destination)
+						exempt_origin, exempt_destination, occupy_cache)
 				and _can_occupy_for_path(
 						mover, from + dir, mode, options, true,
-						exempt_origin, exempt_destination))
+						exempt_origin, exempt_destination, occupy_cache))
 	return _can_occupy_for_path(
 			mover, from + dir, mode, options, true,
-			exempt_origin, exempt_destination)
+			exempt_origin, exempt_destination, occupy_cache)
 
 
 func _can_occupy_for_path(mover: Base, origin: Vector2i,
 		mode: Helper.MoveMode, options: PathOptions, check_harmful: bool,
+		exempt_origin: Vector2i, exempt_destination: bool,
+		occupy_cache: Dictionary[Vector3i, bool] = {}) -> bool:
+	# The cache is per search (see [_find_path]): mover, mode, options and
+	# the exemption are constant within it, so origin + harmful flag is a
+	# complete key. An empty cache (direct calls) simply never stores.
+	var cache_key: Vector3i = Vector3i(
+			origin.x, origin.y, 1 if check_harmful else 0)
+	if occupy_cache.has(cache_key):
+		return occupy_cache[cache_key]
+	var result: bool = _can_occupy_for_path_uncached(
+			mover, origin, mode, options, check_harmful,
+			exempt_origin, exempt_destination)
+	occupy_cache[cache_key] = result
+	return result
+
+
+func _can_occupy_for_path_uncached(mover: Base, origin: Vector2i,
+		mode: Helper.MoveMode, options: PathOptions, check_harmful: bool,
 		exempt_origin: Vector2i, exempt_destination: bool) -> bool:
-	for cell: Vector2i in footprint_cells(origin, mover.tile_size):
-		if (not options.known_tiles.is_empty()
-				and not options.known_tiles.has(cell)):
-			return false
-		if _is_tile_blocked_for_path(cell, mover, mode, options):
-			return false
-		# Memory-only planning assumes unseen cells open, so the real board's
-		# avoided elements and harmful terrain must not leak into the route.
-		var memory_planned: bool = (
-				options.memory_only and not options.visible_tiles.has(cell))
-		# check_harmful marks the cell being entered rather than a
-		# corner-cutting neighbour, so it also guards path avoidance.
-		if (options.avoid_path_elements and mover is Entity and check_harmful
-				and not memory_planned
-				and not (exempt_destination and origin == exempt_origin)
-				and _is_path_avoided(mover as Entity, cell)):
-			return false
-		if (not options.avoid_harmful or not check_harmful
-				or not mover is Entity or memory_planned):
-			continue
-		var terrain: TerrainData = get_terrain(cell)
-		if not terrain:
-			continue
-		for effect: TerrainEffect in terrain.effects:
-			if effect and effect.is_harmful_to(mover as Entity):
+	# Footprint cells are generated inline rather than via
+	# [method footprint_cells]: this runs per neighbour per A* expansion, so
+	# per-call array allocation dominated chase pathfinding.
+	var _size: int = maxi(mover.tile_size, 1)
+	for _offset_x: int in _size:
+		for _offset_y: int in _size:
+			var cell: Vector2i = origin + Vector2i(_offset_x, _offset_y)
+			if (not options.known_tiles.is_empty()
+					and not options.known_tiles.has(cell)):
 				return false
+			if _is_tile_blocked_for_path(cell, mover, mode, options):
+				return false
+			# Memory-only planning assumes unseen cells open, so the real
+			# board's avoided elements and harmful terrain must not leak
+			# into the route.
+			var memory_planned: bool = (
+					options.memory_only and not options.visible_tiles.has(cell))
+			# check_harmful marks the cell being entered rather than a
+			# corner-cutting neighbour, so it also guards path avoidance.
+			if (options.avoid_path_elements and mover is Entity and check_harmful
+					and not memory_planned
+					and not (exempt_destination and origin == exempt_origin)
+					and _is_path_avoided(mover as Entity, cell)):
+				return false
+			if (options.avoid_harmful and check_harmful
+					and mover is Entity and not memory_planned):
+				var terrain: TerrainData = get_terrain(cell)
+				if terrain:
+					for effect: TerrainEffect in terrain.effects:
+						if effect and effect.is_harmful_to(mover as Entity):
+							return false
 	return true
 
 

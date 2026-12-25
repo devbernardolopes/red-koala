@@ -101,9 +101,9 @@ func can_see(observer: Entity, target: Entity) -> bool:
 	if target == observer:
 		return false
 	var target_origin: Vector2i = resolved_board.get_origin(target)
-	var target_cells: Array[Vector2i] = Board.footprint_cells(
-			target_origin, target.tile_size)
 	if _is_blind(observer):
+		var target_cells: Array[Vector2i] = Board.footprint_cells(
+				target_origin, target.tile_size)
 		# Blindness overrides see_invisible: only entities sharing the
 		# observer's own footprint can be seen.
 		var observer_cells: Array[Vector2i] = _footprint_tiles(
@@ -121,7 +121,17 @@ func can_see(observer: Entity, target: Entity) -> bool:
 	var observer_center: Vector2i = Board.footprint_center(
 			resolved_board.get_origin(observer), observer.tile_size)
 	var fov_size: int = effective_fov_radius(observer)
-	for cell: Vector2i in target_cells:
+	# Single-tile pairs (the overwhelming common case, and the hot one:
+	# every brain tick tests every other entity) skip the footprint
+	# allocation entirely; the far reject below is the same square test
+	# the general loop performs per cell.
+	if observer.tile_size <= 1 and target.tile_size <= 1:
+		var single_delta: Vector2i = target_origin - observer_center
+		return (absi(single_delta.x) <= fov_size
+				and absi(single_delta.y) <= fov_size
+				and resolved_board.has_line_of_sight(
+						observer_center, target_origin))
+	for cell: Vector2i in Board.footprint_cells(target_origin, target.tile_size):
 		var delta: Vector2i = cell - observer_center
 		if ((absi(delta.x) <= fov_size and absi(delta.y) <= fov_size)
 				and resolved_board.has_line_of_sight(observer_center, cell)):
