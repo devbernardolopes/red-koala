@@ -14,7 +14,7 @@
 [ext_resource type="Texture2D" uid="uid://cqp0nh23eurtf" path="res://assets/spells/charm.svg" id="10_vis"]
 [ext_resource type="Script" uid="uid://cubeh12efn10j" path="res://resources/spell_data.gd" id="11_spell"]
 [ext_resource type="PackedScene" uid="uid://ba3yrter2jyae" path="res://scenes/projectiles/magic_projectile.tscn" id="12_proj"]
-[ext_resource type="Resource" path="res://resources/properties/charm.tres" id="13_prop"]
+[ext_resource type="Resource" uid="uid://vjyac48b5tbd" path="res://resources/properties/charm.tres" id="13_prop"]
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="14_pdata"]
 
 [sub_resource type="Resource" id="Resource_t1"]

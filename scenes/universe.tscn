@@ -102,5 +102,6 @@ mouse_filter = 2
 [node name="Hud" parent="." unique_id=1111322279 instance=ExtResource("18_hud")]
 
 [node name="FollowCamera" type="Camera2D" parent="." unique_id=523783693]
+zoom = Vector2(0.5, 0.5)
 script = ExtResource("9_5fwve")
 max_zoom_in = 2.5
