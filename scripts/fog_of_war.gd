@@ -483,6 +483,10 @@ func _remember_blockers(tile: Vector2i) -> void:
 
 
 func _is_tile_blocked_for_memory(tile: Vector2i, mode: Helper.MoveMode) -> bool:
+	# Hard-blocked cells block every mode, so they are remembered blocked
+	# for walking, flying and phasing alike.
+	if _board.is_hard_blocked(tile):
+		return true
 	# The board owns the unphasable rule, so remembered tiles route a
 	# phasing mover around marked walls exactly like visible ones.
 	var effective_mode: Helper.MoveMode = _board.resolve_move_mode(tile, mode)

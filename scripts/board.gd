@@ -55,6 +55,10 @@ var _terrain_structure: Dictionary[Vector2i, TerrainData] = {}
 ## Cells painted as unphasable in the level editor: a phasing mover is
 ## treated as walking there. Marks never grow the board bounds.
 var _unphasable_cells: Dictionary[Vector2i, bool] = {}
+## Cells painted as hard-blocked in the level editor (map borders and
+## similar meta-level seals): no mover of any mode may enter, whatever
+## terrain or element stands there. Marks never grow the board bounds.
+var _hard_blocked_cells: Dictionary[Vector2i, bool] = {}
 var _terrain_damage: Dictionary[Vector2i, int] = {}
 ## Latest damage kind applied per cell, for damage-stage tile choice.
 var _terrain_last_kind: Dictionary[Vector2i, StringName] = {}
@@ -323,6 +327,25 @@ func set_unphasable(cell: Vector2i, marked: bool = true) -> void:
 ## Whether [param cell] is marked unphasable.
 func is_unphasable(cell: Vector2i) -> bool:
 	return _unphasable_cells.has(cell)
+
+
+## Marks or unmarks [param cell] as hard-blocked (see [Level] loading):
+## no mover may pass through or land on it, in any move mode, whatever
+## terrain or element stands there. Hard blocks are a movement predicate
+## in [method is_tile_blocked], not a move mode, so [method
+## resolve_move_mode] is deliberately unchanged by them. Marks have no
+## other effect (in particular they do not block sight or projectiles)
+## and do not grow the board bounds.
+func set_hard_blocked(cell: Vector2i, marked: bool = true) -> void:
+	if marked:
+		_hard_blocked_cells[cell] = true
+	else:
+		_hard_blocked_cells.erase(cell)
+
+
+## Whether [param cell] is marked hard-blocked.
+func is_hard_blocked(cell: Vector2i) -> bool:
+	return _hard_blocked_cells.has(cell)
 
 
 ## The move mode that applies on [param cell]: phasing degrades to
@@ -608,6 +631,9 @@ func get_bounds() -> Rect2i:
 func is_tile_blocked(tile: Vector2i, mover: Base = null,
 		mode: Helper.MoveMode = Helper.MoveMode.WALK,
 		ignored_entity_ids: Dictionary[int, bool] = {}) -> bool:
+	# Hard blocks seal the cell to every mover and mode, unconditionally.
+	if _hard_blocked_cells.has(tile):
+		return true
 	var effective_mode: Helper.MoveMode = resolve_move_mode(tile, mode)
 	var terrain: TerrainData = get_terrain(tile)
 	if terrain and not terrain.walkable and effective_mode != Helper.MoveMode.PHASE:

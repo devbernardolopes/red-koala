@@ -25,6 +25,13 @@ var underfoot_node: TileMapLayer = null
 ## [method Board.resolve_move_mode]). Visible while editing, hidden in
 ## game, and never part of terrain loading, repainting or bounds.
 var unphasable_node: TileMapLayer = null
+## Editor-only marker layer: painted cells are hard-blocked for every
+## mover and mode (see [method Board.is_tile_blocked]), meant for
+## map-border seals rather than in-world features. Visible while
+## editing, hidden in game, and never part of terrain loading,
+## repainting or bounds. Levels without this layer simply load no
+## hard blocks.
+var hard_blocked_node: TileMapLayer = null
 var _elements_loaded: bool = false
 var _loading_terrain: bool = false
 
@@ -59,6 +66,9 @@ func ensure_references() -> void:
 	unphasable_node = get_node_or_null("Unphasable") as TileMapLayer
 	if unphasable_node and not Engine.is_editor_hint():
 		unphasable_node.visible = false
+	hard_blocked_node = get_node_or_null("HardBlocked") as TileMapLayer
+	if hard_blocked_node and not Engine.is_editor_hint():
+		hard_blocked_node.visible = false
 
 
 ## Lazily creates the node wand projectiles fly under. As a child of the
@@ -239,6 +249,11 @@ func load_terrain() -> void:
 	if unphasable_node:
 		for cell: Vector2i in unphasable_node.get_used_cells():
 			board.set_unphasable(cell, true)
+	# Hard-block marks likewise, from their own marker layer. A cell
+	# painted as both stays hard-blocked: the board checks that first.
+	if hard_blocked_node:
+		for cell: Vector2i in hard_blocked_node.get_used_cells():
+			board.set_hard_blocked(cell, true)
 	_seed_staged_structures(structure_cells)
 	_loading_terrain = false
 	sync_terrain_view()

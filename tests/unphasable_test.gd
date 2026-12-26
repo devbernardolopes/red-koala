@@ -8,6 +8,12 @@ extends Node
 ## before. The mark layer stays in the editor only: it is hidden in game
 ## and kept out of terrain loading, repainting and bounds. Expectations
 ## derive from the authored terrain resources and painted tiles.
+##
+## Hard-blocked cells (painted on a level's HardBlocked marker layer) are
+## stronger: they block every mover mode unconditionally, even on open
+## floor with nothing standing there — map-border seals, not in-world
+## features. They are movement-only (no sight/projectile effect) and
+## likewise stay out of terrain loading, repainting and bounds.
 
 class UnphasableTestUniverse:
 	extends Universe
@@ -57,6 +63,10 @@ const WALL_ELEMENT: Vector2i = Vector2i(2, 26)
 const FLY_WALL: Vector2i = Vector2i(2, 28)
 const FLY_FLOOR: Vector2i = Vector2i(2, 29)
 const FAR_MARK: Vector2i = Vector2i(200, 200)
+const HARD_FLOOR: Vector2i = Vector2i(4, 30)
+const HARD_BOTH: Vector2i = Vector2i(6, 30)
+const HARD_BLIND: Vector2i = Vector2i(8, 30)
+const FAR_HARD: Vector2i = Vector2i(200, 201)
 
 var failures: PackedStringArray = []
 var _floor_data: TerrainData = null
@@ -100,14 +110,18 @@ func _test_unphasable() -> void:
 	var hud_scene: PackedScene = load("res://scenes/hud/hud.tscn") as PackedScene
 	var unphasable_tiles: TileSet = load(
 			"res://resources/tilesets/unphasable.tres") as TileSet
+	var hard_blocked_tiles: TileSet = load(
+			"res://resources/tilesets/hard_blocked.tres") as TileSet
 	_floor_data = _load_terrain("dungeon_floor.tres")
 	_wall_data = _load_terrain("wall.tres")
 	_tree_data = _load_terrain("tree.tres")
 	_expect(main_hand != null and hud_scene != null and unphasable_tiles != null
+			and hard_blocked_tiles != null
 			and _floor_data != null and _wall_data != null
 			and _tree_data != null,
 			"Unphasable test content should load.")
-	if not (main_hand and hud_scene and unphasable_tiles and _floor_data
+	if not (main_hand and hud_scene and unphasable_tiles
+			and hard_blocked_tiles and _floor_data
 			and _wall_data and _tree_data):
 		return
 
@@ -171,8 +185,14 @@ func _test_unphasable() -> void:
 	for mark_cell: Vector2i in [MARKED_WALL, MARKED_TREE, DESTROY_WALL,
 			MARKED_DOOR, MARKED_FLOOR, DIAGONAL_WALL, HELD_WALL,
 			CLICK_MARKED_WALL, REMEMBERED_WALL, BLIND_WALL, WALL_ELEMENT,
-			FLY_WALL, FLY_FLOOR, FAR_MARK]:
+			FLY_WALL, FLY_FLOOR, FAR_MARK, HARD_BOTH]:
 		unphasable_layer.set_cell(mark_cell, 0, Vector2i.ZERO)
+	var hard_blocked_layer: TileMapLayer = TileMapLayer.new()
+	hard_blocked_layer.name = "HardBlocked"
+	hard_blocked_layer.tile_set = hard_blocked_tiles
+	level.add_child(hard_blocked_layer)
+	for hard_cell: Vector2i in [HARD_FLOOR, HARD_BOTH, HARD_BLIND, FAR_HARD]:
+		hard_blocked_layer.set_cell(hard_cell, 0, Vector2i.ZERO)
 	var entities_node: Node2D = Node2D.new()
 	entities_node.name = "Entities"
 	level.add_child(entities_node)
@@ -265,6 +285,7 @@ func _test_unphasable() -> void:
 
 	var fixture: Dictionary = {
 		"universe": universe,
+		"level": level,
 		"board": board,
 		"actor": actor,
 		"flyer": flyer,
@@ -284,6 +305,7 @@ func _test_unphasable() -> void:
 	_test_click_to_move(fixture)
 	_test_remembered(fixture)
 	_test_flying_and_walking(fixture)
+	_test_hard_blocked(fixture)
 
 	Input.action_release(&"right")
 	Journal.speaker = null
@@ -342,6 +364,28 @@ func _test_board_rules(fixture: Dictionary) -> void:
 	_expect(board.can_step(actor, Vector2i(1, 1), Helper.MoveMode.PHASE),
 			"Unmarked, the same diagonal corner should pass phasing.")
 	board.set_unphasable(DIAGONAL_WALL, true)
+	_expect(board.is_hard_blocked(HARD_FLOOR) and board.is_hard_blocked(HARD_BOTH)
+			and board.is_hard_blocked(FAR_HARD)
+			and not board.is_hard_blocked(MARKED_WALL)
+			and not board.is_hard_blocked(MARKED_FLOOR),
+			"Level loading should hard-block exactly the painted "
+			+ "HardBlocked cells.")
+	_expect(board.get_terrain(FAR_HARD) == null
+			and not board.get_bounds().has_point(FAR_HARD),
+			"A lone painted hard block should load no terrain and grow "
+			+ "no bounds.")
+	_expect(board.is_tile_blocked(HARD_FLOOR, actor, Helper.MoveMode.WALK)
+			and board.is_tile_blocked(HARD_FLOOR, actor, Helper.MoveMode.FLY)
+			and board.is_tile_blocked(HARD_FLOOR, actor, Helper.MoveMode.PHASE)
+			and board.is_tile_blocked(HARD_BOTH, actor, Helper.MoveMode.PHASE)
+			and not board.is_tile_blocked(MARKED_FLOOR, actor,
+					Helper.MoveMode.WALK),
+			"A hard block on open floor should block walking, flying and "
+			+ "phasing alike, unlike an unphasable mark.")
+	_expect(board.resolve_move_mode(HARD_FLOOR, Helper.MoveMode.PHASE)
+				== Helper.MoveMode.PHASE,
+			"Hard blocks are a movement predicate, not a move-mode "
+			+ "degradation.")
 
 
 func _test_phasing_steps(fixture: Dictionary) -> void:
@@ -633,12 +677,125 @@ func _test_flying_and_walking(fixture: Dictionary) -> void:
 	actor.is_phasing = true
 
 
+func _test_hard_blocked(fixture: Dictionary) -> void:
+	var universe: Universe = fixture["universe"] as Universe
+	var board: Board = fixture["board"] as Board
+	var level: Level = fixture["level"] as Level
+	var actor: Entity = fixture["actor"] as Entity
+	var flyer: Entity = fixture["flyer"] as Entity
+	var actions: EntityActions = fixture["actions"] as EntityActions
+	var fog: FogOfWar = fixture["fog"] as FogOfWar
+
+	actor.is_phasing = false
+	_begin(fixture, actor)
+	_place(fixture, actor, Vector2i(3, 30))
+	_expect(not actions.bump(actor, Vector2i.RIGHT, false, false)
+			and not actions.has_acted()
+			and board.get_origin(actor) == Vector2i(3, 30),
+			"A walking bump into a hard block on open floor should "
+			+ "refuse for free.")
+
+	actor.is_phasing = true
+	_begin(fixture, actor)
+	_place(fixture, actor, Vector2i(3, 30))
+	_expect(not actions.bump(actor, Vector2i.RIGHT, false, false)
+			and not actions.has_acted()
+			and board.get_origin(actor) == Vector2i(3, 30),
+			"A phasing bump into a hard block on open floor should "
+			+ "refuse for free.")
+
+	_begin(fixture, flyer)
+	_place(fixture, flyer, Vector2i(3, 30))
+	_expect(not actions.move(flyer, Vector2i.RIGHT)
+			and not actions.has_acted()
+			and board.get_origin(flyer) == Vector2i(3, 30),
+			"A flying move into a hard block on open floor should "
+			+ "refuse for free.")
+
+	_begin(fixture, actor)
+	_place(fixture, actor, Vector2i(3, 29))
+	_expect(not actions.bump(actor, Vector2i(1, 1), false, false)
+			and not actions.has_acted()
+			and board.get_origin(actor) == Vector2i(3, 29),
+			"A phasing diagonal step onto a hard block should refuse "
+			+ "for free.")
+
+	_expect(not board.collect_teleport_origins(actor, level).has(HARD_FLOOR),
+			"A hard-blocked floor cell should never be a teleport "
+			+ "destination.")
+
+	# Blind touch learning, on HARD_BLIND rows no earlier row has lit.
+	var blindness_data: PropertyData = PropertyData.new()
+	blindness_data.id = &"blindness"
+	actor.add_property(blindness_data)
+	actor.is_phasing = true
+	_begin(fixture, actor)
+	_place(fixture, actor, Vector2i(7, 30))
+	_expect(not fog.is_tile_visible(HARD_BLIND)
+			and not fog.get_known_blocked_modes().has(HARD_BLIND),
+			"Precondition: the blind hard block should be unseen and "
+			+ "unlearned.")
+	_expect(not actions.bump(actor, Vector2i.RIGHT, false, false)
+			and not actions.has_acted()
+			and actions.last_move_learned_blocker,
+			"A blind phasing bump into a hard block should refuse for "
+			+ "free and report touch learning.")
+	var blind_modes: int = fog.get_known_blocked_modes().get(HARD_BLIND, 0)
+	_expect(_has_bit(blind_modes, Helper.MoveMode.WALK)
+			and _has_bit(blind_modes, Helper.MoveMode.FLY)
+			and _has_bit(blind_modes, Helper.MoveMode.PHASE),
+			"Touch learning should remember the hard block as blocked "
+			+ "for walking, flying and phasing.")
+	actor.remove_property(blindness_data)
+
+	# Click-to-move routes around hard blocks on open floor. The flyer
+	# vacates the row first, or the route would cancel on bumping it.
+	_place(fixture, flyer, Vector2i(0, 28))
+	actor.is_phasing = true
+	_begin(fixture, actor)
+	_place(fixture, actor, Vector2i(0, 30))
+	universe._start_path_move(Vector2i(9, 29))
+	var visited_hard: Array[Vector2i] = _drive_path(fixture)
+	_expect(not universe._path_move_active
+			and not visited_hard.has(HARD_FLOOR)
+			and not visited_hard.has(HARD_BOTH)
+			and board.get_origin(actor) == Vector2i(9, 29),
+			"A click path should route around hard blocks and still "
+			+ "arrive.")
+
+	# Remembered hard blocks keep paths out after the tile leaves sight.
+	_place(fixture, actor, Vector2i(4, 26))
+	fog.refresh()
+	var seen_modes: int = fog.get_known_blocked_modes().get(HARD_FLOOR, 0)
+	_expect(fog.is_tile_visible(HARD_FLOOR)
+			and _has_bit(seen_modes, Helper.MoveMode.WALK)
+			and _has_bit(seen_modes, Helper.MoveMode.FLY)
+			and _has_bit(seen_modes, Helper.MoveMode.PHASE),
+			"Precondition: seeing a hard block should remember it "
+			+ "blocked for every mode.")
+	_place(fixture, actor, Vector2i(0, 25))
+	fog.refresh()
+	_expect(not fog.is_tile_visible(HARD_FLOOR),
+			"Precondition: the hard block should be out of sight.")
+	var path: Array[Vector2i] = board.find_path(
+			actor, Vector2i(9, 30), Helper.MoveMode.PHASE,
+			universe._path_options_for(actor))
+	_expect(not path.has(HARD_FLOOR) and not path.has(HARD_BOTH)
+			and not path.has(HARD_BLIND)
+			and path.has(Vector2i(9, 30)),
+			"Remembered hard blocks should keep a phasing path out of "
+			+ "hard-blocked cells.")
+
+
 func _test_authored_levels() -> void:
 	var unphasable_path: String = "res://resources/tilesets/unphasable.tres"
+	var hard_blocked_path: String = (
+			"res://resources/tilesets/hard_blocked.tres")
 	for scene_path: String in [
 		"res://scenes/levels/level_01.tscn",
 		"res://scenes/levels/level_02.tscn",
 		"res://scenes/levels/red_dungeon.tscn",
+		"res://scenes/levels/city_of_volta.tscn",
 	]:
 		var packed: PackedScene = load(scene_path) as PackedScene
 		_expect(packed != null, "Level scene %s should load." % scene_path)
@@ -657,6 +814,19 @@ func _test_authored_levels() -> void:
 				and marks.get_index() > walls.get_index(),
 				("Level %s should carry a runtime-hidden Unphasable "
 				+ "layer above Walls with the marker tileset.") % scene_path)
+		var hard_marks: TileMapLayer = level.get_node_or_null(
+				"HardBlocked") as TileMapLayer
+		_expect(hard_marks != null and hard_marks.tile_set != null
+				and hard_marks.tile_set.resource_path == hard_blocked_path
+				and not hard_marks.visible
+				and hard_marks.get_index() > walls.get_index(),
+				("Level %s should carry a runtime-hidden HardBlocked "
+				+ "layer above Walls with the marker tileset.") % scene_path)
+		if scene_path.ends_with("city_of_volta.tscn"):
+			_expect(not hard_marks.get_used_cells().is_empty()
+					and marks.get_used_cells().is_empty(),
+					"Volta's border should be painted only as hard "
+					+ "blocks, not unphasable marks.")
 		remove_child(level)
 		level.free()
 
@@ -687,9 +857,10 @@ func _test_level_without_layer() -> void:
 	level.load_terrain()
 	_expect(board.get_structure(Vector2i.RIGHT) == _wall_data
 			and not board.is_unphasable(Vector2i.RIGHT)
+			and not board.is_hard_blocked(Vector2i.RIGHT)
 			and board.resolve_move_mode(Vector2i.RIGHT, Helper.MoveMode.PHASE)
 				== Helper.MoveMode.PHASE,
-			"A level without an Unphasable layer should load cleanly with "
+			"A level without marker layers should load cleanly with "
 			+ "no marks.")
 	level.free()
 

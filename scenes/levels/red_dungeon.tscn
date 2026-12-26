@@ -14,6 +14,7 @@
 [ext_resource type="Script" uid="uid://c826j13yrskds" path="res://scripts/fog_of_war.gd" id="85_asfb6"]
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="86_b0ln4"]
 [ext_resource type="TileSet" path="res://resources/tilesets/unphasable.tres" id="unphasable_tiles"]
+[ext_resource type="TileSet" path="res://resources/tilesets/hard_blocked.tres" id="hard_blocked_tiles"]
 
 [node name="Level" type="Node2D" unique_id=1391018404]
 script = ExtResource("1_68d3v")
@@ -82,6 +83,9 @@ tile_set = ExtResource("4_48a3o")
 
 [node name="Unphasable" type="TileMapLayer" parent="." unique_id=1987654323]
 tile_set = ExtResource("unphasable_tiles")
+
+[node name="HardBlocked" type="TileMapLayer" parent="." unique_id=1987654324]
+tile_set = ExtResource("hard_blocked_tiles")
 
 [node name="FogOfWar" type="Node2D" parent="." unique_id=1634353261]
 script = ExtResource("85_asfb6")

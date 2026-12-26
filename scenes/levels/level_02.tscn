@@ -10,6 +10,7 @@
 [ext_resource type="TileSet" uid="uid://cnricjoys0c8d" path="res://resources/tilesets/dungeon_fog.tres" id="7_4dr30"]
 [ext_resource type="PackedScene" uid="uid://iquxwb1emkb1" path="res://scenes/entities/dragons/baby_red_dragon.tscn" id="12_kxbgd"]
 [ext_resource type="TileSet" path="res://resources/tilesets/unphasable.tres" id="unphasable_tiles"]
+[ext_resource type="TileSet" path="res://resources/tilesets/hard_blocked.tres" id="hard_blocked_tiles"]
 
 [node name="Level02" type="Node2D" unique_id=1066432472]
 script = ExtResource("1_f5vym")
@@ -53,6 +54,9 @@ tile_set = ExtResource("5_m2jhg")
 
 [node name="Unphasable" type="TileMapLayer" parent="." unique_id=1987654322]
 tile_set = ExtResource("unphasable_tiles")
+
+[node name="HardBlocked" type="TileMapLayer" parent="." unique_id=1987654324]
+tile_set = ExtResource("hard_blocked_tiles")
 
 [node name="FogOfWar" type="Node2D" parent="." unique_id=187859443]
 visible = false
