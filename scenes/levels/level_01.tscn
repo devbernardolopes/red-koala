@@ -147,7 +147,7 @@ wisdom = 11
 charisma = 4
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
-[node name="Level2" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
+[node name="Level01" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("level_script")
 party_members = [NodePath("Entities/HumanFemaleLight"), NodePath("Entities/HumanFemaleLight2")]
 starting_player = NodePath("Entities/HumanFemaleLight")

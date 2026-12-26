@@ -18,7 +18,7 @@
 script = ExtResource("13_4uay8")
 metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
-[node name="Level" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
+[node name="CityOfVolta" type="Node2D" unique_id=1391018404 node_paths=PackedStringArray("party_members", "starting_player")]
 script = ExtResource("1_k61nl")
 party_members = [NodePath("Entities/HumanFemaleLight")]
 starting_player = NodePath("Entities/HumanFemaleLight")
