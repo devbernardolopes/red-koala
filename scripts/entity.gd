@@ -205,13 +205,24 @@ var trapped_skip_actions: int = 0
 var visible_notifier: VisibleOnScreenNotifier2D = null
 ## World-space hit point and mana bars, created at runtime for non-editor runs.
 var bars: EntityBars = null
-## Heart shown above a charmed entity (see [method get_effective_team]),
-## tinted by who cast the charm: pink for a playable caster, violet for a
-## CPU one. Created at runtime alongside the bars.
-const CHARM_HEART_TEXTURE: Texture2D = preload("res://assets/icons/hearts.svg")
+## Badges shown above the entity for transient properties that author an
+## [member PropertyData.overlay_visual] (charm's heart, slowness's hourglass):
+## one centred row of fixed slots, each icon carrying its turns remaining in
+## its corner. Created at runtime alongside the bars. The charm heart is
+## tinted by who cast it: pink for a playable caster, violet for a CPU one.
 const CHARM_HEART_COLOR_PLAYABLE: Color = Color(1.0, 0.45, 0.65)
 const CHARM_HEART_COLOR_CPU: Color = Color(0.65, 0.4, 1.0)
-var _charm_icon: Sprite2D = null
+## Amber tint for slowness's white hourglass, so it reads on light tiles.
+const SLOWNESS_ICON_TINT: Color = Color(1.0, 0.82, 0.45)
+## Drawn icon size in world pixels; every badge slot is this wide plus a gap.
+const TRANSIENT_ICON_SIZE: float = 28.0
+const TRANSIENT_ICON_GAP: float = 6.0
+## Clear space between the footprint's top edge and the badge row's bottom.
+const TRANSIENT_ICON_ABOVE: float = 4.0
+var _transient_icons: Node2D = null
+## Live badges by property id, pooled across refreshes so a property change
+## only repositions and retexts them instead of rebuilding nodes.
+var _transient_icon_badges: Dictionary[StringName, Node2D] = {}
 var is_playable: bool = false:
 	set(v):
 		is_playable = v
@@ -353,41 +364,152 @@ func _create_bars() -> void:
 	bars = EntityBars.new()
 	add_child(bars)
 	bars.setup(self)
-	_create_charm_icon()
+	_create_transient_icons()
 
 
-## Creates the heart marking an active team override (charm). Same
-## runtime-only lifetime as the bars; visibility and tint follow the
-## override entry (see [_update_charm_icon]).
-func _create_charm_icon() -> void:
-	if Engine.is_editor_hint() or _charm_icon:
+## Creates the empty badge row above the entity. Same runtime-only lifetime
+## as the bars; [_update_transient_icons] populates it per property change.
+func _create_transient_icons() -> void:
+	if Engine.is_editor_hint() or _transient_icons:
 		return
-	_charm_icon = Sprite2D.new()
-	_charm_icon.name = "CharmIcon"
-	_charm_icon.texture = CHARM_HEART_TEXTURE
-	_charm_icon.scale = Vector2(0.0625, 0.0625)
-	_charm_icon.z_index = 11
-	_charm_icon.visible = false
-	add_child(_charm_icon)
+	_transient_icons = Node2D.new()
+	_transient_icons.name = "TransientIcons"
+	_transient_icons.z_index = 11
+	_transient_icons.visible = false
+	add_child(_transient_icons)
 
 
-## Shows the charm heart while a team override is active, tinted by
-## whether the caster that set it was playable. Called from
+## Rebuilds the badge row from the active transient effects: one badge per
+## effective, transient-granted property with an authored
+## [member PropertyData.overlay_visual], deduplicated by id with the longest
+## remaining duration winning (the moment that property actually expires).
+## Badges sit in a centred row above the footprint, charm first so the team
+## override keeps its slot when other effects join. Called from
 ## [_update_properties], the funnel for every transient change.
-func _update_charm_icon() -> void:
-	if not _charm_icon:
+func _update_transient_icons() -> void:
+	if not _transient_icons:
 		return
-	var override_index: int = _team_override_index()
-	_charm_icon.visible = override_index >= 0
-	if override_index < 0:
-		return
-	var from_playable: bool = bool(active_transient_effects[override_index].get(
-			"team_override_source_playable", true))
-	_charm_icon.modulate = (CHARM_HEART_COLOR_PLAYABLE if from_playable
-			else CHARM_HEART_COLOR_CPU)
+	var badges: Dictionary[StringName, Dictionary] = {}
+	var order: Array[StringName] = []
+	for active_effect: Dictionary in active_transient_effects:
+		var effect: TransientEffectData = active_effect.get("effect")
+		if not effect:
+			continue
+		var turns_remaining: int = int(active_effect.get("turns_remaining", 0))
+		if turns_remaining <= 0:
+			continue
+		for property: PropertyData in effect.properties:
+			if (not property or not property.overlay_visual
+					or has_innate_property_id(property.id)
+					or not has_property_id(property.id)):
+				continue
+			if not badges.has(property.id):
+				order.append(property.id)
+				badges[property.id] = {
+					"property": property, "turns_remaining": turns_remaining}
+			elif turns_remaining > int(badges[property.id]["turns_remaining"]):
+				badges[property.id] = {
+					"property": property, "turns_remaining": turns_remaining}
+	if order.has(&"charm"):
+		order.erase(&"charm")
+		order.insert(0, &"charm")
+	_transient_icons.visible = not order.is_empty() and not is_dead
 	var _tile: int = maxi(tile_size, 1)
-	_charm_icon.position = Vector2(
-			0.0, -float(_tile * Helper.LENGTH) * 0.5 - 20.0)
+	_transient_icons.position = Vector2(
+			0.0,
+			-float(_tile * Helper.LENGTH) * 0.5
+			- TRANSIENT_ICON_ABOVE - TRANSIENT_ICON_SIZE * 0.5)
+	var _slot: float = TRANSIENT_ICON_SIZE + TRANSIENT_ICON_GAP
+	var _total_width: float = _slot * float(order.size()) - TRANSIENT_ICON_GAP
+	var _start_x: float = -_total_width * 0.5 + TRANSIENT_ICON_SIZE * 0.5
+	for index: int in order.size():
+		var property_id: StringName = order[index]
+		var entry: Dictionary = badges[property_id]
+		var property: PropertyData = entry["property"]
+		var badge: Node2D = _get_or_create_transient_badge(property)
+		badge.visible = true
+		badge.position = Vector2(
+				_start_x + _slot * float(index), 0.0)
+		var _sprite: Sprite2D = badge.get_node("Icon") as Sprite2D
+		_sprite.visible = true
+		_sprite.texture = property.overlay_visual
+		_sprite.modulate = _overlay_tint(property)
+		var _turns_label: Label = badge.get_node("TurnsLabel") as Label
+		_turns_label.text = str(int(entry["turns_remaining"]))
+	for pooled_id: StringName in _transient_icon_badges.keys():
+		if not order.has(pooled_id):
+			var _pooled_badge: Node2D = _transient_icon_badges[pooled_id]
+			_pooled_badge.visible = false
+			(_pooled_badge.get_node("Icon") as Sprite2D).visible = false
+
+
+## Tint for one badge's icon: charm follows its caster (see
+## [method _update_transient_icons]), the white hourglass gets amber, and
+## authored icons default to their own colours.
+func _overlay_tint(property: PropertyData) -> Color:
+	if property.id == &"charm":
+		var override_index: int = _team_override_index()
+		if override_index >= 0:
+			var from_playable: bool = bool(active_transient_effects[
+					override_index].get("team_override_source_playable", true))
+			return (CHARM_HEART_COLOR_PLAYABLE if from_playable
+					else CHARM_HEART_COLOR_CPU)
+	elif property.id == &"slowness":
+		return SLOWNESS_ICON_TINT
+	return Color.WHITE
+
+
+## Returns the pooled badge for [param property], creating its icon sprite
+## and corner turns label on first use. Badge children are named plainly
+## ("Icon", "TurnsLabel") under a root named after the property, so tests
+## can address e.g. the charm sprite as "charm/Icon".
+func _get_or_create_transient_badge(property: PropertyData) -> Node2D:
+	if _transient_icon_badges.has(property.id):
+		return _transient_icon_badges[property.id]
+	var badge: Node2D = Node2D.new()
+	badge.name = String(property.id)
+	var _sprite: Sprite2D = Sprite2D.new()
+	_sprite.name = "Icon"
+	_sprite.texture = property.overlay_visual
+	var _texture_size: float = 1.0
+	if property.overlay_visual:
+		_texture_size = float(maxi(
+				property.overlay_visual.get_width(),
+				property.overlay_visual.get_height()))
+	_sprite.scale = Vector2.ONE * (TRANSIENT_ICON_SIZE / _texture_size)
+	badge.add_child(_sprite)
+	var _turns_label: Label = Label.new()
+	_turns_label.name = "TurnsLabel"
+	_turns_label.text = "0"
+	_turns_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_turns_label.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_turns_label.offset_left = TRANSIENT_ICON_SIZE * 0.5 - 30.0
+	_turns_label.offset_top = TRANSIENT_ICON_SIZE * 0.5 - 18.0
+	_turns_label.offset_right = TRANSIENT_ICON_SIZE * 0.5
+	_turns_label.offset_bottom = TRANSIENT_ICON_SIZE * 0.5
+	var _label_settings: LabelSettings = LabelSettings.new()
+	_label_settings.font_size = 14
+	_label_settings.font_color = Color.WHITE
+	_label_settings.outline_size = 4
+	_label_settings.outline_color = Color.BLACK
+	_turns_label.label_settings = _label_settings
+	_turns_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_child(_turns_label)
+	badge.visible = false
+	_transient_icons.add_child(badge)
+	_transient_icon_badges[property.id] = badge
+	return badge
+
+
+## Extra upward distance a floating label must spawn to clear the badge row
+## (label half-height plus margin), or zero when no badge is showing. The
+## row's top sits TRANSIENT_ICON_ABOVE + TRANSIENT_ICON_SIZE above the
+## footprint's top edge; the base spawn in [method show_floating_label]
+## already clears the footprint by 8px, hence the difference.
+func _transient_icon_lift() -> float:
+	if not _transient_icons or not _transient_icons.visible:
+		return 0.0
+	return TRANSIENT_ICON_ABOVE + TRANSIENT_ICON_SIZE + 8.0
 
 
 func _refresh_bars() -> void:
@@ -926,8 +1048,11 @@ func show_floating_label(text: String, label_color: Color = Color.WHITE) -> void
 		return
 	var floating_label: FloatingLabel = FLOATING_LABEL_SCENE.instantiate()
 	entity_level.add_child(floating_label)
+	# Spawn above the transient badge row when one is showing (see
+	# [_transient_icon_lift]) so damage and status labels never cross it.
 	floating_label.global_position = global_position + Vector2(
-			0.0, -(Helper.HALF_LENGTH * tile_size + 8.0))
+			0.0,
+			-(Helper.HALF_LENGTH * tile_size + 8.0) - _transient_icon_lift())
 	floating_label.present(text, label_color)
 
 
@@ -1539,7 +1664,7 @@ func _update_properties() -> void:
 	if is_invisible != was_invisible:
 		clear_touch_sense()
 	_update_mystic_knowledge()
-	_update_charm_icon()
+	_update_transient_icons()
 	if previous_property_ids != current_property_ids:
 		effective_properties_changed.emit(
 				previous_property_ids, current_property_ids)

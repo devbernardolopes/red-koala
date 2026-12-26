@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="1_tfv34"]
 [ext_resource type="Texture2D" uid="uid://bae1now1twjot" path="res://assets/properties/tortoise.svg" id="2_tfv34"]
+[ext_resource type="Texture2D" uid="uid://jop3b3pt6xkg" path="res://assets/icons/empty-hourglass.svg" id="3_hour"]
 
 [resource]
 script = ExtResource("1_tfv34")
 visual = ExtResource("2_tfv34")
+overlay_visual = ExtResource("3_hour")
 id = &"slowness"
 name = "Slowness"
 description = "This reduction to your speed causes you to move and attack less often."

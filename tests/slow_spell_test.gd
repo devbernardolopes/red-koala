@@ -27,6 +27,7 @@ var _mouth: AnatomyData = null
 var _literacy_skill: SkillData = null
 var _human_body: BodyData = null
 var _slowness: PropertyData = null
+var _charm: PropertyData = null
 var _free_action: PropertyData = null
 var _slow_spell: SpellData = null
 var _race_data: RaceData = null
@@ -53,17 +54,19 @@ func _run() -> void:
 			"res://resources/bodies/human_flesh.tres") as BodyData
 	_slowness = load(
 			"res://resources/properties/slowness.tres") as PropertyData
+	_charm = load(
+			"res://resources/properties/charm.tres") as PropertyData
 	_free_action = load(
 			"res://resources/properties/free_action.tres") as PropertyData
 	_slow_spell = load(
 			"res://resources/spells/enchantment/slow.tres") as SpellData
 	_expect(_main_hand != null and _mouth != null
 			and _literacy_skill != null and _human_body != null
-			and _slowness != null and _free_action != null
-			and _slow_spell != null,
+			and _slowness != null and _charm != null
+			and _free_action != null and _slow_spell != null,
 			"Slow spell test content should load.")
 	if (_main_hand and _mouth and _literacy_skill and _human_body
-			and _slowness and _free_action and _slow_spell):
+			and _slowness and _charm and _free_action and _slow_spell):
 		_race_data = RaceData.new()
 		_race_data.base_speed = 5.0
 		_race_data.body = BodyData.new()
@@ -71,6 +74,8 @@ func _run() -> void:
 		_caster_data = EntityData.new()
 		_caster_data.race = _race_data
 		await _test_slow_lands_on_arrival()
+		await _test_innate_slowness_has_no_hourglass()
+		await _test_both_badges_share_one_row()
 		await _test_slow_immune_free_action()
 		await _test_invalid_direction_keeps_mana()
 		await _test_wand_self_transient()
@@ -128,9 +133,83 @@ func _test_slow_lands_on_arrival() -> void:
 			+ "band %d..%d (got %d)."
 			% [tier_transient.min_turns, tier_transient.max_turns,
 					turns_remaining])
+	var icon: Sprite2D = _slowness_icon(target)
+	_expect(icon != null and icon.visible
+			and icon.texture == _slowness.overlay_visual
+			and icon.modulate == Entity.SLOWNESS_ICON_TINT,
+			"The target should show the authored slowness overlay icon.")
+	_expect(_badge_turns_text(icon) == str(turns_remaining),
+			"The hourglass should show the turns remaining.")
+	target.tick_transient_effects()
+	target.tick_transient_effects()
+	_expect(_badge_turns_text(icon)
+			== str(_transient_turns_remaining(target, tier_transient)),
+			"The hourglass's turns should tick down with the effect.")
+	target.show_floating_label("TEST")
+	var raised_label: FloatingLabel = _last_floating_label()
+	_expect(raised_label != null
+			and raised_label.global_position.y
+					< target.global_position.y - 72.0,
+			"A floating label should spawn above the badge row.")
+	for _tick: int in range(tier_transient.max_turns + 2):
+		target.tick_transient_effects()
+	_expect(not target.has_property_id(&"slowness")
+			and icon != null and not icon.visible,
+			"The hourglass should hide when slowness expires.")
 	_expect(Journal.entries.size() == 2
 			and Journal.entries[1] == "Aria affected Goblin with Slow.",
 			"The result line should journal on arrival.")
+	_teardown_world()
+
+
+func _test_innate_slowness_has_no_hourglass() -> void:
+	_setup_world()
+	var innate_data: EntityData = EntityData.new()
+	innate_data.race = _race_data
+	innate_data.properties = [_slowness]
+	var target: Entity = _make_entity("Tortoise", innate_data, Vector2i(0, 10))
+	_expect(target.has_property_id(&"slowness"),
+			"Precondition: the target should be innately slowed.")
+	# A transient Slow on an innate property is a no-op and, with no timed
+	# source, there are no turns to count down in an hourglass.
+	target.apply_transient_effects([_make_slowness_transient(2, 2)])
+	var icon: Sprite2D = _slowness_icon(target)
+	_expect(icon == null or not icon.visible,
+			"Innate slowness should show no hourglass.")
+	_teardown_world()
+
+
+func _test_both_badges_share_one_row() -> void:
+	_setup_world()
+	var both_data: EntityData = EntityData.new()
+	both_data.race = _race_data
+	both_data.body = _human_body
+	var target: Entity = _make_entity("Goblin", both_data, Vector2i(0, 20))
+	var charm_transient: TransientEffectData = TransientEffectData.new()
+	charm_transient.properties = [_charm]
+	charm_transient.min_turns = 5
+	charm_transient.max_turns = 5
+	# Slowness applies first; charm still takes the row's first slot.
+	_expect(target.apply_transient_effects(
+			[_make_slowness_transient(3, 3), charm_transient]),
+			"Both transients should apply.")
+	_expect(target.has_property_id(&"slowness")
+			and target.has_property_id(&"charm"),
+			"Precondition: both properties should be effective.")
+	var slowness_icon: Sprite2D = _slowness_icon(target)
+	var charm_icon: Sprite2D = _badge_icon(target, "charm")
+	_expect(slowness_icon != null and slowness_icon.visible
+			and _badge_turns_text(slowness_icon) == "3",
+			"The hourglass should show alongside charm.")
+	_expect(charm_icon != null and charm_icon.visible
+			and _badge_turns_text(charm_icon) == "5",
+			"The heart should show alongside slowness.")
+	var charm_badge: Node2D = charm_icon.get_parent() as Node2D
+	var slowness_badge: Node2D = slowness_icon.get_parent() as Node2D
+	_expect(charm_badge.position.x < slowness_badge.position.x
+			and is_equal_approx(
+					charm_badge.position.y, slowness_badge.position.y),
+			"Charm should sit left of slowness in one centred row.")
 	_teardown_world()
 
 
@@ -367,6 +446,33 @@ func _transient_turns_remaining(target: Entity,
 		if entry.get("effect") == transient:
 			return int(entry.get("turns_remaining", 0))
 	return -1
+
+
+func _slowness_icon(target: Entity) -> Sprite2D:
+	return _badge_icon(target, "slowness")
+
+
+func _badge_icon(target: Entity, property_id: String) -> Sprite2D:
+	var badge: Node = target.find_child(property_id, true, false)
+	if badge:
+		return badge.get_node_or_null("Icon") as Sprite2D
+	return null
+
+
+func _badge_turns_text(icon: Sprite2D) -> String:
+	if not icon or not icon.get_parent():
+		return ""
+	var turns_label: Label = icon.get_parent().get_node_or_null(
+			"TurnsLabel") as Label
+	return turns_label.text if turns_label else ""
+
+
+func _last_floating_label() -> FloatingLabel:
+	var result: FloatingLabel = null
+	for child: Node in _level.get_children():
+		if child is FloatingLabel:
+			result = child as FloatingLabel
+	return result
 
 
 func _label_texts() -> Array[String]:

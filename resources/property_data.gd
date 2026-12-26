@@ -6,6 +6,11 @@ extends BaseData
 ## Properties already priced elsewhere (e.g. quickness is in speed) stay 0.
 @export_range(-0.5, 1.0, 0.01) var power_bonus: float = 0.0
 @export var visual: Texture2D = null
+## World-space icon shown above the entity while a transient effect grants
+## this property, with its turns remaining in the icon's corner. Null (the
+## default) shows no overlay. Distinct from [member visual], which the HUD
+## and panels use.
+@export var overlay_visual: Texture2D = null
 ## Other properties that this property grants immunity.
 @export var immunities: Array[PropertyData] = []
 ## Anatomy flag (an AnatomyData bool such as &"can_be_confused") at least one

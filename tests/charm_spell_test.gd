@@ -279,13 +279,21 @@ func _test_heart_icon_tints() -> void:
 	target.team = Helper.EntityTeam.NEUTRAL
 	_force_save_fail(target)
 	var icon: Sprite2D = _charm_icon(target)
-	_expect(icon != null and not icon.visible,
+	_expect(icon == null or not icon.visible,
 			"The heart should start hidden.")
 	_expect(_cast(friend_caster, Vector2i.RIGHT),
 			"The playable Charm should land.")
-	_expect(icon.visible
+	icon = _charm_icon(target)
+	_expect(icon != null and icon.visible
 			and icon.modulate == Entity.CHARM_HEART_COLOR_PLAYABLE,
 			"A playable caster's charm should show the pink heart.")
+	_expect(_badge_turns_text(icon) == str(_turns_remaining(target)),
+			"The heart should show the charm's turns remaining.")
+	# The first tick only clears the fresh flag; the second spends a turn.
+	target.tick_transient_effects()
+	target.tick_transient_effects()
+	_expect(_badge_turns_text(icon) == str(_turns_remaining(target)),
+			"The heart's turns should tick down with the effect.")
 	_expect(_cast(foe_caster, Vector2i.LEFT),
 			"The CPU recast should succeed.")
 	_expect(icon.visible
@@ -466,7 +474,18 @@ func _attack(attacker: Entity, target: Entity, attempt: int = 0) -> void:
 
 
 func _charm_icon(target: Entity) -> Sprite2D:
-	return target.get_node_or_null("CharmIcon") as Sprite2D
+	var badge: Node = target.find_child("charm", true, false)
+	if badge:
+		return badge.get_node_or_null("Icon") as Sprite2D
+	return null
+
+
+func _badge_turns_text(icon: Sprite2D) -> String:
+	if not icon or not icon.get_parent():
+		return ""
+	var turns_label: Label = icon.get_parent().get_node_or_null(
+			"TurnsLabel") as Label
+	return turns_label.text if turns_label else ""
 
 
 func _turns_remaining(target: Entity) -> int:

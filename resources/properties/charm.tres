@@ -2,10 +2,12 @@
 
 [ext_resource type="Script" path="res://resources/property_data.gd" id="1_charm"]
 [ext_resource type="Texture2D" path="res://assets/spells/charm.svg" id="2_charm"]
+[ext_resource type="Texture2D" uid="uid://bod1c0wush7a6" path="res://assets/icons/hearts.svg" id="3_hearts"]
 
 [resource]
 script = ExtResource("1_charm")
 visual = ExtResource("2_charm")
+overlay_visual = ExtResource("3_hearts")
 required_anatomy_flag = &"can_be_charmed"
 missing_anatomy_label = "MINDLESS"
 id = &"charm"
