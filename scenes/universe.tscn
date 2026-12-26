@@ -1,13 +1,13 @@
 [gd_scene format=3 uid="uid://cknfyomnqipkc"]
 
 [ext_resource type="Script" uid="uid://4yl6uf22wpu4" path="res://scripts/universe.gd" id="1_uc3kj"]
+[ext_resource type="Resource" uid="uid://btrsgl2w6p3xh" path="res://resources/levels/city_of_volta.tres" id="2_56nod"]
 [ext_resource type="Shader" uid="uid://cpebok8t5oej6" path="res://shaders/lightweight_crt.gdshader" id="6_jegdv"]
 [ext_resource type="Script" uid="uid://wplsifd11k2q" path="res://scripts/follow_camera.gd" id="9_5fwve"]
 [ext_resource type="Shader" uid="uid://cus4kgcwegtc8" path="res://shaders/simple_crt_vhs.gdshader" id="12_yanup"]
 [ext_resource type="Shader" uid="uid://saevj778gi1u" path="res://shaders/vhs_and_crt_monitor.gdshader" id="13_h8wxb"]
 [ext_resource type="PackedScene" uid="uid://b7ag8l0jgfq01" path="res://scenes/hud/hud.tscn" id="18_hud"]
 [ext_resource type="Script" uid="uid://d1ife4iw162dq" path="res://scripts/turn/turn_manager.gd" id="23_turn"]
-[ext_resource type="Resource" uid="uid://23vwxfuctrav" path="res://resources/levels/level_01.tres" id="level_01"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_m7uww"]
 shader = ExtResource("6_jegdv")
@@ -53,7 +53,7 @@ shader_parameter/vignette_opacity = 0.5
 
 [node name="Universe" type="Node2D" unique_id=1458528269]
 script = ExtResource("1_uc3kj")
-initial_level = ExtResource("level_01")
+initial_level = ExtResource("2_56nod")
 interrupt_movement_on_new_foe = false
 
 [node name="TurnManager" type="Node" parent="." unique_id=1860433876]

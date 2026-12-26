@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://cv80iwr4w41hb"]
+
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_60i7j"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="2_j73gx"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="3_qjmlj"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_n8v03"]
+[ext_resource type="Resource" uid="uid://h75xpjedua0s" path="res://resources/materials/dirt.tres" id="5_60i7j"]
+
+[resource]
+script = ExtResource("1_60i7j")
+tile_source_id = 1
+tile_atlas_coords = Vector2i(41, 7)
+material = ExtResource("5_60i7j")
+id = &"dirt_ground"
+name = "Dirt Ground"

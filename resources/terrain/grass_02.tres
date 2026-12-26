@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://cyplqwv1jnydn"]
+
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_4talv"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="2_1ydqb"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="3_4snk5"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_eq7wx"]
+[ext_resource type="Resource" uid="uid://c5mjm7ojpxm6p" path="res://resources/materials/grass.tres" id="5_52fxb"]
+
+[resource]
+script = ExtResource("1_4talv")
+tile_source_id = 1
+tile_atlas_coords = Vector2i(15, 7)
+material = ExtResource("5_52fxb")
+id = &"grass_02"
+name = "Grass"

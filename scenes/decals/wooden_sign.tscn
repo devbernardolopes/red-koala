@@ -9,6 +9,10 @@
 size = Vector2(64, 64)
 
 [node name="WoodenSign" type="Area2D" unique_id=361141480]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
 script = ExtResource("1_rqh1p")
 walkable = false
 max_hp = 10

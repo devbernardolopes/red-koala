@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="LevelData" format=3 uid="uid://btrsgl2w6p3xh"]
+
+[ext_resource type="Script" uid="uid://dqpice27871kj" path="res://resources/level_data.gd" id="1_vml2d"]
+
+[resource]
+script = ExtResource("1_vml2d")
+scene_path = "uid://bhe3mjmbw3u3h"
+id = &"city_of_volta"
+name = "City of Volta"

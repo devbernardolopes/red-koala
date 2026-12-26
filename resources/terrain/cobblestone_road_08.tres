@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TerrainData" format=3 uid="uid://dampioi7ydcvv"]
+
+[ext_resource type="Script" uid="uid://g1ukmkeca0o7" path="res://resources/terrain_data.gd" id="1_qlqms"]
+[ext_resource type="Script" uid="uid://bw6glhib7uxcf" path="res://scripts/terrain_damage_stage.gd" id="2_1ovsh"]
+[ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="3_w64xu"]
+[ext_resource type="Script" uid="uid://mkx5nvlhil23" path="res://resources/terrain_effect.gd" id="4_xoa6d"]
+[ext_resource type="Resource" uid="uid://dvgdaww7c0qj2" path="res://resources/materials/rock.tres" id="5_jdruk"]
+
+[resource]
+script = ExtResource("1_qlqms")
+tile_source_id = 1
+tile_atlas_coords = Vector2i(14, 5)
+material = ExtResource("5_jdruk")
+id = &"cobblestone_road_08"
+name = "Cobblestone Road"

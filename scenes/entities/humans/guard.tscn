@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cvfh0f5je2jnm"]
 
 [ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_dwnnp"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="2_2sdrj"]
 [ext_resource type="Resource" uid="uid://d37mgwksvm4dd" path="res://resources/entities/humans/human.tres" id="2_4o4ne"]
 [ext_resource type="Script" uid="uid://kf2wbtxeguw" path="res://resources/loadout_entry.gd" id="2_lu04t"]
 [ext_resource type="PackedScene" uid="uid://fgb6up4u4dbg" path="res://scenes/items/weapons/short_sword.tscn" id="3_2sdrj"]
@@ -10,7 +11,17 @@
 [ext_resource type="PackedScene" uid="uid://b0bpgos4yqenf" path="res://scenes/items/armors/small_shield.tscn" id="6_x0syq"]
 [ext_resource type="Resource" uid="uid://1qppwvmo7jvj" path="res://resources/bodyparts/shared/offhand.tres" id="7_ug5ne"]
 [ext_resource type="Texture2D" uid="uid://ca1nibbw0w1ig" path="res://assets/entities/humans/guard.png" id="9_3cx5p"]
+[ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="9_v6tiw"]
+[ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="10_x0syq"]
+[ext_resource type="Resource" uid="uid://vt1wwer6ecu6" path="res://resources/items/potions/potion_of_healing.tres" id="11_oak5g"]
 [ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="11_wxs3v"]
+[ext_resource type="PackedScene" uid="uid://b5fqrg5abc1qt" path="res://scenes/items/tools/glass_flask.tscn" id="12_v3yis"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="13_dx1yd"]
+[ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="14_5typn"]
+
+[sub_resource type="Resource" id="Resource_5l4ya"]
+script = ExtResource("2_2sdrj")
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="Resource" id="Resource_qm726"]
 script = ExtResource("2_lu04t")
@@ -28,18 +39,34 @@ equipped = true
 slots = Array[ExtResource("4_gl4xh")]([ExtResource("7_ug5ne")])
 metadata/_custom_type_script = "uid://kf2wbtxeguw"
 
+[sub_resource type="Resource" id="Resource_ug5ne"]
+script = ExtResource("2_lu04t")
+scene = ExtResource("9_v6tiw")
+max_quantity = 13
+equipped = true
+slots = Array[ExtResource("4_gl4xh")]([ExtResource("10_x0syq")])
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
+[sub_resource type="Resource" id="Resource_083mx"]
+script = ExtResource("2_lu04t")
+scene = ExtResource("12_v3yis")
+item_data = ExtResource("11_oak5g")
+metadata/_custom_type_script = "uid://kf2wbtxeguw"
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m2qgp"]
 size = Vector2(64, 64)
 
-[node name="Bandit" type="Area2D" unique_id=1843592582]
+[node name="Guard" type="Area2D" unique_id=1843592582]
 collision_layer = 0
 collision_mask = 0
 monitoring = false
 monitorable = false
 script = ExtResource("1_dwnnp")
 skin_color = Color(0.93484044, 0.7738101, 0.65196884, 1)
+ability_adjust = SubResource("Resource_5l4ya")
 level = 12
-loadout = Array[ExtResource("2_lu04t")]([SubResource("Resource_qm726"), SubResource("Resource_lu04t")])
+loadout = Array[ExtResource("2_lu04t")]([SubResource("Resource_qm726"), SubResource("Resource_lu04t"), SubResource("Resource_ug5ne"), SubResource("Resource_083mx")])
+auto_take = Array[ExtResource("13_dx1yd")]([ExtResource("14_5typn")])
 facing = 6
 data = ExtResource("2_4o4ne")
 walkable = false
