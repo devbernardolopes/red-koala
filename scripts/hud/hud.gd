@@ -812,16 +812,22 @@ func handle_input(event: InputEvent) -> bool:
 		return true
 	if character_panel.handle_tab_input(event):
 		return true
-	if not Input.is_action_pressed(&"inventory_modifier"):
-		return false
+	# The modal Action panel captures every direction: up/down (and their
+	# diagonals) cycle its rows, left/right are swallowed. No modifier
+	# is needed; the side panels below keep theirs, so the directions
+	# still walk the player while no panel is open.
 	if _action_open:
 		for action: StringName in MOVE_ACTIONS:
 			if event.is_action_pressed(action):
-				if action == &"up":
+				if (action == &"up" or action == &"up_left"
+						or action == &"up_right"):
 					action_panel.select_previous()
-				elif action == &"down":
+				elif (action == &"down" or action == &"down_left"
+						or action == &"down_right"):
 					action_panel.select_next()
 				return true
+	if not Input.is_action_pressed(&"inventory_modifier"):
+		return false
 	for action: StringName in MOVE_ACTIONS:
 		if event.is_action_pressed(action):
 			_handle_navigation(action)

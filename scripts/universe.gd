@@ -633,7 +633,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _hold_interrupted_by(event):
 		_cancel_held_move()
 	if hud.has_confirmation():
-		if event.is_action_pressed(&"interact"):
+		# Enter (confirm) activates the selected row here, ahead of the
+		# take handling below that the same key normally drives; E
+		# (interact) keeps working as before.
+		if (event.is_action_pressed(&"interact")
+				or event.is_action_pressed(&"confirm")):
 			_resolve_confirmation()
 			get_viewport().set_input_as_handled()
 			return
@@ -643,19 +647,30 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dismiss_confirmation()
 			get_viewport().set_input_as_handled()
 			return
+		# Directions select a row instead of dismissing the panel (or
+		# moving the player); the HUD owns the row cycling.
+		if _action_for_event(event) != &"":
+			hud.handle_input(event)
+			get_viewport().set_input_as_handled()
+			return
 		var keep_interaction_open: bool = (
 				_confirmation_kind == ConfirmationKind.INTERACTION
 				and event.is_action_pressed(&"toggle_inventory"))
-		if _confirmation_should_dismiss(event) and not keep_interaction_open:
-			var underfoot_confirmation: bool = (
-					_confirmation_kind == ConfirmationKind.STAIRS
-					or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
+		var underfoot_confirmation: bool = (
+				_confirmation_kind == ConfirmationKind.STAIRS
+				or _confirmation_kind == ConfirmationKind.TELEPORT_PAD)
+		if underfoot_confirmation and event.is_action_pressed(&"use_stairs"):
+			# Pressing the key again dismisses the panel instead of
+			# reopening it below.
 			_dismiss_confirmation()
-			if underfoot_confirmation and event.is_action_pressed(&"use_stairs"):
-				# Pressing the key again dismisses the panel instead of
-				# reopening it below.
-				get_viewport().set_input_as_handled()
-				return
+			get_viewport().set_input_as_handled()
+			return
+		# Modal: any other gameplay interrupt is swallowed while the
+		# panel is open. Dismissal is Escape, the Cancel row, an outside
+		# click, or the toggles above.
+		if _confirmation_swallows_gameplay(event) and not keep_interaction_open:
+			get_viewport().set_input_as_handled()
+			return
 	if hud.handle_input(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -2056,12 +2071,11 @@ func set_left_double_click_suppressed(value: bool) -> void:
 	_suppress_left_double_click = value
 
 
-func _confirmation_should_dismiss(event: InputEvent) -> bool:
-	var move_action: StringName = _action_for_event(event)
-	if move_action != &"" and Input.is_action_pressed(&"inventory_modifier"):
-		return false
-	if move_action != &"":
-		return true
+## Whether [param event] is a gameplay interrupt the open confirmation
+## panel must swallow (see the confirmation block in
+## [method _unhandled_input]). Directional input is handled there as
+## row selection and never reaches this check.
+func _confirmation_swallows_gameplay(event: InputEvent) -> bool:
 	for action: StringName in INTERRUPT_ACTIONS:
 		if event.is_action_pressed(action):
 			return true

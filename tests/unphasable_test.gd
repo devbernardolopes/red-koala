@@ -475,10 +475,10 @@ func _test_destroyed_wall(fixture: Dictionary) -> void:
 	_place(fixture, actor, Vector2i(1, 6))
 	_expect(not actions.bump(actor, Vector2i.RIGHT)
 			and not actions.has_acted()
-			and _terrain_break_cells == [DESTROY_WALL]
+			and _terrain_break_cells.is_empty()
 			and board.get_origin(actor) == Vector2i(1, 6),
-			"Bumping a marked breakable wall should keep today's break "
-			+ "prompt and spend nothing.")
+			"Bumping a marked breakable wall should be refused "
+			+ "silently and spend nothing.")
 	_terrain_break_cells.clear()
 	_begin(fixture, actor)
 	_place(fixture, actor, Vector2i(1, 0))

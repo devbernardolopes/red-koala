@@ -251,7 +251,7 @@ func _test_terrain_hp() -> void:
 
 	_test_seeded_and_stages()
 	_test_modifiers(kind_terrain)
-	_test_intact_prompt_and_info()
+	_test_intact_no_prompt_and_info()
 	_test_held_destruction()
 	_test_phasing_passthrough_and_drops()
 	_test_drop_merging()
@@ -347,15 +347,15 @@ func _test_modifiers(kind_terrain: TerrainData) -> void:
 			"Precondition: the kind-stage cell should still stand.")
 
 
-func _test_intact_prompt_and_info() -> void:
+func _test_intact_no_prompt_and_info() -> void:
 	_reset(Vector2i(1, 0))
 	_expect(not _actions.bump(_actor, Vector2i.RIGHT)
 			and not _actions.has_acted()
 			and _board.get_origin(_actor) == Vector2i(1, 0)
-			and _terrain_break_count == 1 and _hud.has_confirmation()
-			and _universe._confirmation_kind
-					== Universe.ConfirmationKind.TERRAIN_BREAK,
-			"Bumping an undamaged breakable wall should prompt and not move.")
+			and _actor.facing == Helper.Facing.EAST
+			and _terrain_break_count == 0 and not _hud.has_confirmation(),
+			"Bumping an undamaged breakable wall should be refused "
+			+ "silently, facing the wall, with no prompt.")
 
 	var outcome: Dictionary = _board.damage_terrain_typed(
 			BRICK_CELL, _board.stage_damage_threshold(_brick_data, 1), &"physical")

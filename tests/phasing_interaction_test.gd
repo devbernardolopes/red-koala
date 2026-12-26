@@ -3,10 +3,12 @@ extends Node
 ## Phasing interaction prompts: a phasing player bumping into (or
 ## click-walking onto) a phasable door or breakable wall passes through
 ## with no Action panel, since it can occupy the tile — while marked
-## (unphasable) cells, walking movers, and the deliberate right-click
-## approach still prompt as before. The new interact_target action
-## (keyboard/controller) opens the same panel for the faced or stood-on
-## tile on demand. Expectations derive from the authored resources.
+## (unphasable) cells and walking movers still prompt for door choices
+## as before. Breakable terrain never prompts on bump: breaking is a
+## deliberate choice. The interact_target action (keyboard/controller)
+## opens the same panel for the faced or stood-on tile on demand, and
+## the deliberate right-click approach forces its prompt. Expectations
+## derive from the authored resources.
 
 class PhasingInteractionUniverse:
 	extends Universe
@@ -306,11 +308,9 @@ func _test_marked_prompts() -> void:
 	_expect(not _actions.bump(_actor, Vector2i.RIGHT)
 			and not _actions.has_acted()
 			and _board.get_origin(_actor) == Vector2i(1, 4)
-			and _terrain_break_count == 1 and _hud.has_confirmation()
-			and _universe._confirmation_kind
-					== Universe.ConfirmationKind.TERRAIN_BREAK,
-			"A marked breakable wall should still prompt a phasing bump "
-			+ "and not move.")
+			and _terrain_break_count == 0 and not _hud.has_confirmation(),
+			"A marked breakable wall should refuse a phasing bump "
+			+ "silently: terrain breaks never prompt on bump.")
 
 
 func _test_walking_regression() -> void:
@@ -322,10 +322,11 @@ func _test_walking_regression() -> void:
 
 	_reset(Vector2i(1, 0), false)
 	_expect(not _actions.bump(_actor, Vector2i.RIGHT)
+			and not _actions.has_acted()
 			and _board.get_origin(_actor) == Vector2i(1, 0)
-			and _terrain_break_count == 1 and _hud.has_confirmation(),
-			"A walking bump into a breakable wall should still prompt "
-			+ "without moving.")
+			and _terrain_break_count == 0 and not _hud.has_confirmation(),
+			"A walking bump into a breakable wall should be refused "
+			+ "without moving or prompting.")
 
 
 func _test_held_key() -> void:

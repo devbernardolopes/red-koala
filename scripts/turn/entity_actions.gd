@@ -3905,11 +3905,16 @@ func award_kill_xp(killer: Entity, victim: Entity) -> void:
 ## panel opened, or a locked element refused), so callers stop instead
 ## of moving. [param allow_walkable_interaction_prompts] also prompts
 ## for walkable elements, as the deliberate right-click approach does.
-## Callers decide eligibility: [method bump] only calls this for prompt-
-## allowing steps that would not pass through, and the keyboard
-## interact-target handler forces it.
+## [param allow_terrain_break_prompts] gates only the breakable-terrain
+## prompt: ordinary bumps pass [code]false[/code] so walking into a tree
+## or wall does not interrupt movement, while deliberate panels (the
+## keyboard interact-target handler, a forced right-click approach) pass
+## [code]true[/code]. Callers decide eligibility: [method bump] only
+## calls this for prompt-allowing steps that would not pass through, and
+## the keyboard interact-target handler forces it.
 func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
-		allow_walkable_interaction_prompts: bool = false) -> bool:
+		allow_walkable_interaction_prompts: bool = false,
+		allow_terrain_break_prompts: bool = true) -> bool:
 	var resolved_board: Board = _board_for(entity)
 	if not resolved_board or not entity.is_playable:
 		return false
@@ -3961,11 +3966,15 @@ func prompt_interaction_at(entity: Entity, target_tile: Vector2i,
 			and breakable_terrain.max_hp > 0
 			and resolved_board.get_terrain_damage(target_tile) == 0):
 		# Only an undamaged structure prompts; once damaged, a bump
-		# strikes it directly (see [method bump]).
-		# A blind bump still learns the wall by touch before the prompt,
+		# strikes it directly (see [method bump]). When terrain break
+		# prompts are suppressed (an ordinary bump), the bump is simply
+		# refused and breaking stays a deliberate panel choice.
+		# A blind bump still learns the wall by touch either way,
 		# like every other refused step into it.
 		last_move_learned_blocker = _remember_touched_blockers_for_blind(
 				entity, target_tile)
+		if not allow_terrain_break_prompts:
+			return false
 		terrain_break_confirmation_requested.emit(entity, target_tile)
 		if universe:
 			universe._cancel_held_move()
@@ -4045,9 +4054,23 @@ func bump(entity: Entity, direction: Vector2i,
 			and resolved_board.resolve_move_mode(
 					target_tile, entity.get_move_mode())
 				== Helper.MoveMode.PHASE)
+	# An ordinary bump into an undamaged breakable structure is refused
+	# silently (no break prompt; see [method prompt_interaction_at]), so
+	# its tile must not fall through to the hazard prompt below either:
+	# the structure cannot be stepped onto, harmful effects or not.
+	var terrain_break_suppressed: bool = false
+	if (entity.is_playable and allow_interaction_prompts
+			and not force_interaction_prompts and not phasing_passthrough):
+		var bumped_terrain: TerrainData = resolved_board.get_terrain(target_tile)
+		terrain_break_suppressed = (
+				bumped_terrain and bumped_terrain.breakable
+				and bumped_terrain.max_hp > 0
+				and resolved_board.get_terrain_damage(target_tile) == 0)
 	if (allow_interaction_prompts and not phasing_passthrough
 			and prompt_interaction_at(
-					entity, target_tile, allow_walkable_interaction_prompts)):
+					entity, target_tile,
+					allow_walkable_interaction_prompts,
+					force_interaction_prompts)):
 		return false
 	# An already-damaged breakable structure is struck directly instead
 	# of prompting again; the destroying strike ends a held move through
@@ -4069,6 +4092,7 @@ func bump(entity: Entity, direction: Vector2i,
 				and not damaged_object.pushable):
 			return _strike_object(entity, damaged_object)
 	if (entity.is_playable and not allow_hazard
+			and not terrain_break_suppressed
 			and not _is_standing_on_harmful_terrain(entity, resolved_board)):
 		var hazard_terrain: TerrainData = resolved_board.get_terrain(target_tile)
 		if hazard_terrain:

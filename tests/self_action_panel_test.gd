@@ -193,6 +193,8 @@ func _test_self_action_panel() -> void:
 			universe, hud, turn_manager, actions, actor, board)
 	_test_action_menu_and_escape(
 			universe, hud, turn_manager, actions, actor, board)
+	_test_directional_selection_and_confirm(
+			universe, hud, turn_manager, actions, actor, board)
 	_test_dim_refusal(universe, hud, turn_manager, actions, actor, board)
 	_test_use_stairs_key(universe, hud, turn_manager, actions, actor, board, stairs)
 
@@ -342,6 +344,58 @@ func _test_action_menu_and_escape(universe: SelfTestUniverse, hud: Hud,
 					== Universe.ConfirmationKind.NONE
 			and turn_manager.spent_actions == spent_before,
 			"Escape should cancel the self panel without spending.")
+
+
+func _test_directional_selection_and_confirm(universe: SelfTestUniverse,
+		hud: Hud, turn_manager: CountingTurnManager,
+		actions: SelfActionRecorder, actor: Entity, board: Board) -> void:
+	_expect(InputMap.has_action(&"confirm"),
+			"The confirm input action should exist.")
+	var has_enter: bool = false
+	var has_kp_enter: bool = false
+	var has_joypad: bool = false
+	for event: InputEvent in InputMap.action_get_events(&"confirm"):
+		if event is InputEventKey:
+			var key_event: InputEventKey = event as InputEventKey
+			has_enter = has_enter or key_event.physical_keycode == KEY_ENTER
+			has_kp_enter = has_kp_enter or (
+					key_event.physical_keycode == KEY_KP_ENTER)
+		elif event is InputEventJoypadButton:
+			has_joypad = has_joypad or (
+					(event as InputEventJoypadButton).button_index
+					== JOY_BUTTON_A)
+	_expect(has_enter and has_kp_enter and has_joypad,
+			"confirm should bind Enter, keypad Enter and joypad A.")
+
+	_begin_turn(universe, turn_manager, actions, actor)
+	board.place(actor, Vector2i.ZERO)
+	universe._unhandled_input(_action_event(&"action_menu"))
+	_expect(hud.has_confirmation()
+			and hud.get_selected_choice() == &"cancel",
+			"Precondition: the bare self panel should open with Cancel "
+			+ "selected.")
+	var spent_before: int = turn_manager.spent_actions
+	universe._unhandled_input(_action_event(&"up"))
+	_expect(hud.has_confirmation()
+			and hud.get_selected_choice() == &"wait"
+			and board.get_origin(actor) == Vector2i.ZERO
+			and turn_manager.spent_actions == spent_before,
+			"A plain Up press should select the previous row without "
+			+ "dismissing the panel, moving or spending.")
+	universe._unhandled_input(_action_event(&"left"))
+	universe._unhandled_input(_action_event(&"wait"))
+	_expect(hud.has_confirmation()
+			and hud.get_selected_choice() == &"wait"
+			and actions.wait_calls.is_empty()
+			and board.get_origin(actor) == Vector2i.ZERO
+			and turn_manager.spent_actions == spent_before,
+			"Left should be swallowed and Wait should not leak past "
+			+ "the open panel.")
+	universe._unhandled_input(_action_event(&"confirm"))
+	_expect(not hud.has_confirmation()
+			and actions.wait_calls == [actor],
+			"Confirm (Enter) should activate the selected row instead "
+			+ "of falling through to Take.")
 
 
 func _test_dim_refusal(universe: SelfTestUniverse, hud: Hud,
