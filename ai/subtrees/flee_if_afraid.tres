@@ -1,0 +1,25 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://cv3bnbintyv1q"]
+
+[ext_resource type="Script" uid="uid://bpt7kfxsqp5ko" path="res://scripts/ai/tasks/has_property.gd" id="1_fear"]
+[ext_resource type="Script" uid="uid://bkqwxhntr63xj" path="res://scripts/ai/tasks/select_threat.gd" id="2_threat"]
+[ext_resource type="Script" uid="uid://1wh75wt5c0g8" path="res://scripts/ai/tasks/step_away_from_threat.gd" id="3_step"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_flee"]
+
+[sub_resource type="BTCondition" id="BTCondition_fear"]
+custom_name = "Has fear"
+script = ExtResource("1_fear")
+
+[sub_resource type="BTAction" id="BTAction_select"]
+script = ExtResource("2_threat")
+
+[sub_resource type="BTAction" id="BTAction_step"]
+script = ExtResource("3_step")
+
+[sub_resource type="BTSequence" id="BTSequence_root"]
+custom_name = "Flee if afraid"
+children = [SubResource("BTCondition_fear"), SubResource("BTAction_select"), SubResource("BTAction_step")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_flee")
+root_task = SubResource("BTSequence_root")

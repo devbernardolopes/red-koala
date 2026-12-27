@@ -1,0 +1,22 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://lrumhjoapuwm"]
+
+[ext_resource type="Script" uid="uid://dh30rn4axs7nm" path="res://scripts/ai/tasks/health_below.gd" id="1_health"]
+[ext_resource type="Script" uid="uid://dlmahsm8mxqwk" path="res://scripts/ai/tasks/heal_self.gd" id="2_heal"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_heal"]
+
+[sub_resource type="BTCondition" id="BTCondition_hurt"]
+custom_name = "Health below 50%"
+script = ExtResource("1_health")
+
+[sub_resource type="BTAction" id="BTAction_heal"]
+custom_name = "Heal self"
+script = ExtResource("2_heal")
+
+[sub_resource type="BTSequence" id="BTSequence_root"]
+custom_name = "Heal if hurt"
+children = [SubResource("BTCondition_hurt"), SubResource("BTAction_heal")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_heal")
+root_task = SubResource("BTSequence_root")

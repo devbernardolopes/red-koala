@@ -16,6 +16,16 @@ var actions: EntityActions = null
 var perception: Perception = null
 var bt_player: BTPlayer = null
 
+## Brain ticks taken so far; injected as [constant BrainBlackboard.TURN].
+var _turn: int = 0
+var _home_origin: Vector2i = Vector2i.ZERO
+var _has_home_origin: bool = false
+## Most recent attacker and the tick it last landed, fed by the agent's
+## `damaged` signal between ticks. Injected every tick so flee/provoke
+## tasks can react to attackers team rules would never surface.
+var _last_attacker: Entity = null
+var _last_attacker_turn: int = 0
+
 
 func _enter_tree() -> void:
 	agent = get_parent() as Entity
@@ -32,6 +42,8 @@ func _ready() -> void:
 	if not behavior_tree:
 		push_warning("%s has no behavior tree." % name)
 		return
+	if not agent.damaged.is_connected(_on_agent_damaged):
+		agent.damaged.connect(_on_agent_damaged)
 	bt_player = BTPlayer.new()
 	bt_player.name = "BTPlayer"
 	# The player is a child of this component, which is a child of the entity.
@@ -43,8 +55,21 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if is_instance_valid(agent) and agent.brain == self:
-		agent.brain = null
+	if is_instance_valid(agent):
+		if agent.damaged.is_connected(_on_agent_damaged):
+			agent.damaged.disconnect(_on_agent_damaged)
+		if agent.brain == self:
+			agent.brain = null
+
+
+## Remembers who last hurt the agent, for
+## [constant BrainBlackboard.LAST_ATTACKER]. The tick stamp is the brain's
+## own counter, so “turns since attacked” is a subtraction on the blackboard.
+func _on_agent_damaged(_amount: int, source: Entity) -> void:
+	if not is_instance_valid(source) or source == agent:
+		return
+	_last_attacker = source
+	_last_attacker_turn = _turn
 
 
 func configure(_actions: EntityActions, _perception: Perception) -> void:
@@ -64,13 +89,33 @@ func take_turn() -> void:
 		# BTPlayer initializes once the scene root is ready. Falling through
 		# makes the turn manager spend a wait action, so this is safe.
 		return
+	_turn += 1
 	var blackboard: Blackboard = bt_player.get_blackboard()
 	blackboard.set_var(BrainBlackboard.ACTIONS, actions)
 	blackboard.set_var(BrainBlackboard.PERCEPTION, perception)
 	var actor_level: Level = Level.of(agent as Node)
 	var actor_board: Board = actor_level.board if actor_level else perception.board
 	blackboard.set_var(BrainBlackboard.BOARD, actor_board)
-	blackboard.set_var(BrainBlackboard.VISIBLE_HOSTILES, perception.visible_hostiles(agent))
+	# One sight pass feeds both lists: hostiles are the visible entities the
+	# team rules call enemies (see [method Helper.are_hostile]).
+	var visible: Array[Entity] = perception.visible_entities(agent)
+	var hostiles: Array[Entity] = []
+	for seen: Entity in visible:
+		if Helper.are_hostile(agent, seen):
+			hostiles.append(seen)
+	blackboard.set_var(BrainBlackboard.VISIBLE_ENTITIES, visible)
+	blackboard.set_var(BrainBlackboard.VISIBLE_HOSTILES, hostiles)
+	blackboard.set_var(BrainBlackboard.TURN, _turn)
+	if actor_board:
+		var self_origin: Vector2i = actor_board.get_origin(agent)
+		blackboard.set_var(BrainBlackboard.SELF_ORIGIN, self_origin)
+		if not _has_home_origin:
+			_home_origin = self_origin
+			_has_home_origin = true
+		blackboard.set_var(BrainBlackboard.HOME_ORIGIN, _home_origin)
+	blackboard.set_var(BrainBlackboard.LAST_ATTACKER,
+			_last_attacker if is_instance_valid(_last_attacker) else null)
+	blackboard.set_var(BrainBlackboard.LAST_ATTACKER_TURN, _last_attacker_turn)
 	bt_player.update(0.0)
 
 

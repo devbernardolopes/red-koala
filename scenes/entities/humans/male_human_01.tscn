@@ -7,11 +7,11 @@
 [ext_resource type="PackedScene" uid="uid://ciij5gesrk4xp" path="res://scenes/items/currencies/gold_piece.tscn" id="9_8mx3k"]
 [ext_resource type="Texture2D" uid="uid://4uop13pxutb6" path="res://assets/entities/humans/male-human-01.png" id="10_02pc4"]
 [ext_resource type="Resource" uid="uid://doaiywm0lg2e3" path="res://resources/bodyparts/shared/purse.tres" id="10_eqvc2"]
+[ext_resource type="BehaviorTree" uid="uid://duqe8y21y1i6n" path="res://ai/brains/neutral_or_foe.tres" id="12_02pc4"]
 [ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="13_lqf83"]
 [ext_resource type="Resource" uid="uid://bf0c7wgtf8xjp" path="res://resources/items/currencies/gold_piece.tres" id="14_go3uj"]
 [ext_resource type="Resource" uid="uid://d37mgwksvm4dd" path="res://resources/entities/humans/human.tres" id="15_b5xf8"]
 [ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="17_uti0t"]
-[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="18_jipd4"]
 
 [sub_resource type="Resource" id="Resource_5l4ya"]
 script = ExtResource("2_f0u3d")
@@ -57,5 +57,5 @@ polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
 [node name="BrainComponent" type="Node" parent="." unique_id=1634746254]
 script = ExtResource("17_uti0t")
-behavior_tree = ExtResource("18_jipd4")
+behavior_tree = ExtResource("12_02pc4")
 metadata/_custom_type_script = "uid://cy4bk2kt8auke"

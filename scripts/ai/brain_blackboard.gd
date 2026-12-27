@@ -12,6 +12,28 @@ const BOARD := &"board"
 
 ## Array[Entity], refreshed before every tick.
 const VISIBLE_HOSTILES := &"visible_hostiles"
+## Array[Entity] of everything the agent can currently see, refreshed before
+## every tick in the same pass as [constant VISIBLE_HOSTILES]. Tasks that
+## care about non-hostiles (kin, bystanders) read this instead of rescanning.
+const VISIBLE_ENTITIES := &"visible_entities"
+## Number of brain ticks taken so far, starting at 1 on the first tick.
+## Lets tasks measure elapsed time (“attacked 3 turns ago”) without timers.
+const TURN := &"turn"
+## The agent's origin tile this tick, refreshed before every tick.
+const SELF_ORIGIN := &"self_origin"
+## The agent's origin tile on its first tick: its authored “home” tile for
+## patrol radii and go-home behaviours. Set once, then kept for the brain's
+## lifetime.
+const HOME_ORIGIN := &"home_origin"
+## Entity that most recently damaged the agent, or null. Fed by
+## [BrainComponent] from the agent's `damaged` signal, so it works even
+## against attackers the agent's team rules never call hostiles (a neutral
+## victim has an empty visible-hostiles list). The entity may since have
+## died or left; tasks must validate it before use.
+const LAST_ATTACKER := &"last_attacker"
+## [constant TURN] value on which [constant LAST_ATTACKER] last hit the
+## agent, or 0 when nothing has hit it yet.
+const LAST_ATTACKER_TURN := &"last_attacker_turn"
 ## Entity currently being pursued, if any.
 const TARGET := &"target"
 ## Last tile the target was seen on. Remembered after losing sight.

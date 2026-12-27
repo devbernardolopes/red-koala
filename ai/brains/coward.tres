@@ -1,0 +1,32 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://tlylsifdvahx"]
+
+[ext_resource type="BehaviorTree" uid="uid://cv3bnbintyv1q" path="res://ai/subtrees/flee_if_afraid.tres" id="1_flee"]
+[ext_resource type="BehaviorTree" uid="uid://lrumhjoapuwm" path="res://ai/subtrees/heal_if_hurt.tres" id="2_heal"]
+[ext_resource type="Script" uid="uid://bkbvnivl4cpv0" path="res://scripts/ai/tasks/wander_step.gd" id="3_wander"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_coward"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_y61i5"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_flee"]
+subtree = ExtResource("1_flee")
+blackboard_plan = SubResource("BlackboardPlan_y61i5")
+custom_name = "Flee if afraid"
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_m62tu"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_heal"]
+subtree = ExtResource("2_heal")
+blackboard_plan = SubResource("BlackboardPlan_m62tu")
+custom_name = "Heal if hurt"
+
+[sub_resource type="BTAction" id="BTAction_wander"]
+script = ExtResource("3_wander")
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Survival first, then wander"
+children = [SubResource("BTSubtree_flee"), SubResource("BTSubtree_heal"), SubResource("BTAction_wander")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_coward")
+root_task = SubResource("BTSelector_root")
