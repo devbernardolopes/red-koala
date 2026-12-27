@@ -55,6 +55,20 @@ const TARGET_PATH_ORIGIN := &"target_path_origin"
 ## Entity the cached path pursues, or null for a last-known-tile search.
 ## A different (or null) target invalidates the cached path.
 const TARGET_PATH_TARGET := &"target_path_target"
+## Tile the agent is currently walking to for non-combat movement
+## (patrol points, desired items), and whether one is set. Set by picker
+## tasks, consumed and cleared on arrival by the destination step task.
+const DESTINATION_ORIGIN := &"destination_origin"
+const HAS_DESTINATION := &"has_destination"
+## Remaining tiles of the destination step task's cached path, in walk
+## order, with the destination tile it was planned for. Reused while the
+## destination is unchanged and the next step stays legal; cleared on
+## arrival, destination change, or a failed move.
+const DESTINATION_PATH := &"destination_path"
+const DESTINATION_PATH_ORIGIN := &"destination_path_origin"
+## Ticks left before an unreachable destination is retried, mirroring
+## [constant TARGET_PATH_FAIL_TICKS] for pursuits.
+const DESTINATION_PATH_FAIL_TICKS := &"destination_path_fail_ticks"
 ## Kin entity a sees-kin-under-attack condition found being attacked, and
 ## the adjacent enemy found attacking it. [JoinFight] consumes the pair;
 ## both are revalidated there since a tick may intervene afterwards.

@@ -1,0 +1,44 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dxtgy0u4hpm1s"]
+
+[ext_resource type="BehaviorTree" uid="uid://cv3bnbintyv1q" path="res://ai/subtrees/flee_if_afraid.tres" id="1_flee"]
+[ext_resource type="BehaviorTree" uid="uid://lrumhjoapuwm" path="res://ai/subtrees/heal_if_hurt.tres" id="2_heal"]
+[ext_resource type="BehaviorTree" uid="uid://dyi3lvg014nx6" path="res://ai/subtrees/gather_desired.tres" id="3_gather"]
+[ext_resource type="BehaviorTree" uid="uid://dnm3fnqcegg18" path="res://ai/subtrees/patrol_area.tres" id="4_patrol"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_forager"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_j1our"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_flee"]
+subtree = ExtResource("1_flee")
+blackboard_plan = SubResource("BlackboardPlan_j1our")
+custom_name = "Flee if afraid"
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_40w1v"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_heal"]
+subtree = ExtResource("2_heal")
+blackboard_plan = SubResource("BlackboardPlan_40w1v")
+custom_name = "Heal if hurt"
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_r4lra"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_gather"]
+subtree = ExtResource("3_gather")
+blackboard_plan = SubResource("BlackboardPlan_r4lra")
+custom_name = "Gather desired items"
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_1kkpd"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_patrol"]
+subtree = ExtResource("4_patrol")
+blackboard_plan = SubResource("BlackboardPlan_1kkpd")
+custom_name = "Patrol area"
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Survive, gather, otherwise patrol"
+children = [SubResource("BTSubtree_flee"), SubResource("BTSubtree_heal"), SubResource("BTSubtree_gather"), SubResource("BTSubtree_patrol")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_forager")
+root_task = SubResource("BTSelector_root")

@@ -50,7 +50,9 @@ blackboard_plan = SubResource("BlackboardPlan_t1qaj")
 custom_name = "Combat"
 
 [sub_resource type="BTAction" id="BTAction_wander"]
+custom_name = "Wander near post"
 script = ExtResource("6_wander")
+bounded = true
 
 [sub_resource type="BTSelector" id="BTSelector_root"]
 custom_name = "Survive, rescue, fight, otherwise wander"

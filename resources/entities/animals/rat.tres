@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://dxtk4bv4k1x2a"]
+
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_rat"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="2_rat"]
+[ext_resource type="Resource" uid="uid://bidonue681ry6" path="res://resources/diets/omnivore.tres" id="3_rat"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="4_rat"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="5_rat"]
+[ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="6_rat"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="6_wjd4i"]
+[ext_resource type="Resource" uid="uid://b6cpif5hc4187" path="res://resources/natural_attacks/rat_bite.tres" id="7_rat"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="8_b2tr5"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="9_pfydk"]
+
+[sub_resource type="Resource" id="Resource_abilities"]
+script = ExtResource("1_rat")
+strength = 6
+dexterity = 14
+constitution = 8
+intelligence = 2
+wisdom = 12
+charisma = 4
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Resource_hp"]
+script = ExtResource("4_rat")
+base = 4
+dice_sides = 4
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[resource]
+script = ExtResource("5_rat")
+race = ExtResource("6_rat")
+diet = ExtResource("3_rat")
+base_abilities = SubResource("Resource_abilities")
+hp_progression = SubResource("Resource_hp")
+weight = 0.3
+speed = 10.0
+natural_attacks = Array[ExtResource("2_rat")]([ExtResource("7_rat")])
+id = &"rat"
+name = "Rat"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

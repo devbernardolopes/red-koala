@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://bisc6soi3r6hg"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_peach"]
+[ext_resource type="Resource" uid="uid://cxqaw4fjv4747" path="res://resources/items/foods/peach.tres" id="2_peach"]
+[ext_resource type="Texture2D" uid="uid://81j8oijf0wm5" path="res://assets/items/peach.png" id="3_peach"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_peach"]
+size = Vector2(64, 64)
+
+[node name="Peach" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_peach")
+data = ExtResource("2_peach")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_peach")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("3_peach")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

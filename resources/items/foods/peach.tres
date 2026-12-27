@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://cxqaw4fjv4747"]
+
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="1_peach"]
+[ext_resource type="Resource" uid="uid://c20c50fw4kgqe" path="res://resources/materials/vegetal.tres" id="2_peach"]
+
+[resource]
+script = ExtResource("1_peach")
+nutrition = 50
+weight = 0.1
+material = ExtResource("2_peach")
+id = &"peach"
+name = "Peach"
+description = "A soft, sweet stone fruit."
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

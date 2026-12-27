@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://db2886u0a4uaj"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_orange"]
+[ext_resource type="Resource" uid="uid://cwog3glbw0alc" path="res://resources/items/foods/orange.tres" id="2_orange"]
+[ext_resource type="Texture2D" uid="uid://cbhjrvxqxmrl2" path="res://assets/items/orange.png" id="3_orange"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_orange"]
+size = Vector2(64, 64)
+
+[node name="Orange" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_orange")
+data = ExtResource("2_orange")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_orange")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("3_orange")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

@@ -1,0 +1,34 @@
+[gd_scene format=3 uid="uid://ctilwpi7p4ir8"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_tort"]
+[ext_resource type="Texture2D" uid="uid://buq7duj83h0qx" path="res://assets/entities/tortoise.png" id="2_tort"]
+[ext_resource type="Resource" uid="uid://d4ya2c0ow5uu" path="res://resources/entities/animals/tortoise.tres" id="3_tort"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_tort"]
+[ext_resource type="BehaviorTree" uid="uid://c082n2y65n2an" path="res://ai/brains/neutral_wanderer.tres" id="5_tort"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_tort"]
+size = Vector2(64, 64)
+
+[node name="Tortoise" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_tort")
+display_name = "Tortoise"
+data = ExtResource("3_tort")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_tort")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("2_tort")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="."]
+script = ExtResource("4_tort")
+behavior_tree = ExtResource("5_tort")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

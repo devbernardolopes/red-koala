@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3 uid="uid://0qh3dpgbwaxl"]
+
+[ext_resource type="Script" uid="uid://uyhbi88n7yht" path="res://resources/consumable_data.gd" id="1_apple"]
+[ext_resource type="Resource" uid="uid://c20c50fw4kgqe" path="res://resources/materials/vegetal.tres" id="2_apple"]
+
+[resource]
+script = ExtResource("1_apple")
+nutrition = 50
+weight = 0.1
+material = ExtResource("2_apple")
+id = &"apple"
+name = "Apple"
+description = "A crisp, sweet fruit."
+metadata/_custom_type_script = "uid://uyhbi88n7yht"

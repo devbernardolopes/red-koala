@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://bkxvbeiyj7i8v"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_stone"]
+[ext_resource type="Resource" uid="uid://so7ly4dr5j1b" path="res://resources/items/tools/stone.tres" id="2_stone"]
+[ext_resource type="Texture2D" uid="uid://kel1ohvf83u7" path="res://assets/items/stone.png" id="3_stone"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_stone"]
+size = Vector2(64, 64)
+
+[node name="Stone" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_stone")
+data = ExtResource("2_stone")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_stone")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("3_stone")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

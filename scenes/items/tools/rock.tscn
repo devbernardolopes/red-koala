@@ -1,0 +1,25 @@
+[gd_scene format=3 uid="uid://cscto6535ge7q"]
+
+[ext_resource type="Script" uid="uid://14tv4s742ots" path="res://scripts/item.gd" id="1_rock"]
+[ext_resource type="Resource" uid="uid://cjlqru4k5ynjy" path="res://resources/items/tools/rock.tres" id="2_rock"]
+[ext_resource type="Texture2D" uid="uid://ctqxv0dxvpqf4" path="res://assets/items/rock.png" id="3_rock"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rock"]
+size = Vector2(64, 64)
+
+[node name="Rock" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_rock")
+data = ExtResource("2_rock")
+metadata/_custom_type_script = "uid://14tv4s742ots"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_rock")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("3_rock")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)

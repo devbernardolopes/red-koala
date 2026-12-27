@@ -1,0 +1,22 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dyi3lvg014nx6"]
+
+[ext_resource type="Script" uid="uid://btx45vm4eb83h" path="res://scripts/ai/tasks/select_desired_item.gd" id="1_select"]
+[ext_resource type="Script" uid="uid://dch8prfwarf0g" path="res://scripts/ai/tasks/step_toward_destination.gd" id="2_step"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_gather"]
+
+[sub_resource type="BTAction" id="BTAction_select"]
+custom_name = "Select desired item"
+script = ExtResource("1_select")
+
+[sub_resource type="BTAction" id="BTAction_step"]
+custom_name = "Step toward destination"
+script = ExtResource("2_step")
+
+[sub_resource type="BTSequence" id="BTSequence_root"]
+custom_name = "Gather desired items"
+children = [SubResource("BTAction_select"), SubResource("BTAction_step")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_gather")
+root_task = SubResource("BTSequence_root")

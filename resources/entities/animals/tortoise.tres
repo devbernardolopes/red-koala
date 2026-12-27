@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EntityData" format=3 uid="uid://d4ya2c0ow5uu"]
+
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="1_tort"]
+[ext_resource type="Resource" uid="uid://byol1xt0h8hho" path="res://resources/diets/herbivore.tres" id="2_tort"]
+[ext_resource type="Script" uid="uid://brn1vp6d55gxx" path="res://resources/dice_progression.gd" id="3_tort"]
+[ext_resource type="Script" uid="uid://b3qjjrx38oqgu" path="res://resources/entity_data.gd" id="4_tort"]
+[ext_resource type="Script" uid="uid://dp5bab64eybjk" path="res://resources/natural_attack_data.gd" id="4_vidnb"]
+[ext_resource type="Script" uid="uid://cwd2d08k5cedt" path="res://resources/property_data.gd" id="5_7cjil"]
+[ext_resource type="Resource" uid="uid://dleenxgamd6x" path="res://resources/races/insect.tres" id="5_tort"]
+[ext_resource type="Script" uid="uid://bj5xnxfj5o4ru" path="res://resources/resistance_entry.gd" id="7_b531a"]
+[ext_resource type="Script" uid="uid://dvjebr1pv3u5n" path="res://resources/ability_data.gd" id="8_vafwo"]
+
+[sub_resource type="Resource" id="Resource_abilities"]
+script = ExtResource("1_tort")
+strength = 8
+dexterity = 3
+constitution = 14
+intelligence = 2
+wisdom = 10
+charisma = 3
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
+
+[sub_resource type="Resource" id="Resource_hp"]
+script = ExtResource("3_tort")
+base = 10
+dice_sides = 6
+metadata/_custom_type_script = "uid://brn1vp6d55gxx"
+
+[resource]
+script = ExtResource("4_tort")
+race = ExtResource("5_tort")
+diet = ExtResource("2_tort")
+base_abilities = SubResource("Resource_abilities")
+hp_progression = SubResource("Resource_hp")
+weight = 6.0
+speed = 2.0
+natural_armor_bonus = 3
+id = &"tortoise"
+name = "Tortoise"
+metadata/_custom_type_script = "uid://b3qjjrx38oqgu"

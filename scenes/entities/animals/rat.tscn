@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://c1w700o62n7fd"]
+
+[ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_rat"]
+[ext_resource type="Texture2D" uid="uid://c2rqredk6n3kf" path="res://assets/entities/rat.png" id="2_rat"]
+[ext_resource type="Resource" uid="uid://dxtk4bv4k1x2a" path="res://resources/entities/animals/rat.tres" id="3_rat"]
+[ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="4_rat"]
+[ext_resource type="BehaviorTree" uid="uid://dxtgy0u4hpm1s" path="res://ai/brains/forager.tres" id="5_rat"]
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="6_rat"]
+[ext_resource type="Resource" uid="uid://0qh3dpgbwaxl" path="res://resources/items/foods/apple.tres" id="7_rat"]
+[ext_resource type="Resource" uid="uid://cwog3glbw0alc" path="res://resources/items/foods/orange.tres" id="8_rat"]
+[ext_resource type="Resource" uid="uid://cxqaw4fjv4747" path="res://resources/items/foods/peach.tres" id="9_rat"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_rat"]
+size = Vector2(64, 64)
+
+[node name="Rat" type="Area2D"]
+collision_layer = 0
+collision_mask = 0
+monitoring = false
+monitorable = false
+script = ExtResource("1_rat")
+display_name = "Rat"
+auto_take = Array[ExtResource("6_rat")]([ExtResource("7_rat"), ExtResource("8_rat"), ExtResource("9_rat")])
+data = ExtResource("3_rat")
+walkable = false
+metadata/_custom_type_script = "uid://tdfdon0mic37"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_rat")
+
+[node name="Polygon2D" type="Polygon2D" parent="."]
+texture = ExtResource("2_rat")
+texture_offset = Vector2(32, 32)
+polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
+
+[node name="BrainComponent" type="Node" parent="."]
+script = ExtResource("4_rat")
+behavior_tree = ExtResource("5_rat")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"

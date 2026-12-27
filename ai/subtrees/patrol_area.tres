@@ -1,0 +1,38 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dnm3fnqcegg18"]
+
+[ext_resource type="Script" uid="uid://bqi437p46vqdr" path="res://scripts/ai/tasks/has_destination.gd" id="1_hasdest"]
+[ext_resource type="Script" uid="uid://vmtwiykartpl" path="res://scripts/ai/tasks/pick_patrol_destination.gd" id="2_pick"]
+[ext_resource type="Script" uid="uid://dch8prfwarf0g" path="res://scripts/ai/tasks/step_toward_destination.gd" id="3_step"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_patrol"]
+
+[sub_resource type="BTCondition" id="BTCondition_hasdest"]
+script = ExtResource("1_hasdest")
+
+[sub_resource type="BTAction" id="BTAction_step_keep"]
+custom_name = "Step toward destination"
+script = ExtResource("3_step")
+
+[sub_resource type="BTSequence" id="BTSequence_keep"]
+custom_name = "Continue to destination"
+children = [SubResource("BTCondition_hasdest"), SubResource("BTAction_step_keep")]
+
+[sub_resource type="BTAction" id="BTAction_pick"]
+custom_name = "Pick patrol destination"
+script = ExtResource("2_pick")
+
+[sub_resource type="BTAction" id="BTAction_step_pick"]
+custom_name = "Step toward destination"
+script = ExtResource("3_step")
+
+[sub_resource type="BTSequence" id="BTSequence_pick"]
+custom_name = "Pick a destination and head out"
+children = [SubResource("BTAction_pick"), SubResource("BTAction_step_pick")]
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Patrol area"
+children = [SubResource("BTSequence_keep"), SubResource("BTSequence_pick")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_patrol")
+root_task = SubResource("BTSelector_root")

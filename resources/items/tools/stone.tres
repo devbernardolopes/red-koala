@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ItemData" format=3 uid="uid://so7ly4dr5j1b"]
+
+[ext_resource type="Script" uid="uid://dtsnprxxyisjd" path="res://resources/item_data.gd" id="1_stone"]
+[ext_resource type="Resource" uid="uid://dvgdaww7c0qj2" path="res://resources/materials/rock.tres" id="2_stone"]
+
+[resource]
+script = ExtResource("1_stone")
+weight = 0.3
+material = ExtResource("2_stone")
+id = &"stone"
+name = "Stone"
+description = "A small stone, good for throwing."
+metadata/_custom_type_script = "uid://dtsnprxxyisjd"
