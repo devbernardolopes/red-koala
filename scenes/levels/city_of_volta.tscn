@@ -190,7 +190,7 @@ position = Vector2(3104, 736)
 position = Vector2(3104, 1056)
 
 [node name="HumanFemaleLight" parent="Entities" unique_id=110671710 instance=ExtResource("11_e2who")]
-position = Vector2(2208, 6112)
+position = Vector2(3104, 928)
 entity_class = ExtResource("12_4uay8")
 display_name = "Gaia"
 skin_color = Color(0.82910657, 0.5271035, 0.31753266, 1)
@@ -198,7 +198,7 @@ ability_adjust = SubResource("Resource_5l4ya")
 reflective = false
 
 [node name="MaleHuman01" parent="Entities" unique_id=256906647 instance=ExtResource("15_tximk")]
-position = Vector2(4576, 1920)
+position = Vector2(3424, 928)
 
 [node name="MaleHuman02" parent="Entities" unique_id=282052970 instance=ExtResource("15_tximk")]
 position = Vector2(4832, 2400)
