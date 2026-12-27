@@ -74,6 +74,24 @@ const DESTINATION_PATH_FAIL_TICKS := &"destination_path_fail_ticks"
 ## both are revalidated there since a tick may intervene afterwards.
 const JOIN_VICTIM := &"join_victim"
 const JOIN_ATTACKER := &"join_attacker"
+## Current routine phase name (e.g. patrol/gather/door/rest/wait), seeded
+## from the brain's start phase on the first tick and changed only by
+## routine advance tasks. Phase branches in a tree guard on it, so a
+## higher-priority interruption (flee/combat) can resume the routine later.
+const ROUTINE_PHASE := &"routine_phase"
+## Ticks counted inside the current routine phase by advance-after tasks.
+const ROUTINE_PHASE_TICKS := &"routine_phase_ticks"
+const ROUTINE_PHASE_TICKS_PHASE := &"routine_phase_ticks_phase"
+## Ticks of waiting left in a routine wait phase.
+const ROUTINE_WAIT_LEFT := &"routine_wait_left"
+## Resolved patrol-circuit tiles (Array[Vector2i]), the circuit id they
+## belong to, and the next point index. Laps completed and the door entry
+## side live on [BrainComponent] members instead: both are written inside
+## subtrees and read at root scope, and subtree blackboard writes are not
+## visible to the parent scope.
+const CIRCUIT_POINTS := &"circuit_points"
+const CIRCUIT_ID := &"circuit_id"
+const CIRCUIT_INDEX := &"circuit_index"
 ## Ticks left in the step-toward-target task's failed-plan cooldown: while
 ## positive near the failed goal tile, the task waits instead of rerunning
 ## a full-board A* search that just proved unreachable (surrounded or

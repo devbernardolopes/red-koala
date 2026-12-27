@@ -1,0 +1,135 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://noyo5l01kuja"]
+
+[ext_resource type="Script" uid="uid://c3pt2o6phodet" path="res://scripts/ai/tasks/agent_not_beyond_door.gd" id="1_notbeyond"]
+[ext_resource type="Script" uid="uid://dfiqpnl3x0blu" path="res://scripts/ai/tasks/agent_beyond_door.gd" id="2_beyond"]
+[ext_resource type="Script" uid="uid://ddomtylbrjhxf" path="res://scripts/ai/tasks/pick_door_destination.gd" id="3_pickdoor"]
+[ext_resource type="Script" uid="uid://dpl0g7seg5kwk" path="res://scripts/ai/tasks/pick_beyond_door_destination.gd" id="4_pickbeyond"]
+[ext_resource type="Script" uid="uid://b5liuctg4va1x" path="res://scripts/ai/tasks/door_state_is.gd" id="5_state"]
+[ext_resource type="Script" uid="uid://cbt2ylvje2s5f" path="res://scripts/ai/tasks/interact_door.gd" id="6_interact"]
+[ext_resource type="Script" uid="uid://dch8prfwarf0g" path="res://scripts/ai/tasks/step_toward_destination.gd" id="7_step"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_door"]
+
+[sub_resource type="BTCondition" id="BTCondition_notbeyond"]
+custom_name = "Agent not beyond door"
+script = ExtResource("1_notbeyond")
+
+[sub_resource type="BTCondition" id="BTCondition_beyond"]
+custom_name = "Agent beyond door"
+script = ExtResource("2_beyond")
+
+[sub_resource type="BTAction" id="BTAction_pickdoor_out"]
+custom_name = "Pick door destination"
+script = ExtResource("3_pickdoor")
+
+[sub_resource type="BTAction" id="BTAction_step_out"]
+custom_name = "Step toward destination"
+script = ExtResource("7_step")
+
+[sub_resource type="BTSequence" id="BTSequence_approach_out"]
+custom_name = "Approach door"
+children = [SubResource("BTAction_pickdoor_out"), SubResource("BTAction_step_out")]
+
+[sub_resource type="BTCondition" id="BTCondition_locked_out"]
+custom_name = "Door is locked"
+script = ExtResource("5_state")
+state = &"locked"
+
+[sub_resource type="BTAction" id="BTAction_unlock"]
+custom_name = "Interact door: unlock"
+script = ExtResource("6_interact")
+action = &"unlock"
+
+[sub_resource type="BTSequence" id="BTSequence_unlock"]
+custom_name = "Unlock door"
+children = [SubResource("BTCondition_locked_out"), SubResource("BTAction_unlock")]
+
+[sub_resource type="BTCondition" id="BTCondition_closed_out"]
+custom_name = "Door is closed"
+script = ExtResource("5_state")
+state = &"closed"
+
+[sub_resource type="BTAction" id="BTAction_open"]
+custom_name = "Interact door: open"
+script = ExtResource("6_interact")
+action = &"open"
+
+[sub_resource type="BTSequence" id="BTSequence_open"]
+custom_name = "Open door"
+children = [SubResource("BTCondition_closed_out"), SubResource("BTAction_open")]
+
+[sub_resource type="BTAction" id="BTAction_pickthrough"]
+custom_name = "Pick beyond-door destination"
+script = ExtResource("4_pickbeyond")
+
+[sub_resource type="BTAction" id="BTAction_step_through"]
+custom_name = "Step toward destination"
+script = ExtResource("7_step")
+
+[sub_resource type="BTSequence" id="BTSequence_through"]
+custom_name = "Go through door"
+children = [SubResource("BTAction_pickthrough"), SubResource("BTAction_step_through")]
+
+[sub_resource type="BTSelector" id="BTSelector_outside"]
+custom_name = "Approach, unlock, open, enter"
+children = [SubResource("BTSequence_approach_out"), SubResource("BTSequence_unlock"), SubResource("BTSequence_open"), SubResource("BTSequence_through")]
+
+[sub_resource type="BTSequence" id="BTSequence_notbeyond"]
+custom_name = "Not beyond door yet"
+children = [SubResource("BTCondition_notbeyond"), SubResource("BTSelector_outside")]
+
+[sub_resource type="BTAction" id="BTAction_pickdoor_in"]
+custom_name = "Pick door destination"
+script = ExtResource("3_pickdoor")
+
+[sub_resource type="BTAction" id="BTAction_step_in"]
+custom_name = "Step toward destination"
+script = ExtResource("7_step")
+
+[sub_resource type="BTSequence" id="BTSequence_approach_in"]
+custom_name = "Step back to door"
+children = [SubResource("BTAction_pickdoor_in"), SubResource("BTAction_step_in")]
+
+[sub_resource type="BTCondition" id="BTCondition_open_in"]
+custom_name = "Door is open"
+script = ExtResource("5_state")
+state = &"open"
+
+[sub_resource type="BTAction" id="BTAction_close"]
+custom_name = "Interact door: close"
+script = ExtResource("6_interact")
+action = &"close"
+
+[sub_resource type="BTSequence" id="BTSequence_close"]
+custom_name = "Close door"
+children = [SubResource("BTCondition_open_in"), SubResource("BTAction_close")]
+
+[sub_resource type="BTCondition" id="BTCondition_closed_in"]
+custom_name = "Door is closed"
+script = ExtResource("5_state")
+state = &"closed"
+
+[sub_resource type="BTAction" id="BTAction_lock"]
+custom_name = "Interact door: lock"
+script = ExtResource("6_interact")
+action = &"lock"
+
+[sub_resource type="BTSequence" id="BTSequence_lock"]
+custom_name = "Lock door"
+children = [SubResource("BTCondition_closed_in"), SubResource("BTAction_lock")]
+
+[sub_resource type="BTSelector" id="BTSelector_inside"]
+custom_name = "Step back, close, lock"
+children = [SubResource("BTSequence_approach_in"), SubResource("BTSequence_close"), SubResource("BTSequence_lock")]
+
+[sub_resource type="BTSequence" id="BTSequence_beyond"]
+custom_name = "Beyond door"
+children = [SubResource("BTCondition_beyond"), SubResource("BTSelector_inside")]
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Door routine"
+children = [SubResource("BTSequence_notbeyond"), SubResource("BTSequence_beyond")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_door")
+root_task = SubResource("BTSelector_root")

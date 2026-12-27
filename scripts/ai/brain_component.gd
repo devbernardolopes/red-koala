@@ -10,6 +10,14 @@ extends Node
 
 @export var behavior_tree: BehaviorTree = null
 @export var enabled: bool = true
+## Authored routine wiring for this instance: the patrol circuit id whose
+## [PatrolPoint] markers (in the same level) this agent walks, and the
+## level-local name of its routine door. Empty disables the matching
+## routine branches; different instances of one brain can differ here.
+@export var circuit_id: StringName = &""
+@export var routine_door_name: StringName = &""
+## Routine phase the blackboard starts in on the first tick.
+@export var routine_start_phase: StringName = &"patrol"
 
 var agent: Entity = null
 var actions: EntityActions = null
@@ -25,6 +33,14 @@ var _has_home_origin: bool = false
 ## tasks can react to attackers team rules would never surface.
 var _last_attacker: Entity = null
 var _last_attacker_turn: int = 0
+## Completed patrol-circuit laps, written by the circuit picker (inside a
+## subtree) and read by [LapsAtLeast] at root scope — a member, because
+## subtree blackboard writes are invisible to the parent scope.
+var circuit_laps: int = 0
+## Unit axis*sign from the routine door toward the side first approached
+## from, captured on the first tick a routine door resolves (the agent
+## starts outside its routine). Read by all door tasks at any scope.
+var door_entry_side: Vector2i = Vector2i.ZERO
 
 
 func _enter_tree() -> void:
@@ -116,6 +132,13 @@ func take_turn() -> void:
 	blackboard.set_var(BrainBlackboard.LAST_ATTACKER,
 			_last_attacker if is_instance_valid(_last_attacker) else null)
 	blackboard.set_var(BrainBlackboard.LAST_ATTACKER_TURN, _last_attacker_turn)
+	if not blackboard.has_var(BrainBlackboard.ROUTINE_PHASE):
+		blackboard.set_var(BrainBlackboard.ROUTINE_PHASE, routine_start_phase)
+	if (door_entry_side == Vector2i.ZERO
+			and not routine_door_name.is_empty() and actor_board):
+		var routine_door: Door = DoorResolver.resolve(agent)
+		if routine_door:
+			DoorResolver.entry_side(agent, actor_board, routine_door)
 	bt_player.update(0.0)
 
 

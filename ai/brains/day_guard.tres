@@ -1,0 +1,221 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://dd3k3gg845ah2"]
+
+[ext_resource type="BehaviorTree" uid="uid://cv3bnbintyv1q" path="res://ai/subtrees/flee_if_afraid.tres" id="1_flee"]
+[ext_resource type="BehaviorTree" uid="uid://lrumhjoapuwm" path="res://ai/subtrees/heal_if_hurt.tres" id="2_heal"]
+[ext_resource type="BehaviorTree" uid="uid://ccm41pl08qvra" path="res://ai/subtrees/combat.tres" id="3_combat"]
+[ext_resource type="BehaviorTree" uid="uid://dyi3lvg014nx6" path="res://ai/subtrees/gather_desired.tres" id="4_gather"]
+[ext_resource type="BehaviorTree" uid="uid://dqt2ovlk1dqxt" path="res://ai/subtrees/patrol_circuit.tres" id="5_circuit"]
+[ext_resource type="BehaviorTree" uid="uid://noyo5l01kuja" path="res://ai/subtrees/door_routine.tres" id="6_door"]
+[ext_resource type="Script" uid="uid://c8gpusqjry8xm" path="res://scripts/ai/tasks/sees_kin_under_attack.gd" id="7_seeskin"]
+[ext_resource type="Script" uid="uid://wsu0slojx6nh" path="res://scripts/ai/tasks/join_fight.gd" id="8_join"]
+[ext_resource type="Script" uid="uid://bkbvnivl4cpv0" path="res://scripts/ai/tasks/wander_step.gd" id="9_wander"]
+[ext_resource type="Script" uid="uid://b1vwcsym611c6" path="res://scripts/ai/tasks/mode_is.gd" id="10_mode"]
+[ext_resource type="Script" uid="uid://ba7a58tacib4v" path="res://scripts/ai/tasks/laps_at_least.gd" id="11_laps"]
+[ext_resource type="Script" uid="uid://bjqfoxmyckbug" path="res://scripts/ai/tasks/advance_routine.gd" id="12_advance"]
+[ext_resource type="Script" uid="uid://dsc7k8ivffmkw" path="res://scripts/ai/tasks/advance_routine_after.gd" id="13_advanceafter"]
+[ext_resource type="Script" uid="uid://bjcqef0by6mpx" path="res://scripts/ai/tasks/routine_wait.gd" id="14_wait"]
+[ext_resource type="Script" uid="uid://bqi437p46vqdr" path="res://scripts/ai/tasks/has_destination.gd" id="15_hasdest"]
+[ext_resource type="Script" uid="uid://c01gtfbnymbes" path="res://scripts/ai/tasks/agent_at_destination.gd" id="16_atdest"]
+[ext_resource type="Script" uid="uid://dpl0g7seg5kwk" path="res://scripts/ai/tasks/pick_beyond_door_destination.gd" id="17_pickbeyond"]
+[ext_resource type="Script" uid="uid://dch8prfwarf0g" path="res://scripts/ai/tasks/step_toward_destination.gd" id="18_step"]
+[ext_resource type="Script" uid="uid://dfiqpnl3x0blu" path="res://scripts/ai/tasks/agent_beyond_door.gd" id="19_beyond"]
+[ext_resource type="Script" uid="uid://b5liuctg4va1x" path="res://scripts/ai/tasks/door_state_is.gd" id="20_doorstate"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_dayguard"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_flee"]
+custom_name = "Flee if afraid"
+subtree = ExtResource("1_flee")
+
+[sub_resource type="BTSubtree" id="BTSubtree_heal"]
+custom_name = "Heal if hurt"
+subtree = ExtResource("2_heal")
+
+[sub_resource type="BTCondition" id="BTCondition_seeskin"]
+custom_name = "Sees kin under attack"
+script = ExtResource("7_seeskin")
+
+[sub_resource type="BTAction" id="BTAction_join"]
+custom_name = "Join fight"
+script = ExtResource("8_join")
+
+[sub_resource type="BTSubtree" id="BTSubtree_combat_join"]
+custom_name = "Combat (joined)"
+subtree = ExtResource("3_combat")
+
+[sub_resource type="BTSequence" id="BTSequence_join"]
+custom_name = "Rescue kin, then fight"
+children = [SubResource("BTCondition_seeskin"), SubResource("BTAction_join"), SubResource("BTSubtree_combat_join")]
+
+[sub_resource type="BTSubtree" id="BTSubtree_combat"]
+custom_name = "Combat"
+subtree = ExtResource("3_combat")
+
+[sub_resource type="BTCondition" id="BTCondition_mode_patrol_a"]
+custom_name = "Mode is patrol"
+script = ExtResource("10_mode")
+phase = &"patrol"
+
+[sub_resource type="BTCondition" id="BTCondition_laps2"]
+custom_name = "Laps at least 2"
+script = ExtResource("11_laps")
+laps = 2
+
+[sub_resource type="BTAction" id="BTAction_advance_gather"]
+custom_name = "Advance routine to gather"
+script = ExtResource("12_advance")
+to_phase = &"gather"
+reset_laps = true
+
+[sub_resource type="BTSequence" id="BTSequence_patrol_done"]
+custom_name = "Patrol done: advance to gather"
+children = [SubResource("BTCondition_mode_patrol_a"), SubResource("BTCondition_laps2"), SubResource("BTAction_advance_gather")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_patrol_b"]
+custom_name = "Mode is patrol"
+script = ExtResource("10_mode")
+phase = &"patrol"
+
+[sub_resource type="BTSubtree" id="BTSubtree_circuit"]
+custom_name = "Patrol circuit"
+subtree = ExtResource("5_circuit")
+
+[sub_resource type="BTSequence" id="BTSequence_patrol"]
+custom_name = "Patrol circuit"
+children = [SubResource("BTCondition_mode_patrol_b"), SubResource("BTSubtree_circuit")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_gather_a"]
+custom_name = "Mode is gather"
+script = ExtResource("10_mode")
+phase = &"gather"
+
+[sub_resource type="BTAction" id="BTAction_advance_door"]
+custom_name = "Advance routine after 30 ticks"
+script = ExtResource("13_advanceafter")
+to_phase = &"door"
+ticks = 30
+
+[sub_resource type="BTSequence" id="BTSequence_gather_done"]
+custom_name = "Gather done: advance to door"
+children = [SubResource("BTCondition_mode_gather_a"), SubResource("BTAction_advance_door")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_gather_b"]
+custom_name = "Mode is gather"
+script = ExtResource("10_mode")
+phase = &"gather"
+
+[sub_resource type="BTSubtree" id="BTSubtree_gather"]
+custom_name = "Gather desired items"
+subtree = ExtResource("4_gather")
+
+[sub_resource type="BTSequence" id="BTSequence_gather"]
+custom_name = "Gather"
+children = [SubResource("BTCondition_mode_gather_b"), SubResource("BTSubtree_gather")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_door_a"]
+custom_name = "Mode is door"
+script = ExtResource("10_mode")
+phase = &"door"
+
+[sub_resource type="BTSubtree" id="BTSubtree_door"]
+custom_name = "Door routine"
+subtree = ExtResource("6_door")
+
+[sub_resource type="BTCondition" id="BTCondition_beyond_done"]
+custom_name = "Agent beyond door"
+script = ExtResource("19_beyond")
+
+[sub_resource type="BTCondition" id="BTCondition_locked_done"]
+custom_name = "Door is locked"
+script = ExtResource("20_doorstate")
+state = &"locked"
+
+[sub_resource type="BTAction" id="BTAction_advance_rest"]
+custom_name = "Advance routine to rest"
+script = ExtResource("12_advance")
+to_phase = &"rest"
+
+[sub_resource type="BTSequence" id="BTSequence_door_done"]
+custom_name = "Door done: advance to rest"
+children = [SubResource("BTCondition_beyond_done"), SubResource("BTCondition_locked_done"), SubResource("BTAction_advance_rest")]
+
+[sub_resource type="BTSelector" id="BTSelector_door_phase"]
+custom_name = "Door phase or advance"
+children = [SubResource("BTSubtree_door"), SubResource("BTSequence_door_done")]
+
+[sub_resource type="BTSequence" id="BTSequence_door"]
+custom_name = "Door phase"
+children = [SubResource("BTCondition_mode_door_a"), SubResource("BTSelector_door_phase")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_rest_a"]
+custom_name = "Mode is rest"
+script = ExtResource("10_mode")
+phase = &"rest"
+
+[sub_resource type="BTCondition" id="BTCondition_hasdest_rest"]
+script = ExtResource("15_hasdest")
+
+[sub_resource type="BTCondition" id="BTCondition_atdest"]
+custom_name = "Agent at destination"
+script = ExtResource("16_atdest")
+
+[sub_resource type="BTAction" id="BTAction_advance_wait"]
+custom_name = "Advance routine to wait"
+script = ExtResource("12_advance")
+to_phase = &"wait"
+clear_destination = true
+
+[sub_resource type="BTSequence" id="BTSequence_rest_done"]
+custom_name = "Rest done: advance to wait"
+children = [SubResource("BTCondition_mode_rest_a"), SubResource("BTCondition_hasdest_rest"), SubResource("BTCondition_atdest"), SubResource("BTAction_advance_wait")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_rest_b"]
+custom_name = "Mode is rest"
+script = ExtResource("10_mode")
+phase = &"rest"
+
+[sub_resource type="BTAction" id="BTAction_pickrest"]
+custom_name = "Pick beyond-door destination"
+script = ExtResource("17_pickbeyond")
+tiles_beyond = 2
+
+[sub_resource type="BTAction" id="BTAction_steprest"]
+custom_name = "Step toward destination"
+script = ExtResource("18_step")
+
+[sub_resource type="BTSequence" id="BTSequence_rest"]
+custom_name = "Go to rest spot"
+children = [SubResource("BTCondition_mode_rest_b"), SubResource("BTAction_pickrest"), SubResource("BTAction_steprest")]
+
+[sub_resource type="BTCondition" id="BTCondition_mode_wait"]
+custom_name = "Mode is wait"
+script = ExtResource("10_mode")
+phase = &"wait"
+
+[sub_resource type="BTAction" id="BTAction_routinewait"]
+custom_name = "Routine wait 100"
+script = ExtResource("14_wait")
+turns = 100
+next_phase = &"patrol"
+
+[sub_resource type="BTSequence" id="BTSequence_wait"]
+custom_name = "Wait"
+children = [SubResource("BTCondition_mode_wait"), SubResource("BTAction_routinewait")]
+
+[sub_resource type="BTSelector" id="BTSelector_routine"]
+custom_name = "Routine phases"
+children = [SubResource("BTSequence_patrol_done"), SubResource("BTSequence_patrol"), SubResource("BTSequence_gather_done"), SubResource("BTSequence_gather"), SubResource("BTSequence_door"), SubResource("BTSequence_rest_done"), SubResource("BTSequence_rest"), SubResource("BTSequence_wait")]
+
+[sub_resource type="BTAction" id="BTAction_wander"]
+custom_name = "Wander near post"
+script = ExtResource("9_wander")
+bounded = true
+radius = 3
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Survive, rescue, fight, routine, wander"
+children = [SubResource("BTSubtree_flee"), SubResource("BTSubtree_heal"), SubResource("BTSequence_join"), SubResource("BTSubtree_combat"), SubResource("BTSelector_routine"), SubResource("BTAction_wander")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_dayguard")
+root_task = SubResource("BTSelector_root")

@@ -61,6 +61,11 @@ func is_broken() -> bool:
 	return _is_broken
 
 
+## Whether the door currently stands open (never while broken or locked).
+func is_open() -> bool:
+	return _is_open and not _is_broken
+
+
 func _sync_walkability() -> void:
 	var concealed_by_wall: bool = is_concealed_by_wall()
 	walkable = (_is_open or _is_broken) and not concealed_by_wall
