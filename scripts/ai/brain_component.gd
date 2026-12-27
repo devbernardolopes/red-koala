@@ -88,6 +88,28 @@ func _on_agent_damaged(_amount: int, source: Entity) -> void:
 	_last_attacker_turn = _turn
 
 
+## The entity that most recently damaged the agent, or null when it has
+## died or left since. Readable by other brains (kin-rescue evidence):
+## the victim's own memory is the authoritative “who attacked me”, unlike
+## adjacency snapshots an observer can only guess from.
+func get_recent_attacker() -> Entity:
+	return _last_attacker if is_instance_valid(_last_attacker) else null
+
+
+## This brain's own tick count when [method get_recent_attacker] last
+## landed (see [method get_turn]).
+func get_recent_attacker_turn() -> int:
+	return _last_attacker_turn
+
+
+## Brain ticks taken so far, in this brain's own counting. Pair with
+## [method get_recent_attacker_turn] for “victim turns since attacked” —
+## both counters belong to the same brain, so the subtraction is sound
+## even though actors tick at different rates.
+func get_turn() -> int:
+	return _turn
+
+
 func configure(_actions: EntityActions, _perception: Perception) -> void:
 	actions = _actions
 	perception = _perception

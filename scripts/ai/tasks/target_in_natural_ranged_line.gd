@@ -19,7 +19,7 @@ func _tick(_delta: float) -> Status:
 	var entity: Entity = _entity()
 	var board: Board = _board()
 	var perception: Perception = _perception()
-	var target: Entity = blackboard.get_var(BrainBlackboard.TARGET, null, false) as Entity
+	var target: Entity = BrainBlackboard.entity_var(blackboard, BrainBlackboard.TARGET)
 	if not entity or not board or not perception:
 		return FAILURE
 	if not is_instance_valid(target) or target == entity or target.is_dead:

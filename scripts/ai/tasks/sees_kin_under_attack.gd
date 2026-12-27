@@ -1,15 +1,27 @@
 @tool
 extends EntityConditionTask
 
-## Succeeds when the agent can see an entity of its own kind (same
-## [member Entity.data] resource or same data id) standing next to a
-## visible enemy of a different effective team — the snapshot picture of
-## “kin being attacked”. On success the pair is stored under
-## [constant BrainBlackboard.JOIN_VICTIM] / [constant BrainBlackboard.JOIN_ATTACKER]
-## for [JoinFight] to consume. Kin the agent considers enemies, and
-## attackers on the agent's own team, never trigger a rescue: a foe does
-## not save its enemy from an ally. This reads only what the agent can
-## see this tick; it cannot hear a fight around a corner.
+## Succeeds when a visible entity of the agent's own kind (same
+## [member Entity.data] resource or same data id) has recently been
+## attacked by an entity the agent can also see. Evidence is the victim's
+## own attacker memory (see [method BrainComponent.get_recent_attacker]):
+## the victim was actually hit by that attacker within the last
+## [member recent_turns] of the victim's own turns. Mere adjacency never
+## qualifies — a friendly playable character merely standing beside kin
+## must not read as an attack in progress. On success the pair is stored
+## under [constant BrainBlackboard.JOIN_VICTIM] /
+## [constant BrainBlackboard.JOIN_ATTACKER] for [JoinFight] to consume.
+##
+## Kin the agent considers enemies, and attackers on the agent's own
+## team, never trigger a rescue: a foe does not save its enemy from an
+## ally. Victims without a brain carry no attacker memory and never
+## trigger a rescue (a known limitation; the playable character as
+## victim is the common case). This reads only what the agent can see
+## this tick; it cannot hear a fight around a corner.
+
+
+## How many of the victim's own turns ago its last hit may have landed.
+@export_range(0, 100, 1) var recent_turns: int = 4
 
 
 func _generate_name() -> String:
@@ -27,14 +39,12 @@ func _tick(_delta: float) -> Status:
 	var best_attacker: Entity = null
 	var best_distance: int = 0
 	for candidate: Variant in visible:
-		if not candidate is Entity:
-			continue
-		var victim: Entity = candidate as Entity
-		if (victim == entity or victim.is_dead
+		var victim: Entity = BrainBlackboard.as_entity(candidate)
+		if (not victim or victim == entity or victim.is_dead
 				or not _is_same_kind(entity, victim)
 				or Helper.are_hostile(entity, victim)):
 			continue
-		var attacker: Entity = _find_attacker(entity, board, victim, visible)
+		var attacker: Entity = _recent_attacker_of(entity, victim, visible)
 		if not attacker:
 			continue
 		var distance: int = Board.footprint_distance(
@@ -51,35 +61,37 @@ func _tick(_delta: float) -> Status:
 	return SUCCESS
 
 
-## The nearest visible enemy of [param victim] standing adjacent to it,
-## skipping the agent's own allies. Team difference is the attack
-## heuristic: team rules only call FRIEND/FOE pairs hostile, so a neutral
-## victim next to a foe (or the reverse) still counts as under attack.
-func _find_attacker(entity: Entity, board: Board, victim: Entity,
+## The attacker [param victim]'s brain remembers hitting it recently,
+## when the agent can see that attacker and it is not the agent's ally.
+## Null when the victim has no brain/memory, the hit is stale, the agent
+## itself landed it, or the attacker is no longer visible.
+func _recent_attacker_of(entity: Entity, victim: Entity,
 		visible: Array) -> Entity:
-	var best: Entity = null
-	var best_distance: int = 0
+	var victim_brain: BrainComponent = victim.brain as BrainComponent
+	if not victim_brain:
+		return null
+	var turns_since_hit: int = (victim_brain.get_turn()
+			- victim_brain.get_recent_attacker_turn())
+	if turns_since_hit < 0 or turns_since_hit > recent_turns:
+		return null
+	var attacker: Entity = victim_brain.get_recent_attacker()
+	if (not attacker or attacker == entity or attacker == victim
+			or attacker.is_dead):
+		return null
+	# The attacker must be in the agent's current visible set (same tick
+	# snapshot the victim scan came from).
+	var attacker_visible: bool = false
 	for candidate: Variant in visible:
-		if not candidate is Entity:
-			continue
-		var attacker: Entity = candidate as Entity
-		if (attacker == entity or attacker == victim or attacker.is_dead):
-			continue
-		var attacker_team: Helper.EntityTeam = attacker.get_effective_team()
-		if (attacker_team == entity.get_effective_team()
-				and attacker_team != Helper.EntityTeam.NEUTRAL):
-			continue
-		if attacker_team == victim.get_effective_team():
-			continue
-		if not board.can_reach_adjacent_attack(attacker, victim):
-			continue
-		var distance: int = Board.footprint_distance(
-				board.get_origin(entity), entity.tile_size,
-				board.get_origin(attacker), attacker.tile_size)
-		if not best or distance < best_distance:
-			best = attacker
-			best_distance = distance
-	return best
+		if BrainBlackboard.as_entity(candidate) == attacker:
+			attacker_visible = true
+			break
+	if not attacker_visible:
+		return null
+	var attacker_team: Helper.EntityTeam = attacker.get_effective_team()
+	if (attacker_team == entity.get_effective_team()
+			and attacker_team != Helper.EntityTeam.NEUTRAL):
+		return null
+	return attacker
 
 
 ## Same kind means the same authored entity data: the very resource, or a

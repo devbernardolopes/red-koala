@@ -43,6 +43,8 @@ func _run() -> void:
 		await _test_neutral_rescuer_never_flips_to_friend()
 		await _test_foe_guard_ignores_enemy_kin()
 		await _test_provoked_neutral_fights_back_without_flip()
+		await _test_idle_ally_beside_kin_no_rescue()
+		await _test_freed_target_next_tick_clean()
 	_report_and_finish()
 
 
@@ -82,12 +84,13 @@ func _test_neutral_rescuer_never_flips_to_friend() -> void:
 	var guard: Entity = _place_actor(
 			"Guard", kind_data, Vector2i(0, 0),
 			Helper.EntityTeam.NEUTRAL, true)
-	_place_actor(
+	var kin: Entity = _place_actor(
 			"Kin", kind_data, Vector2i(2, 0),
-			Helper.EntityTeam.NEUTRAL, false)
+			Helper.EntityTeam.NEUTRAL, true)
 	var attacker: Entity = _place_actor(
 			"Beast", _make_kind("BeastKind"), Vector2i(3, 0),
 			Helper.EntityTeam.FOE, false)
+	kin.take_damage(1, attacker)
 	var distance_before: int = Board.footprint_distance(
 			_board.get_origin(guard), guard.tile_size,
 			_board.get_origin(attacker), attacker.tile_size)
@@ -120,12 +123,13 @@ func _test_neutral_guard_flips_and_fights_for_foe_kin() -> void:
 	var guard: Entity = _place_actor(
 			"Guard", kind_data, Vector2i(0, 0),
 			Helper.EntityTeam.NEUTRAL, true)
-	_place_actor(
+	var kin: Entity = _place_actor(
 			"Kin", kind_data, Vector2i(2, 0),
-			Helper.EntityTeam.FOE, false)
+			Helper.EntityTeam.FOE, true)
 	var attacker: Entity = _place_actor(
 			"Hero", _make_kind("HeroKind"), Vector2i(3, 0),
 			Helper.EntityTeam.FRIEND, false)
+	kin.take_damage(1, attacker)
 	await _settle_brain(guard)
 	_begin_turn(guard)
 	Journal.clear()
@@ -150,10 +154,11 @@ func _test_foe_guard_ignores_enemy_kin() -> void:
 			Helper.EntityTeam.FOE, true)
 	var kin: Entity = _place_actor(
 			"Kin", kind_data, Vector2i(2, 0),
-			Helper.EntityTeam.FRIEND, false)
-	_place_actor(
+			Helper.EntityTeam.FRIEND, true)
+	var ally: Entity = _place_actor(
 			"Ally", _make_kind("AllyKind"), Vector2i(3, 0),
 			Helper.EntityTeam.FOE, false)
+	kin.take_damage(1, ally)
 	var kin_distance_before: int = Board.footprint_distance(
 			_board.get_origin(guard), guard.tile_size,
 			_board.get_origin(kin), kin.tile_size)
@@ -207,6 +212,67 @@ func _test_provoked_neutral_fights_back_without_flip() -> void:
 			% str(Journal.entries))
 	_expect(guard.team == Helper.EntityTeam.NEUTRAL,
 			"Self-defence alone should not flip the guard's team.")
+	_teardown_world()
+
+
+## A friendly entity merely standing beside kin, without attacking,
+## must not trigger a rescue: the neutral guard stays neutral, the
+## bystander is untouched, and no attack is journalled.
+func _test_idle_ally_beside_kin_no_rescue() -> void:
+	_setup_world()
+	var kind_data: EntityData = _make_kind("GuardKind")
+	var guard: Entity = _place_actor(
+			"Guard", kind_data, Vector2i(0, 0),
+			Helper.EntityTeam.NEUTRAL, true)
+	_place_actor(
+			"Kin", kind_data, Vector2i(2, 0),
+			Helper.EntityTeam.NEUTRAL, true)
+	var fiona: Entity = _place_actor(
+			"Fiona", _make_kind("HeroKind"), Vector2i(3, 0),
+			Helper.EntityTeam.FRIEND, false)
+	await _settle_brain(guard)
+	_begin_turn(guard)
+	Journal.clear()
+	_brain_turn(guard)
+	_expect(guard.team == Helper.EntityTeam.NEUTRAL,
+			"An idle bystander beside kin must not flip the guard, "
+			+ "team=%d." % int(guard.team))
+	_expect(fiona.hit_points == 50,
+			"The bystander must not be attacked, hp=%d."
+			% fiona.hit_points)
+	var attacked_bystander: bool = false
+	for line: String in Journal.entries:
+		if line.contains("Fiona") and (line.contains(" hits ")
+				or line.contains(" misses ")
+				or line.contains("critical hit")):
+			attacked_bystander = true
+	_expect(not attacked_bystander,
+			"No attack on the bystander should be journalled: %s."
+			% str(Journal.entries))
+	_teardown_world()
+
+
+## Regression for the freed-target cast crash: a target killed (and
+## freed) between brain ticks must not error the next tick — the stale
+## blackboard reference is retrieved safely and the brain falls through.
+func _test_freed_target_next_tick_clean() -> void:
+	_setup_world()
+	var guard: Entity = _place_actor(
+			"Guard", _make_kind("GuardKind"), Vector2i(0, 0),
+			Helper.EntityTeam.FOE, true)
+	var target: Entity = _place_actor(
+			"Hero", _make_kind("HeroKind"), Vector2i(1, 0),
+			Helper.EntityTeam.FRIEND, false)
+	await _settle_brain(guard)
+	_begin_turn(guard)
+	_brain_turn(guard)
+	_board.unregister(target)
+	target.free()
+	_begin_turn(guard)
+	Journal.clear()
+	_brain_turn(guard)
+	_expect(_actions.has_acted(),
+			"The guard should fall through cleanly with a freed target.")
 	_teardown_world()
 
 

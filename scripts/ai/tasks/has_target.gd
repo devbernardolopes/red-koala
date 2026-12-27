@@ -13,7 +13,7 @@ func _generate_name() -> String:
 
 func _tick(_delta: float) -> Status:
 	var entity: Entity = _entity()
-	var target: Entity = blackboard.get_var(BrainBlackboard.TARGET, null, false) as Entity
+	var target: Entity = BrainBlackboard.entity_var(blackboard, BrainBlackboard.TARGET)
 	if (entity and is_instance_valid(target) and target != entity
 			and not target.is_dead):
 		return SUCCESS

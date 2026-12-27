@@ -25,16 +25,16 @@ func _tick(_delta: float) -> Status:
 	if not entity or not board or not perception:
 		return FAILURE
 	var threat: Entity = null
-	var current: Entity = blackboard.get_var(
-			BrainBlackboard.TARGET, null, false) as Entity
+	var current: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.TARGET)
 	if (is_instance_valid(current) and not current.is_dead
 			and perception.can_see(entity, current)):
 		blackboard.set_var(BrainBlackboard.LAST_KNOWN_TARGET_POS,
 				board.get_origin(current))
 		blackboard.set_var(BrainBlackboard.HAS_LAST_KNOWN_TARGET_POS, true)
 		return SUCCESS
-	var last_attacker: Entity = blackboard.get_var(
-			BrainBlackboard.LAST_ATTACKER, null, false) as Entity
+	var last_attacker: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.LAST_ATTACKER)
 	if (is_instance_valid(last_attacker) and not last_attacker.is_dead
 			and perception.can_see(entity, last_attacker)):
 		threat = last_attacker
@@ -43,9 +43,9 @@ func _tick(_delta: float) -> Status:
 				BrainBlackboard.VISIBLE_HOSTILES, [], false)
 		var nearest_distance: int = 0
 		for candidate: Variant in hostiles:
-			if not candidate is Entity:
+			var hostile: Entity = BrainBlackboard.as_entity(candidate)
+			if not hostile:
 				continue
-			var hostile: Entity = candidate as Entity
 			if hostile.is_dead:
 				continue
 			var distance: int = Board.footprint_distance(

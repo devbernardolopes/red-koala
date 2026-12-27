@@ -22,8 +22,8 @@ func _tick(_delta: float) -> Status:
 		return FAILURE
 	if entity.is_paralyzed():
 		return FAILURE
-	var threat: Entity = blackboard.get_var(
-			BrainBlackboard.TARGET, null, false) as Entity
+	var threat: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.TARGET)
 	if not is_instance_valid(threat) or threat.is_dead or threat == entity:
 		return FAILURE
 	var mode: Helper.MoveMode = entity.get_move_mode()

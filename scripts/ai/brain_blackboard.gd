@@ -6,6 +6,29 @@ extends RefCounted
 ## [BrainComponent] fills the dependency keys before every tick; tasks own the
 ## target keys. Keeping the names in one place avoids typos across resources.
 
+## Safely reads an [Entity] stored on [param blackboard] under [param key]:
+## null when unset, freed, or of another type. Casting a freed Variant
+## `as Entity` is a script error, and blackboard targets routinely outlive
+## their entities (a kill frees the target mid-round, the stale reference
+## surfaces next tick) — always fetch entity keys through here, never with
+## a direct cast. [method is_instance_valid] on the raw Variant is safe;
+## the cast only runs on a live object.
+static func entity_var(blackboard: Blackboard, key: StringName) -> Entity:
+	var raw: Variant = blackboard.get_var(key, null, false)
+	if not is_instance_valid(raw):
+		return null
+	return raw as Entity
+
+
+## The entity in an untyped [param value], or null when it is not one or
+## has been freed. Same freed-Variant rule as [method entity_var], for
+## elements of entity arrays stored on the blackboard.
+static func as_entity(value: Variant) -> Entity:
+	if not is_instance_valid(value):
+		return null
+	return value as Entity
+
+
 const ACTIONS := &"actions"
 const PERCEPTION := &"perception"
 const BOARD := &"board"

@@ -26,6 +26,7 @@ custom_name = "Heal if hurt"
 [sub_resource type="BTCondition" id="BTCondition_seeskin"]
 custom_name = "Sees kin under attack"
 script = ExtResource("4_seeskin")
+recent_turns = 0
 
 [sub_resource type="BTAction" id="BTAction_join"]
 custom_name = "Join fight"

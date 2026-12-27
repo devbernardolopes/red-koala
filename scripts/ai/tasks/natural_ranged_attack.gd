@@ -20,4 +20,9 @@ func _tick(_delta: float) -> Status:
 		return FAILURE
 	var dir: Vector2i = blackboard.get_var(
 			BrainBlackboard.NATURAL_RANGED_DIRECTION, Vector2i.ZERO, false)
-	return SUCCESS if actions.fire_natural_ranged(entity, dir) else FAILURE
+	if not actions.fire_natural_ranged(entity, dir):
+		return FAILURE
+	if actions.last_attack_killed:
+		blackboard.set_var(BrainBlackboard.TARGET, null)
+		blackboard.set_var(BrainBlackboard.HAS_LAST_KNOWN_TARGET_POS, false)
+	return SUCCESS

@@ -40,7 +40,7 @@ func _tick(_delta: float) -> Status:
 		return FAILURE
 	var origin: Vector2i = board.get_origin(entity)
 	var mode: Helper.MoveMode = entity.get_move_mode()
-	var target: Entity = blackboard.get_var(BrainBlackboard.TARGET, null, false) as Entity
+	var target: Entity = BrainBlackboard.entity_var(blackboard, BrainBlackboard.TARGET)
 	var path: Array = []
 	if is_instance_valid(target) and target != entity:
 		if board.can_reach_adjacent_attack(entity, target):
@@ -95,8 +95,8 @@ func _reusable_cached_path(entity: Entity, board: Board, origin: Vector2i,
 	var cached: Array = blackboard.get_var(BrainBlackboard.TARGET_PATH, [], false)
 	if cached.is_empty():
 		return []
-	var cached_target: Entity = blackboard.get_var(
-			BrainBlackboard.TARGET_PATH_TARGET, null, false) as Entity
+	var cached_target: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.TARGET_PATH_TARGET)
 	if cached_target != planned_target:
 		return []
 	var planned_origin: Vector2i = blackboard.get_var(

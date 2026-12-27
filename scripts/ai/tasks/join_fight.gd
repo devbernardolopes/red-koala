@@ -24,10 +24,10 @@ func _tick(_delta: float) -> Status:
 	var perception: Perception = _perception()
 	if not entity or not board or not perception or entity.is_dead:
 		return FAILURE
-	var victim: Entity = blackboard.get_var(
-			BrainBlackboard.JOIN_VICTIM, null, false) as Entity
-	var attacker: Entity = blackboard.get_var(
-			BrainBlackboard.JOIN_ATTACKER, null, false) as Entity
+	var victim: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.JOIN_VICTIM)
+	var attacker: Entity = BrainBlackboard.entity_var(
+			blackboard, BrainBlackboard.JOIN_ATTACKER)
 	if (not is_instance_valid(victim) or victim.is_dead
 			or not is_instance_valid(attacker) or attacker.is_dead
 			or attacker == entity or attacker == victim):

@@ -21,9 +21,9 @@ func _tick(_delta: float) -> Status:
 	var nearest: Entity = null
 	var nearest_distance: int = 0
 	for candidate: Variant in hostiles:
-		if not candidate is Entity:
+		var hostile: Entity = BrainBlackboard.as_entity(candidate)
+		if not hostile:
 			continue
-		var hostile: Entity = candidate as Entity
 		if hostile.is_dead:
 			continue
 		var distance: int = Board.footprint_distance(board.get_origin(entity),
