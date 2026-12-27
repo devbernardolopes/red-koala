@@ -105,3 +105,4 @@ mouse_filter = 2
 zoom = Vector2(0.5, 0.5)
 script = ExtResource("9_5fwve")
 max_zoom_in = 2.5
+zoom_factor = 0.1
