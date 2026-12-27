@@ -2,9 +2,14 @@
 
 [ext_resource type="Script" uid="uid://tdfdon0mic37" path="res://scripts/entity.gd" id="1_p0cvt"]
 [ext_resource type="Resource" uid="uid://cv1fwqjrt3cd2" path="res://resources/entities/fungi/yellow_mold.tres" id="2_ngyov"]
+[ext_resource type="Script" uid="uid://b4pwthcunwuri" path="res://resources/ability_scores.gd" id="2_ydask"]
 [ext_resource type="Script" uid="uid://cy4bk2kt8auke" path="res://scripts/ai/brain_component.gd" id="3_rkpts"]
-[ext_resource type="BehaviorTree" uid="uid://cx36usd8yhwq4" path="res://ai/brains/melee_chaser.tres" id="4_bwof8"]
+[ext_resource type="BehaviorTree" uid="uid://tlylsifdvahx" path="res://ai/brains/coward.tres" id="4_bwof8"]
 [ext_resource type="Texture2D" uid="uid://c8e3dqklc616m" path="res://assets/entities/fungi/yellow-mold.png" id="5_bwof8"]
+
+[sub_resource type="Resource" id="Resource_ikrq8"]
+script = ExtResource("2_ydask")
+metadata/_custom_type_script = "uid://b4pwthcunwuri"
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_m7uww"]
 size = Vector2(64, 64)
@@ -17,6 +22,9 @@ monitorable = false
 script = ExtResource("1_p0cvt")
 display_name = "Yellow Mold"
 skin_color = Color(0.93333334, 0.7529412, 0.6, 1)
+ability_adjust = SubResource("Resource_ikrq8")
+facing = 6
+team = 3
 data = ExtResource("2_ngyov")
 walkable = false
 metadata/_custom_type_script = "uid://tdfdon0mic37"
@@ -24,22 +32,12 @@ metadata/_custom_type_script = "uid://tdfdon0mic37"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1879983507]
 shape = SubResource("RectangleShape2D_m7uww")
 
-[node name="BrainComponent" type="Node" parent="." unique_id=2069087659]
-script = ExtResource("3_rkpts")
-behavior_tree = ExtResource("4_bwof8")
-metadata/_custom_type_script = "uid://cy4bk2kt8auke"
-
 [node name="Polygon2D2" type="Polygon2D" parent="." unique_id=1939046302]
-visible = false
 texture = ExtResource("5_bwof8")
 texture_offset = Vector2(32, 32)
 polygon = PackedVector2Array(-32, -32, 32, -32, 32, 32, -32, 32)
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=1992105967]
-color = Color(0.60784316, 0.6, 0, 1)
-texture_offset = Vector2(32, 32)
-polygon = PackedVector2Array(-30, 21, -27, 5, -25, 4, -26, -6, -22, -14, -16, -23, -13, -23, -11, -26, -3, -28, 1, -26, 12, -19, 17, -7, 19, 4, 19, 11, 20, 17, 25, 18, 24, 23, 10, 28, 0, 30, -6, 29, -13, 28, -22, 27, -28, 25)
-
-[node name="Polygon2D" type="Polygon2D" parent="Polygon2D" unique_id=1807363211]
-color = Color(0.11764706, 0.11764706, 0.11764706, 0.7137255)
-polygon = PackedVector2Array(-4, -5, -8, -1, -8, 2, -6, 5, -1, 6, 3, 5, 4, 1, 2, -3, -2, -4)
+[node name="BrainComponent" type="Node" parent="." unique_id=2069087659]
+script = ExtResource("3_rkpts")
+behavior_tree = ExtResource("4_bwof8")
+metadata/_custom_type_script = "uid://cy4bk2kt8auke"
