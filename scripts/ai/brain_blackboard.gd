@@ -55,6 +55,11 @@ const TARGET_PATH_ORIGIN := &"target_path_origin"
 ## Entity the cached path pursues, or null for a last-known-tile search.
 ## A different (or null) target invalidates the cached path.
 const TARGET_PATH_TARGET := &"target_path_target"
+## Kin entity a sees-kin-under-attack condition found being attacked, and
+## the adjacent enemy found attacking it. [JoinFight] consumes the pair;
+## both are revalidated there since a tick may intervene afterwards.
+const JOIN_VICTIM := &"join_victim"
+const JOIN_ATTACKER := &"join_attacker"
 ## Ticks left in the step-toward-target task's failed-plan cooldown: while
 ## positive near the failed goal tile, the task waits instead of rerunning
 ## a full-board A* search that just proved unreachable (surrounded or

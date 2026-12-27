@@ -1,0 +1,61 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://ccm41pl08qvra"]
+
+[ext_resource type="Script" uid="uid://bkqwxhntr63xj" path="res://scripts/ai/tasks/select_threat.gd" id="1_select"]
+[ext_resource type="Script" uid="uid://cbamwna44k6ok" path="res://scripts/ai/tasks/target_in_melee_range.gd" id="2_melee"]
+[ext_resource type="Script" uid="uid://dui7a8ngv0lli" path="res://scripts/ai/tasks/attack_target.gd" id="3_attack"]
+[ext_resource type="Script" uid="uid://dig52em0npqha" path="res://scripts/ai/tasks/target_in_natural_ranged_line.gd" id="4_rline"]
+[ext_resource type="Script" uid="uid://d1ui3hcdv8ox4" path="res://scripts/ai/tasks/natural_ranged_attack.gd" id="5_rattack"]
+[ext_resource type="Script" uid="uid://coryx4pkgxtcn" path="res://scripts/ai/tasks/step_toward_target.gd" id="6_step"]
+[ext_resource type="Script" uid="uid://c27mqpgubwp7i" path="res://scripts/ai/tasks/has_target.gd" id="7_hastarget"]
+[ext_resource type="Script" uid="uid://cr7u0c76yxiis" path="res://scripts/ai/tasks/wait_turn.gd" id="8_wait"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_combat"]
+
+[sub_resource type="BTAction" id="BTAction_select"]
+custom_name = "Select threat"
+script = ExtResource("1_select")
+
+[sub_resource type="BTCondition" id="BTCondition_melee"]
+script = ExtResource("2_melee")
+
+[sub_resource type="BTAction" id="BTAction_attack"]
+script = ExtResource("3_attack")
+
+[sub_resource type="BTSequence" id="BTSequence_melee"]
+custom_name = "Attack when ready"
+children = [SubResource("BTCondition_melee"), SubResource("BTAction_attack")]
+
+[sub_resource type="BTCondition" id="BTCondition_rangedline"]
+script = ExtResource("4_rline")
+
+[sub_resource type="BTAction" id="BTAction_ranged"]
+script = ExtResource("5_rattack")
+
+[sub_resource type="BTSequence" id="BTSequence_ranged"]
+custom_name = "Ranged attack when lined up"
+children = [SubResource("BTCondition_rangedline"), SubResource("BTAction_ranged")]
+
+[sub_resource type="BTAction" id="BTAction_step"]
+script = ExtResource("6_step")
+
+[sub_resource type="BTCondition" id="BTCondition_hastarget"]
+script = ExtResource("7_hastarget")
+
+[sub_resource type="BTAction" id="BTAction_wait"]
+script = ExtResource("8_wait")
+
+[sub_resource type="BTSequence" id="BTSequence_wait"]
+custom_name = "Wait while holding a target"
+children = [SubResource("BTCondition_hastarget"), SubResource("BTAction_wait")]
+
+[sub_resource type="BTSelector" id="BTSelector_hunt"]
+custom_name = "Attack, shoot, approach, or wait"
+children = [SubResource("BTSequence_melee"), SubResource("BTSequence_ranged"), SubResource("BTAction_step"), SubResource("BTSequence_wait")]
+
+[sub_resource type="BTSequence" id="BTSequence_root"]
+custom_name = "Combat"
+children = [SubResource("BTAction_select"), SubResource("BTSelector_hunt")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_combat")
+root_task = SubResource("BTSequence_root")

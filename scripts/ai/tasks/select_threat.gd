@@ -7,6 +7,11 @@ extends EntityActionTask
 ## hostile. Also refreshes the last-known position when the threat is seen.
 ## When nothing qualifies the target is cleared but the last-known position
 ## is kept. Selecting spends nothing, mirroring [SelectNearestHostile].
+##
+## A target already on the blackboard and still visible is kept: callers
+## such as [JoinFight] lock onto a specific attacker moments before combat
+## runs in the same tick, and reselection would clear that lock whenever
+## team rules do not call the attacker hostile (a neutral rescuer).
 
 
 func _generate_name() -> String:
@@ -20,6 +25,14 @@ func _tick(_delta: float) -> Status:
 	if not entity or not board or not perception:
 		return FAILURE
 	var threat: Entity = null
+	var current: Entity = blackboard.get_var(
+			BrainBlackboard.TARGET, null, false) as Entity
+	if (is_instance_valid(current) and not current.is_dead
+			and perception.can_see(entity, current)):
+		blackboard.set_var(BrainBlackboard.LAST_KNOWN_TARGET_POS,
+				board.get_origin(current))
+		blackboard.set_var(BrainBlackboard.HAS_LAST_KNOWN_TARGET_POS, true)
+		return SUCCESS
 	var last_attacker: Entity = blackboard.get_var(
 			BrainBlackboard.LAST_ATTACKER, null, false) as Entity
 	if (is_instance_valid(last_attacker) and not last_attacker.is_dead

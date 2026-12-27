@@ -1,0 +1,61 @@
+[gd_resource type="BehaviorTree" format=3 uid="uid://bhqx6pxyhbrqs"]
+
+[ext_resource type="BehaviorTree" uid="uid://cv3bnbintyv1q" path="res://ai/subtrees/flee_if_afraid.tres" id="1_flee"]
+[ext_resource type="BehaviorTree" uid="uid://lrumhjoapuwm" path="res://ai/subtrees/heal_if_hurt.tres" id="2_heal"]
+[ext_resource type="BehaviorTree" uid="uid://ccm41pl08qvra" path="res://ai/subtrees/combat.tres" id="3_combat"]
+[ext_resource type="Script" uid="uid://c8gpusqjry8xm" path="res://scripts/ai/tasks/sees_kin_under_attack.gd" id="4_seeskin"]
+[ext_resource type="Script" uid="uid://wsu0slojx6nh" path="res://scripts/ai/tasks/join_fight.gd" id="5_join"]
+[ext_resource type="Script" uid="uid://bkbvnivl4cpv0" path="res://scripts/ai/tasks/wander_step.gd" id="6_wander"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_guard"]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_rmfa4"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_flee"]
+subtree = ExtResource("1_flee")
+blackboard_plan = SubResource("BlackboardPlan_rmfa4")
+custom_name = "Flee if afraid"
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_aa28l"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_heal"]
+subtree = ExtResource("2_heal")
+blackboard_plan = SubResource("BlackboardPlan_aa28l")
+custom_name = "Heal if hurt"
+
+[sub_resource type="BTCondition" id="BTCondition_seeskin"]
+custom_name = "Sees kin under attack"
+script = ExtResource("4_seeskin")
+
+[sub_resource type="BTAction" id="BTAction_join"]
+custom_name = "Join fight"
+script = ExtResource("5_join")
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_namif"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_combat_join"]
+subtree = ExtResource("3_combat")
+blackboard_plan = SubResource("BlackboardPlan_namif")
+custom_name = "Combat (joined)"
+
+[sub_resource type="BTSequence" id="BTSequence_join"]
+custom_name = "Rescue kin, then fight"
+children = [SubResource("BTCondition_seeskin"), SubResource("BTAction_join"), SubResource("BTSubtree_combat_join")]
+
+[sub_resource type="BlackboardPlan" id="BlackboardPlan_t1qaj"]
+
+[sub_resource type="BTSubtree" id="BTSubtree_combat"]
+subtree = ExtResource("3_combat")
+blackboard_plan = SubResource("BlackboardPlan_t1qaj")
+custom_name = "Combat"
+
+[sub_resource type="BTAction" id="BTAction_wander"]
+script = ExtResource("6_wander")
+
+[sub_resource type="BTSelector" id="BTSelector_root"]
+custom_name = "Survive, rescue, fight, otherwise wander"
+children = [SubResource("BTSubtree_flee"), SubResource("BTSubtree_heal"), SubResource("BTSequence_join"), SubResource("BTSubtree_combat"), SubResource("BTAction_wander")]
+
+[resource]
+blackboard_plan = SubResource("BlackboardPlan_guard")
+root_task = SubResource("BTSelector_root")
